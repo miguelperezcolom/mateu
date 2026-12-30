@@ -85,6 +85,11 @@ export type Awaitable<T> = T | Promise<T>;
 export interface CrudDisplay {
   create?: "on" | "off" | "disabled";
   delete?: "on" | "off" | "disabled";
+  /** In the edit drawer (`@editInDrawer`), a "Save and next" button that saves and moves the drawer on to the next
+   *  row of the list. Off by default. */
+  saveAndNext?: "on" | "off" | "disabled";
+  /** In the drawer, a save that fails shows why in a banner inside it, not only as a toast. On by default. */
+  errorBanner?: "on" | "off";
 }
 
 const CRUD = Symbol.for("mateu.crud");
@@ -134,6 +139,21 @@ export abstract class CrudBase<T> {
   /** The label of an edit-in-place record page's Reload (`cancel-edit`). */
   reloadLabel(): string {
     return "Reload";
+  }
+  /** Width of the create/edit drawer (`@editInDrawer`). */
+  editDrawerWidth(): string {
+    return "36rem";
+  }
+  /** The edit drawer's "Save and next" label. */
+  saveAndNextLabel(): string {
+    return "Save and next";
+  }
+  /** The id of the row after `id`, for "Save and next"; undefined after the last one. By default `fetch("")`'s order:
+   *  override to follow the user's filters and sort, or to page through a large table. */
+  async nextIdAfter(id: string): Promise<string | undefined> {
+    const ids = (await this.fetch("")).map((row) => this.idOf(row));
+    const at = ids.indexOf(id);
+    return at < 0 ? undefined : ids[at + 1];
   }
   idOf(entity: T): string | undefined {
     const id = (entity as { id?: unknown } | null)?.id;

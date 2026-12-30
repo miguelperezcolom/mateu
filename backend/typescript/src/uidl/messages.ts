@@ -112,7 +112,7 @@ export class UICommand {
     return new UICommand("SetWindowTitle", title);
   }
   static closeModal(eventName?: string, payload?: unknown): UICommand {
-    return new UICommand("CloseModal", eventName ? { event: eventName, detail: payload } : undefined);
+    return new UICommand("CloseModal", eventName ? { eventName, detail: payload } : undefined);
   }
   static dispatchEvent(eventName: string, payload?: unknown): UICommand {
     return new UICommand("DispatchEvent", { eventName, detail: payload });

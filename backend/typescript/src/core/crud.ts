@@ -5,10 +5,10 @@ import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
-import { NotFound, type Component } from "../uidl/components.js";
+import { NotFound, Notice, type Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
-import { MateuForbiddenException, Message, UserFacingException } from "../uidl/messages.js";
+import { MateuForbiddenException, Message, UICommand, UserFacingException } from "../uidl/messages.js";
 import { Bar, capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
 import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mapper.js";
 import { defaultGridLayout, offeredGridLayouts } from "./gridLayouts.js";
@@ -20,6 +20,9 @@ import { camelCase, humanize, humanizeConstant } from "./naming.js";
 import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { describe } from "./errors.js";
+import { flattenState } from "./nestedState.js";
+import { sealed } from "./pageScope.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, rowViolations, violations } from "./validation.js";
 import { isoDate, rowCell } from "./values.js";
@@ -106,6 +109,26 @@ export class AuditHistory extends Listing(AuditEntry, { searchable: true, filter
   search(request: SearchRequest<AuditFilters>) {
     return visibleTrail((...asked) => this.auditable!.history(...asked), this.kept, request.searchText, request.filters ?? new AuditFilters(), request.pageable, this.warn);
   }
+}
+
+// The create/edit drawer of `@editInDrawer` (Java's CrudDrawerBuilder): the form of the /new and /:id/edit pages in a
+// Drawer over the list. Its save closes it emitting this event, which the list subscribes to and searches again.
+const SAVED_IN_DRAWER_EVENT = "mateu-crud:saved-in-drawer";
+const DRAWER_ID = "crud-edit-drawer";
+const DRAWER_FORM_ID = "crud-edit-drawer-form";
+/** In the state of the drawer's form: what tells its Save and Cancel from those of the routed pages. */
+const DRAWER_MARKER = "_drawer";
+const SAVE_AND_NEXT = "save-and-next";
+const CANCELS = ["cancel-new", "cancel-edit", "cancel-view"];
+const savedInDrawerTrigger = { type: "OnCustomEvent", eventName: SAVED_IN_DRAWER_EVENT, actionId: "search", source: "DOCUMENT" };
+
+/** A listing's records are edited in a drawer when it edits them and has no page to view one (Java's
+ *  CapabilityCrud.editInDrawer). `@editInDrawer` on any other listing would do nothing: said. */
+function listingDrawer(cls: Function): boolean {
+  const caps = capabilities(cls);
+  const drawer = caps.editable && !caps.navigable;
+  if (!drawer && classMarker<boolean>(cls, "editInDrawer")) throw new Error(`@editInDrawer on ${cls.name}: a listing edits in a drawer when it has edit() and save() and no view(); use a Crud otherwise`);
+  return drawer;
 }
 
 export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
@@ -499,6 +522,7 @@ export class CrudMapper {
     ];
     if (isAuditable(cls)) actions.push({ id: HISTORY_ACTION, validationRequired: false });
     const triggers: Json[] = [...(hero ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers];
+    if (classMarker<boolean>(cls, "editInDrawer")) triggers.push(savedInDrawerTrigger);
     return stripUndefined({
       type: "ServerSide",
       id: newId(),
@@ -601,7 +625,7 @@ export class CrudMapper {
       children: [page],
       initialData: {},
       actions,
-      triggers: [...(hero || smartSearch ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers],
+      triggers: [...(hero || smartSearch ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...(listingDrawer(cls) ? [savedInDrawerTrigger] : []), ...this.mapper.eventsOf(cls).triggers],
       pageWidth: classMarker<string>(cls, "pageWidth"),
       pageType: pageTypeOf(cls),
       style: bridged ? FULL_WIDTH : undefined,
@@ -609,7 +633,7 @@ export class CrudMapper {
   }
 
   /** The new / view / edit form of a record (CrudFormComponentBuilder). */
-  mapEntityForm(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, opts: { canEdit?: boolean; saveActionId?: string; cancelLabel?: string } = {}): Json {
+  mapEntityForm(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, opts: { canEdit?: boolean; saveActionId?: string; cancelLabel?: string; drawer?: { saveAndNext?: { label: string; disabled: boolean } } } = {}): Json {
     return withOverride({ crudMode: mode }, () => {
       const m = this.mapper;
       if (mode === "new") {
@@ -646,10 +670,13 @@ export class CrudMapper {
           { type: "Button", label: "Save", actionId: saveActionId, buttonStyle: "primary" },
         ];
       }
+      const next = opts.drawer?.saveAndNext;
+      if (next) toolbar.splice(toolbar.length - 1, 0, stripUndefined({ type: "Button", label: m.T(next.label), actionId: SAVE_AND_NEXT, disabled: next.disabled || undefined }) as Json);
       // the record's own @toc, else the crud's: @toc(false) on a record opened from a row turns its
       // index off (Java's DeclaredPageMetadata, 3.0.22)
       const toc = classMarker<boolean>(element, "toc") ?? classMarker<boolean>(crudType, "toc");
-      const page = client(meta("Page", { title, toolbar, titleIsText: titledByData(element, entity) || undefined, toc }), {
+      // in a drawer the buttons are the bottom row (Java)
+      const page = client(meta("Page", { title, ...(opts.drawer ? { buttons: toolbar } : { toolbar }), titleIsText: titledByData(element, entity) || undefined, toc }), {
         children: m.formCards(element, entity, mode === "view"),
         style: "max-width:900px;margin: auto;",
       });
@@ -666,7 +693,7 @@ export class CrudMapper {
           ...nestedLookupActions(m, element, entity),
           ...fieldActionsOf(m, element),
           ...viewActions,
-          ...toolbar.filter((b) => viewActions.every((a) => a["id"] !== b["actionId"])).map((b) => ({ id: b["actionId"], validationRequired: b["actionId"] === saveActionId })),
+          ...toolbar.filter((b) => viewActions.every((a) => a["id"] !== b["actionId"])).map((b) => ({ id: b["actionId"], validationRequired: b["actionId"] === saveActionId || b["actionId"] === SAVE_AND_NEXT })),
         ],
         triggers: [],
         rules: m.mapRules(element, entity),
@@ -1082,13 +1109,24 @@ export class CrudHandler {
     if (fixed) scopeSeals.apply(crud, fixed, chain);
     // the fields that are no page's context: the address names them, else the request state
     bindList(crudType, crud, rq.componentState, fixed);
-    const [mode, id] = parseCrudRoute(baseRoute, rq.route);
+    const [mode, routed] = parseCrudRoute(baseRoute, rq.route);
+    let id = routed;
     const aid = rq.actionId ?? "";
+    const inDrawer = classMarker<boolean>(crudType, "editInDrawer") === true;
+    // sent by the list or by the drawer's form; a routed /new or /:id/edit page of the same crud navigates as ever
+    const fromDrawer = inDrawer && (mode === "list" || rq.componentState?.[DRAWER_MARKER] === true);
+    if (fromDrawer && (aid === "save" || aid === SAVE_AND_NEXT) && id === undefined) {
+      // the drawer's save names its record in the form's state: with none it must not become a new record
+      id = this.rowId(rq);
+      if (id === undefined) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
+    }
+    // the row the drawer opens
+    const opening = fromDrawer && (aid === "view" || aid === "edit") ? this.rowId(rq) : undefined;
     if (isLookupSearch(aid)) options = async (record) => answerLookup(this.handler, rq, record, [crud]);
     // the record this action opens or writes, wherever the request names it
-    const writes = aid === "create" || aid === "save";
+    const writes = aid === "create" || aid === "save" || aid === SAVE_AND_NEXT;
     const stored = { find: (known: string) => crud.get(known), idOf: (record: object) => crud.idOf(record) };
-    await this.handler.ensureRecordReachable(crudType, baseRoute, [id], { ...stored, edits: writes || aid === "edit" || (aid === "" && mode === "edit") });
+    await this.handler.ensureRecordReachable(crudType, baseRoute, [id ?? opening], { ...stored, edits: writes || aid === "edit" || opening !== undefined || (aid === "" && mode === "edit") });
     const ofAForm = aid.startsWith(NESTED_ACTION_PREFIX) || options !== undefined;
     if (ofAForm || aid.startsWith("action-on-view-")) await this.handler.ensurePageReachable(crudType, baseRoute, id, mode === "new", ofAForm, rq, stored);
     if (aid === "new" || mode === "new" || (writes && id === undefined)) this.handler.ensureMayCreate(crudType, baseRoute);
@@ -1110,7 +1148,7 @@ export class CrudHandler {
     const mayCreate = !readOnlyCrud && display.create !== "off" && display.create !== "disabled" && crud.canCreate();
     const mayEdit = !readOnlyCrud && crud.canEdit();
     const mayDelete = !readOnlyCrud && display.delete !== "off" && display.delete !== "disabled" && crud.canDelete();
-    const persists = aid === "create" || aid === "save";
+    const persists = writes;
     const refused =
       (aid === "new" && !mayCreate) ||
       (persists && id === undefined && !mayCreate) ||
@@ -1118,6 +1156,7 @@ export class CrudHandler {
       (aid === "update-row" && !mayEdit) ||
       (aid === "delete" && !mayDelete) ||
       (aid === "edit" && !mayEdit) ||
+      (aid === SAVE_AND_NEXT && (!fromDrawer || display.saveAndNext !== "on")) ||
       (aid === "" && mode === "new" && !mayCreate) ||
       (aid === "" && mode === "edit" && !mayEdit);
     if (refused) throw new MateuForbiddenException(`Forbidden: ${aid || mode} on ${crudType.name}`);
@@ -1132,7 +1171,13 @@ export class CrudHandler {
     // a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be answered
     // from memory (a custom action claims it later, when it is about to run)
     if (persists || aid === "update-row" || aid === "delete") idempotency.checkpoint();
-    if (persists) return this.crudSave(crud, element, id, rq, baseRoute);
+    if (persists) return this.crudSave(crud, element, id, rq, baseRoute, fromDrawer);
+    if (fromDrawer) {
+      if (CANCELS.includes(aid)) return this.closeDrawer(rq);
+      if (aid === "new") return this.drawer(crudType, element, notStored(newChild(element)), "new", baseRoute, undefined, rq, crud);
+      // there is no view page in between: a row opens the edit drawer (a crud that does not edit shows its view page)
+      if (opening !== undefined && mayEdit) return this.drawer(crudType, element, await this.getOrNew(crud, element, opening), "edit", baseRoute, opening, rq, crud);
+    }
     if (aid === "delete" && id === undefined) {
       const selected = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
       // all of them or none
@@ -1161,7 +1206,7 @@ export class CrudHandler {
       if (mode === "new") return this.renderEntity(crudType, element, notStored(newChild(element)), "new", `${baseRoute}/new`, rq);
       // edit in place (@recordPage({ editInPlace })): the record's page IS its edit form — Save /
       // Reload, the unsaved-changes guard on, no /edit hop
-      if (mode === "view" && canEdit && crud.editInPlace())
+      if (mode === "view" && canEdit && crud.editInPlace() && !inDrawer)
         return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}`, rq, { cancelLabel: crud.reloadLabel() });
       if (mode === "view") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "view", `${baseRoute}/${id}`, rq, { canEdit });
       if (mode === "edit") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}/edit`, rq);
@@ -1239,6 +1284,25 @@ export class CrudHandler {
       });
   }
 
+  /** A listing's save or create sent by the drawer: checked here too, then the drawer closes and the list searches
+   *  again; refused or failed, the drawer stays with why. */
+  private async saveInDrawer(cls: Function, form: object, mode: "new" | "edit", baseRoute: string, id: string | undefined, rq: RunActionRq, write: () => unknown): Promise<Increment> {
+    const element = form.constructor as Function;
+    const wrong = this.refusedInput(element, form, mode);
+    if (wrong) return this.drawer(cls, element, form, mode, baseRoute, id, rq, undefined, { message: wrong.text, errors: wrong.errors });
+    idempotency.checkpoint();
+    try {
+      await write();
+    } catch (e) {
+      if (e instanceof MateuForbiddenException) throw e;
+      return this.drawer(cls, element, form, mode, baseRoute, id, rq, undefined, { message: this.failureText(e, rq) });
+    }
+    return increment({
+      messages: [{ variant: "success", position: "middle", title: "", text: "Saved", duration: 3000 }],
+      commands: this.commandsFor(rq, UICommand.markAsClean(), UICommand.closeModal(SAVED_IN_DRAWER_EVENT)),
+    });
+  }
+
   /** A list's own button, run over its selected rows. A method that answers nothing, or only messages, changed the
    *  rows all the same: the list is searched again and the messages ride along (as in the other backends). */
   private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string, search: () => Promise<Increment>): Promise<Increment> {
@@ -1279,7 +1343,7 @@ export class CrudHandler {
     return this.handler.mapResult(result, rq);
   }
 
-  private async crudSave(crud: CrudBase<unknown>, element: Function, id: string | undefined, rq: RunActionRq, baseRoute: string): Promise<Increment> {
+  private async crudSave(crud: CrudBase<unknown>, element: Function, id: string | undefined, rq: RunActionRq, baseRoute: string, fromDrawer = false): Promise<Increment> {
     const stored = id !== undefined ? ((await crud.get(id)) as object | null | undefined) : undefined;
     // a save at a route naming a record that is not stored edits nothing: refused, never inserted —
     // a crud whose canCreate() is false created records this way (Java's
@@ -1300,29 +1364,101 @@ export class CrudHandler {
         throw new UserFacingException("A record with that id already exists. Open it to change it, or give this one another id.");
       }
     }
-    const [missing, broken] = withOverride({ crudMode: mode }, () => {
-      const fields = viewFields(element).filter((f) => !hiddenInMode(f, mode) && editable(this.mapper, element, f));
-      const miss = fields
-        .filter((f) => f.has("required"))
-        .filter((f) => {
-          const v = (entity as Json)[f.name];
-          return v === null || v === undefined || (typeof v === "string" && v.trim() === "");
-        })
-        .map((f) => f.marker<string>("label") ?? humanize(f.name));
-      const br = violations(entity, element, fields)
-        .filter(([, msg]) => msg !== "Cannot be empty")
-        .map(([l, msg]) => `${l}: ${msg}`)
-        // the rows of the grids edited in place are this form's input too
-        .concat(fields.flatMap((f) => rowViolations(this.mapper, f, (entity as Json)[f.name])));
-      return [miss, br];
-    });
-    if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
-    if (broken.length) return this.handler.error(broken.join("; "));
-    this.handler.underParent(crud.constructor, entity, rq, id !== undefined);
-    await crud.save(entity);
+    const crudType = crud.constructor;
+    const display = crud.display();
+    const banner = fromDrawer && display.errorBanner !== "off";
+    const refused = (text: string, errors?: Json) =>
+      banner ? this.drawer(crudType, element, entity, mode, baseRoute, id, rq, crud, { message: text, errors }) : this.handler.error(text);
+    const wrong = this.refusedInput(element, entity, mode);
+    if (wrong) return refused(wrong.text, wrong.errors);
+    this.handler.underParent(crudType, entity, rq, id !== undefined);
+    try {
+      await crud.save(entity);
+    } catch (e) {
+      // a failed save keeps the drawer open and says why in it; a refusal stays a refusal
+      if (!banner || e instanceof MateuForbiddenException) throw e;
+      return refused(this.failureText(e, rq));
+    }
     observability.recordId(id ?? crud.idOf(entity));
-    if (id === undefined && crud.display().create !== "off" && crud.display().create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);
+    if (fromDrawer) {
+      const saved: Json = { variant: "success", position: "middle", title: "", text: "Saved", duration: 3000 };
+      const next = rq.actionId === SAVE_AND_NEXT && id !== undefined ? await this.nextDrawer(crud, element, id, rq, baseRoute) : undefined;
+      if (next) return { ...next, messages: [saved], commands: this.commandsFor(rq, UICommand.markAsClean(), UICommand.dispatchEvent(SAVED_IN_DRAWER_EVENT)) };
+      return increment({ messages: [saved], commands: this.commandsFor(rq, UICommand.markAsClean(), UICommand.closeModal(SAVED_IN_DRAWER_EVENT)) });
+    }
+    if (id === undefined && display.create !== "off" && display.create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);
     return this.navigate(baseRoute, "Saved", rq);
+  }
+
+  /** What the server refuses of a form's input: the text to show, and the fields it is about. */
+  private refusedInput(element: Function, entity: object, mode: "new" | "edit"): { text: string; errors: Json } | undefined {
+    return withOverride({ crudMode: mode }, () => {
+      const fields = viewFields(element).filter((f) => !hiddenInMode(f, mode) && editable(this.mapper, element, f));
+      const label = (f: FieldInfo) => f.marker<string>("label") ?? humanize(f.name);
+      const missing = fields.filter((f) => {
+        const v = (entity as Json)[f.name];
+        return f.has("required") && (v === null || v === undefined || (typeof v === "string" && v.trim() === ""));
+      });
+      const errors: Json = Object.fromEntries(missing.map((f) => [f.name, ["Please fill: " + label(f)]]));
+      if (missing.length) return { text: "Please fill: " + missing.map(label).join(", "), errors };
+      const found = violations(entity, element, fields).filter(([, msg]) => msg !== "Cannot be empty");
+      for (const [l, msg] of found) {
+        const f = fields.find((x) => label(x) === l);
+        if (f) errors[f.name] = [msg];
+      }
+      // the rows of the grids edited in place are this form's input too
+      const broken = found.map(([l, msg]) => `${l}: ${msg}`).concat(fields.flatMap((f) => rowViolations(this.mapper, f, (entity as Json)[f.name])));
+      return broken.length ? { text: broken.join("; "), errors } : undefined;
+    });
+  }
+
+  /** What the user reads of a save that failed, through the error boundary (which logs what is a bug). */
+  private failureText(e: unknown, rq: RunActionRq): string {
+    const said = describe(e, rq.actionId, undefined, currentRequest().correlationId ?? undefined, this.handler.logger)["text"] as string | undefined;
+    return said || "The record could not be saved";
+  }
+
+  private commandsFor(rq: RunActionRq, ...commands: UICommand[]): Json[] {
+    return commands.map((c) => c.toWire(this.handler.target(rq)) as Json);
+  }
+
+  private closeDrawer(rq: RunActionRq): Increment {
+    return increment({ commands: this.commandsFor(rq, UICommand.closeModal(), UICommand.markAsClean()) });
+  }
+
+  private async nextDrawer(crud: CrudBase<unknown>, element: Function, id: string, rq: RunActionRq, baseRoute: string): Promise<Increment | undefined> {
+    const next = await crud.nextIdAfter(id);
+    if (next === undefined || next === null) return undefined;
+    try {
+      await this.handler.ensureRecordReachable(crud.constructor, baseRoute, [next], { find: (known) => crud.get(known), idOf: (record) => crud.idOf(record), edits: true });
+    } catch (e) {
+      if (e instanceof MateuForbiddenException) return undefined; // not this caller's: closed, as after the last one
+      throw e;
+    }
+    return this.drawer(crud.constructor, element, await this.getOrNew(crud, element, next), "edit", baseRoute, next, rq, crud);
+  }
+
+  /** The create/edit form in the drawer over the list; re-sent with the same id, the open drawer is redrawn. */
+  private drawer(
+    cls: Function, element: Function, entity: object, mode: "new" | "edit", baseRoute: string, id: string | undefined, rq: RunActionRq,
+    crud?: CrudBase<unknown>, failed?: { message: string; errors?: Json },
+  ): Increment {
+    const base = trimTrailingSlashes(baseRoute);
+    const next = crud && mode === "edit" ? crud.display().saveAndNext : undefined;
+    let form = this.crudMapper.mapEntityForm(cls, element, entity, mode, mode === "new" ? `${base}/new` : `${base}/${id}/edit`, {
+      saveActionId: mode === "new" ? "create" : "save",
+      drawer: { saveAndNext: next && next !== "off" ? { label: crud!.saveAndNextLabel(), disabled: next === "disabled" } : undefined },
+    });
+    form = sealed(this.mapper.uploads, cls, form, this.handler.addressOf(rq), rq.route) as Json;
+    const notice = failed ? [this.mapper.mapComponent(new Notice({ id: "crud-drawer-error", text: failed.message, theme: "danger", fullWidth: true }))] : [];
+    form = { ...form, id: DRAWER_FORM_ID, initialData: { ...flattenState({ ...(form["initialData"] as Json) }), [DRAWER_MARKER]: true }, children: [...notice, ...(form["children"] as unknown[])] };
+    const drawer = client(meta("Drawer", { headerTitle: this.mapper.T(mode === "new" ? "New" : "Edit"), width: crud?.editDrawerWidth() ?? "36rem", content: form }), { id: DRAWER_ID });
+    const t = this.handler.target(rq);
+    const fragments: Json[] = [stripUndefined({ targetComponentId: t, component: drawer, data: this.handler.lookupLabels(element, entity), action: "Add" }) as Json];
+    if (failed?.errors && Object.keys(failed.errors).length) fragments.push({ targetComponentId: DRAWER_FORM_ID, data: { errors: failed.errors, _valid: false }, action: "Replace" });
+    // nothing takes focus: tell a screen reader too
+    const commands = failed ? this.commandsFor(rq, new UICommand("Announce", { text: failed.message, assertive: true })) : [];
+    return increment({ fragments, commands });
   }
 
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
@@ -1352,10 +1488,12 @@ export class CrudHandler {
     if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid, () => this.listingSearch(view, rq));
     const base = trimTrailingSlashes(baseRoute);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
+    const fromDrawer = listingDrawer(cls) && (mode === "list" || rq.componentState?.[DRAWER_MARKER] === true);
+    const opening = fromDrawer && (aid === "view" || aid === "edit") ? this.rowId(rq) : undefined;
     const find = caps.navigable ? view["view"] : caps.editable ? view["edit"] : undefined;
     const stored = { find: (known: string) => find?.call(view, known) };
-    await this.handler.ensureRecordReachable(cls, baseRoute, [id ?? (caps.editable && (aid === "save" || isLookupSearch(aid)) ? this.rowId(rq) : undefined)], {
-      ...stored, edits: aid === "save" || aid === "edit" || (aid === "" && mode === "edit"),
+    await this.handler.ensureRecordReachable(cls, baseRoute, [id ?? (caps.editable && (aid === "save" || isLookupSearch(aid)) ? this.rowId(rq) : opening)], {
+      ...stored, edits: aid === "save" || aid === "edit" || opening !== undefined || (aid === "" && mode === "edit"),
     });
     if (caps.creatable && (aid === "new" || aid === "create" || mode === "new")) this.handler.ensureMayCreate(cls, baseRoute);
     if (isLookupSearch(aid)) {
@@ -1373,6 +1511,18 @@ export class CrudHandler {
       const rowId = this.rowId(rq);
       if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
     }
+    if (fromDrawer) {
+      if (CANCELS.includes(aid)) return this.closeDrawer(rq);
+      if (aid === "new" && caps.creatable) {
+        const form = notStored((await view["creationForm"]!()) as object);
+        return this.drawer(cls, form.constructor as Function, form, "new", baseRoute, undefined, rq);
+      }
+      if (opening !== undefined) {
+        const editor = drawnRecord(await view["edit"]!(opening)) as object | null;
+        if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
+        return this.drawer(cls, editor.constructor as Function, editor, "edit", baseRoute, opening, rq);
+      }
+    }
     if (aid === "new" && caps.creatable) return this.navigate(`${base}/new`, undefined, rq);
     if (aid === "edit" && caps.editable && id !== undefined) return this.navigate(`${base}/${id}/edit`, undefined, rq);
     if (aid === "cancel-new" || aid === "cancel-view") return this.navigate(baseRoute, undefined, rq);
@@ -1384,6 +1534,7 @@ export class CrudHandler {
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
       await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true, saves: "edit" }));
+      if (fromDrawer) return this.saveInDrawer(cls, editor, "edit", baseRoute, rowId, rq, () => view["save"]!(editor));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       const savedId = await view["save"]!(editor);
       return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
@@ -1393,6 +1544,7 @@ export class CrudHandler {
       await withOverride({ crudMode: "new" }, async () => this.handler.bindState(form, withoutHiddenInputs(form.constructor as Function, rq.componentState ?? {}, "new"), { record: true, saves: "new" }));
       const chosen = (form as Json)["id"];
       if (chosen !== undefined && chosen !== null) await this.handler.ensureRecordReachable(cls, baseRoute, [String(chosen)], { ...stored, stored: true });
+      if (fromDrawer) return this.saveInDrawer(cls, form, "new", baseRoute, undefined, rq, () => view["create"]!(form));
       idempotency.checkpoint(); // the capability is declared: the write may replay
       await view["create"]!(form);
       return this.navigateAfterCreate(baseRoute, rq);

@@ -409,6 +409,8 @@ export const details = (): AnyDecorator => marker({ details: true });
 export const inlineEditing = (): AnyDecorator => marker({ inlineEditing: true });
 export const generatedValue = (generate?: () => unknown): AnyDecorator => marker({ generatedValue: generate ?? true });
 export const editableOnlyWhenCreating = (): AnyDecorator => marker({ editableOnlyWhenCreating: true });
+/** On a `Crud`: New and a row open the create/edit form in a drawer over the list, whose Save closes it and searches
+ *  again (Java's `Crud.editInDrawer()`). `display()` adds "Save and next" and turns off the error banner. */
 export const editInDrawer = (): AnyDecorator => marker({ editInDrawer: true });
 
 // ── Security ──────────────────────────────────────────────────────────────────────────────────
