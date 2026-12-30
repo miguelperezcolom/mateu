@@ -305,6 +305,11 @@ class Selector:
     def selected(self, row) -> SelectedItem:
         raise NotImplementedError
 
+    def selected_items(self, rows: list) -> list:
+        """The (id, label) pairs «Add selected» writes into a multi-valued field: the checked rows, each
+        through :meth:`selected` unless overridden."""
+        return [self.selected(row) for row in rows]
+
 
 F = TypeVar("F")
 R = TypeVar("R")

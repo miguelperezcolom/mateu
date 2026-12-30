@@ -147,6 +147,30 @@ internal sealed partial class ReflectionMapper
         return viewType.Find<PageSizeAttribute>() is { Value: > 0 } declared ? declared.Value : 0;
     }
 
+    /// <summary>A multi-valued field's selector (Java's PageListingBuilder): its rows can be checked, and «Add
+    /// selected» writes them all.</summary>
+    internal static ServerSideComponentDto WithAddSelected(ServerSideComponentDto component)
+    {
+        ComponentDto WithButton(ComponentDto node) => node is not ClientSideComponentDto client
+            ? node
+            : client.Metadata is CrudMetadataDto crud
+                ? client with
+                {
+                    Metadata = crud with
+                    {
+                        RowsSelectionEnabled = true,
+                        Toolbar = [.. crud.Toolbar, new ButtonDto("Add selected", SearchableSelection.AddSelected) { ButtonStyle = "primary" }],
+                    },
+                }
+                : client with { Children = client.Children.Select(WithButton).ToList() };
+
+        return component with
+        {
+            Children = component.Children.Select(WithButton).ToList(),
+            Actions = [.. component.Actions, new ActionDto(SearchableSelection.AddSelected, ValidationRequired: false, RowsSelectedRequired: true)],
+        };
+    }
+
     internal ServerSideComponentDto MapListing(Type viewType, Type filters, Type row, string route)
     {
         var title = viewType.Find<TitleAttribute>()?.Value ?? Naming.Humanize(viewType.Name);

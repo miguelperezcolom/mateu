@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, id_set_filter, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
+from .. import action_guard, id_set_filter, searchable_selection, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -223,6 +223,8 @@ class ListingHandlerMixin(MixinBase):
         # A selector dialog's row pick: write (id, label) back into the host field.
         if aid == "action-on-row-select" and issubclass(cls, Selector):
             return self.selector_row_selected(view, row_type, rq)
+        if aid == "action-on-row-" + searchable_selection.ADD_SELECTED and issubclass(cls, Selector):
+            return self.selector_rows_added(view, row_type, rq)
         # A @list_toolbar_button bulk method declared on the listing itself: a plain listing
         # dispatches it by the method's own name (Java's Listing.actions), a bridged one — and
         # any listing, through the open wildcard — as action-on-row-<method>.

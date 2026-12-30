@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -77,16 +78,35 @@ internal sealed partial class SyncHandler
         var fieldId = rq.ActionId!["codesearch-".Length..];
         var property = ReflectionMapper.EditableProperties(hostType)
             .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldId);
-        return OpenSelector(property?.Find<SearchableAttribute>()?.Selector, fieldId, rq);
+        // a multi-valued field's selector adds to what the field holds, named by the view model or itself
+        var multi = property is not null && SearchableSelection.IsMultiValued(property);
+        var named = multi && typeof(ILookupLabelSupplier).IsAssignableFrom(hostType) ? Activator.CreateInstance(hostType) : null;
+        return OpenSelector(property?.Find<SearchableAttribute>()?.Selector, fieldId, rq, multi, named);
     }
 
-    private UIIncrementDto OpenSelector(Type? selectorType, string fieldId, RunActionRqDto rq)
+    private UIIncrementDto OpenSelector(Type? selectorType, string fieldId, RunActionRqDto rq, bool multi = false, object? named = null)
     {
         if (selectorType is null || ReflectionMapper.ListingTypes(selectorType) is not { } listing)
             return Error($"no selector found for field {fieldId}");
 
-        var component = _mapper.MapListing(selectorType, listing.Filters, listing.Row, rq.ConsumedRoute ?? "")
-            with { InitialData = new Dictionary<string, object?> { ["_fieldId"] = fieldId } };
+        var component = _mapper.MapListing(selectorType, listing.Filters, listing.Row, rq.ConsumedRoute ?? "");
+        var initial = new Dictionary<string, object?> { ["_fieldId"] = fieldId };
+        if (multi)
+        {
+            var ids = GetState(rq.ComponentState, fieldId) is JsonElement { ValueKind: JsonValueKind.Array } held
+                ? held.EnumerateArray().Where(e => e.ValueKind != JsonValueKind.Null).Cast<object>().ToList()
+                : [];
+            initial = new Dictionary<string, object?>
+            {
+                ["fieldId"] = fieldId,
+                [SearchableSelection.Field] = fieldId,
+                [SearchableSelection.Multi] = true,
+                [SearchableSelection.Values] = ids,
+                [SearchableSelection.Labels] = SearchableSelection.LabelsOf(fieldId, ids, named, Activator.CreateInstance(selectorType)),
+            };
+            component = ReflectionMapper.WithAddSelected(component);
+        }
+        component = component with { InitialData = initial };
         var dialog = new ClientSideComponentDto(
             new DialogMetadataDto(null, null, component), null, [], null, null, null);
         return UIIncrementDto.Of(fragments:
@@ -106,15 +126,27 @@ internal sealed partial class SyncHandler
         BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
 
         var selected = (SelectedItem)view.GetType().GetMethod("Selected")!.Invoke(view, [row])!;
-        var fieldId = StateString(GetState(rq.ComponentState, "_fieldId")) ?? "";
-        return UIIncrementDto.Of(commands:
-        [
-            new UICommandDto(Target(rq), "DispatchEvent", new CustomEventDto("value-changed",
-                new Dictionary<string, object?> { ["fieldId"] = fieldId, ["value"] = selected.Id })),
-            new UICommandDto(Target(rq), "DispatchEvent", new CustomEventDto("data-changed",
-                new Dictionary<string, object?> { ["key"] = fieldId + "-label", ["value"] = selected.Label })),
-            new UICommandDto(Target(rq), "DispatchEvent", new CustomEventDto("close-modal-requested", null)),
-        ]);
+        return UIIncrementDto.Of(commands: SearchableSelection.Commands(Target(rq), [selected], rq.ComponentState));
+    }
+
+    /// <summary>«Add selected» of a multi-valued field's selector: every checked row, through the selector's
+    /// own reading of them (<see cref="ISelectedItemsSupplier{TRow}"/>) or else one by one.</summary>
+    private static UIIncrementDto SelectorRowsAdded(object view, Type rowType, RunActionRqDto rq)
+    {
+        var raw = GetState(rq.Parameters, "crud_selected_items") ?? GetState(rq.ComponentState, "crud_selected_items");
+        var rows = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(rowType))!;
+        if (raw is JsonElement { ValueKind: JsonValueKind.Array } checkedRows)
+            foreach (var el in checkedRows.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object))
+            {
+                var row = Activator.CreateInstance(rowType)!;
+                BindState(row, el.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
+                rows.Add(row);
+            }
+        var own = typeof(ISelectedItemsSupplier<>).MakeGenericType(rowType);
+        var picked = own.IsInstanceOfType(view)
+            ? (IEnumerable<SelectedItem>)own.GetMethod("SelectedItems")!.Invoke(view, [rows])!
+            : rows.Cast<object>().Select(row => (SelectedItem)view.GetType().GetMethod("Selected")!.Invoke(view, [row])!);
+        return UIIncrementDto.Of(commands: SearchableSelection.Commands(Target(rq), picked.ToList(), rq.ComponentState));
     }
 
     /// <summary>A declarative Listing's search: hydrates the TYPED filters from the component

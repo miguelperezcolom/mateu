@@ -107,7 +107,7 @@ from ._common import (
 LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;"
 #: The frame around a crud listing (Java: the crud mediator's content and its page).
 FULL_WIDTH = "width: 100%;"
-from .. import uploaded_import
+from .. import searchable_selection, uploaded_import
 
 
 
@@ -745,6 +745,25 @@ class CrudMapperMixin(MixinBase):
             page_type=page_type_of(cls),
             style=FULL_WIDTH if bridged else None,
         )
+
+    def with_add_selected(self, component: ServerSideComponent) -> ServerSideComponent:
+        """A multi-valued field's selector (Java's PageListingBuilder): its rows can be checked, and «Add
+        selected» writes them all."""
+        action = "action-on-row-" + searchable_selection.ADD_SELECTED
+
+        def with_button(node):
+            if isinstance(getattr(node, "metadata", None), CrudMetadata):
+                return node.model_copy(update={"metadata": node.metadata.model_copy(update={
+                    "rows_selection_enabled": True,
+                    "toolbar": [*node.metadata.toolbar,
+                                Button(label="Add selected", action_id=action, button_style="primary")],
+                })})
+            children = getattr(node, "children", None)
+            return node if not children else node.model_copy(
+                update={"children": [with_button(c) for c in children]})
+
+        return with_button(component).model_copy(update={"actions": [
+            *component.actions, Action(id=action, rows_selected_required=True, validation_required=False)]})
 
     def listing_filters(self, filters_type) -> list[FormFieldMetadata]:
         out: list[FormFieldMetadata] = []

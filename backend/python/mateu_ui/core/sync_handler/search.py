@@ -48,13 +48,14 @@ from ..naming import (
 from mateu_ui.uidl import GroupActionVisibility
 
 from ..reflection import methods_with, view_fields
-from .. import action_guard, held_values, id_set_filter, multilingual, nested_lookups
+from .. import action_guard, held_values, id_set_filter, multilingual, nested_lookups, searchable_selection
 from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.placement import Lookup
 from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
+from mateu_ui.uidl import LookupLabelSupplier
 from ._base import MixinBase
 from .record_not_found import RecordNotFound
 from ._common import (
@@ -78,20 +79,37 @@ class SearchHandlerMixin(MixinBase):
         fragment; the host field id travels in the selector's initial data so the row pick can
         address it back (mirrors Java's CodeSearchFieldActionRunner)."""
         field_id = (rq.action_id or "")[len("codesearch-"):]
-        selector_type = None
+        selector_type: Any = None
+        multi = False
         if "-" in field_id:
             holder = form if form is not None else host_type()
             selector_type = self._nested_field(holder, rq, field_id, Searchable, only).field.marker(Searchable).selector
         for f in view_fields(host_type):
             if camel_case(f.name) == field_id and f.has(Searchable):
                 selector_type = f.marker(Searchable).selector
+                multi = searchable_selection.is_multi_valued(f.type)
                 break
         listing = listing_types(selector_type) if selector_type is not None else None
         if listing is None:
             return self.error(f"no selector found for field {field_id}")
 
         component = self.mapper.map_listing(selector_type, rq.consumed_route or "")
-        component.initial_data = {"_fieldId": field_id}
+        initial: dict[str, Any] = {"_fieldId": field_id}
+        if multi:
+            # a pick ADDS to the ids the field holds: the selector opens with row selection and «Add selected»
+            held = (rq.component_state or {}).get(field_id)
+            ids = [v for v in held if v is not None] if isinstance(held, list) else []
+            # the view model labels its own ids when it can, else the selector (Java's SearchableValues)
+            named = (form if form is not None else host_type()) if issubclass(host_type, LookupLabelSupplier) else None
+            initial.update({
+                "fieldId": field_id,
+                searchable_selection.FIELD: field_id,
+                searchable_selection.MULTI: True,
+                searchable_selection.VALUES: ids,
+                searchable_selection.LABELS: searchable_selection.labels_of(field_id, ids, named, selector_type()),
+            })
+            component = self.mapper.with_add_selected(component)
+        component.initial_data = initial
         dialog = ClientSideComponent(
             metadata=DialogMetadata(content=component), children=[],
         )
@@ -109,27 +127,28 @@ class SearchHandlerMixin(MixinBase):
         """A selector dialog's row pick: rebuilds the clicked row, asks the Selector for the
         (id, label) pair and writes it back into the host field via the event bus —
         value-changed sets the value, data-changed the display label, close-modal-requested
-        dismisses the dialog (mirrors Java's Listing.handleActionOnRow("select"))."""
+        dismisses the dialog (mirrors Java's Listing.handleActionOnRow("select")). A multi-valued
+        field ADDS the row to the ids it holds (``searchable_selection``)."""
         raw = (rq.parameters or {}).get("_clickedRow")
         if not isinstance(raw, dict):
             return self.error("action-on-row-select requires a _clickedRow parameter")
         row = row_type()
         self.bind_state(row, raw, record=True)
+        return UIIncrement(commands=searchable_selection.commands(
+            self.target(rq), [view.selected(row)], rq.component_state or {}))
 
-        selected = view.selected(row)
-        field_id = str((rq.component_state or {}).get("_fieldId") or "")
-        return UIIncrement.of(
-            commands=[
-                UICommand(target_component_id=self.target(rq), type="DispatchEvent",
-                          data=CustomEventRecord(event_name="value-changed",
-                                                 detail={"fieldId": field_id, "value": selected.id})),
-                UICommand(target_component_id=self.target(rq), type="DispatchEvent",
-                          data=CustomEventRecord(event_name="data-changed",
-                                                 detail={"key": field_id + "-label", "value": selected.label})),
-                UICommand(target_component_id=self.target(rq), type="DispatchEvent",
-                          data=CustomEventRecord(event_name="close-modal-requested")),
-            ]
-        )
+    def selector_rows_added(self, view, row_type, rq: RunActionRq) -> UIIncrement:
+        """«Add selected» of a multi-valued field's selector: every checked row."""
+        checked = (rq.parameters or {}).get("crud_selected_items") or (rq.component_state or {}).get(
+            "crud_selected_items")
+        rows = []
+        for raw in checked if isinstance(checked, list) else []:
+            if isinstance(raw, dict):
+                row = row_type()
+                self.bind_state(row, raw, record=True)
+                rows.append(row)
+        return UIIncrement(commands=searchable_selection.commands(
+            self.target(rq), view.selected_items(rows), rq.component_state or {}))
 
     def listing_search(self, view, rq: RunActionRq) -> UIIncrement:
         """A capability Listing's search: builds the :class:`SearchRequest` — free text only

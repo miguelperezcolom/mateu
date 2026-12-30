@@ -29,7 +29,7 @@ from mateu_ui.uidl import (
     Searchable,
 )
 
-from .. import row_editing
+from .. import searchable_selection, row_editing
 
 from .. import action_guard, held_values, multilingual, nested_forms, nested_lookups, validation
 from ..mapper import ReflectionMapper
@@ -180,11 +180,20 @@ class ResponseHelpersMixin(MixinBase):
             if not self.mapper._permitted(f) or camel_case(f.name) in yaml_hidden.get():
                 continue
             value = getattr(instance, f.name, None)
+            searchable = f.marker(Searchable)
+            field_id = camel_case(f.name)
+            if searchable is not None and searchable_selection.is_multi_valued(f.type):
+                # the chips and the joined text of a multi-valued field, empty too
+                ids = [v for v in value if v is not None] if isinstance(value, (list, tuple, set, frozenset)) else []
+                selector = searchable.selector() if ids else None
+                labels = searchable_selection.labels_of(field_id, ids, supplier_host, selector)
+                data = data or {}
+                data[field_id + searchable_selection.LABELS_SUFFIX] = labels
+                data[field_id + searchable_selection.LABEL_SUFFIX] = ", ".join(labels.values())
+                continue
             if value is None or held_values.said(self.mapper, value) in (None, ""):
                 continue
-            field_id = camel_case(f.name)
             label = None
-            searchable = f.marker(Searchable)
             if searchable is not None:
                 selector = searchable.selector()
                 if isinstance(selector, LookupLabelSupplier):

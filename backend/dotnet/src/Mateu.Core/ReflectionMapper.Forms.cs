@@ -1465,6 +1465,8 @@ internal sealed partial class ReflectionMapper
     {
         // a multilingual text (a dictionary language → text) is one text field (Java: a Map is "string")
         if (p?.Find<MultilingualAttribute>() != null) return "string";
+        // several ids picked in a selector: an array, a C# array included
+        if (p is not null && SearchableSelection.IsMultiValued(p)) return "array";
         // A list-of-values field (e.g. [BulletedList]) is an array on the wire (Java parity).
         if (t.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(t) && t != typeof(string))
             return "array";

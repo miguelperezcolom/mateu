@@ -900,6 +900,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 UploadImport.Action when view is IUploadEnabled => RunImport(view, rq),
                 // A selector dialog's row pick: write (id, label) back into the host field.
                 "action-on-row-select" => SelectorRowSelected(view, listing.Row, rq),
+                SearchableSelection.AddSelected when view.GetType().GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ISelector<>)) =>
+                    SelectorRowsAdded(view, listing.Row, rq),
                 // A [GroupAction] button on a group header row (the group value in _groupValue).
                 { } groupAction when groupAction.StartsWith("action-on-row-") =>
                     GroupActionResult(type, view, groupAction["action-on-row-".Length..], rq),
@@ -1896,8 +1898,19 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             // what the caller may not read has neither a value nor a label here, as in the state
             if (!ReadableValues.MayRead(p)) continue;
-            if (p.GetValue(instance)?.ToString() is not { Length: > 0 } id) continue;
             var fieldId = Naming.CamelCase(p.Name);
+            if (SearchableSelection.IsMultiValued(p))
+            {
+                // the chips and the joined text of a multi-valued field, empty too
+                var ids = (p.GetValue(instance) as System.Collections.IEnumerable)?.Cast<object?>().OfType<object>().ToList() ?? [];
+                var selector = ids.Count > 0 ? Activator.CreateInstance(p.Find<SearchableAttribute>()!.Selector) : null;
+                var labels = SearchableSelection.LabelsOf(fieldId, ids, supplierHost, selector);
+                data ??= new Dictionary<string, object?>();
+                data[fieldId + "-labels"] = labels;
+                data[fieldId + "-label"] = string.Join(", ", labels.Values);
+                continue;
+            }
+            if (p.GetValue(instance)?.ToString() is not { Length: > 0 } id) continue;
             string? label = null;
             if (p.Find<SearchableAttribute>() is { } searchable)
             {
