@@ -59,13 +59,12 @@ impl SavedViewStore for InMemorySavedViews {
             if !all.contains_key(owner) && all.len() >= Self::OWNERS {
                 return Err(UserError::new("Saved views are full on this server. Try again later.").into());
             }
-            let own = all.entry(owner.into()).or_default();
-            let count: usize = own.values().map(Vec::len).sum();
-            let list = own.entry(scope.into()).or_default();
-            let at = list.iter().position(|v| v.name == view.name);
-            if at.is_none() && count >= Self::OF_AN_OWNER {
+            let there = all.get(owner);
+            let at = there.and_then(|own| own.get(scope)?.iter().position(|v| v.name == view.name));
+            if at.is_none() && there.is_some_and(|own| own.values().map(Vec::len).sum::<usize>() >= Self::OF_AN_OWNER) {
                 return Err(UserError::new("You have too many saved views. Delete some first.").into());
             }
+            let list = all.entry(owner.into()).or_default().entry(scope.into()).or_default();
             if view.preferred {
                 list.iter_mut().for_each(|v| v.preferred = false);
             }
@@ -112,6 +111,8 @@ mod tests {
             store.save("ana", &format!("list {}", n % 20), view(n)).await.unwrap();
         }
         assert!(store.save("ana", "list 0", view(1000)).await.is_err());
+        assert!(store.save("ana", "another list", view(1000)).await.is_err());
+        assert_eq!(store.views()["ana"].len(), 20, "a list with nothing in it is not kept");
         store.save("ana", "list 0", view(0)).await.unwrap();
         store.save("bob", "list 0", view(1000)).await.unwrap();
         store.delete("bob", "list 0", "v1000").await.unwrap();
