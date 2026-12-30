@@ -88,7 +88,7 @@ impl<'a> Exchange<'a> {
         said(self.request.identity.as_ref().map(|who| who.name.as_str()))
     }
 
-    fn data(&self, name: &str, value: Value) -> Increment {
+    pub fn data(&self, name: &str, value: Value) -> Increment {
         let mut data = Json::new();
         data.insert(name.into(), value);
         Increment::fragment(json!({"targetComponentId": self.rq.initiator, "data": data, "action": "Replace"}))

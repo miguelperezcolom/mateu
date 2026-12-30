@@ -52,6 +52,7 @@ pub mod meta;
 mod model;
 #[doc(hidden)]
 pub mod probe;
+pub mod saved_views;
 pub mod uploads;
 pub mod wire;
 pub mod wizard;

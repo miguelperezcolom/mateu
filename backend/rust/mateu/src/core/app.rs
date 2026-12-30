@@ -188,6 +188,11 @@ pub(crate) fn live_of(page: &TypeMeta, model: &dyn crate::Model) -> (bool, bool)
 }
 
 impl Drawing<'_> {
+    /// Whether the views the caller saves are kept on the server.
+    pub fn keeps_views(&self) -> bool {
+        self.mateu.saved_views().is_some() && self.request.identity.as_ref().is_some_and(|who| !who.name.trim().is_empty())
+    }
+
     /// The values of the header; in an application with a stream, with what was said last of each.
     pub fn header_values(&self, mut declared: Vec<Value>, live: bool) -> Vec<Value> {
         let said = if live { self.mateu.live().header_values() } else { Default::default() };
@@ -284,6 +289,7 @@ impl Drawing<'_> {
             "mobileQr": flag(&code, "mobileQr", options.mobile_qr),
             "liveUpdates": on(live),
             "presence": on(presence),
+            "savedViewsOnServer": on(self.keeps_views()),
             "defaultColorScheme": one_of(code["defaultColorScheme"].as_str().or(options.default_color_scheme.as_deref()), &["light", "dark"]),
             "layout": text(&code, "layout").or(options.layout.clone()).unwrap_or("SINGLE_SLOT".into()),
             "accentColor": text(&code, "accentColor").or(options.accent_color.clone()),

@@ -27,6 +27,7 @@ pub(crate) mod sync;
 pub(crate) mod timer;
 pub(crate) mod validation;
 pub(crate) mod view;
+mod views;
 pub(crate) mod way;
 
 use crate::context::RequestContext;
@@ -37,6 +38,7 @@ use crate::idempotency::{IdempotencyStore, InMemoryKeys};
 use crate::inbox::{InMemoryInbox, InboxStore};
 use crate::live::{Change, InMemoryPresence, Live, PresenceStore};
 use crate::meta::TypeMeta;
+use crate::saved_views::{InMemorySavedViews, SavedViewStore};
 use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
 use increment::Increment;
@@ -89,6 +91,8 @@ struct Parts {
     presence: Box<dyn PresenceStore>,
     exporters: Vec<Box<dyn ListingExporter>>,
     documents: Documents,
+    /// None: they stay in the browser.
+    saved_views: Option<Box<dyn SavedViewStore>>,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
     /// The texts already said to be missing.
@@ -119,6 +123,8 @@ pub struct MateuBuilder {
     live: Live,
     presence: Option<Box<dyn PresenceStore>>,
     exporters: Vec<Box<dyn ListingExporter>>,
+    saved_views: Option<Box<dyn SavedViewStore>>,
+    views_in_browser: Option<bool>,
 }
 
 impl MateuBuilder {
@@ -194,6 +200,16 @@ impl MateuBuilder {
         self.exporters.push(Box::new(exporter));
         self
     }
+    /// Where the searches each user keeps of a list are: in the memory of the process if it is not said.
+    pub fn saved_view_store(mut self, store: impl SavedViewStore + 'static) -> Self {
+        self.saved_views = Some(Box::new(store));
+        self
+    }
+    /// Leaves the saved views in the browser of each user (`MATEU_SAVED_VIEWS_STORAGE=browser`), as for who has no name.
+    pub fn saved_views_in_browser(mut self, in_browser: bool) -> Self {
+        self.views_in_browser = Some(in_browser);
+        self
+    }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
         self.http = options;
         self
@@ -260,6 +276,9 @@ impl MateuBuilder {
         let env = |name: &str| std::env::var(name).ok();
         let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
         let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
+        let of_the_env = || env("MATEU_SAVED_VIEWS_STORAGE").is_some_and(|v| v.trim().eq_ignore_ascii_case("browser"));
+        let in_browser = self.views_in_browser.unwrap_or_else(of_the_env);
+        let saved_views = (!in_browser).then(|| self.saved_views.unwrap_or_else(|| Box::<InMemorySavedViews>::default()));
         let ui = self.http.ui.clone().or_else(|| env("MATEU_UI").filter(|v| !v.trim().is_empty()).map(Into::into));
         let renderer = ui.map(|at| crate::http::Renderer::at(&at).map_err(|why| BuildError(format!("the web renderer at {}: {why}", at.display()))));
         Ok(Mateu(Arc::new(Parts {
@@ -279,6 +298,7 @@ impl MateuBuilder {
             presence,
             exporters,
             documents: Documents::default(),
+            saved_views,
             swept: AtomicU64::new(0),
             keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
@@ -320,6 +340,9 @@ impl Mateu {
     }
     pub(crate) fn documents(&self) -> &Documents {
         &self.0.documents
+    }
+    pub(crate) fn saved_views(&self) -> Option<&dyn SavedViewStore> {
+        self.0.saved_views.as_deref()
     }
     pub(crate) fn swept(&self) -> &AtomicU64 {
         &self.0.swept
@@ -432,6 +455,9 @@ impl Mateu {
             return Ok(answer);
         }
         if let Some(answer) = exchange.asked_by_the_shell().await? {
+            return Ok(answer);
+        }
+        if let Some(answer) = exchange.saved_views().await? {
             return Ok(answer);
         }
         if let Some(answer) = exchange.followed_by_the_shell().await? {

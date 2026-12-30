@@ -242,3 +242,64 @@ async fn what_an_action_did_is_told_when_the_inbox_is_down() {
     let told = ask(&app, "ana", json!({"route": "/work", "serverSideType": "Work", "actionId": "export"})).await.unwrap();
     assert_eq!(told["messages"][0]["text"], "It is ready");
 }
+
+async fn views(app: &Mateu, who: &str, action: &str, rest: Value) -> Result<Value, String> {
+    let mut parameters = json!({"scope": "guests"});
+    parameters.as_object_mut().unwrap().extend(rest.as_object().cloned().unwrap());
+    let answer = shell(app, who, &format!("_saved-views-{action}"), parameters).await.map_err(|refused| refused.0)?;
+    match answer["messages"][0]["text"].as_str() {
+        Some(why) => Err(why.into()),
+        None => Ok(answer["fragments"][0]["data"]["_savedViews"].clone()),
+    }
+}
+
+#[tokio::test]
+async fn each_user_keeps_their_own_searches() {
+    let app = desk();
+    let mine = json!({"name": " Mine ", "values": {"name": "x", "empty": "", "tags": ["a", null]}, "isDefault": true});
+    let kept = json!([{"name": "Mine", "values": {"name": "x", "tags": ["a"]}, "isDefault": true}]);
+    assert_eq!(views(&app, "ana", "save", mine).await.unwrap(), kept);
+    assert_eq!(views(&app, "ana", "list", json!({})).await.unwrap(), kept);
+    assert_eq!(views(&app, "luis", "list", json!({})).await.unwrap(), json!([]));
+    assert_eq!(views(&app, "ana", "list", json!({"scope": "rooms"})).await.unwrap(), json!([]));
+    views(&app, "ana", "save", json!({"name": "Other", "values": {"searchText": "z"}, "isDefault": true})).await.unwrap();
+    views(&app, "ana", "rename", json!({"name": "Mine", "newName": "Old"})).await.unwrap();
+    let names = |views: Value| views.as_array().unwrap().iter().map(|v| (v["name"].as_str().unwrap().to_string(), v["isDefault"] == true)).collect::<Vec<_>>();
+    let after = names(views(&app, "ana", "default", json!({"name": "Old"})).await.unwrap());
+    assert_eq!(after, [("Other".to_string(), false), ("Old".to_string(), true)]);
+    assert_eq!(names(views(&app, "ana", "delete", json!({"name": "Old"})).await.unwrap()), [("Other".to_string(), false)]);
+}
+
+#[tokio::test]
+async fn a_search_nobody_can_keep_is_refused() {
+    let app = desk();
+    assert!(views(&app, "", "list", json!({})).await.unwrap_err().contains("not kept here"));
+    let in_browser = Mateu::new().page::<FrontDesk>().saved_views_in_browser(true).log(|_| {}).build().unwrap();
+    assert!(views(&in_browser, "ana", "list", json!({})).await.unwrap_err().contains("not kept here"));
+    for (app, who, says) in [(&app, "ana", true), (&app, "", false), (&in_browser, "ana", false)] {
+        let drawn = ask(app, who, json!({"route": ""})).await.unwrap();
+        assert_eq!(drawn["fragments"][0]["component"]["metadata"]["savedViewsOnServer"] == true, says);
+    }
+    let save = |rest: Value| {
+        let mut said = json!({"name": "n", "values": {"a": 1}});
+        said.as_object_mut().unwrap().extend(rest.as_object().cloned().unwrap());
+        said
+    };
+    for (said, why) in [
+        (json!({"values": {"a": {"b": 1}}}), "That view cannot be saved."),
+        (json!({"values": {"a": [[1]]}}), "That view cannot be saved."),
+        (json!({"values": {"a": "x".repeat(2001)}}), "That view cannot be saved."),
+        (json!({"values": {"a": ""}}), "Apply some filters first."),
+        (json!({"name": "a\u{1}b"}), "That name is too long."),
+        (json!({"name": " "}), "Give the view a name."),
+        (json!({"scope": " "}), "Which listing?"),
+    ] {
+        assert_eq!(views(&app, "ana", "save", save(said)).await.unwrap_err(), why);
+    }
+    assert_eq!(views(&app, "ana", "default", json!({"name": "no"})).await.unwrap_err(), "That view no longer exists.");
+    for n in 0..50 {
+        views(&app, "ana", "save", save(json!({"name": format!("v{n}")}))).await.unwrap();
+    }
+    assert!(views(&app, "ana", "save", save(json!({"name": "one more"}))).await.unwrap_err().contains("too many saved views"));
+    assert_eq!(views(&app, "ana", "rename", json!({"name": "v1", "newName": "v2"})).await.unwrap_err(), "A view with that name already exists.");
+}
