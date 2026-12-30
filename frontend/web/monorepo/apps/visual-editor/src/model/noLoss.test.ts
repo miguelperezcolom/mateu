@@ -109,6 +109,8 @@ describe('the palette', () => {
         const [dialog, confirm] = parse(preview).content
         expect(dialog).toMatchObject({ type: 'Card', id: 've-0', content: { type: 'Text', id: 've-0-0' } })
         expect(confirm).toMatchObject({ type: 'Card', id: 've-1', title: { text: 'Leave?' } })
+        const drawer = parse(decorateForPreview(parsePage('type: Drawer\nheaderTitle: Order\nsubtitle: SO-1\n')))
+        expect(drawer).toMatchObject({ type: 'Card', subtitle: { text: 'SO-1' } })
     })
 })
 

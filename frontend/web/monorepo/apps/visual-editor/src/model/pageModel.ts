@@ -687,7 +687,7 @@ function onThePage(node: any): any {
         type: 'Card',
         id: out.id,
         title: text(out.headerTitle ?? (typeof out.header === 'string' ? out.header : undefined) ?? out.title),
-        subtitle: text(out.type.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()),
+        subtitle: text(typeof out.subtitle === 'string' && out.subtitle ? out.subtitle : out.type.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()),
         header: typeof out.header === 'object' ? out.header : undefined,
         content: out.content ?? text(out.message ?? out.text),
         footer: out.footer ?? (buttons.length ? { type: 'HorizontalLayout', content: buttons } : undefined),
