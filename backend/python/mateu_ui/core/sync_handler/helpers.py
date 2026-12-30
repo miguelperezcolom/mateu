@@ -11,6 +11,7 @@ from datetime import (
 )
 from decimal import Decimal
 from enum import Enum
+from uuid import UUID
 import hashlib
 import json
 import re
@@ -585,6 +586,8 @@ class ResponseHelpersMixin(MixinBase):
                 return float(raw)
             if target is Decimal:
                 return Decimal(str(raw))
+            if target is UUID:
+                return raw if isinstance(raw, UUID) else UUID(str(raw))
             if target is date:
                 return date.fromisoformat(raw)
             if target is datetime:

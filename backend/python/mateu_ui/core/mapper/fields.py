@@ -29,6 +29,7 @@ from datetime import (
     time,
 )
 from decimal import Decimal
+from uuid import UUID
 from typing import (
     Any,
     get_args,
@@ -144,6 +145,9 @@ def is_component_list(f) -> bool:
 
 #: How deep nested forms are walked for their actions (Java's ActionMapper).
 _MAX_NESTED_FORM_DEPTH = 6
+
+#: What a list may hold besides the built-in types without its items being rows of a grid.
+_PLAIN = (date, datetime, time, Decimal, UUID, Any)
 
 
 class FieldMapperMixin(MixinBase):
@@ -308,7 +312,10 @@ class FieldMapperMixin(MixinBase):
             return None
         args = get_args(f.type)
         arg = args[0] if args else None
-        return arg if isinstance(arg, type) and arg is not str and not is_enum(arg) else None
+        # plain values (numbers, dates, ids, maps) are the field's value, not rows with fields of their own
+        if not isinstance(arg, type) or is_enum(arg) or arg.__module__ == "builtins" or arg in _PLAIN:
+            return None
+        return arg
 
     def map_grid_field(self, f, row_type, instance, read_only: bool) -> ClientSideComponent:
         """A list-of-rows field → a grid FormField (dataType "array", stereotype "grid", one
