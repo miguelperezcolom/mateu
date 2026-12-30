@@ -45,6 +45,9 @@ public class SubNumbered : SubStudentsBase
     public override SubStudent? Get(string id) => int.TryParse(id, out var n) ? new() { Id = $"{n}", Name = "Ada" } : null;
 }
 
+[UI("sub-yard/rooms")]
+public class SubYardRooms : SubStudentsBase;
+
 public class SubNumberedPage : SubPlain
 {
     [Button]
@@ -95,6 +98,8 @@ public class SubRoutes : IRouteEntrySupplier
         RouteEntry.Of("sub-own/:id", typeof(SubOwnEditPage).FullName!),
         RouteEntry.Of("sub-numbered/:id", typeof(SubNumberedPage).FullName!),
         RouteEntry.Of("sub-numbered/7", null) with { Access = new Access(Roles: ["boss"]) },
+        RouteEntry.Of("sub-yard/rooms/new", typeof(SubNumberedPage).FullName!),
+        RouteEntry.Of("sub-yard/:what/new", null) with { Access = new Access(Roles: ["boss"]) },
     ];
 }
 
@@ -215,4 +220,10 @@ public class CrudSubRouteNavigationTests
         foreach (var closed in new[] { "sub-numbered/7", "sub-numbered/07" })
             Assert.Throws<MateuForbiddenException>(() => Run(closed, type, action));
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("hit")]
+    public void A_creation_closed_in_the_crud_is_closed_in_the_page(string action) =>
+        Assert.Throws<MateuForbiddenException>(() => Run("sub-yard/rooms/new", action.Length > 0 ? typeof(SubNumberedPage) : null, action));
 }

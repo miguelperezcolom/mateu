@@ -303,3 +303,23 @@ def test_a_record_closed_in_the_crud_is_closed_in_the_page(action):
     for closed in ("numbered/7", "numbered/07"):
         with pytest.raises(MateuForbiddenException):
             ask(closed)
+
+
+@ui("/yard/rooms")
+class YardRooms(Base):
+    pass
+
+
+class ClosedCreationRoutes(RouteEntrySupplier):
+    def routes(self):
+        return [RouteEntry(route="yard/rooms/new", view_model=type_name(NumberedPage)),
+                RouteEntry(route="yard/:what/new", access=Access(roles=("boss",)))]
+
+
+@pytest.mark.parametrize("action", ["", "hit"])
+def test_a_creation_closed_in_the_crud_is_closed_in_the_page(action):
+    handler = SyncHandler(MateuRegistry(YardRooms, ClosedCreationRoutes))
+    with pytest.raises(MateuForbiddenException):
+        handler.handle(RunActionRq(
+            route="yard/rooms/new", consumed_route="", server_side_type=type_name(NumberedPage) if action else None,
+            action_id=action, component_state={}, parameters={}))
