@@ -60,6 +60,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Rust: a button keeps its `#[shortcut]` without `#[action]`.
 - Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
 - TypeScript: `UICommand.closeModal(event)` reaches whoever listens to the event.
+- Web: text searched while a list was still loading keeps its rows; the slower first answer put the whole list back.
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
 - Python: a list of numbers, dates or UUIDs in a form keeps its values when it is saved. They were lost.
 - .NET: a field emptied in the browser is emptied in the object. A number kept its old value.

@@ -347,6 +347,25 @@ describe('a listing search is latest-wins', () => {
         expect(sent.map(e => e.detail.superseded())).toEqual([true, false, false])
     })
 
+    it('text searched while the page still loads supersedes its first search, which names no listing', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(el, 'search')
+        expect(sent[0].detail.superseded()).toBe(false)
+        request(el, 'search', { parameters: { crudId: 'crud', _searchState: { searchText: 'madrid' } } })
+        expect(sent.map(e => e.detail.superseded())).toEqual([true, false])
+        // and the other way round: after a delete the component searches again by itself
+        request(el, 'search')
+        expect(sent.map(e => e.detail.superseded())).toEqual([true, true, false])
+    })
+
+    it('with several listings, a search that names none is not superseded by one of them', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(el, 'search')
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: {} } })
+        request(el, 'search', { parameters: { crudId: 'lines', _searchState: {} } })
+        expect(sent.map(e => e.detail.superseded())).toEqual([false, false, false])
+    })
+
     it('the page fetches of an infinite listing (a callback each) are all wanted', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
         request(el, 'search', { parameters: { crudId: 'orders', _searchState: { page: 1 } }, callback: () => {} })
