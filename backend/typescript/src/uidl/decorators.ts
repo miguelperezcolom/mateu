@@ -84,6 +84,12 @@ export const pageTitle = (value: string): AnyDecorator => marker({ pageTitle: va
 export const subtitle = (value: string): AnyDecorator => marker({ subtitle: value });
 export const overline = (value: string): AnyDecorator => marker({ overline: value });
 export const titlePlaceholder = (value: string): AnyDecorator => marker({ titlePlaceholder: value });
+/** The rows of this list (a Crud or a Listing) can be dragged — the selected ones, or the one under the pointer — onto
+ *  a `DropZone` accepting `type` (Java's @DragRows). */
+export const dragRows = (type: string): AnyDecorator => {
+  if (!type?.trim()) throw new Error("@dragRows needs the drag type a drop zone accepts");
+  return marker({ dragRows: type });
+};
 export const compact = (): AnyDecorator => marker({ compact: true });
 
 /** A listing's DEFAULT page size (`@pageSize(50)`): rows per page until the user picks another

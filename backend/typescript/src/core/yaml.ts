@@ -982,6 +982,7 @@ const CHILDREN_KEY: Record<string, string> = {
   TabLayout: "tabs",
   Tab: "content",
   Notice: "content",
+  DropZone: "content",
 };
 
 /** Types an authored YAML node takes the reference DTO's non-zero defaults for (the rest travel as authored). */
@@ -1106,6 +1107,8 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
     case "CarouselLayout":
       // duration is a primitive in Java's record: 0 travels (a meaningful zero)
       return client(md(type, { ...props, duration: props["duration"] ?? 0 }), { ...envelope, children });
+    case "DropZone":
+      return client(md(type, { ...props, parameters: props["parameters"] ?? {} }), { ...envelope, children });
     case "HeroSection":
       if (props["tone"] === "auto") delete props["tone"];
       return client(md(type, props), { ...envelope, children });

@@ -1720,6 +1720,8 @@ export class Mapper {
         delete props["columns"];
         return { metadata: meta("ResponsiveGrid", { ...props, gridTemplateColumns: columns?.length ? columns.join(" ") : undefined }), children: [...content, ...children] };
       }
+      case "DropZone":
+        return { metadata: meta("DropZone", { ...props, parameters: props["parameters"] ?? {} }), children };
       case "Notice": {
         const content = (props["content"] ?? []) as ComponentDto[];
         delete props["content"];
@@ -1971,6 +1973,7 @@ function matrixGridMetadata(props: Json): Json {
 
 const CHILD_KEYS: Record<string, string[]> = {
   Form: ["content"],
+  DropZone: ["content"],
   VerticalLayout: ["content"],
   HorizontalLayout: ["content"],
   Div: ["content"],

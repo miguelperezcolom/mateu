@@ -215,6 +215,12 @@ export interface DialogProps extends ComponentProps {
 /** A modal (or modeless) dialog over the page (returned from an action). */
 export const Dialog = fluent<DialogProps>("Dialog");
 
+/** A place to DROP dragged rows (of a list marked `@dragRows(type)`): a titled area around any content. Declare the
+ *  method with `@action()`. Dropping rows of
+ *  the `accept`ed type runs `actionId` with its `parameters` plus `_draggedIds` and `_dragType`. The ids come from
+ *  the browser: the action checks them as any other input. */
+export const DropZone = fluent<ComponentProps & { accept?: string; actionId?: string; parameters?: Record<string, unknown>; title?: string; subtitle?: string; content?: Component[] }>("DropZone");
+
 export const Avatar = fluent<ComponentProps & { name?: string; abbreviation?: string; image?: string }>("Avatar");
 
 export const DashboardPanel = fluent<ComponentProps & { title?: string; subtitle?: string; colSpan?: number; rowSpan?: number; content?: Component }>("DashboardPanel");

@@ -505,6 +505,7 @@ export class CrudMapper {
         compact: compact || undefined,
         rowsSelectionEnabled: true,
         bulkBar: instance.bulkBar() === true || undefined,
+        dragType: classMarker<string>(cls, "dragRows"),
         // CrudBase.gridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
         gridLayout: defaultGridLayout(undefined, instance.gridLayouts?.()),
         gridLayouts: offeredGridLayouts(undefined, instance.gridLayouts?.()),
@@ -593,7 +594,9 @@ export class CrudMapper {
         filtersLayout: bridged ? "auto" : selectFiltersLayout(listingFilters),
         searchable: lt.options.searchable === true,
         canEdit: caps.editable || undefined,
-        rowsSelectionEnabled: caps.deletable || undefined,
+        // a selection only when something uses it (Java's Crud.selectionEnabled)
+        rowsSelectionEnabled: caps.deletable || !!classMarker(cls, "dragRows") || undefined,
+        dragType: classMarker<string>(cls, "dragRows"),
         bulkBar: instance.bulkBar() === true || undefined,
         filters: listingFilters,
         gridLayout: defaultGridLayout(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
