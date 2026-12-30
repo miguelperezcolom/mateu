@@ -73,6 +73,8 @@ pub struct TypeMeta {
     pub drawer_closed: bool,
     /// Of a list: its records are created and changed in a drawer over it, not in a page.
     pub edit_in_drawer: bool,
+    /// Of a list: its rows can be dragged to a `DropZone` that accepts this type.
+    pub drag_rows: Option<String>,
     pub read_only: bool,
     pub plain_text: bool,
     pub app: Option<App>,
@@ -131,6 +133,7 @@ impl TypeMeta {
             no_breadcrumbs: false,
             drawer_closed: false,
             edit_in_drawer: false,
+            drag_rows: None,
             read_only: false,
             plain_text: false,
             app: None,

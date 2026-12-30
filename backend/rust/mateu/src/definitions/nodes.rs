@@ -18,7 +18,7 @@ pub fn is_component(node: &Value) -> bool {
 /// The member with the children, where it has a name of its own.
 fn children_member(kind: &str) -> Option<&'static str> {
     Some(match kind {
-        "HeroSection" | "DashboardPanel" | "Tab" | "Notice" => "content",
+        "HeroSection" | "DashboardPanel" | "Tab" | "Notice" | "DropZone" => "content",
         "DashboardLayout" => "items",
         "Scoreboard" => "metrics",
         "TabLayout" => "tabs",
@@ -385,6 +385,10 @@ impl Drawing<'_> {
             "GridColumn" => column(props),
             "CarouselLayout" => {
                 or(&mut props, "duration", 0.into());
+                bare(kind, props)
+            }
+            "DropZone" => {
+                or(&mut props, "parameters", json!({}));
                 bare(kind, props)
             }
             "HeroSection" => {

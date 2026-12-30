@@ -85,6 +85,14 @@ impl Registry {
         if page.edit_in_drawer && !page.is_list() {
             return Err(BuildError(format!("{}: edit_in_drawer is of a list, and it is neither a Crud nor a List", page.name)));
         }
+        if let Some(kind) = &page.drag_rows {
+            let of_a_list = "drag_rows is of a list, and it is neither a Crud nor a List";
+            let unnamed = "drag_rows needs the type a DropZone accepts";
+            let problem = [(!page.is_list(), of_a_list), (kind.trim().is_empty(), unnamed)].into_iter().find(|(is, _)| *is);
+            if let Some((_, problem)) = problem {
+                return Err(BuildError(format!("{}: {problem}", page.name)));
+            }
+        }
         let made = (page.create)();
         let facets = made.facets();
         if facets.app.is_some_and(|a| a.has_global_search()) && facets.global_search.is_none() {

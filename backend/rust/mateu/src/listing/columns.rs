@@ -244,7 +244,8 @@ impl Served<'_> {
         let props = json!({
             "title": (records && !self.hides(&title)).then_some(&title), "columns": self.columns(&drawing, row, opens), "toolbar": toolbar,
             "filters": filters, "filtersLayout": filters_layout, "searchable": searchable, "crudlType": "table",
-            "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off),
+            "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off || meta.drag_rows.is_some()),
+            "dragType": meta.drag_rows,
             "bulkBar": on(look.bulk_bar), "gridLayout": layout, "gridLayouts": layouts, "groupBy": group.map(|g| g.id),
             "groupDisplay": span.map(|_| "span"), "groupColumns": span_columns,
             "rowStatusField": row.fields.iter().find(|f| f.row_status && access::may_read(drawing.who(), f)).map(|f| f.id),

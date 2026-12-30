@@ -256,6 +256,9 @@ components! {
         header: Component, footer: Component, width: String, height: String, top: String, left: String, draggable: bool, resizable: bool,
         modeless: bool, no_padding: bool, close_button_on_header: bool, bind: String,
     }
+    /// A place to drop the rows of a list with `drag_rows = "…"`. The rows of the type it accepts run the action, with
+    /// `_draggedIds` and `_dragType` besides its parameters: the ids come from the browser, to be checked as any other input.
+    DropZone(accept: String, action_id: String) { title: String, subtitle: String, parameters: Value, content: Vec<Component>, }
     Avatar(name: String) { abbreviation: String, image: String, }
     DashboardPanel(title: String, content: Component) { subtitle: String, col_span: i64, row_span: i64, }
     ResponsiveGrid(content: Vec<Component>) { columns: Vec<String>, gap: String, stack_below: String, reorderable: bool, }
