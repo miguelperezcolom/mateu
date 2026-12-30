@@ -534,3 +534,14 @@ export interface ContentSlotProps extends ComponentProps {
  * fluent twin of the `@contentSlot` field decorator.
  */
 export const ContentSlot = fluent<ContentSlotProps>("ContentSlot");
+
+/** The link of a field, for a view that computes it: `link(fieldName)` returns one, or nothing (Java's LinkSupplier). */
+export interface NavLink {
+  href: string;
+  icon?: string;
+  title?: string;
+  target?: string;
+}
+export interface LinkSupplier {
+  link(fieldName: string): NavLink | null | undefined;
+}

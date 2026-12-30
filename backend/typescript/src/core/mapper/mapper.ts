@@ -1,6 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import type { LinkSupplier } from "../../uidl/components.js";
 import { declaredSource, sourceForClient } from "../declaredSources.js";
 import { Exporters } from "../export.js";
 import { callerHolds, isLocked, leftEnabled, leftOpen, mayReadField, mayReadIn, readableState } from "../fieldAccess.js";
@@ -442,6 +443,7 @@ export class Mapper {
       style,
       autocomplete: this.inputPurpose(f.marker<string>("autocomplete"), stereotype, ro),
       fieldActions: this.fieldButtons(f),
+      link: (instance as Partial<LinkSupplier> | undefined)?.link?.(fieldId) ?? f.marker<Json>("linkTo"),
       optionsSource: this.restOptionsOf(f),
       tones: statusBadge ? statusTonesOf(f) : undefined,
     });

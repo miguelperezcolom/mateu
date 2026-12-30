@@ -421,6 +421,19 @@ export const editableOnlyWhenCreating = (): AnyDecorator => marker({ editableOnl
  *  again (Java's `Crud.editInDrawer()`). `display()` adds "Save and next" and turns off the error banner. */
 export const editInDrawer = (): AnyDecorator => marker({ editInDrawer: true });
 
+/** On a Crud: the list and the create/edit form side by side (Java's `@SplitCrud`). The form opens in a non-modal
+ *  drawer beside the list, the creation form has no Cancel and the record page no "Back to list". */
+export const splitCrud = (): AnyDecorator => marker({ splitCrud: true, editInDrawer: true });
+
+/** An icon beside the field leading to a URL or route (Java's `@LinkTo`). `href` and `title` may hold `${...}` of the
+ *  form's state, filled in by the browser. A view's `link(fieldName)` wins over it. */
+export const linkTo = (href: string, options: { icon?: string; title?: string; target?: string } = {}): AnyDecorator =>
+  marker({ linkTo: { href, icon: options.icon ?? "", title: options.title ?? "", target: options.target ?? "" } });
+
+/** A method of a listing or crud offered on every header row of its `@groupBy()` groups (Java's `@GroupAction`). The
+ *  clicked group's value is `request.parameters._groupValue`. */
+export const groupAction = (label: string): AnyDecorator => marker({ groupAction: label });
+
 // ── Security ──────────────────────────────────────────────────────────────────────────────────
 
 export interface AccessGate {

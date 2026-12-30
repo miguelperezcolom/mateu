@@ -324,3 +324,8 @@ export function SmartSearchPage<T extends object, F = unknown>(row: Ctor<T>, opt
   }
   return S;
 }
+
+/** A listing that hides some of its `@groupAction` buttons on some groups (Java's `GroupActionVisibility`). */
+export interface GroupActionVisibility {
+  groupActionVisible(methodName: string, groupValue: string): boolean;
+}

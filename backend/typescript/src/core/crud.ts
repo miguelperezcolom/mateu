@@ -1,6 +1,7 @@
 // CRUDs and capability listings: the listing page, its search, and the record forms (new / view /
 // edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
+import type { GroupActionVisibility } from "../uidl/crud.js";
 import { declaredSource, proxyActions, refuseRestMarker, sourceForClient } from "./declaredSources.js";
 import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
@@ -94,6 +95,16 @@ function synthesizedGroups(items: unknown[], rowType: Function, mayRead: MayRead
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts].map(([value, count]) => ({ value, count }));
+}
+
+/** `GroupActionVisibility`: the buttons a group does not offer travel as its `hiddenActions`. */
+function visibleGroups(view: object, groups: Json[]): Json[] {
+  const visibility = view as Partial<GroupActionVisibility>;
+  if (typeof visibility.groupActionVisible !== "function") return groups;
+  return groups.map((group) => {
+    const hidden = methodsWith(view.constructor, "groupAction").filter((m) => !visibility.groupActionVisible!(m.name, String(group["value"]))).map((m) => camelCase(m.name));
+    return hidden.length ? { ...group, hiddenActions: hidden } : group;
+  });
 }
 
 export function groupValue(value: unknown): string {
@@ -432,6 +443,20 @@ export class CrudMapper {
     return out;
   }
 
+  /** The @groupAction methods this caller may invoke. */
+  private groupMethods(cls: Function) {
+    return methodsWith(cls, "groupAction").filter((m) => this.mapper.authorized(m.markers["eyesOnly"] as AccessGate));
+  }
+
+  private groupButtons(cls: Function): Json[] | undefined {
+    const buttons = this.groupMethods(cls).map((m) => ({ type: "Button", label: this.mapper.T(String(m.markers["groupAction"])), actionId: camelCase(m.name) }));
+    return buttons.length ? buttons : undefined;
+  }
+
+  private groupRowActions(cls: Function): Json[] {
+    return this.groupMethods(cls).map((m) => asksWhatItWrites(withActionOptions({ id: `action-on-row-${camelCase(m.name)}`, validationRequired: false }, m.markers)));
+  }
+
   /** The @listToolbarButton methods as toolbar buttons + their advertised actions, which the list itself
    *  claims: no mediator above it takes them, as Java's does, so they must not bubble. */
   bulkToolbar(cls: Function, prefix: string, plain = false): [Json[], Json[]] {
@@ -507,6 +532,7 @@ export class CrudMapper {
         rowsSelectionEnabled: true,
         bulkBar: instance.bulkBar() === true || undefined,
         dragType: classMarker<string>(cls, "dragRows"),
+        groupActions: this.groupButtons(cls),
         // CrudBase.gridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
         gridLayout: defaultGridLayout(undefined, instance.gridLayouts?.()),
         gridLayouts: offeredGridLayouts(undefined, instance.gridLayouts?.()),
@@ -523,6 +549,7 @@ export class CrudMapper {
       { id: "delete", validationRequired: false, confirmationRequired: true, rowsSelectedRequired: true },
       { id: "view", validationRequired: false },
       ...bulkActions,
+      ...this.groupRowActions(cls),
       ...this.mapper.exporters.actions(instance).map((id) => ({ id, validationRequired: false })),
       ...proxyActions(cls, instance),
     ];
@@ -573,7 +600,8 @@ export class CrudMapper {
     if (caps.deletable) toolbar.push({ type: "Button", label: "Delete", actionId: "delete", color: "error" });
     const [bulkButtons, bulkActions] = this.bulkToolbar(cls, bridged ? "action-on-row-" : "", !bridged);
     toolbar = [...bulkButtons, ...toolbar];
-    actions.splice(1, 0, ...bulkActions);
+    actions.splice(1, 0, ...bulkActions, ...(bridged ? this.groupRowActions(cls) : []));
+    if (classMarker(cls, "splitCrud")) throw new Error(`@splitCrud on ${cls.name}: it belongs on a Crud`);
     const instance = new (cls as new () => ListingBase<unknown>)();
     let titleButtons = bulkButtons;
     if (isAuditable(cls)) {
@@ -604,6 +632,7 @@ export class CrudMapper {
         // a selection only when something uses it (Java's Crud.selectionEnabled)
         rowsSelectionEnabled: caps.deletable || !!classMarker(cls, "dragRows") || undefined,
         dragType: classMarker<string>(cls, "dragRows"),
+        groupActions: this.groupButtons(cls),
         bulkBar: instance.bulkBar() === true || undefined,
         filters: listingFilters,
         gridLayout: defaultGridLayout(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
@@ -675,7 +704,8 @@ export class CrudMapper {
           toolbar.push({ type: "Button", label: m.T(marker.label || humanize(vm.name)), actionId });
           viewActions.push(asksWhatItWrites(withActionOptions(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }), vm.markers)));
         }
-        toolbar.push({ type: "Button", label: "Back to list", actionId: "cancel-view", buttonStyle: "tertiary" });
+        // beside the list already (@splitCrud): no way back to it to offer
+        if (!classMarker(crudType, "splitCrud")) toolbar.push({ type: "Button", label: "Back to list", actionId: "cancel-view", buttonStyle: "tertiary" });
         if (opts.canEdit !== false) toolbar.push({ type: "Button", label: "Edit", actionId: "edit" });
       } else if (mode === "edit") {
         if (saveActionId === "create") saveActionId = "save";
@@ -689,6 +719,7 @@ export class CrudMapper {
           { type: "Button", label: "Cancel", actionId: "cancel-new", buttonStyle: "tertiary" },
           { type: "Button", label: "Save", actionId: saveActionId, buttonStyle: "primary" },
         ];
+        if (classMarker(crudType, "splitCrud")) toolbar.shift();
       }
       const next = opts.drawer?.saveAndNext;
       if (next) toolbar.splice(toolbar.length - 1, 0, stripUndefined({ type: "Button", label: m.T(next.label), actionId: SAVE_AND_NEXT, disabled: next.disabled || undefined }) as Json);
@@ -986,14 +1017,14 @@ export class CrudHandler {
         summary: bandIsTheCallers(lt.row, this.mayRead) ? (found.summary ?? summaryBandOf(lt.row, found.rows)) : undefined,
       });
       const groups = synthesizedGroups(found.rows, lt.row, this.mayRead);
-      if (groups) crudData["groups"] = groups;
+      if (groups) crudData["groups"] = visibleGroups(view, groups);
       return increment({ fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: crudData }, action: "Replace" }] });
     }
     const items = found instanceof ListingData ? found.rows : (found ?? []);
     const own = found instanceof ListingData && bandIsTheCallers(lt.row, this.mayRead) ? (found.summary as Json | undefined) : undefined;
     const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items, this.mayRead), view);
     const groups = synthesizedGroups(items, lt.row, this.mayRead);
-    if (groups) (((answer["fragments"] as Json[])[0]!["data"] as Json)["crud"] as Json)["groups"] = groups;
+    if (groups) (((answer["fragments"] as Json[])[0]!["data"] as Json)["crud"] as Json)["groups"] = visibleGroups(view, groups);
     return answer;
   }
 
@@ -1392,7 +1423,8 @@ export class CrudHandler {
   /** A list's own button, run over its selected rows. A method that answers nothing, or only messages, changed the
    *  rows all the same: the list is searched again and the messages ride along (as in the other backends). */
   private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string, search: () => Promise<Increment>): Promise<Increment> {
-    const m = methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
+    const grouped = methodsWith(cls, "groupAction").find((x) => camelCase(x.name) === name);
+    const m = grouped ?? methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
     this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
     // the selection is the STORED rows it names, for the rule's re-check and for the method alike
@@ -1401,6 +1433,9 @@ export class CrudHandler {
     ensureEnabled(view, m.markers, `action-on-row-${name}`, rq, undefined, posted === rq ? undefined : posted);
     idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
+    const group = String(rq2.parameters["_groupValue"]);
+    if (grouped && (view as Partial<GroupActionVisibility>).groupActionVisible?.(grouped.name, group) === false)
+      throw new MateuForbiddenException(`'${name}' is not offered on the group '${group}'`);
     const result = await m.fn.call(view, rq2);
     if (result === undefined || result === null) return search();
     const told = await this.handler.mapResult(result, rq);
@@ -1538,7 +1573,7 @@ export class CrudHandler {
     form = sealed(this.mapper.uploads, cls, form, this.handler.addressOf(rq), rq.route) as Json;
     const notice = failed ? [this.mapper.mapComponent(new Notice({ id: "crud-drawer-error", text: failed.message, theme: "danger", fullWidth: true }))] : [];
     form = { ...form, id: DRAWER_FORM_ID, initialData: { ...flattenState({ ...(form["initialData"] as Json) }), [DRAWER_MARKER]: true }, children: [...notice, ...(form["children"] as unknown[])] };
-    const drawer = client(meta("Drawer", { headerTitle: this.mapper.T(mode === "new" ? "New" : "Edit"), width: crud?.editDrawerWidth() ?? "36rem", content: form }), { id: DRAWER_ID });
+    const drawer = client(meta("Drawer", { headerTitle: this.mapper.T(mode === "new" ? "New" : "Edit"), width: crud?.editDrawerWidth() ?? "36rem", modeless: classMarker<boolean>(cls, "splitCrud"), content: form }), { id: DRAWER_ID });
     const t = this.handler.target(rq);
     const fragments: Json[] = [stripUndefined({ targetComponentId: t, component: drawer, data: this.handler.lookupLabels(element, entity), action: "Add" }) as Json];
     if (failed?.errors && Object.keys(failed.errors).length) fragments.push({ targetComponentId: DRAWER_FORM_ID, data: { errors: failed.errors, _valid: false }, action: "Replace" });
