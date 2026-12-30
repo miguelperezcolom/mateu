@@ -1,4 +1,6 @@
 // Builds the sync handler with every request kind wired in.
+import { declaredSources } from "./declaredSources.js";
+import { RestSourceCatalogSupplier } from "../uidl/restSources.js";
 import { SAVED_VIEWS_PREFIX, savedViewsAction, savedViewsOwner } from "./savedViews.js";
 import type { SavedViewStore } from "../uidl/savedViews.js";
 import { Exporters } from "./export.js";
@@ -26,7 +28,9 @@ import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { AUDIT_ISLAND_MARKER, HISTORY_ACTION, isAuditable } from "../uidl/auditTrail.js";
-import { classMarker } from "../uidl/meta.js";
+import { classMarker, metaOf } from "../uidl/meta.js";
+import { camelCase } from "./naming.js";
+import { ensureEnabled } from "./actionEnablement.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
 import type { Logger } from "./errors.js";
 import type { Translator } from "./mapper/mapper.js";
@@ -44,7 +48,7 @@ import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from ".
 import { callState, RestProxy } from "./proxy.js";
 import { appSourceAnswer, backLinkParent, YamlAppShell } from "./yamlAppShell.js";
 import { increment, type Increment } from "./sync.js";
-import { viewFields } from "./reflection.js";
+import { methodsWith, viewFields } from "./reflection.js";
 import { AGENT_PUSH_ACTIONS, agentPushCommand, BIND_ACTION, CHANNEL_ACTION, channelAction, PAIRING_KEY, SCREEN_ACTION } from "./agentPush.js";
 import { PREVIEW_ACTION, previewResponse, VALIDATE_ACTION, validateResponse } from "./authoring/service.js";
 
@@ -106,6 +110,15 @@ export interface HandlerOptions {
 /** The registered classes that extend `base`, built with no arguments. */
 function discovered<T>(registry: MateuRegistry, base: abstract new () => T): T[] {
   return registry.classes().filter((c) => c.prototype instanceof base).map((c) => new (c as new () => T)());
+}
+
+/** The catalogue entries declared in code: `@restSource` classes, then the suppliers (they win over them). */
+function declaredCatalog(registry: MateuRegistry): RestSourceEntry[] {
+  const decorated = registry.classes().flatMap((c) => Object.entries(metaOf(c).markers).filter(([k]) => k.startsWith("restSource:")).map(([, v]) => v as RestSourceEntry)
+    // decorators apply bottom-up: back to the order they are written in
+    .reverse());
+  const contributed = discovered(registry, RestSourceCatalogSupplier as unknown as abstract new () => RestSourceCatalogSupplier).flatMap((s) => s.restSources() ?? []);
+  return [...decorated, ...contributed];
 }
 
 /** The server-side micro frontend resolver: the options win over the discovered classes, which win over Mateu's defaults. */
@@ -307,7 +320,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     }
     return undefined;
   };
-  const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, options.restSources ?? []);
+  const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, [...declaredCatalog(registry), ...(options.restSources ?? [])]);
   handler.restSources = restSources;
   handler.authoring = { specs, restSources };
   apps.restSources = restSources;
@@ -393,6 +406,27 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
           const source = optionsOf(element, id);
           return source ? answer(source) : increment({ appData: { _restfetch: {} } });
         });
+      }
+    }
+    // what a view declares in code: `@restListing`, `@restData`, `@restAction`, a RestSourceSupplier
+    if (cls) {
+      handler.ensureClassAccess(cls);
+      const instance = new (cls as new () => object)();
+      if (!isOrchestrator(cls)) handler.bindState(instance, rq.componentState);
+      const declared = declaredSources(cls, instance).filter((d) => d.kind === kind);
+      // the one named first; a page has one source of rows and one of data, whatever the id
+      const found = declared.find((d) => d.id === id) ?? (kind === "rows" || kind === "data" ? declared[0] : undefined);
+      if (found) {
+        if (kind === "action") {
+          const method = methodsWith(cls, "restAction").find((m) => camelCase(m.name) === id);
+          if (method) {
+            handler.ensureMayInvoke(method.markers, id);
+            ensureEnabled(instance, method.markers, id, rq);
+            rowIds = (method.markers["restAction"] as Json)["forEachSelectedRow"] === true;
+          }
+        }
+        const resolved = restSources.resolve(found.source);
+        if (resolved) return answer(resolved);
       }
     }
     if (kind === "data" && match?.entry.data !== undefined) {

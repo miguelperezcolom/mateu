@@ -322,7 +322,7 @@ export class SyncHandler {
       const parent = Object.getPrototypeOf(cls) as Function | null;
       if (parent && parent !== Function.prototype && parent.name) inherit(cls, parent);
     };
-    let answer = await withOverride({ routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
+    let answer = await withOverride({ restSources: this.restSources, routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await keepInboxMessages(this.inboxStore, await this.handleInner(rq)), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });

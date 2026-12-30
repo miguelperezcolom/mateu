@@ -1,5 +1,6 @@
 // Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
 // handle_wizard).
+import { proxyActions, refuseRestMarker } from "./declaredSources.js";
 import { gridRows, readable, ROW_CLASS } from "./heldValues.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
@@ -207,7 +208,9 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   if (!resultStep) actions.push({ id: "skip", validationRequired: false });
   if (!resultStep && draftable(wizard)) actions.push({ id: "saveDraft", validationRequired: false }, { id: "saveAndClose", validationRequired: false });
   if (!resultStep) actions.push({ id: "back", validationRequired: false });
-  actions.push(...nestedLookupActions(mapper, cls, wizard, currentFields), ...fieldActionsOf(mapper, cls, currentFields));
+  actions.push(...nestedLookupActions(mapper, cls, wizard, currentFields), ...fieldActionsOf(mapper, cls, currentFields), ...proxyActions(cls, wizard));
+  refuseRestMarker(cls, "restListing", "a Listing");
+  refuseRestMarker(cls, "restData", "a form view");
   return stripUndefined({
     type: "ServerSide",
     id: newId(),

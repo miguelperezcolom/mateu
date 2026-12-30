@@ -343,6 +343,7 @@
       "date",
       "dateTime",
       "decimal",
+      "dragRows",
       "drawerClosed",
       "editInDrawer",
       "emits",

@@ -85,10 +85,9 @@ export const PageSetup = {
 };
 
 /** Turns HTML into a printable document. Mateu ships none: the application implements it with its library. */
-export abstract class DocumentRenderer {
-  /** What `render` produces. */
-  get mediaType(): string {
-    return "application/pdf";
-  }
-  abstract render(html: string, setup?: PageSetup): Uint8Array | Promise<Uint8Array>;
+export interface DocumentRenderer {
+  /** What `render` produces (a PDF when absent). */
+  readonly mediaType?: string;
+  /** `setup` defaults to PageSetup.a4(). */
+  render(html: string, setup?: PageSetup): Uint8Array | Promise<Uint8Array>;
 }

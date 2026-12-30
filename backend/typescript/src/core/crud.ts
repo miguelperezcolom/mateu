@@ -1,6 +1,7 @@
 // CRUDs and capability listings: the listing page, its search, and the record forms (new / view /
 // edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
+import { declaredSource, proxyActions, refuseRestMarker, sourceForClient } from "./declaredSources.js";
 import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
@@ -523,7 +524,10 @@ export class CrudMapper {
       { id: "view", validationRequired: false },
       ...bulkActions,
       ...this.mapper.exporters.actions(instance).map((id) => ({ id, validationRequired: false })),
+      ...proxyActions(cls, instance),
     ];
+    refuseRestMarker(cls, "restListing", "a Listing: a Crud reads its rows with fetch()");
+    refuseRestMarker(cls, "restData", "a form view");
     if (isAuditable(cls)) actions.push({ id: HISTORY_ACTION, validationRequired: false });
     const triggers: Json[] = [...(hero ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...this.mapper.eventsOf(cls).triggers];
     if (classMarker<boolean>(cls, "editInDrawer")) triggers.push(savedInDrawerTrigger);
@@ -584,6 +588,9 @@ export class CrudMapper {
     toolbar.splice(bulkButtons.length, 0, ...exportButtons);
     titleButtons = [...titleButtons, ...exportButtons];
     for (const id of this.mapper.exporters.actions(instance)) actions.push({ id, validationRequired: false });
+    refuseRestMarker(cls, "restData", "a form view");
+    const restRows = classMarker<import("../uidl/restSources.js").RestListingSpec>(cls, "restListing");
+    actions.push(...proxyActions(cls, instance));
     const listingFilters = lt.options.filters ? this.listingFilters(lt.options.filters) : [];
     const compact = classMarker<boolean>(cls, "compact") === true;
     const crud = client(
@@ -607,6 +614,8 @@ export class CrudMapper {
         compact: compact || undefined,
         // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
         pageSize: declaredPageSize(instance) || undefined,
+        rowsSource: restRows ? sourceForClient(declaredSource(restRows, "GET")) : undefined,
+        rowRoute: restRows?.rowRoute || undefined,
       }),
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );

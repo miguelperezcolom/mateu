@@ -1,6 +1,7 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { declaredSource, sourceForClient } from "../declaredSources.js";
 import { Exporters } from "../export.js";
 import { callerHolds, isLocked, leftEnabled, leftOpen, mayReadField, mayReadIn, readableState } from "../fieldAccess.js";
 import { ofNestedForm } from "../nestedState.js";
@@ -450,10 +451,8 @@ export class Mapper {
   restOptionsOf(f: FieldInfo): Json | undefined {
     const spec = f.marker<Json>("restOptions");
     if (!spec) return undefined;
-    if (spec["source"]) return { ref: spec["source"] };
-    const { source: _s, ...rest } = spec;
-    void _s;
-    return stripUndefined({ method: "GET", ...rest });
+    // by reference, what is written here wins over the entry; inline, the method is GET
+    return sourceForClient(declaredSource(spec, "GET"));
   }
 
   fieldButtons(f: FieldInfo): Json[] | undefined {
