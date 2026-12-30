@@ -65,6 +65,8 @@ SAVE_AND_NEXT = "save-and-next"
 
 #: The options of a field of the record's form, when its source is the server's to call.
 RESTFETCH = "__restfetch__"
+from .. import uploaded_import
+from mateu_ui.uidl import UploadEnabled
 
 
 def only_the_edited_cell(row: dict, edited_field: str, id_field: str | None, version_key: str | None) -> dict:
@@ -393,6 +395,8 @@ class CrudHandlerMixin(MixinBase):
             step_up.check_class(crud_type, aid)
 
             idempotency_keys.checkpoint()
+        if aid == uploaded_import.ACTION and isinstance(crud, UploadEnabled):
+            return self.map_result(uploaded_import.run(self.mapper, crud_type, crud, rq), rq)
         if aid in ("create", "save", SAVE_AND_NEXT):
             return self.crud_save(crud, element, id_, rq, base_route)
         if aid == "update-row":

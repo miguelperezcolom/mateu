@@ -157,6 +157,7 @@ internal sealed partial class SyncHandler
         return rq.ActionId switch
         {
             "search" => CrudSearch(crud, element, rq),
+            UploadImport.Action when crud is IUploadEnabled => RunImport(crud, rq),
             "create" or "save" => CrudSave(crud, crudType, element, id, rq, baseRoute),
             // the edit drawer's "Save and next" (CrudDisplay.SaveAndNext): the id rides the route
             // of the drawer's form, or its state

@@ -333,6 +333,15 @@ class SearchRequest:
     ids: tuple[str, ...] = ()
 
 
+class UploadEnabled:
+    """A view that takes an uploaded file: a listing gets an Import button. The renderer sends the
+    picked file to the app's ``/upload`` endpoint and hands its answer to :meth:`process_upload` as the
+    file id. What it returns is the answer of the action, as of any other (Java's ``UploadEnabled``)."""
+
+    def process_upload(self, file_id: str | None, request=None):
+        raise NotImplementedError(f"{type(self).__name__}.process_upload")
+
+
 @dataclass(frozen=True)
 class GroupSummary:
     """One group of a ``GroupBy()`` listing: its value (as text), how many rows it has, its value

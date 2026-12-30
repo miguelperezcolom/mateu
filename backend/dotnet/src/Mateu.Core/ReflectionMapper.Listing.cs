@@ -192,6 +192,7 @@ internal sealed partial class ReflectionMapper
             ];
         var toolbar = new List<ButtonDto>();
         AddExportButtons(instance, toolbar, actions);
+        UploadImport.AddTo(viewType, toolbar, actions, 0, T);
         if (IsSelector(viewType))
         {
             // The rows of a selector dialog show a Select button (the frontend keys on the
@@ -429,6 +430,8 @@ internal sealed partial class ReflectionMapper
             toolbar.Insert(0, crudHistory);
             actions.Add(new ActionDto(IAuditable.HistoryAction, ValidationRequired: false));
         }
+        // IUploadEnabled: Import, ahead of History (Java's ListRouteResolver)
+        UploadImport.AddTo(viewType, toolbar, actions, 0, T);
         if (canDelete && display.Delete.Shown())
         {
             toolbar.Add(new ButtonDto("Delete", "delete") { Disabled = !display.Delete.Enabled(), Color = "error" });
@@ -576,6 +579,8 @@ internal sealed partial class ReflectionMapper
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
         // listing's toolbar and, on a plain listing, beside the title
         var pageToolbar = bulkButtons.ToList();
+        // IUploadEnabled: Import (Java's PageListingBuilder), ahead of History
+        if (UploadImport.AddTo(viewType, toolbar, actions, toolbar.Count, T) is { } upload) pageToolbar.Add(upload);
         if (HistoryButton(viewType, instance) is { } history)
         {
             toolbar.Add(history);

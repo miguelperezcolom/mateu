@@ -897,6 +897,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return rq.ActionId switch
             {
                 "search" => ListingSearch(view, listing.Filters, listing.Row, rq),
+                UploadImport.Action when view is IUploadEnabled => RunImport(view, rq),
                 // A selector dialog's row pick: write (id, label) back into the host field.
                 "action-on-row-select" => SelectorRowSelected(view, listing.Row, rq),
                 // A [GroupAction] button on a group header row (the group value in _groupValue).
@@ -1435,8 +1436,20 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary>Runs a view action. The actionId comes from the wire, so it only reaches a method
     /// DECLARED as an action (see <see cref="ActionGuard.ResolveAction"/>) and only when the caller
     /// passes its access gates; anything else is "Action not found" / 403.</summary>
+    /// <summary><c>process-import</c>: the view's ProcessUpload, checked as any other action of it.</summary>
+    private UIIncrementDto RunImport(object view, RunActionRqDto rq)
+    {
+        var type = view.GetType();
+        ActionGuard.EnsureViewVisible(type);
+        ActionGuard.EnsureMayInvoke(type, UploadImport.Method(type)!, UploadImport.Action, view, rq);
+        var fileId = GetState(rq.Parameters, "fileId");
+        var result = ((IUploadEnabled)view).ProcessUpload(fileId is null ? null : StateString(fileId));
+        return result is null ? UIIncrementDto.Of() : ActionResult(result, rq);
+    }
+
     private UIIncrementDto RunAction(Type type, object instance, RunActionRqDto rq, IComponent? layoutOverride)
     {
+        if (rq.ActionId == UploadImport.Action && instance is IUploadEnabled) return RunImport(instance, rq);
         var method = ActionGuard.ResolveAction(type, instance, rq.ActionId!, layoutOverride);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
         ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, instance, rq);

@@ -34,6 +34,8 @@ from ._common import (
     _route_seed,
     RunActionRq,
 )
+from .. import uploaded_import
+from mateu_ui.uidl import UploadEnabled
 
 
 class DispatchMixin(MixinBase):
@@ -783,6 +785,8 @@ class DispatchMixin(MixinBase):
         if isinstance(instance, DataManagement) and rq.action_id == "toggleBottomPanel":
             instance.toggle_bottom_panel()
             return self.render(type_, instance, rq)
+        if rq.action_id == uploaded_import.ACTION and isinstance(instance, UploadEnabled):
+            return self.map_result(uploaded_import.run(self.mapper, type_, instance, rq), rq)
         return self.run_action(type_, instance, rq, layout_override)
 
     def _definition_page_actions(self, spec) -> list:

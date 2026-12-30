@@ -107,6 +107,7 @@ from ._common import (
 LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;"
 #: The frame around a crud listing (Java: the crud mediator's content and its page).
 FULL_WIDTH = "width: 100%;"
+from .. import uploaded_import
 
 
 
@@ -229,6 +230,10 @@ class CrudMapperMixin(MixinBase):
         # Auditable: History, ahead of the exports (Java's ListRouteResolver; Crud.history_label)
         if issubclass(cls, Auditable):
             toolbar.insert(0, Button(label=history_label(cls, instance), action_id=Auditable.HISTORY_ACTION))
+        # UploadEnabled: Import, ahead of History (Java's ListRouteResolver)
+        imports = uploaded_import.offered(self, cls)
+        if imports:
+            toolbar.insert(0, Button(label="Import", action_id=uploaded_import.OPEN_ACTION))
         # @list_toolbar_button methods: BULK list actions — listing toolbar buttons dispatching
         # action-on-row-<method> over the grid's selected rows, LEADING the toolbar (Java's
         # Crud.addButtonsToList + CrudActionsBuilder, run before the built-in buttons).
@@ -306,6 +311,9 @@ class CrudMapperMixin(MixinBase):
             actions.append(Action(id=aid, validation_required=False))
         if issubclass(cls, Auditable):
             actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
+        if imports:
+            actions.append(Action(id=uploaded_import.OPEN_ACTION, validation_required=False))
+            actions.append(Action(id=uploaded_import.ACTION, validation_required=False))
         if inline:
             actions.append(Action(id="update-row"))
         actions.extend(bulk_actions)
@@ -623,6 +631,13 @@ class CrudMapperMixin(MixinBase):
             cls, "action-on-row-" if bridged else "", plain=not bridged)
         toolbar = bulk_buttons + toolbar
         actions[1:1] = bulk_actions
+        if uploaded_import.offered(self, cls):
+            # Import (Java's PageListingBuilder), ahead of History
+            upload = Button(label="Import", action_id=uploaded_import.OPEN_ACTION)
+            toolbar.append(upload)
+            bulk_buttons = list(bulk_buttons) + [upload]
+            actions.append(Action(id=uploaded_import.OPEN_ACTION, validation_required=False))
+            actions.append(Action(id=uploaded_import.ACTION, validation_required=False))
         if issubclass(cls, Auditable):
             # the History button (Java's PageListingBuilder / CrudActionsBuilder): on the listing's
             # toolbar and, for a plain listing, beside the title

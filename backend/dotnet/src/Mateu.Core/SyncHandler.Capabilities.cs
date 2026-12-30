@@ -78,6 +78,7 @@ internal sealed partial class SyncHandler
         return rq.ActionId switch
         {
             "search" => CapabilitySearch(profile, listing, rq),
+            UploadImport.Action when listing is IUploadEnabled => RunImport(listing, rq),
             // Editable without navigable: rows open the EDITOR in a drawer over the listing (the
             // "editable listing" idiom — there is no view page in this mode).
             "view" or "edit" when profile.EditInDrawer && CapabilityRowId(rq, profile) is { } drawerId =>

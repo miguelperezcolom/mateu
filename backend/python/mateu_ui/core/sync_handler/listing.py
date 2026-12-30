@@ -46,6 +46,8 @@ from ._common import (
     RunActionRq,
     SAVED_IN_DRAWER_EVENT,
 )
+from .. import uploaded_import
+from mateu_ui.uidl import UploadEnabled
 
 
 class ListingHandlerMixin(MixinBase):
@@ -216,6 +218,8 @@ class ListingHandlerMixin(MixinBase):
             return self.field_code_search(cls, rq, form_shown() if nested_lookups.is_one(aid) else None)
         if aid == "search":
             return self.listing_search(view, rq)
+        if aid == uploaded_import.ACTION and isinstance(view, UploadEnabled):
+            return self.map_result(uploaded_import.run(self.mapper, cls, view, rq), rq)
         # A selector dialog's row pick: write (id, label) back into the host field.
         if aid == "action-on-row-select" and issubclass(cls, Selector):
             return self.selector_row_selected(view, row_type, rq)
