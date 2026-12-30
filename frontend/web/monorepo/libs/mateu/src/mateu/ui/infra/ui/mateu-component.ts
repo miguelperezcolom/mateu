@@ -2318,10 +2318,18 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         // listing's page fetches (they carry a callback each) are all wanted.
         let superseded: (() => boolean) | undefined
         if (detail.actionId === 'search' && !detail.callback) {
+            // The search of the OnLoad trigger names no listing, and is the same read as the one the
+            // listing asks for by its name: text typed while the page was still loading lost its rows
+            // to the slower, unfiltered first answer. With several listings here nobody can tell
+            // whose rows it brings, so there it only counts against its own kind.
             const key = String((detail.parameters as { crudId?: unknown } | undefined)?.crudId ?? '')
-            const turn = (this._searchTurns.get(key) ?? 0) + 1
+            const turn = ++this._searchTurn
             this._searchTurns.set(key, turn)
-            superseded = () => this._searchTurns.get(key) !== turn
+            superseded = () => {
+                const named = [...this._searchTurns.keys()].filter(k => k !== '')
+                const same = named.length > 1 ? [key] : ['', ...named]
+                return same.some(k => (this._searchTurns.get(k) ?? 0) > turn)
+            }
         }
 
         const ownState = resolveComponentState(this.state, detail.parameters, detail.actionId)
@@ -2491,6 +2499,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
 
     /** The latest search sent per listing id ('' = this component's own): see requestActionCallToServer. */
     private _searchTurns = new Map<string, number>()
+    private _searchTurn = 0
 
     /** Controls decorated as busy by this component, by action id, so each can be un-decorated. */
     private _pendingOrigins = new Map<string, Element | undefined>()
