@@ -13,9 +13,9 @@ edits the **shape** of the UI: its files and how they reference each other.
 
 <YouTube id="cruaUhcb4yo" title="No code at all: YAML, the visual editor and a static site" />
 
-:::caution[Preview in 3.0]
-The visual editor is a **preview** in Mateu 3.0: its canvas, panels and commands may change in any
-release and are not covered by the 3.0 stability promise
+:::caution[Preview]
+The visual editor is a **preview**: its canvas, panels and commands may change in any
+release and are not covered by the stability promise
 ([how mature each part is](/reference/support-policy/#how-mature-each-part-is-in-30)). The YAML it
 writes is ordinary, stable `specs/ui/**` YAML — keep it in version control and review its diffs.
 :::
@@ -73,7 +73,9 @@ pick it from the data source's contract. That "pick, don't type" experience is w
 
 ## Set up
 
-The editor needs a running Mateu backend — any Mateu app exposes the reserved `__preview__` (live
+A page written only in YAML needs nothing running: the editor draws it in the browser, and the
+toolbar says **offline**. A page bound to a view model needs its app running, because its fields come
+from the code: any Mateu app exposes the reserved `__preview__` (live
 render) and `__contract__` (data-source shape) actions the editor calls. The reference mount is
 `demo/demo-app-definition` on port **8099**; run it with `mvn -o spring-boot:run` from that module.
 
@@ -82,7 +84,7 @@ Then open the editor in your host of choice:
 - **IntelliJ** — open the project, open a `specs/ui/*.yaml` file, and switch to the **Visual Editor**
   tab. Set the backend URL for the run.
 - **VSCode** — open the folder, open a `specs/ui/*.yaml` file, and choose **Reopen Editor With… →
-  Mateu Visual Editor**. Configure `mateu.baseUrl` (default `http://localhost:8594`).
+  Mateu Visual Editor**. Configure `mateu.baseUrl` (default `http://localhost:8080`).
 - **Browser (dev)** — from `frontend/web/monorepo/apps/visual-editor`, run
   `MATEU_BACKEND=http://localhost:8099 npx vite` and open `http://localhost:5199`.
 
@@ -191,10 +193,10 @@ routes:
 The **routes** editor is a table — one row per route, with columns Route / Definition / View model /
 Fixed params / Default params, plus add and delete.
 
-- **Definition** names a **page** file (or the app shell for the root). *Target:* pick from the pages
-  in the mount. *Today:* type the file name (e.g. `orders.yaml`).
-- **View model** names the **data source** — a Java view model FQN. *Target:* pick from the project's
-  view models (and, later, REST sources). *Today:* type the fully-qualified class name.
+- **Definition** names a **page** file (or the app shell for the root). Pick one of the pages
+  in the mount, or type the file name (e.g. `orders.yaml`).
+- **View model** names the **data source** — a Java view model FQN. Pick one the
+  project already names, or type the fully-qualified class name.
 - A route may bind a definition, a view model, or **both** — a shared page layout served for several
   view models, or a view model with no layout of its own. Fixed and default params pin values into the
   screen (`k=v, k2=v2`).
@@ -221,14 +223,29 @@ and edit its props on the right.
 
 Two references start on a page:
 
-- **Partials.** Drop a `Partial` component and set its `ref` to a partial's name. *Target:* pick from
-  the partials in the mount. *Today:* type the `ref` (e.g. `address-block`). The backend inlines it,
+- **Partials.** Drop a `Partial` component and set its `ref` to a partial's name. Pick one of
+  the partials in the mount, or type the `ref` (e.g. `address-block`). The backend inlines it,
   so the canvas shows the resolved content.
 - **Data sources.** A page's `FormField`s bind by convention (`id` ↔ property) to the **view model**
   the route paired the page with (or a page-level `viewModel:`, which wins). With that binding
   resolved, the properties panel offers the model's fields for a `FormField`'s `id` and its actions
   for a `Button`'s `actionId`, both fetched from the model's `__contract__` — so you pick a member
   instead of matching names by hand.
+
+#### Finding a component
+
+The palette's search knows a component by its name and by the words people use for it: *table* finds
+`Listing`, *tabs* finds `TabLayout`, *modal* finds `Dialog`. The kinds of field are there too: *date*,
+*dropdown*, *checkbox* or *upload* add a `FormField` already set to it.
+
+#### Names Mateu does not know
+
+A property or a type written wrong (`lable:`, `FormFeild`) is ignored when the page is drawn. The editor
+says which ones the page has, in a bar above the canvas. Click one to select its component. When there
+is a name close to it, **Change to…** corrects it.
+
+A text with a comma inside `{…}` needs quotes: in `{type: Text, text: Hours, approx.}` the text ends at
+the comma, and `approx.` is one of those unknown names.
 
 #### Selecting components
 

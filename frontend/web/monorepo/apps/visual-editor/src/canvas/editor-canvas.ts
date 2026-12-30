@@ -118,12 +118,20 @@ export class EditorCanvas extends LitElement {
         .toolbar button:hover { background: rgba(255,255,255,.25); }
         .empty-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
                       pointer-events: none; color: var(--ve-tertiary, var(--ve-tertiary, #9aa2ad)); font: 13px var(--ve-font, system-ui); text-align: center; padding: 2rem; }
+        .empty-hint button { pointer-events: auto; border: none; background: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; color: var(--ve-primary-text, #2563eb); }
     `
 
     @property({ attribute: false }) doc?: PageDoc
     @property() baseUrl = ''
     /** True when the preview source is `client` (no render backend yet — Phase 7). Show a placeholder. */
     @property({ type: Boolean }) clientRender = false
+    /**
+     * The author pointed the editor at a backend. Until then (a YAML project with nothing running) a
+     * backend that does not answer is the normal case, not a warning.
+     */
+    @property({ type: Boolean }) backendChosen = false
+    /** A backend has answered in this session: if it stops, that is worth saying. */
+    private answered = false
     /**
      * The design came from a share link the author has not trusted yet: whatever it would paint is
      * passed through the untrusted strip first (no `on…` attributes, raw HTML, triggers or code), on
@@ -197,7 +205,8 @@ export class EditorCanvas extends LitElement {
                                           .selectedLabel=${this.selTag} @redwood-click=${this.onRedwoodClick}
                                           @redwood-press=${this.onRedwoodPress} @redwood-pointer=${this.onRedwoodPointer}></redwood-frame>`
                     : keyed(this.uxKey, html`<mateu-ux .preventNavigation=${true} theme=${this.theme}></mateu-ux>`)}
-                ${this.isEmptyPage() ? html`<div class="empty-hint">This page is empty.<br>Drag a component here, or add one from the Insert panel.</div>` : ''}
+                ${this.isEmptyPage() ? html`<div class="empty-hint"><div>This page is empty.<br>Drag a component here, add one from the Insert panel, or
+                    <button @click=${() => this.dispatchEvent(new CustomEvent('open-templates', { bubbles: true, composed: true }))}>start from a template</button></div></div>` : ''}
                 ${this.hoverBox && !this.drag && this.renderer !== 'redwood' ? this.renderHoverOverlay() : ''}
                 ${this.selBox && this.renderer !== 'redwood' ? this.renderSelectionOverlay() : ''}
                 ${this.dropIndicator
@@ -363,7 +372,7 @@ export class EditorCanvas extends LitElement {
             e.stopPropagation()
             if (e.cancelable && PREVENTED_EVENTS.has(e.type)) e.preventDefault()
         }
-        if (e.type === 'mousedown') this.onMouseDown(e as MouseEvent)
+        if (e.type === 'mousedown') { releaseField(); this.onMouseDown(e as MouseEvent) }
         else if (e.type === 'click') this.onClick(e as MouseEvent)
     }
 
@@ -409,6 +418,7 @@ export class EditorCanvas extends LitElement {
             if (!fragment) { this.error = 'backend returned no fragment'; return }
             this.error = undefined
             this.info = undefined
+            this.answered = true
             this.paint(fragment)
             this.status('ok', `Rendered by the backend at ${this.baseUrl || 'this origin'}`)
         } catch (e: any) {
@@ -416,6 +426,11 @@ export class EditorCanvas extends LitElement {
             // instead of leaving the author staring at an error with nothing on the canvas.
             const reason = e?.message ?? String(e)
             if (this.renderClientSide(yaml, true)) {
+                if (!this.backendChosen && !this.answered) {
+                    this.info = undefined
+                    this.status('client', `Drawn in the browser: no app is running at ${this.baseUrl || 'this address'}, and this page does not need one`)
+                    return
+                }
                 this.info = `The backend did not answer (${reason}) — showing the offline render. Server-only behaviour (view models) is not previewed.`
                 this.status('fallback', this.info)
             } else {
@@ -537,12 +552,14 @@ export class EditorCanvas extends LitElement {
 
     private renderSelectionOverlay() {
         const b = this.selBox!
+        // a component narrower than its name and its buttons: the buttons go after the name, not over it
+        const narrow = b.width < this.selTag.length * 7 + 130
         const stop = (e: Event) => e.stopPropagation()
         return html`<div class="overlay sel" @mousedown=${stop} style=${styleMap({
             left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' })}>
             <span class="tag ${this.selBelow ? 'below' : ''}">${this.selTag}</span>
             ${this.selNote ? html`<div class="sticky ${this.selBelow ? 'below' : ''}" title="Design note — not rendered">✎ ${this.selNote}</div>` : ''}
-            <div class="toolbar ${this.selBelow ? 'below' : ''}" @mousedown=${stop} @click=${stop}>
+            <div class="toolbar ${this.selBelow ? 'below' : ''}" style=${narrow ? `right:auto; left:${this.selTag.length * 7 + 14}px` : ''} @mousedown=${stop} @click=${stop}>
                 <button title="Select parent" @click=${this.selectParent}>⤴</button>
                 <button title="Move up" @click=${() => this.emitMove(-1)}>↑</button>
                 <button title="Move down" @click=${() => this.emitMove(1)}>↓</button>
@@ -605,6 +622,7 @@ export class EditorCanvas extends LitElement {
      */
     private onRedwoodPress = (e: CustomEvent<{ id: string; clientX: number; clientY: number }>) => {
         if (this.drag) return
+        releaseField()
         const path = idToPath(e.detail.id)
         if (!path || path.length === 0) return // the page root is not moved
         this.startDrag({ kind: 'move', from: path, startX: e.detail.clientX, startY: e.detail.clientY, active: false })
@@ -895,4 +913,15 @@ function deepQuery(root: Element | undefined, selector: string): HTMLElement | n
 declare global {
     interface HTMLElementTagNameMap { 'editor-canvas': EditorCanvas }
     interface GlobalEventHandlersEventMap { 've-drag-start': CustomEvent }
+}
+
+/**
+ * A press on the canvas leaves the field being edited: the canvas cancels the press (so the page never
+ * reacts to it), and with it the focus change. The field kept the focus, so its edit was not applied and
+ * the editor's shortcuts (undo, delete, arrows) answered as if the author were still typing.
+ */
+export function releaseField(): void {
+    let active = document.activeElement
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement
+    if (active instanceof HTMLElement && active !== document.body && !(active instanceof HTMLIFrameElement)) active.blur()
 }

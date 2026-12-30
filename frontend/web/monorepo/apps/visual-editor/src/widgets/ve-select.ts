@@ -66,6 +66,8 @@ export class VeSelect extends LitElement {
 
     /** Disabled: no list, greyed out (like a disabled native select). */
     @property({ type: Boolean, reflect: true }) disabled = false
+    /** The field's accessible name (nameControls gives it the text of its label). */
+    @property({ attribute: 'aria-label' }) name = ''
 
     @state() private options: SelectOption[] = []
     @state() private open = false
@@ -121,6 +123,7 @@ export class VeSelect extends LitElement {
         return html`
             <button class="trigger" type="button" aria-haspopup="listbox" aria-expanded=${this.open ? 'true' : 'false'}
                     ?disabled=${this.disabled} title=${chosen?.title || nothing}
+                    aria-label=${this.name ? `${this.name}: ${chosen?.label || 'nothing chosen'}` : nothing}
                     @click=${this.toggle} @keydown=${this.onKey}>
                 <span class="label">${chosen?.label ?? ''}</span><span class="caret" aria-hidden="true">▾</span>
             </button>

@@ -8,6 +8,22 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed
+
+- Visual editor: the palette finds a component by the words people use (table, tabs, modal, dropdown, date…), and offers the
+  kinds of field already set.
+- Visual editor: a page written only in YAML is drawn with no warning when no app is running.
+- Visual editor: an empty page offers the templates.
+
+### Fixed
+
+- Visual editor: undo, delete and the arrow keys answer after changing a property and clicking the canvas. The click left the
+  keyboard in the panel.
+- Visual editor: a type or a property that Mateu does not know is said, with the right name when there is one close to it.
+  It disappeared with no notice.
+- Visual editor: every field of the panels has a name for screen readers.
+- Visual editor: the buttons over a small selected component no longer cover its name.
+
 ## [3.10.0] - 2026-12-31
 TypeScript, .NET, Python and Rust closer to what the Java backend does. Rust is still a preview.
 

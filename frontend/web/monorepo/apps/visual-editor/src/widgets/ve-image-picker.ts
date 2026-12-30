@@ -52,6 +52,8 @@ export class VeImagePicker extends LitElement {
     /** Whether the host can add an image to the project ("Add image to project…"). */
     @property({ type: Boolean, attribute: 'can-add' }) canAdd = false
     @property() placeholder = 'URL, data URI or a project image'
+    /** The field's accessible name (nameControls gives it the text of its label). */
+    @property({ attribute: 'aria-label' }) name = ''
 
     @state() private open = false
     @state() private filter = ''
@@ -74,7 +76,7 @@ export class VeImagePicker extends LitElement {
         return html`
             <div class="box">
                 ${current ? html`<span class="current" title=${current.path}><img src=${current.thumb} alt=""></span>` : nothing}
-                <input class="value" .value=${this.value ?? ''} placeholder=${this.placeholder || nothing}
+                <input class="value" aria-label=${this.name || nothing} .value=${this.value ?? ''} placeholder=${this.placeholder || nothing}
                        @change=${this.onTyped} @keydown=${this.onKey} />
                 ${this.offersPicker ? html`<button class="toggle" type="button" aria-label="Pick a project image"
                         title="Pick an image of the project" aria-expanded=${this.open ? 'true' : 'false'}

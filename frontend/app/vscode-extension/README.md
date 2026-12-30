@@ -93,6 +93,4 @@ a clean checkout with no prompts.
 
 ## Status
 
-First cut: renders + selects + edits + palette drag (pointer-based, shared with the JCEF host) + saves
-to the document. The backend proxy is HTTP-only (demo backends are HTTP); add HTTPS if needed. Typed
-property editors + `__contract__` binding validation are shared future work with the other hosts.
+Preview. The backend proxy is HTTP-only; pages written only in YAML need no backend.

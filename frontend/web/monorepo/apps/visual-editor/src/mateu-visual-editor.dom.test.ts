@@ -400,3 +400,19 @@ describe('<mateu-visual-editor> — the project\'s renderer, Play, page settings
         expect(posted.filter((m) => m.type === 'contentChanged').at(-1).yaml).toContain('iconOnLeft: oj-ux-ico-bed')
     })
 })
+
+describe('a press on the canvas', () => {
+    it('leaves the field being edited, inside its panel too, so its edit is applied and the shortcuts answer', async () => {
+        const { releaseField } = await import('./canvas/editor-canvas')
+        const panel = document.createElement('div')
+        panel.attachShadow({ mode: 'open' }).innerHTML = '<input>'
+        document.body.append(panel)
+        const input = panel.shadowRoot!.querySelector('input')!
+        input.focus()
+        expect(document.activeElement).toBe(panel)
+        releaseField()
+        expect(document.activeElement).toBe(document.body)
+        expect(() => releaseField()).not.toThrow()
+        panel.remove()
+    })
+})

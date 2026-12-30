@@ -6,10 +6,13 @@ import { SCHEMA } from '../model/schemaCatalog'
 import { defaultLook, thumbnailUrl, ThumbnailLook, THUMBNAIL_LOOK_LABELS } from '../model/thumbnails'
 import { NO_THUMBNAIL } from '../model/thumbnailSamples'
 import type { CanvasRendererId } from '../canvas/canvasRenderer'
+import { fieldOfKind, searchComponents, searchFieldKinds } from '../model/paletteSearch'
+import type { PageNode } from '../model/pageModel'
 
 /**
  * The component palette (left pane), driven by the generated schema so it offers the WHOLE catalog
- * rather than a hand-kept subset. A search box filters by name; entries are grouped into coarse
+ * rather than a hand-kept subset. A search box finds by name, by the other names people know a component by (table,
+ * modal, dropdown…) and by kind of field (see model/paletteSearch.ts); entries are grouped into coarse
  * buckets. Click an entry to add it to the current selection (or the root); drag it onto the canvas
  * to drop it at a precise spot. Emits `palette-add` {node} and `ve-drag-start` {node,clientX,clientY}.
  *
@@ -45,6 +48,7 @@ export class EditorPalette extends LitElement {
         .title .names-only { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem;
                              font: 400 11px var(--ve-font, system-ui); color: var(--ve-secondary, #6b7280); cursor: pointer; }
         button.absent { color: var(--ve-tertiary, #9ca3af); border-style: dashed; }
+        .of { color: var(--ve-tertiary, #9ca3af); font-size: 11px; }
         .none { padding: 0.75rem; font: 12px var(--ve-font, system-ui); color: var(--ve-tertiary, #9ca3af); }
     `
 
@@ -57,9 +61,10 @@ export class EditorPalette extends LitElement {
     @state() private peek?: { name: string; url: string; top: number; left: number }
 
     render() {
-        const q = this.query.trim().toLowerCase()
         const all = [...SCHEMA.components.values()]
-        const matches = q ? all.filter((c) => c.name.toLowerCase().includes(q)) : all
+        const matches = searchComponents(all, this.query)
+        const field = SCHEMA.components.get('FormField')
+        const kinds = field ? searchFieldKinds(this.query) : []
 
         const look: ThumbnailLook | 'none' = this.namesOnly ? 'none' : defaultLook(this.renderer)
         const urlOf = (type: string) => (look === 'none' ? undefined : thumbnailUrl(look, type))
@@ -70,9 +75,14 @@ export class EditorPalette extends LitElement {
                 </label>
             </div>
             <div class="search">
-                <input placeholder="Search ${all.length} components…" .value=${this.query}
+                <input placeholder="Search ${all.length} components…" aria-label="Search components" .value=${this.query}
                     @input=${(e: Event) => (this.query = (e.target as HTMLInputElement).value)} />
             </div>
+            ${field && kinds.length ? html`
+                <h3>Fields</h3>
+                ${kinds.map((k) => html`<button title=${`A FormField set to ${Object.values(k.props).join(', ')}`}
+                    @click=${() => this.addNode(fieldOfKind(field, k))}
+                    @mousedown=${(e: MouseEvent) => this.dragNode(e, fieldOfKind(field, k))}>${k.label} <span class="of">FormField</span></button>`)}` : ''}
             ${GROUPS.map((g) => {
                 const items = matches.filter((c) => c.group === g).sort((a, b) => a.name.localeCompare(b.name))
                 if (!items.length) return ''
@@ -92,7 +102,7 @@ export class EditorPalette extends LitElement {
                         >${item.name}</button>
                     `)}`
             })}
-            ${matches.length === 0 ? html`<div class="none">No component matches “${this.query}”.</div>` : ''}
+            ${matches.length === 0 && kinds.length === 0 ? html`<div class="none">No component matches “${this.query}”.</div>` : ''}
             ${this.peek ? html`<div class="peek" style=${styleMap({ top: this.peek.top + 'px', left: this.peek.left + 'px' })}>
                 <div class="name">${this.peek.name}</div><img src=${this.peek.url} alt="">
             </div>` : ''}
@@ -128,8 +138,10 @@ export class EditorPalette extends LitElement {
         this.peek = { name, url, left: host.right + 8, top: Math.max(8, Math.min(r.top, window.innerHeight - 320)) }
     }
 
-    private add(item: ComponentSpec) {
-        this.dispatchEvent(new CustomEvent('palette-add', { detail: { node: createNode(item) }, bubbles: true, composed: true }))
+    private add(item: ComponentSpec) { this.addNode(createNode(item)) }
+
+    private addNode(node: PageNode) {
+        this.dispatchEvent(new CustomEvent('palette-add', { detail: { node }, bubbles: true, composed: true }))
     }
 
     /**
@@ -138,10 +150,12 @@ export class EditorPalette extends LitElement {
      * webview; pointer events behave identically across the browser and both IDE hosts. A plain click
      * (no drag) still adds via `@click`.
      */
-    private onPointerDown(e: MouseEvent, item: ComponentSpec) {
+    private onPointerDown(e: MouseEvent, item: ComponentSpec) { this.dragNode(e, createNode(item)) }
+
+    private dragNode(e: MouseEvent, node: PageNode) {
         e.preventDefault() // avoid text selection / focus steal while dragging
         this.dispatchEvent(new CustomEvent('ve-drag-start', {
-            detail: { node: createNode(item), clientX: e.clientX, clientY: e.clientY },
+            detail: { node, clientX: e.clientX, clientY: e.clientY },
             bubbles: true, composed: true,
         }))
     }

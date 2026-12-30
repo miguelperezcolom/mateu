@@ -51,6 +51,8 @@ export class VeIconPicker extends LitElement {
     /** The project's renderer: decides the icon set offered and how previews are drawn. */
     @property() renderer = 'vaadin'
     @property() placeholder = 'vaadin:cart'
+    /** The field's accessible name (nameControls gives it the text of its label). */
+    @property({ attribute: 'aria-label' }) name = ''
 
     @state() private open = false
     @state() private filter = ''
@@ -89,7 +91,7 @@ export class VeIconPicker extends LitElement {
         return html`
             <div class="box">
                 <span class="current" title=${this.value || 'No icon'}>${this.glyph(this.currentChoice(), set)}</span>
-                <input class="value" .value=${this.value ?? ''} placeholder=${this.placeholder || nothing}
+                <input class="value" aria-label=${this.name || nothing} .value=${this.value ?? ''} placeholder=${this.placeholder || nothing}
                        @change=${this.onTyped} @keydown=${this.onKey} />
                 <button class="toggle" type="button" aria-label="Pick an icon" title=${`Pick an icon (${set === 'redwood' ? 'Redwood' : 'Vaadin'} icons)`}
                         aria-expanded=${this.open ? 'true' : 'false'} @click=${this.toggle}>☆</button>

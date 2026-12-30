@@ -56,6 +56,7 @@ import { collectNotes, buildViewModelPrompt } from './model/notes'
 import { parentSelection, surviving } from './canvas/canvasSelection'
 import type { ProjectImage } from './model/projectImages'
 import { applyWrites, type FileWrite } from './model/boardEdits'
+import { nameProblems, fixName, fixNameInText, type NameProblem } from './model/problems'
 import { tidyFindings, applyTidy, TIDY_RULES, TidyRule } from './model/tidy'
 import { resolveHost, HostBridge } from './host/hostBridge'
 import { watchHostTheme, Theme } from './host/theme'
@@ -278,6 +279,9 @@ export class MateuVisualEditor extends LitElement {
         .notice { font-size: 12px; padding: 0.35rem 0.75rem; background: var(--ve-primary-10); color: var(--ve-primary-text);
                   display: flex; gap: 0.5rem; align-items: center; }
         .notice button { padding: 0.1rem 0.4rem; }
+        .notice.names { flex-wrap: wrap; background: var(--ve-warning-10, #fff7e6); color: var(--ve-warning, #8a5a00); }
+        .notice.names .ghost { color: inherit; text-decoration: underline; }
+        .name-problem { display: inline-flex; gap: 0.25rem; align-items: center; }
         .notice input.link { flex: 1; min-width: 0; font: 12px ui-monospace, monospace; }
         .parse-error { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 0.6rem; color: var(--ve-text); }
         .parse-error h3 { margin: 0; color: var(--ve-error); }
@@ -619,8 +623,9 @@ export class MateuVisualEditor extends LitElement {
                     ? this.renderParseError()
                     : html`
                 <div class="work">
-                    <div style="display:grid; grid-template-rows:auto 1fr; min-height:0">
+                    <div style="display:grid; grid-template-rows:auto auto 1fr; min-height:0">
                         ${this.renderBreadcrumb()}
+                        ${this.renderNameProblems()}
                         <div class="panes">
                             <div class="left">
                                 <div class="left-tabs">
@@ -636,7 +641,8 @@ export class MateuVisualEditor extends LitElement {
                             <editor-canvas .doc=${this.doc} .baseUrl=${renderBaseUrl(this.previewSource)} .untrusted=${this.untrusted}
                                            .clientRender=${rendersClientSide(this.previewSource)} .renderer=${this.renderer} .theme=${this.theme}
                                            .selectedPath=${this.selectedPath} .frameWidth=${viewportWidth(this.viewport)} .images=${this.images}
-                                           .files=${this.mountFiles()}></editor-canvas>
+                                           .files=${this.mountFiles()} ?backendChosen=${this.backendChosen}
+                                           @open-templates=${() => (this.dock = 'templates')}></editor-canvas>
                             <editor-properties .node=${selected} .project=${this.project} .contract=${this.contract}
                                 .images=${this.images} ?canAddImage=${!!this.host.addImage} .renderer=${this.projectRenderer}
                                 .page=${this.selectedPath && this.selectedPath.length === 0 && hasPageSettings(this.doc) ? { pageType: pageTypeOf(this.doc) } : undefined}
@@ -670,11 +676,11 @@ export class MateuVisualEditor extends LitElement {
                 ${this.modeBadge()}
                 ${page ? this.shapeBadge() : ''}
                 <span class="sep"></span>
-                <span class="group">
+                ${this.view === 'board' ? '' : html`<span class="group">
                     <button class="ghost" title="Undo (⌘Z / Ctrl+Z)" ?disabled=${!this.history.canUndo} @click=${this.undo}>${ICON_UNDO} Undo</button>
                     <button class="ghost" title="Redo (⇧⌘Z / Ctrl+Y)" ?disabled=${!this.history.canRedo} @click=${this.redo}>${ICON_REDO} Redo</button>
                 </span>
-                <span class="sep"></span>
+                <span class="sep"></span>`}
                 <span class="group views" role="tablist" title="The open file, or the whole mount">
                     <button role="tab" class=${this.view === 'edit' ? 'on' : ''} @click=${() => (this.view = 'edit')}>Edit</button>
                     <button role="tab" class=${this.view === 'board' ? 'on' : ''} ?disabled=${this.untrusted} @click=${() => (this.view = 'board')}
@@ -699,6 +705,36 @@ export class MateuVisualEditor extends LitElement {
                 </span>
                 <button @click=${this.exportBundle} title=${`Download a static bundle manifest for the project's renderer (${PROJECT_RENDERER_LABELS[this.projectRenderer]}) — deploy it to any free static host, no backend (€0)`}>Export</button>
             </div>`
+    }
+
+    /** Whether the author pointed the preview at a backend (rather than what the host assumed). */
+    private get backendChosen(): boolean {
+        return this.previewSource.mode !== 'remote' || this.previewSource.baseUrl !== this.host.baseUrl()
+    }
+
+    /** Types and properties this page writes that Mateu does not know: the canvas just skips them. */
+    private renderNameProblems() {
+        const problems = nameProblems(this.doc)
+        if (!problems.length) return html`<div></div>`
+        return html`
+            <div class="notice names" role="status">
+                <span>${problems.length === 1 ? 'One name here is' : `${problems.length} names here are`} not known to Mateu, so ${problems.length === 1 ? 'it is' : 'they are'} ignored:</span>
+                ${problems.slice(0, 4).map((p) => html`<span class="name-problem">
+                    <button class="ghost" title="Select it" @click=${() => (this.selectedPath = p.path)}>${p.kind === 'type' ? p.name : `${p.name} (in ${p.component})`}</button>
+                    ${p.suggestion ? html`<button @click=${() => this.fixProblem(p)}>Change to ${p.suggestion}</button>` : ''}</span>`)}
+                ${problems.length > 4 ? html`<span>and ${problems.length - 4} more</span>` : ''}
+            </div>`
+    }
+
+    private fixProblem(problem: NameProblem) {
+        if (!this.doc) return
+        const text = fixNameInText(this.lastText, problem)
+        if (text !== undefined) {
+            this.load(text)
+            this.emitText(text, true)
+        } else if (fixName(this.doc, problem)) this.commit()
+        else return
+        this.selectedPath = problem.path
     }
 
     private renderStatus() {
