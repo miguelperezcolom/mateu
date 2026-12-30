@@ -1,5 +1,5 @@
 
-import{C as e,D as t,M as n}from"./vendor-lit.js";import{B as r,F as i,I as a,P as o,R as s}from"./vendor-vaadin.js";import{renderMarkdownToElement as c}from"./markdown-helpers.js";var l=n`
+import{N as e,O as t,w as n}from"./vendor-lit.js";import{B as r,F as i,I as a,P as o,R as s}from"./vendor-vaadin.js";import{renderMarkdownToElement as c}from"./markdown-helpers.js";var l=e`
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;
@@ -182,7 +182,7 @@ import{C as e,D as t,M as n}from"./vendor-lit.js";import{B as r,F as i,I as a,P 
       }
     }
   }
-`,u=class extends o(a(s(i(e)))){static get is(){return`vaadin-markdown`}static get styles(){return n`
+`,u=class extends o(a(s(i(n)))){static get is(){return`vaadin-markdown`}static get styles(){return e`
       :host {
         display: block;
       }
