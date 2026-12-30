@@ -1,11 +1,11 @@
 //! Where the drawing of a page is: whose request it answers and how deep it has gone. Its methods, which turn a
 //! screen into components, are in `fields`, `forms`, `header`, `parts` and `view`.
 
-use super::access;
+use super::access::{self, Kept, NOTHING, Who};
 use super::naming::humanize;
 use super::registry::normalize_route;
 use crate::component::Json;
-use crate::context::{Identity, RequestContext};
+use crate::context::RequestContext;
 use crate::meta::{FieldMeta, Kind, TypeMeta};
 use crate::{Mateu, Model};
 use std::ops::Deref;
@@ -22,6 +22,7 @@ pub enum RecordMode {
 pub struct Drawing<'a> {
     pub mateu: &'a Mateu,
     pub request: &'a RequestContext,
+    pub kept: &'a Kept,
     /// The route the browser is at.
     pub route: String,
     /// The route the page says it was drawn for.
@@ -80,6 +81,7 @@ impl<'a> Drawing<'a> {
         Self {
             mateu,
             request,
+            kept: &NOTHING,
             route: route.into(),
             host_route: "_empty".into(),
             prefix: String::new(),
@@ -100,8 +102,8 @@ impl<'a> Drawing<'a> {
         }
     }
 
-    pub fn who(&self) -> Option<&'a Identity> {
-        self.request.identity.as_ref()
+    pub fn who(&self) -> Who<'a> {
+        Who { identity: self.request.identity.as_ref(), kept: self.kept }
     }
 
     /// `text` in the user's language.

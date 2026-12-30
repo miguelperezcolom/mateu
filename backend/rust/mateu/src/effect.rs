@@ -2,7 +2,9 @@
 
 use crate::component::Component;
 use crate::context::Identity;
+use crate::document::Document;
 use crate::{Model, wire};
+use base64::Engine;
 use serde_json::{Map, Value, json};
 
 /// What the browser sent with an action.
@@ -145,6 +147,9 @@ fn fill(row: &mut dyn Model, values: &Map<String, Value>, depth: usize) {
     }
 }
 
+/// What a store of yours answers: `Box::pin(async move { … })`.
+pub type Pending<'a, T> = std::pin::Pin<Box<dyn Future<Output = Result<T, ActionError>> + Send + 'a>>;
+
 /// What an action answers.
 #[derive(Debug, Default)]
 pub enum Effect {
@@ -154,6 +159,8 @@ pub enum Effect {
     Refresh,
     Message(Message),
     Command(UiCommand),
+    /// A file, shown or saved.
+    Document(Document),
     /// A drawer or a dialog opens over the page; any other component takes its place.
     Show(Component),
     Banners {
@@ -183,7 +190,7 @@ impl Effect {
 /// Everything an action may return.
 #[diagnostic::on_unimplemented(
     message = "an action cannot return `{Self}`",
-    note = "it can return: (), Effect, Message, UiCommand, a Component, a String (shown as a message), a Vec or an Option of them, or a Result of any"
+    note = "it can return: (), Effect, Message, UiCommand, a Document, a Component, a String (shown as a message), a Vec or an Option of them, or a Result of any"
 )]
 pub trait IntoEffect {
     fn into_effect(self) -> Result<Effect, ActionError>;
@@ -232,6 +239,7 @@ macro_rules! effects {
 effects! {
     Message => Effect::Message;
     UiCommand => Effect::Command;
+    Document => Effect::Document;
     Component => Effect::Show;
     crate::component::Drawer => |c| Effect::Show(Component::from(c));
     crate::component::Dialog => |c| Effect::Show(Component::from(c));
@@ -347,7 +355,7 @@ impl UiCommand {
         Self { kind: "CloseModal", data: Value::Null }
     }
     pub fn close_modal_with(event: impl Into<String>, detail: Value) -> Self {
-        Self { kind: "CloseModal", data: json!({"event": event.into(), "detail": detail}) }
+        Self { kind: "CloseModal", data: json!({"eventName": event.into(), "detail": detail}) }
     }
     pub fn dispatch_event(name: impl Into<String>, detail: Value) -> Self {
         Self { kind: "DispatchEvent", data: json!({"eventName": name.into(), "detail": detail}) }
@@ -363,6 +371,11 @@ impl UiCommand {
     }
     pub fn run_action(action_id: impl Into<String>, parameters: Value) -> Self {
         Self { kind: "RunAction", data: json!({"actionId": action_id.into(), "parameters": parameters}) }
+    }
+    /// The browser saves these bytes as a file.
+    pub fn download_file(filename: impl Into<String>, media_type: impl Into<String>, content: impl AsRef<[u8]>) -> Self {
+        let content = base64::engine::general_purpose::STANDARD.encode(content);
+        Self { kind: "DownloadFile", data: json!({"filename": filename.into(), "mimeType": media_type.into(), "base64Content": content}) }
     }
     /// Said by screen readers, not shown.
     pub fn announce(text: impl Into<String>) -> Self {

@@ -4,11 +4,13 @@ use super::access::{DATA, check, gates_of, holds_all, passes, shows};
 use super::files::{SpecFile, read, without_extension};
 use super::routes::{Routes, norm};
 use super::sources::{Sources, call_of};
+use super::translations::{Translations, each_text, is_translations};
 use crate::BuildError;
 use crate::component::Json;
 use crate::context::Identity;
 use crate::core::build::said;
 use crate::meta::Gate;
+use crate::rest::RestSource;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
@@ -34,7 +36,8 @@ pub struct Page {
 pub struct Specs {
     pub routes: Routes,
     pub sources: Sources,
-    pages: BTreeMap<String, Page>,
+    pub translations: Translations,
+    pub pages: BTreeMap<String, Page>,
     actions: HashMap<String, Vec<Gate>>,
 }
 
@@ -56,7 +59,18 @@ pub struct Seen<'s> {
     pub hidden: Vec<String>,
     /// What the caller cannot change, seen or not: the server says its value.
     pub locked: Vec<String>,
+    /// The actions the caller cannot run.
+    pub refused: Vec<String>,
     pub calls: Vec<Declared>,
+}
+
+impl Seen<'_> {
+    /// Changes the texts that name one of a language, wherever they are.
+    pub fn each_text(&mut self, change: &mut dyn FnMut(&str) -> String) {
+        each_text(&mut self.layout, change);
+        self.actions.iter_mut().chain(&mut self.triggers).for_each(|n| each_text(n, change));
+        self.calls.iter_mut().flat_map(|c| c.call.values_mut()).for_each(|n| each_text(n, change));
+    }
 }
 
 /// The definition, or whether it is not for the caller.
@@ -278,11 +292,12 @@ fn closing_locks(node: &Value, of: Option<&str>) -> BTreeSet<&'static str> {
 }
 
 impl Specs {
-    pub fn load(folder: &Path, environment: Option<&str>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
+    pub fn load(folder: &Path, environment: Option<&str>, coded: &[RestSource], fallback: Option<String>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
         let files = read(folder)?;
         let parts = Parts::read(&files);
         let routes = Routes::read(&files, warn);
-        let mut out = Self { sources: Sources::read(&files, environment, warn)?, ..Self::default() };
+        let translations = Translations::read(&files, fallback).map_err(|(file, why)| BuildError(format!("{file}: {why}")))?;
+        let mut out = Self { sources: Sources::read(&files, environment, coded, warn)?, translations, ..Self::default() };
         for file in &files {
             check(&file.name, &file.data)?;
             let list = ["routes", "actions"].into_iter().find(|n| *n == file.stem() && file.data.is_array());
@@ -296,7 +311,8 @@ impl Specs {
             }
             let layout = if file.data["layout"].is_null() { &file.data } else { &file.data["layout"] };
             let view_model = said(file.data["viewModel"].as_str()).map(|v| v.trim().to_string());
-            let no_page = CATALOGUES.contains(&file.kind()) || file.name.starts_with("partials/") || file.name.starts_with("environments/");
+            let no_page =
+                CATALOGUES.contains(&file.kind()) || is_translations(file) || file.name.starts_with("partials/") || file.name.starts_with("environments/");
             if no_page || !(is_layout(layout) || view_model.is_some() || !file.data["layoutDelta"].is_null()) {
                 continue;
             }
@@ -342,7 +358,21 @@ impl Specs {
     }
 
     pub fn seen(&self, route: &str, who: Option<&Identity>) -> Asked<'_> {
-        let Some(page) = self.page_of(route).filter(|p| !p.layout.is_null()) else { return Asked::Nothing };
+        match self.page_of(route).filter(|p| !p.layout.is_null()) {
+            Some(page) => self.seen_of(page, route, who),
+            None => Asked::Nothing,
+        }
+    }
+
+    /// Whether the catalogue says who may run some action a layout names.
+    pub fn closes_actions(&self, layout: &Value) -> bool {
+        let mut named = BTreeSet::new();
+        action_ids(layout, &mut named);
+        named.into_iter().any(|id| self.actions.get(id).is_some_and(|gates| !gates.is_empty()))
+    }
+
+    /// The page of a route as the caller sees it.
+    pub fn seen_of<'s>(&'s self, page: &'s Page, route: &str, who: Option<&Identity>) -> Asked<'s> {
         let file = &page.file;
         if !shows(who, file) || !shows(who, &page.layout) {
             return Asked::Refused;
@@ -376,7 +406,7 @@ impl Specs {
         calls_in(&layout, &mut calls);
         locked.extend(hidden.iter().cloned());
         let actions = open.into_iter().cloned().collect();
-        Asked::Page(Box::new(Seen { page: Some(page), layout, actions, triggers, hidden, locked, calls }))
+        Asked::Page(Box::new(Seen { page: Some(page), layout, actions, triggers, hidden, locked, refused, calls }))
     }
 }
 
@@ -398,7 +428,7 @@ fn ids_in(node: &Value, out: &mut Vec<String>) {
 }
 
 /// The actions named in a tree.
-fn action_ids<'v>(node: &'v Value, out: &mut BTreeSet<&'v str>) {
+pub fn action_ids<'v>(node: &'v Value, out: &mut BTreeSet<&'v str>) {
     match node {
         Value::Array(items) => items.iter().for_each(|n| action_ids(n, out)),
         Value::Object(members) => members.iter().for_each(|(name, value)| match value.as_str() {

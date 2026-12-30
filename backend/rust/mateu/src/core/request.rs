@@ -1,12 +1,17 @@
 //! What the browser posts, and what answering it needs at hand.
 
+use super::access::{Kept, Who};
 use super::registry::normalize_route;
 use crate::component::Json;
 use crate::context::RequestContext;
 use crate::{Mateu, effect::ActionError};
 use serde_json::Value;
+use std::sync::OnceLock;
 
+use super::confirmed::Confirmed;
 use super::increment::Increment;
+use super::live::Followed;
+use super::once::Once;
 
 /// The body of a request. A member with a value of another type is as if it had not come.
 #[derive(Debug, Clone, Default)]
@@ -75,6 +80,17 @@ pub struct Exchange<'a> {
     pub mateu: &'a Mateu,
     pub request: &'a RequestContext,
     pub rq: &'a Rq,
+    pub kept: &'a Kept,
+    pub once: &'a Once<'a>,
+    pub confirmed: &'a Confirmed,
+    /// What the stream of this request gives after its first answer, once it is known that it may.
+    pub followed: &'a OnceLock<Followed>,
+}
+
+impl<'a> Exchange<'a> {
+    pub fn who(&self) -> Who<'a> {
+        Who { identity: self.request.identity.as_ref(), kept: self.kept }
+    }
 }
 
 /// `None`: it is not for this family, the next one is asked.

@@ -16,7 +16,7 @@ description: |
   [Compare the app-in-code-full test](/conformance/app-in-code-full) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
-  Rust rebuilds header values on the next shell load. It has no live value broadcast or per-browser UpdateHeaderValue helper.
+  The Rust example rebuilds header values on the next shell load. To reach the open sessions, turn on `live_updates` and use `Live::header_value`. There is no per-browser UpdateHeaderValue helper.
 examples:
   - title: "Business date + arrivals"
     description: "The demo app runs as its own mount, embedded here with its own header."

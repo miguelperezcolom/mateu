@@ -251,7 +251,14 @@ async fn the_answer_does_not_double_with_each_level() {
 async fn build_id(options: HttpOptions) -> String {
     let http = Http::new(quiet().page::<Note>().page::<InvoicePage>().http(options).build().unwrap());
     let headers = vec![("Content-Type".into(), "application/json".into())];
-    let rq = Request { method: "POST".into(), path: "/mateu/v3/sync/note".into(), headers, body: br#"{"route":"/note"}"#.to_vec(), identity: None };
+    let rq = Request {
+        method: "POST".into(),
+        path: "/mateu/v3/sync/note".into(),
+        headers,
+        body: br#"{"route":"/note"}"#.to_vec(),
+        identity: None,
+        ..Request::default()
+    };
     http.answer(rq).await.headers.into_iter().find(|(name, _)| name == "X-Mateu-Build").unwrap().1
 }
 

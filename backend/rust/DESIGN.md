@@ -33,11 +33,24 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu/src/core/reach.rs` | Which addresses open a page or a record, and whether the caller may open one of them. |
 | `mateu/src/core/same_rows.rs` | Which stored row each posted one is, when a record is saved. |
 | `mateu/src/core/routes.rs` | `Route`: the routes written in code, and their tabs. |
+| `mateu/src/inbox.rs`, `core/shell.rs` | The bell and the search of the shell: their traits and the store of the messages, and what the shell asks. |
+| `mateu/src/uploads.rs`, `http/uploads.rs` | `FileStorage` and `LocalFiles`; the ticket of a field, the bytes that come and the file that goes. |
+| `mateu/src/idempotency.rs`, `core/once.rs` | `IdempotencyStore` and the one in memory; the key of a request, claimed where its change is made. |
+| `mateu/src/live.rs`, `core/live.rs` | `Live` and `PresenceStore`; the stream of an application, and who else is on a record. |
+| `mateu/src/push.rs`, `core/phones.rs` | `Push`, its sender and its tokens, and Expo's; the phones that give theirs. |
+| `mateu/src/step_up.rs`, `core/confirmed.rs` | `StepUpProvider` and `Totp`; what holds an action until the user confirms, and the proof. |
+| `mateu/src/saved_views.rs`, `core/views.rs` | `SavedViewStore`, and what a list asks of it. |
+| `mateu/src/{export,document}.rs`, `listing/export.rs` | The files a list leaves as; the documents an action answers with. |
+| `mateu/src/rest.rs` | `RestCall` and `RestSource`: calls to other servers written in code. |
+| `mateu/src/core/dev.rs` | While an application is being written: what looks at the files, and what tells the browsers. |
+| `mateu/src/core/timer.rs` | Waiting with no runtime: one thread that wakes. |
 | `mateu/src/listing/{mod,erased}.rs` | `Crud`, `List` and what else a list can be, typed and with their types erased. |
 | `mateu/src/listing/{lists,records,search,columns,audit,islands}.rs` | A request over a list: where it is, a record's form, the rows, the grid, the history, and a list inside a page. |
 | `mateu/src/matrix.rs` | The grid of cells: its builders and what an action reads of it (`MatrixChanges`). |
 | `mateu/src/definitions/{files,access,specs}.rs` | The YAML files, their access keys, and a page as one caller sees it. |
 | `mateu/src/definitions/{routes,sources,url,proxy}.rs` | The route table; the catalogue of sources and the calls the server makes. |
+| `mateu/src/definitions/over.rs` | A definition over a screen in code: which one applies, what it keeps from the caller, and how it is drawn. |
+| `mateu/src/definitions/translations.rs` | The texts by language, and `${i18n.key}`. Resolved after the access keys, in each answer. |
 | `mateu/src/definitions/{nodes,steps,header,templates,shell}.rs` | From a YAML node to the wire. |
 | `mateu/src/{editable,collection}.rs` | A view with its edition; a collection beside the detail of one of its rows. |
 | `mateu/src/http/`, `axum.rs` | The protocol over HTTP with no server, and the adapter. `http/{page,renderer}.rs`: the web page and its files. |
@@ -95,8 +108,13 @@ works in its own folder and reads the core; it changes the core only to fix it.
   the id the store gives it too, since `07` may find 7. An action over ticked rows is the list's, not the record's.
 - **A row keeps what its form does not say.** The rows of a list in a record are laid over the stored ones. When
   nobody can tell which one a row is, the save is refused and nothing is lost. An `id` the caller sees avoids it.
-- **A definition over a screen in code does not start.** A `viewModel` with a layout, or a file with the name of the
-  screen's route, stops `build()`: its rules would be ignored.
+- **A definition over a screen in code draws it, and the rules of both hold.** A `viewModel` with a layout says how a
+  form is drawn; `Kept` (`core/access.rs`) has what the definitions hide, lock or refuse to the caller, and `Who` takes
+  it to every access check, so no check can forget it. At a route of the definition its own rules count; anywhere else
+  the screen is asked for, those of all its definitions. They are of the type: what a file closes of a form inside
+  (`supplier-name`) is closed in every form of that type of the answer. `build()` still stops for what would be ignored:
+  a `layoutDelta`, triggers, a field or an action the screen does not have, a layout over an app, a list, a wizard or
+  a page that draws itself, and a file with the name of the screen's route that does not say `viewModel`.
 - **The store says what a record is.** A form is laid over the stored record, and the buttons of a list get the
   selected rows and the open record as `get` answers them; the browser only says which ones. A plain `List` has no
   `get`: its selected rows are the posted ones, to be looked up again by the action.
@@ -109,6 +127,22 @@ works in its own folder and reads the core; it changes the core only to fix it.
 - **The work of a request is in proportion to its size.** The stored rows are indexed to tell which one each posted row
   is (`same_rows.rs`), with a limit after which the save is refused. The state is written flat from what it holds and
   never from what is flat already, down to 16 levels.
+- **A drawer over a list says which record it is of, and is checked as its page is.** `_recordId` in the state of its form
+  is only an address: the same rules open it. The id the user wrote in the form never says it.
+- **A store of the application's is an object-safe trait that answers `Pending`**, a boxed future: `InboxStore`. A trait
+  of a screen is two (above), because its type is known; a store is only ever a `Box<dyn …>`.
+- **A stream is an answer whose rest comes later** (`Http::exchange`), like a file. It has no runtime of its own: `Chunks`
+  gives a piece when it is asked. One that nobody reads is cut, and the browser starts again from what there is.
+- **A tab on a record is judged as a request for that page**, with the same checks. Who could not open it is answered as if
+  there were nobody.
+- **Before a change, one call** (`exchange.about_to_run(owner, names)`), after every check: it holds the action if the user
+  has to confirm it, by what is really done and not by what was asked, and then claims the key. New code that writes calls it
+  there: before the checks, somebody refused would read the answer another request had. The answer goes up as an error,
+  so code that catches errors lets it pass.
+- **A field gets its upload ticket when the answer is finished**, after every rule that could close it, and not where the
+  field is drawn: a page in YAML, one in code and one over the other pass by the same place.
+- **A stored file is never a page of this server.** Only pictures are shown; the rest is downloaded, with a policy that
+  runs nothing.
 - **A type is named on the wire by its name, with no module.** Two lists, or two types with a list inside, with one
   name stop `build()`. Two plain forms can share it: no request says it.
 - **The build id is a digest of the metadata of every type and of the pages in YAML**, with no address in it: it is the

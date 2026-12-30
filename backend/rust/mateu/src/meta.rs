@@ -71,6 +71,16 @@ pub struct TypeMeta {
     pub confirm_on_navigation_if_dirty: bool,
     pub no_breadcrumbs: bool,
     pub drawer_closed: bool,
+    /// Of a list: its records are created and changed in a drawer over it, not in a page.
+    pub edit_in_drawer: bool,
+    /// Of a `Crud`: the form of a record is beside the list, which goes on working.
+    pub split_crud: bool,
+    /// Of a list: its rows can be dragged to a `DropZone` that accepts this type.
+    pub drag_rows: Option<String>,
+    /// Of a `List`: another server has its rows, and `search` is not asked.
+    pub rest_listing: Option<RestListing>,
+    /// Of a form: another server has its values.
+    pub rest_data: Option<RestData>,
     pub read_only: bool,
     pub plain_text: bool,
     pub app: Option<App>,
@@ -89,6 +99,8 @@ pub struct TypeMeta {
     pub menu_group: Vec<MenuGroup>,
     pub eyes_only: Option<Gate>,
     pub read_only_unless: Option<Gate>,
+    /// The actions of this type that wait until the user confirms who they are.
+    pub step_up: Option<StepUp>,
     /// Of a row: the totals under or over the list.
     pub summary: Option<Summary>,
     /// Of a row: the tone of the whole row.
@@ -128,6 +140,11 @@ impl TypeMeta {
             confirm_on_navigation_if_dirty: false,
             no_breadcrumbs: false,
             drawer_closed: false,
+            edit_in_drawer: false,
+            split_crud: false,
+            drag_rows: None,
+            rest_listing: None,
+            rest_data: None,
             read_only: false,
             plain_text: false,
             app: None,
@@ -146,6 +163,7 @@ impl TypeMeta {
             menu_group: vec![],
             eyes_only: None,
             read_only_unless: None,
+            step_up: None,
             summary: None,
             tone_when: vec![],
             list: OnceLock::new(),
@@ -238,6 +256,7 @@ pub struct FieldMeta {
     pub hidden_in_create: bool,
     pub generated_value: bool,
     pub editable_only_when_creating: bool,
+    /// Of a list in a page: as the option of the same name of the list, only there.
     pub edit_in_drawer: bool,
     pub range_filter: bool,
     pub widget: bool,
@@ -264,6 +283,8 @@ pub struct FieldMeta {
     pub multilingual: Option<Multilingual>,
     pub detail_form: Option<DetailForm>,
     pub rest_options: Option<RestOptions>,
+    /// An icon beside it that goes to an address, which may have `${…}` of the state.
+    pub link_to: Option<LinkTo>,
     pub primary_column: Option<PrimaryColumn>,
     pub priority: Option<Priority>,
     pub group_by: Option<GroupBy>,
@@ -357,6 +378,7 @@ impl FieldMeta {
             multilingual: None,
             detail_form: None,
             rest_options: None,
+            link_to: None,
             primary_column: None,
             priority: None,
             group_by: None,
@@ -447,13 +469,19 @@ pub struct ActionMeta {
     pub handler: bool,
     pub fab: Option<Fab>,
     pub list_toolbar_button: Option<ListToolbarButton>,
+    /// The label of a button that each group of the list has. The group is in the parameters, as `_groupValue`.
+    pub group_action: Option<String>,
     pub view_toolbar_button: Option<ViewToolbarButton>,
     pub wizard_completion: Option<WizardCompletion>,
     pub menu_item: Option<MenuItem>,
     pub app_context: Option<AppContext>,
     pub banner: Option<Banner>,
+    /// Its button makes this call, and the method is not run.
+    pub rest_action: Option<RestAction>,
     pub eyes_only: Option<Gate>,
     pub disabled_unless: Option<Gate>,
+    /// It waits until the user confirms who they are.
+    pub step_up: Option<StepUp>,
     /// What an `#[app_context]` method answers.
     pub returns: Option<Kind>,
 }
@@ -461,6 +489,13 @@ pub struct ActionMeta {
 impl ActionMeta {
     pub fn new(id: &'static str) -> Self {
         Self { id, ..Self::default() }
+    }
+
+    /// Whether something of a screen runs it.
+    pub(crate) fn is_offered(&self) -> bool {
+        let of_a_page = self.handler || self.action.is_some() || self.button.is_some() || self.toolbar.is_some() || self.fab.is_some();
+        let of_a_list = self.list_toolbar_button.is_some() || self.group_action.is_some() || self.view_toolbar_button.is_some();
+        of_a_page || of_a_list || self.wizard_completion.is_some()
     }
 
     pub fn shortcut(&self) -> Option<&str> {
@@ -488,9 +523,12 @@ options! {
         title: Option<String>, subtitle: Option<String>, variant: Option<String>, layout: Option<String>, accent_color: Option<String>,
         page_width: Option<String>, density: Option<String>, density_toggle: bool, ask_label: Option<String>, ask_icon: Option<String>,
         back_link: Option<String>, theme_toggle: bool, default_color_scheme: Option<String>, command_center: bool, chromeless: bool,
-        access_keys: bool, web_mcp: bool, live_updates: bool, mobile_qr: bool, idle_timeout_minutes: Option<f64>,
-        idle_warning_seconds: Option<i64>, idle_sign_out_url: Option<String>,
+        access_keys: bool, web_mcp: bool, live_updates: bool, presence: bool, mobile_qr: bool, idle_timeout_minutes: Option<f64>,
+        idle_warning_seconds: Option<i64>, idle_sign_out_url: Option<String>, inbox: bool, os_notifications: bool,
     }
+    /// The user confirms who they are before it runs. `actions` is of a type: the ones of it that wait. `method` is the name
+    /// of a `StepUpProvider`; the first one if it is not said. A proof lasts 300 seconds if it is not said.
+    StepUp { actions: Vec<String>, max_age_seconds: Option<i64>, method: Option<String>, }
     AutoSave { action: Option<String>, debounce_millis: Option<i64>, }
     FormLayout { columns: Option<i64>, labels_aside: Option<String>, }
     FoldoutDetail { overview: Vec<String>, folded: Vec<String>, orientation: Option<String>, }
@@ -529,8 +567,21 @@ options! {
     DetailForm { position: Option<String>, columns: i64, style: Option<String>, theme: Option<String>, min_height_when_detail_visible: Option<String>, }
     RestOptions {
         source: Option<String>, url: Option<String>, method: Option<String>, items_path: Option<String>, value_path: Option<String>,
-        label_path: Option<String>, headers: Vec<(String, String)>, proxy: bool,
+        label_path: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
     }
+    RestListing {
+        source: Option<String>, url: Option<String>, method: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
+        items_path: Option<String>, row_route: Option<String>,
+    }
+    RestData {
+        source: Option<String>, url: Option<String>, method: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
+        result_path: Option<String>,
+    }
+    RestAction {
+        source: Option<String>, url: Option<String>, method: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
+        success_message: Option<String>, result_path: Option<String>, success_route: Option<String>, for_each_selected_row: bool,
+    }
+    LinkTo { href: String, icon: String, title: String, target: String, }
     PrimaryColumn { caption: Option<String>, leading: Option<String>, }
     Priority { value: i64, identifier: bool, }
     GroupBy { display: Option<String>, columns: Vec<String>, }
@@ -571,6 +622,8 @@ options! {
     MenuItem {
         label: Option<String>, view: Option<Describe>, route: Option<String>, group: Option<String>, description: Option<String>,
         icon: Option<String>, image: Option<String>,
+        /// The address of another Mateu application, whose menu goes here. The ones below are only of it.
+        remote: Option<String>, path: Option<String>, consumed_route: Option<String>, server_side_type: Option<String>, explode: bool, hidden: bool,
     }
     AppContext { label: Option<String>, }
 }

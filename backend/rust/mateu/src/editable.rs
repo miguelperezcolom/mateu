@@ -32,8 +32,8 @@ use crate::core::request::{Answer, Exchange};
 use crate::core::state::SEAL;
 use crate::core::sync::{Made, Outcome, assign};
 use crate::core::validation::{TITLE, described};
-use crate::core::view::title_of;
 use crate::core::{access, registry::normalize_route};
+use crate::definitions::{REST_FETCH, button_of_a_record, options_of_a_record};
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::meta::TypeMeta;
 use crate::{Model, RequestContext};
@@ -92,7 +92,7 @@ pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
     if view.facets().editable_view.is_none() {
         return Ok(None);
     }
-    access::ensure_may_open(exchange.request.identity.as_ref(), meta)?;
+    access::ensure_may_open(exchange.who(), meta)?;
     let base = found.filter(|(page, _)| page.is(meta)).map_or_else(|| normalize_route(meta.route.as_deref().unwrap_or_default()).to_string(), |(_, base)| base);
     let mut drawing = exchange.drawing();
     exchange.locate(&mut drawing, meta, &base);
@@ -101,7 +101,7 @@ pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
     view.open(exchange.request);
     let Some(editable) = view.facets().editable_view else { return Ok(None) };
     let record = editable.load(exchange.request).await?;
-    access::ensure_may_open(exchange.request.identity.as_ref(), record.meta())?;
+    access::ensure_may_open(exchange.who(), record.meta())?;
     let page = Page { exchange, drawing, owner: meta, base: format!("/{base}"), read_only: editable.read_only() || meta.read_only };
     page.answer(editable, record).await.map(Some)
 }
@@ -133,6 +133,8 @@ impl Page<'_> {
             "cancel-edit" => Ok(self.moved(self.page(&*record, false, false).await?, &format!("{}/view", self.base), true)),
             "save" => {
                 self.ensure_editable()?;
+                // Who asks may save it: a repeat has the first answer, whatever the record is like now.
+                self.exchange.about_to_run(Some(self.owner), &["save"]).await?;
                 let drawing = self.drawing(true);
                 let made = self.filled(record, &drawing)?;
                 let broken = drawing.violations(&*made.page, &made.unread);
@@ -142,8 +144,18 @@ impl Page<'_> {
                 view.save(made.page, self.exchange.request).await?;
                 let saved = view.load(self.exchange.request).await?;
                 let mut out = self.moved(self.page(&*saved, false, false).await?, &format!("{}/view", self.base), true);
-                out.messages.push(json!({"variant": "success", "position": "middle", "title": "", "text": "Saved successfully", "duration": 3000}));
+                out.messages.push(json!({"variant": "success", "position": "middle", "title": "", "text": drawing.t("Saved successfully"), "duration": 3000}));
                 Ok(out)
+            }
+            REST_FETCH => {
+                let drawing = self.drawing(!self.read_only && under.ends_with("/edit"));
+                let made = self.filled(record, &drawing)?;
+                let said = &self.drawing.scope;
+                let on_screen = (&drawing, &*made.page);
+                if rq.parameter("_sourceKind") == Some("action") {
+                    return button_of_a_record(self.exchange, on_screen, said, said.clone()).await;
+                }
+                options_of_a_record(self.exchange, made.page.meta(), Some(on_screen), said, said.clone()).await
             }
             // The record's own: the search of a lookup, the button of a field, a row of a list.
             _ => {
@@ -202,7 +214,10 @@ impl Page<'_> {
         let mut actions = drawing.inner_actions(record);
         let own = if self.read_only { &["cancel-edit"][..] } else { &["edit", "save", "cancel-edit"] };
         actions.extend(own.iter().map(|id| obj(json!({"id": id, "validationRequired": *id == "save"}))));
-        let title = drawing.t(&title_of(record));
+        if drawing.asks_the_server(record) {
+            actions.push(obj(json!({"id": REST_FETCH, "validationRequired": false})));
+        }
+        let title = drawing.title_of(record);
         let head = Node::new("Page", json!({"title": title, "toolbar": toolbar, "toc": on(meta.toc || self.owner.toc)}));
         let component = obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": self.owner.name,

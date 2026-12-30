@@ -9,7 +9,7 @@ use super::naming::{humanize, humanize_constant};
 use super::registry::{Registry, normalize_route};
 use super::request::{Answer, Exchange, Rq};
 use crate::component::Json;
-use crate::hooks::{AppPage, AppShell, MenuEntry};
+use crate::hooks::{AppPage, AppShell, MenuEntry, RemoteMenu};
 use crate::meta::{App, TypeMeta};
 use serde_json::{Value, json};
 
@@ -42,7 +42,9 @@ pub(crate) fn count(items: &[Value]) -> usize {
 }
 
 fn first_route(items: &[Value]) -> Option<&str> {
-    items.iter().find_map(|item| if submenus(item).is_empty() { item["route"].as_str().filter(|r| !r.is_empty()) } else { first_route(submenus(item)) })
+    items.iter().find_map(|item| {
+        if submenus(item).is_empty() { item["route"].as_str().filter(|r| !r.is_empty() && item["remote"] != true) } else { first_route(submenus(item)) }
+    })
 }
 
 pub(crate) fn variant(declared: Option<&str>, items: &[Value]) -> String {
@@ -50,7 +52,12 @@ pub(crate) fn variant(declared: Option<&str>, items: &[Value]) -> String {
         return declared.into();
     }
     let deep = |i: &Value| !submenus(i).is_empty();
-    if !items.iter().any(deep) {
+    fn has_remote(items: &[Value]) -> bool {
+        items.iter().any(|i| i["remote"] == true || has_remote(submenus(i)))
+    }
+    if has_remote(items) {
+        "MENU_ON_TOP"
+    } else if !items.iter().any(deep) {
         "TABS"
     } else if items.iter().any(|i| submenus(i).iter().any(deep)) {
         "TILES"
@@ -108,13 +115,13 @@ impl Exchange<'_> {
         let app = registry.by_name(self.rq.server_side_type.as_deref()?).filter(|p| p.app.is_some() && self.rq.is_load())?;
         let (owner, _) = registry.resolve_by_prefix(&self.rq.route).filter(|(o, _)| !o.is(app))?;
         // The shell and its access come first, whatever page is inside.
-        access::holds(self.request.identity.as_ref(), app.eyes_only.as_ref()).then(|| Rq { server_side_type: Some(owner.name.into()), ..self.rq.clone() })
+        access::may_open(self.who(), app).then(|| Rq { server_side_type: Some(owner.name.into()), ..self.rq.clone() })
     }
 
     /// What the shell answers: itself, with the page it starts with.
     pub fn app(&self) -> Answer {
         let (rq, registry) = (self.rq, self.mateu.registry());
-        let (who, wanted) = (self.request.identity.as_ref(), rq.server_side_type.as_deref());
+        let (who, wanted) = (self.who(), rq.server_side_type.as_deref());
         let named = [wanted.and_then(|t| registry.by_name(t)), registry.resolve(None, &rq.route)];
         for app in named.into_iter().flatten().filter(|p| p.app.is_some()) {
             access::ensure_may_open(who, app)?;
@@ -175,7 +182,35 @@ impl Exchange<'_> {
     }
 }
 
+/// Whether an application has a stream, and says who else is on a record.
+fn follows(code: &Value, options: &App) -> (bool, bool) {
+    let flag = |name: &str, declared: bool| code[name].as_bool().unwrap_or(declared);
+    (flag("liveUpdates", options.live_updates), flag("presence", options.presence))
+}
+
+pub(crate) fn live_of(page: &TypeMeta, model: &dyn crate::Model) -> (bool, bool) {
+    let shell = model.facets().app.and_then(AppPage::shell);
+    let code = shell.and_then(|s| serde_json::to_value(&s.wire).ok()).unwrap_or_default();
+    follows(&code, page.app.as_ref().unwrap_or(&App::default()))
+}
+
 impl Drawing<'_> {
+    /// Whether the views the caller saves are kept on the server.
+    pub fn keeps_views(&self) -> bool {
+        self.mateu.saved_views().is_some() && self.request.identity.as_ref().is_some_and(|who| !who.name.trim().is_empty())
+    }
+
+    /// The values of the header; in an application with a stream, with what was said last of each.
+    pub fn header_values(&self, mut declared: Vec<Value>, live: bool) -> Vec<Value> {
+        let said = if live { self.mateu.live().header_values() } else { Default::default() };
+        for value in &mut declared {
+            if let Some(now) = value["id"].as_str().and_then(|id| said.get(id)) {
+                value["value"] = now.as_str().into();
+            }
+        }
+        declared
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn app(
         &self,
@@ -191,30 +226,31 @@ impl Drawing<'_> {
         let options = page.app.as_ref().unwrap_or(&default);
         let registry = self.mateu.registry();
         let mut items = match (shell, own.and_then(AppPage::menu)) {
-            (Some(shell), _) => shell.menu.iter().map(|e| self.menu_entry(e)).collect(),
-            (None, Some(menu)) => menu.iter().map(|e| self.menu_entry(e)).collect(),
+            (Some(shell), _) => shell.menu.iter().filter_map(|e| self.menu_entry(e)).collect(),
+            (None, Some(menu)) => menu.iter().filter_map(|e| self.menu_entry(e)).collect(),
             (None, None) => self.declared_menu(page),
         };
         if let Some(menu) = menu {
             items = menu;
         }
-        mounted(&mut items, mount, page.name, "");
+        self.mounted(&mut items, mount, page.name, "");
         let text = |v: &Value, name: &str| said(v[name].as_str()).map(String::from);
         let code = shell.and_then(|s| serde_json::to_value(&s.wire).ok()).unwrap_or(json!({}));
         let title = self.t(&text(&code, "title").or(options.title.clone()).unwrap_or_else(|| humanize(page.name)));
         let home_route =
             home.map(String::from).or(text(&code, "homeRoute")).or_else(|| first_route(&items).map(String::from)).unwrap_or("_no_home_route".into());
         let flag = |v: &Value, name: &str, declared: bool| on(v[name].as_bool().unwrap_or(declared));
+        let (live, presence) = follows(&code, options);
         let chromeless = flag(&code, "chromeless", options.chromeless);
         let command_center = on(chromeless.is_some() || flag(&code, "commandCenterEnabled", options.command_center).is_some());
         let to_parent = shell.is_some_and(|s| s.back_link_to_parent) || options.back_link.as_deref().is_some_and(|b| b.eq_ignore_ascii_case("PARENT"));
         let parent = registry.above(mount).filter(|_| to_parent);
-        let mut selectors: Vec<Value> = array(&code, "contextSelectors").iter().map(|s| self.selector(s)).collect();
-        selectors.extend(self.declared_selectors(page, own));
+        let selectors = self.selectors(page, own, &code);
         let mut actions: Vec<Value> = array(&code, "contextActions").iter().map(|a| self.header_action(a, mount)).collect();
         actions.extend(own.map(AppPage::header_actions).unwrap_or_default().iter().map(|a| obj(serde_json::to_value(a).unwrap_or_default()).into()));
-        let has = |which: fn(&dyn AppPage) -> bool| on(own.is_some_and(which));
-        let (notifications, search) = (has(|a| a.has_notifications()), has(|a| a.has_global_search()));
+        let facets = model.facets();
+        let has_inbox = options.inbox || facets.notifications.is_some() || own.is_some_and(AppPage::has_notifications);
+        let (notifications, search) = (on(has_inbox), on(facets.global_search.is_some()));
         let mut capabilities = vec![];
         for (name, needed) in [
             ("command-center", command_center.is_some()),
@@ -232,6 +268,7 @@ impl Drawing<'_> {
         let idle = shell
             .and_then(|s| idle_session(s.idle_timeout_minutes, s.idle_warning_seconds, s.idle_sign_out_url.as_deref(), mount))
             .or_else(|| idle_session(options.idle_timeout_minutes, options.idle_warning_seconds, options.idle_sign_out_url.as_deref(), mount));
+        let (told_on_phones, told_when_closed) = self.mateu.notifies_phones(code["osNotifications"].as_bool().unwrap_or(options.os_notifications));
         let props = json!({
             "title": title,
             "subtitle": self.opt_t(text(&code, "subtitle").or(options.subtitle.clone()).as_deref()),
@@ -249,6 +286,8 @@ impl Drawing<'_> {
             "serverSideType": page.name,
             "contextSelectors": selectors,
             "contextActions": actions,
+            "osNotifications": told_on_phones,
+            "pushNotifications": told_when_closed,
             "notificationsEnabled": notifications,
             "globalSearchEnabled": search,
             "commandCenterEnabled": command_center,
@@ -257,7 +296,10 @@ impl Drawing<'_> {
             "webMcp": on(options.web_mcp),
             "themeToggle": flag(&code, "themeToggle", options.theme_toggle),
             "mobileQr": flag(&code, "mobileQr", options.mobile_qr),
-            "liveUpdates": flag(&code, "liveUpdates", options.live_updates),
+            "liveUpdates": on(live),
+            "presence": on(presence),
+            "savedViewsOnServer": on(self.keeps_views()),
+            "restSources": self.mateu.definitions().specs.sources.wire(None),
             "defaultColorScheme": one_of(code["defaultColorScheme"].as_str().or(options.default_color_scheme.as_deref()), &["light", "dark"]),
             "layout": text(&code, "layout").or(options.layout.clone()).unwrap_or("SINGLE_SLOT".into()),
             "accentColor": text(&code, "accentColor").or(options.accent_color.clone()),
@@ -283,7 +325,7 @@ impl Drawing<'_> {
             "followLabel": text(&code, "followLabel"),
             "followingLabel": text(&code, "followingLabel"),
             "shortcuts": array(&code, "shortcuts").iter().filter_map(|s| shortcut(s, mount)).collect::<Vec<_>>(),
-            "headerValues": array(&code, "headerValues"),
+            "headerValues": self.header_values(array(&code, "headerValues").to_vec(), live),
         });
         let mut widgets: Vec<Value> = shell.map(|s| &s.widgets[..]).unwrap_or_default().iter().map(|w| self.map_component(w)).collect();
         match own.and_then(AppPage::widgets) {
@@ -299,14 +341,26 @@ impl Drawing<'_> {
         (Node::around(metadata).id("ux_main_app").children(widgets).set("style", style).set("cssClasses", css).done(), title)
     }
 
-    fn menu_entry(&self, entry: &MenuEntry) -> Value {
-        obj(json!({
+    fn menu_entry(&self, entry: &MenuEntry) -> Option<Value> {
+        if let Some(remote) = &entry.remote {
+            return self.remote_entry(remote, &entry.label);
+        }
+        let entry = obj(json!({
             "label": self.t(&entry.label), "route": entry.route, "serverSideType": "", "visible": true,
             "display": entry.display.as_deref().filter(|d| *d == "cards"), "description": self.opt_t(said(entry.description.as_deref())),
             "icon": said(entry.icon.as_deref()), "image": said(entry.image.as_deref()),
-            "submenus": entry.submenus.iter().map(|e| self.menu_entry(e)).collect::<Vec<_>>(),
-        }))
-        .into()
+            "submenus": entry.submenus.iter().filter_map(|e| self.menu_entry(e)).collect::<Vec<_>>(),
+        }));
+        Some(entry.into())
+    }
+
+    /// It is written when its place is known, as one of YAML.
+    fn remote_entry(&self, remote: &RemoteMenu, label: &str) -> Option<Value> {
+        let node = remote.node(label);
+        if node.is_none() {
+            self.mateu.log(&format!("A remote menu is not shown: it needs a base url, and a path or a label ('{}', '{label}')", remote.base_url));
+        }
+        node.map(|node| json!({REMOTE: node, "route": "", "submenus": []}))
     }
 
     /// The methods with `#[menu_item]` the caller may follow, in the folders they name.
@@ -315,7 +369,7 @@ impl Drawing<'_> {
         for action in self.offered(app, |a| a.menu_item.is_some()) {
             let Some(item) = &action.menu_item else { continue };
             let view = item.view.map(|describe| describe());
-            if view.is_some_and(|v| !access::holds(self.who(), v.eyes_only.as_ref())) {
+            if view.is_some_and(|v| !access::may_open(self.who(), v)) {
                 continue;
             }
             let route = match view {
@@ -323,6 +377,15 @@ impl Drawing<'_> {
                 None => item.route.clone().unwrap_or_else(|| format!("/{}", action.id)),
             };
             let label = item.label.clone().or(action.label.clone()).or(view.and_then(|v| v.title.clone())).unwrap_or_else(|| humanize(action.id));
+            let remote = item.remote.as_ref().map(|url| RemoteMenu {
+                base_url: url.clone(),
+                path: Some(item.path.clone().unwrap_or_else(|| format!("/{}", action.id))),
+                route: item.route.clone().unwrap_or_default(),
+                consumed_route: item.consumed_route.clone().unwrap_or_default(),
+                server_side_type: item.server_side_type.clone().unwrap_or_default(),
+                explode: item.explode,
+                hidden: item.hidden,
+            });
             let entry = json!({
                 "label": self.t(&label), "route": route, "serverSideType": view.map_or("", |v| v.name), "consumedRoute": route, "visible": true,
                 "description": self.opt_t(said(item.description.as_deref())), "icon": said(item.icon.as_deref()), "image": said(item.image.as_deref()),
@@ -334,7 +397,10 @@ impl Drawing<'_> {
                 path = if path.is_empty() { folder.into() } else { format!("{path}/{folder}") };
                 into = self.folder(app, into, folder, &path);
             }
-            into.push(obj(entry).into());
+            match remote {
+                Some(remote) => into.extend(self.remote_entry(&remote, item.label.as_deref().or(action.label.as_deref()).unwrap_or_default())),
+                None => into.push(obj(entry).into()),
+            }
         }
         items
     }
@@ -353,6 +419,13 @@ impl Drawing<'_> {
             Value::Array(submenus) => submenus,
             _ => unreachable!("a folder is made with its submenus"),
         }
+    }
+
+    /// The selectors of the header the caller has: the ones of the shell, and the ones its struct declares.
+    pub fn selectors(&self, app: &'static TypeMeta, own: Option<&dyn AppPage>, code: &Value) -> Vec<Value> {
+        let mut selectors: Vec<Value> = array(code, "contextSelectors").iter().map(|s| self.selector(s)).collect();
+        selectors.extend(self.declared_selectors(app, own));
+        selectors
     }
 
     fn declared_selectors(&self, app: &'static TypeMeta, own: Option<&dyn AppPage>) -> Vec<Value> {
@@ -415,29 +488,38 @@ pub(crate) fn shortcut(shortcut: &Value, mount: &str) -> Option<Value> {
     Some(obj(json!({"key": key.map(str::to_lowercase), "label": label, "route": absolute, "actionId": action, "code": code})).into())
 }
 
-/// The entries as they are under the app: their absolute routes, and which app they are of.
-fn mounted(items: &mut [Value], mount: &str, app: &str, prefix: &str) {
-    for item in items {
-        let Some(item) = item.as_object_mut() else { continue };
-        item.remove("_folder");
-        let route = item.get("route").and_then(Value::as_str).unwrap_or_default();
-        let mut inner = prefix.to_string();
-        if !route.is_empty() {
-            let own = below(mount, route);
-            let path = if prefix.is_empty() || prefix == "/" {
-                joined("", own)
-            } else if own.starts_with(&format!("{prefix}/")) {
-                own.into()
-            } else {
-                joined(prefix, own)
-            };
-            let members: Json =
-                obj(json!({"path": path, "route": format!("{mount}{path}"), "consumedRoute": mount, "uriPrefix": mount, "serverSideType": app}));
-            item.extend(members);
-            inner = path;
-        }
-        if let Some(Value::Array(submenus)) = item.get_mut("submenus") {
-            mounted(submenus, mount, app, &inner);
+/// Where a remote entry waits for its place.
+const REMOTE: &str = "_remote";
+
+impl Drawing<'_> {
+    /// The entries as they are under the app: their absolute routes, and which app they are of.
+    fn mounted(&self, items: &mut [Value], mount: &str, app: &str, prefix: &str) {
+        for item in items {
+            if let Some(remote) = item.get(REMOTE) {
+                *item = self.shell_entry(remote, mount, prefix);
+                continue;
+            }
+            let Some(item) = item.as_object_mut() else { continue };
+            item.remove("_folder");
+            let route = item.get("route").and_then(Value::as_str).unwrap_or_default();
+            let mut inner = prefix.to_string();
+            if !route.is_empty() {
+                let own = below(mount, route);
+                let path = if prefix.is_empty() || prefix == "/" {
+                    joined("", own)
+                } else if own.starts_with(&format!("{prefix}/")) {
+                    own.into()
+                } else {
+                    joined(prefix, own)
+                };
+                let members: Json =
+                    obj(json!({"path": path, "route": format!("{mount}{path}"), "consumedRoute": mount, "uriPrefix": mount, "serverSideType": app}));
+                item.extend(members);
+                inner = path;
+            }
+            if let Some(Value::Array(submenus)) = item.get_mut("submenus") {
+                self.mounted(submenus, mount, app, &inner);
+            }
         }
     }
 }

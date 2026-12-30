@@ -536,3 +536,243 @@ async fn wrong_routes_do_not_start() {
     let orphan = Mateu::new().route(Route::to::<Hotel>("a/b").under("a")).build();
     assert!(orphan.unwrap_err().0.contains("no route is /a"));
 }
+
+guests_crud!(
+    #[ui("/desk", title = "Desk", edit_in_drawer)]
+    Desk
+);
+guests_crud!(
+    #[ui("/shut-desk", edit_in_drawer)]
+    ShutDesk
+);
+
+/// The same list as in `BookingPage`: here it is the page that wants its drawer.
+#[ui("/stay")]
+#[derive(Default)]
+struct Stay {
+    #[field(subresource(context = ["bookingId=bookingId"]), edit_in_drawer)]
+    notes: Notes,
+    #[field(read_only)]
+    booking_id: Option<String>,
+}
+
+fn desk() -> Mateu {
+    stocked();
+    let closed = mateu::meta::Gate { roles: vec!["hr".into()], ..Default::default() };
+    let app = Mateu::new().page::<Desk>().page::<ShutDesk>().page::<Stay>().route(Route::to::<Stay>("stays/:bookingId"));
+    app.route(Route::to::<Hotel>("shut-desk/:id").eyes_only(closed)).log(|_| {}).build().unwrap()
+}
+
+fn drawer(answer: &Value) -> &Value {
+    let fragment = &answer["fragments"][0];
+    assert_eq!((&fragment["action"], &fragment["component"]["metadata"]["type"]), (&json!("Add"), &json!("Drawer")), "{answer}");
+    assert_eq!(fragment["component"]["id"], "crud-edit-drawer");
+    &fragment["component"]["metadata"]
+}
+
+fn commands(answer: &Value) -> Vec<&str> {
+    answer["commands"].as_array().unwrap().iter().map(|c| c["type"].as_str().unwrap()).collect()
+}
+
+/// What the form of a drawer sends: the state it was given, and what the user wrote.
+fn from_drawer(route: &str, action: &str, drawer: &Value, typed: Value) -> Value {
+    let mut state = drawer["content"]["initialData"].clone();
+    state.as_object_mut().unwrap().extend(typed.as_object().unwrap().clone());
+    json!({"route": route, "serverSideType": drawer["content"]["serverSideType"], "actionId": action, "componentState": state})
+}
+
+#[tokio::test]
+async fn a_record_is_changed_in_a_drawer_over_its_list() {
+    let mateu = desk();
+    let list = say(&mateu, json!({"route": "/desk"})).await;
+    let hears = |n: &Value| n["eventName"] == "mateu-crud:saved-in-drawer" && n["actionId"] == "search" && n["type"] == "OnCustomEvent";
+    assert!(find(&list, &hears).is_some());
+
+    let opened = say(&mateu, json!({"route": "/desk", "actionId": "view", "parameters": {"id": "g1"}})).await;
+    let edit = drawer(&opened);
+    assert!(commands(&opened).is_empty());
+    assert_eq!((&edit["headerTitle"], &edit["content"]["initialData"]["name"]), (&json!("Edit"), &json!("Ana")));
+    assert!(!opened.to_string().contains("4321"), "a field the caller may not read");
+
+    // The id of the form is not the record it is of, and what is shut stays as it was.
+    let saved = say(&mateu, from_drawer("/desk", "save", edit, json!({"name": "Ana B", "points": 99, "id": "g2"}))).await;
+    assert_eq!(commands(&saved), ["MarkAsClean", "CloseModal"]);
+    assert_eq!(saved["commands"][1]["data"]["eventName"], "mateu-crud:saved-in-drawer");
+    assert_eq!((saved["messages"][0]["text"].as_str(), saved["fragments"].as_array().map(Vec::len)), (Some("Saved"), Some(0)));
+    let (g1, g2) = (kept("g1"), kept("g2"));
+    assert_eq!((g1.name.as_str(), g1.salary, g1.points, g2.name.as_str()), ("Ana B", 4321, 5, "Luis"));
+
+    let cancelled = say(&mateu, from_drawer("/desk", "cancel-edit", edit, json!({}))).await;
+    assert_eq!(commands(&cancelled), ["CloseModal", "MarkAsClean"]);
+
+    let opened = say(&mateu, json!({"route": "/desk", "actionId": "new"})).await;
+    assert_eq!(drawer(&opened)["headerTitle"], "New");
+    let created = say(&mateu, from_drawer("/desk", "create", drawer(&opened), json!({"name": "Eva"}))).await;
+    assert_eq!((commands(&created), kept("g4").name.as_str()), (vec!["MarkAsClean", "CloseModal"], "Eva"));
+
+    let gone = json!({"route": "/desk", "actionId": "delete", "componentState": {"crud_selected_items": [{"id": "g4"}]}});
+    assert_eq!(names(&say(&mateu, gone).await).as_array().unwrap().len(), 3);
+    // Its addresses are pages, as they were.
+    let page = say(&mateu, json!({"route": "/desk/g1/edit"})).await;
+    assert_eq!(page["fragments"][0]["action"], "Replace");
+}
+
+#[tokio::test]
+async fn what_goes_wrong_in_a_drawer_is_said_in_it() {
+    let mateu = desk();
+    let opened = say(&mateu, json!({"route": "/desk", "actionId": "view", "parameters": {"id": "g1"}})).await;
+    let failed = say(&mateu, from_drawer("/desk", "save", drawer(&opened), json!({"name": "", "bookingId": "typed"}))).await;
+    let again = drawer(&failed);
+    let said = find(again, &|n| n["id"] == "crud-drawer-error").expect("the notice");
+    assert_eq!((&said["metadata"]["text"], &said["metadata"]["theme"]), (&json!("Please fill: Name"), &json!("danger")));
+    assert_eq!(again["content"]["initialData"]["bookingId"], "typed");
+    assert!(!commands(&failed).contains(&"CloseModal"));
+    assert_eq!(kept("g1").name, "Ana");
+    // It can still be saved, and it is still the same record.
+    say(&mateu, from_drawer("/desk", "save", again, json!({"name": "Ana C"}))).await;
+    assert_eq!((kept("g1").name.as_str(), STORE.with_borrow(|s| s.guests.len())), ("Ana C", 3));
+
+    // A change that names no record, or one that is gone, is not a new record.
+    for state in [json!({"name": "Nobody"}), json!({"name": "Nobody", "_inDrawer": true, "_recordId": "gone"})] {
+        let answer = say(&mateu, json!({"route": "/desk", "actionId": "save", "componentState": state})).await;
+        assert_eq!(answer["messages"][0]["variant"], "error", "{state}");
+    }
+    let gone = say(&mateu, json!({"route": "/desk", "actionId": "view", "parameters": {"id": "gone"}})).await;
+    assert_eq!((gone["messages"][0]["variant"].as_str(), gone["fragments"].as_array().map(Vec::len)), (Some("error"), Some(0)));
+    assert_eq!(STORE.with_borrow(|s| s.guests.len()), 3);
+}
+
+#[tokio::test]
+async fn a_drawer_opens_only_what_its_address_opens() {
+    let mateu = desk();
+    let list = say(&mateu, json!({"route": "/shut-desk", "actionId": "search"})).await;
+    assert_eq!(names(&list).as_array().unwrap().len(), 3, "the list itself is open");
+    let before = calls();
+    let state = json!({"_inDrawer": true, "_recordId": "g1", "name": "Eve"});
+    for (action, id) in [("view", "g1"), ("edit", "g1"), ("save", "g1")] {
+        let body = json!({"route": "/shut-desk", "actionId": action, "componentState": state, "parameters": {"id": id}});
+        assert!(ask(&mateu, None, body).await.is_err(), "{action}");
+    }
+    assert_eq!(calls(), before);
+    assert_eq!(kept("g1").name, "Ana");
+}
+
+#[tokio::test]
+async fn a_page_can_want_a_drawer_for_the_list_it_embeds() {
+    let mateu = desk();
+    let page = say(&mateu, json!({"route": "/stays/7"})).await;
+    let island = find(&page, &|n| n["type"] == "ServerSide" && n["serverSideType"] == "Notes").unwrap();
+    let route = island["route"].as_str().unwrap();
+    let body = |action: &str| json!({"route": route, "actionId": action, "componentState": island["initialData"], "parameters": {"id": "g1"}});
+    let edit = say(&mateu, body("view")).await;
+    say(&mateu, from_drawer(route, "save", drawer(&edit), json!({"name": "Ana B", "bookingId": "8"}))).await;
+    assert_eq!((kept("g1").name.as_str(), kept("g1").booking_id.as_deref()), ("Ana B", Some("7")));
+    let new = say(&mateu, body("new")).await;
+    say(&mateu, from_drawer(route, "create", drawer(&new), json!({"name": "Eva", "bookingId": "8"}))).await;
+    assert_eq!(kept("g4").booking_id.as_deref(), Some("7"));
+    // Without the seal of its page there is no list.
+    let mut forged = from_drawer(route.split('?').next().unwrap(), "save", drawer(&edit), json!({}));
+    forged["componentState"].as_object_mut().unwrap().remove("_seal");
+    assert!(ask(&mateu, None, forged).await.is_err());
+}
+
+#[test]
+fn a_drawer_is_of_a_list() {
+    #[ui("/no-list", edit_in_drawer)]
+    #[derive(Default)]
+    struct NoList {}
+    #[ui("/no-list-in-it")]
+    #[derive(Default)]
+    struct NoListInIt {
+        #[field(edit_in_drawer)]
+        name: String,
+    }
+    for app in [Mateu::new().page::<NoList>(), Mateu::new().page::<NoListInIt>()] {
+        assert!(app.build().unwrap_err().0.contains("edit_in_drawer is of a list"));
+    }
+}
+
+/// Its records are changed, and there is no page to see them.
+#[ui("/calls", title = "Calls to make")]
+#[derive(Default)]
+struct CallsToMake;
+impl List for CallsToMake {
+    type Row = Guest;
+    type Filters = NoFilters;
+    async fn search(&self, _: Query<NoFilters>) -> Result<Found<Guest>, ActionError> {
+        Ok(of_booking(&None).into())
+    }
+}
+impl Editable for CallsToMake {
+    type Editor = Guest;
+    async fn edit(&self, id: &str) -> Result<Option<Guest>, ActionError> {
+        Ok(store(|all| all.iter().find(|g| g.id == id).cloned()))
+    }
+    async fn save(&self, guest: Guest) -> Result<Option<String>, ActionError> {
+        put(guest);
+        Ok(None)
+    }
+}
+
+#[tokio::test]
+async fn records_with_no_page_to_see_them_are_changed_in_a_drawer() {
+    stocked();
+    let mateu = Mateu::new().page::<CallsToMake>().log(|_| {}).build().unwrap();
+    let list = say(&mateu, json!({"route": "/calls"})).await;
+    assert!(find(&list, &|n| n["eventName"] == "mateu-crud:saved-in-drawer").is_some());
+    let opened = say(&mateu, json!({"route": "/calls", "actionId": "view", "parameters": {"id": "g1"}})).await;
+    let saved = say(&mateu, from_drawer("/calls", "save", drawer(&opened), json!({"name": "Ana B"}))).await;
+    assert_eq!((commands(&saved), kept("g1").name.as_str()), (vec!["MarkAsClean", "CloseModal"], "Ana B"));
+    // Its address is a page, as it was.
+    let page = say(&mateu, json!({"route": "/calls/g1/edit"})).await;
+    assert_eq!(page["fragments"][0]["action"], "Replace");
+}
+
+#[model]
+#[derive(Default, Clone)]
+struct Rate {
+    id: String,
+    #[field(required)]
+    name: String,
+    #[field(version)]
+    version: i64,
+}
+
+thread_local!(static RATE: RefCell<Rate> = RefCell::default());
+
+#[ui("/rates", title = "Rates", edit_in_drawer)]
+#[derive(Default)]
+struct Rates;
+impl Crud for Rates {
+    type Row = Rate;
+    async fn fetch(&self, _: &str) -> Result<Vec<Rate>, ActionError> {
+        Ok(vec![RATE.with_borrow(Clone::clone)])
+    }
+    async fn get(&self, _: &str) -> Result<Option<Rate>, ActionError> {
+        Ok(Some(RATE.with_borrow(Clone::clone)))
+    }
+    async fn save(&self, rate: Rate) -> Result<(), ActionError> {
+        if rate.version != RATE.with_borrow(|r| r.version) {
+            return Err(UserError::new("Somebody changed it").into());
+        }
+        RATE.set(Rate { version: rate.version + 1, ..rate });
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn a_drawer_drawn_again_still_has_the_version_it_was_opened_with() {
+    RATE.set(Rate { id: "r1".into(), name: "Summer".into(), version: 1 });
+    let mateu = Mateu::new().page::<Rates>().log(|_| {}).build().unwrap();
+    let opened = say(&mateu, json!({"route": "/rates", "actionId": "view", "parameters": {"id": "r1"}})).await;
+    RATE.set(Rate { id: "r1".into(), name: "Winter".into(), version: 2 });
+    let mut form = drawer(&opened).clone();
+    for name in ["", "Spring", "Spring"] {
+        let failed = say(&mateu, from_drawer("/rates", "save", &form, json!({"name": name}))).await;
+        form = drawer(&failed).clone();
+        assert_eq!(RATE.with_borrow(|r| (r.name.clone(), r.version)), ("Winter".into(), 2));
+    }
+}

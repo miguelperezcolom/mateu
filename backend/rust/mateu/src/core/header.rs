@@ -143,7 +143,7 @@ fn group_label(group: &str) -> String {
 impl Drawing<'_> {
     /// The actions of a type the caller may see, by order of declaration.
     pub fn offered<'t>(&self, owner: &'t TypeMeta, which: impl Fn(&ActionMeta) -> bool) -> impl Iterator<Item = &'t ActionMeta> {
-        owner.actions.iter().filter(move |a| which(a) && access::holds(self.who(), a.eyes_only.as_ref()))
+        owner.actions.iter().filter(move |a| which(a) && access::may_see(self.who(), a))
     }
 
     pub fn button(&self, action: &ActionMeta) -> Value {
@@ -151,7 +151,7 @@ impl Drawing<'_> {
         let mut out = json!({
             "type": "Button", "label": self.t(&own.map_or_else(|| humanize(action.id), String::from)), "actionId": action.id,
             "buttonStyle": implied_style(action.id), "shortcut": action.shortcut(),
-            "disabled": on(!access::holds(self.who(), action.disabled_unless.as_ref())),
+            "disabled": on(!access::may_run(self.who(), action)),
         });
         add_look(&mut out, action);
         out
@@ -165,7 +165,7 @@ impl Drawing<'_> {
             "type": "Button", "label": self.t(&own.map_or_else(|| humanize(action.id), String::from)), "actionId": action.id,
             "buttonStyle": set(&toolbar.button_style), "color": set(&toolbar.color), "size": set(&toolbar.size),
             "separatorBefore": on(toolbar.separator_before), "shortcut": action.shortcut(),
-            "disabled": on(!access::holds(self.who(), action.disabled_unless.as_ref())),
+            "disabled": on(!access::may_run(self.who(), action)),
         });
         add_look(&mut out, action);
         out
@@ -327,7 +327,7 @@ impl Drawing<'_> {
             .collect();
         let set = |id: &str, attribute: &str, expression: &str| json!({"filter": "true", "action": "SetDataValue", "fieldName": id, "fieldAttribute": attribute, "expression": expression, "result": "Continue"});
         for f in &owner.fields {
-            if f.disabled.is_some() || !access::holds(self.who(), f.disabled_unless.as_ref()) {
+            if f.disabled.is_some() || !access::holds(self.who().identity, f.disabled_unless.as_ref()) {
                 out.push(set(f.id, "disabled", said(f.disabled.as_deref()).unwrap_or("true")));
             }
             if let Some(condition) = f.hidden_when() {

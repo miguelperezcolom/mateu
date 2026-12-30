@@ -126,8 +126,11 @@ facet!(creatable: WithCreatable / NoCreatable, crate::listing::Creatable => crat
 facet!(deletable: WithDeletable / NoDeletable, crate::listing::Deletable => crate::listing::AnyDeletable);
 facet!(audited: WithAudited / NoAudited, crate::listing::Audited => crate::listing::AnyAudited);
 facet!(wizard: WithWizard / NoWizard, crate::wizard::Wizard => crate::wizard::Wizard);
+facet!(draftable: WithDraftable / NoDraftable, crate::wizard::Draftable => crate::wizard::AnyDraftable);
 facet!(editable_view: WithEditableView / NoEditableView, crate::editable::AnyEditableView => crate::editable::AnyEditableView);
 facet!(collection: WithCollection / NoCollection, crate::collection::AnyCollection => crate::collection::AnyCollection);
+facet!(notifications: WithNotifications / NoNotifications, crate::inbox::Notifications => crate::inbox::AnyNotifications);
+facet!(global_search: WithGlobalSearch / NoGlobalSearch, crate::inbox::GlobalSearch => crate::inbox::AnyGlobalSearch);
 
 pub trait WithSteps<T> {
     fn steps<'a>(&self, value: &'a mut T) -> Option<&'a mut dyn crate::wizard::Wizard>;

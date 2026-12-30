@@ -180,7 +180,7 @@ impl Drawing<'_> {
     }
 
     fn about<'t>(&'t self, page: &'t TypeMeta, address: &'t str) -> [&'t str; 4] {
-        ["page", page.name, self.who().map_or("", |w| &w.name), address]
+        ["page", page.name, self.who().identity.map_or("", |w| &w.name), address]
     }
 
     /// The seal of the values the caller cannot change; none when there are none.

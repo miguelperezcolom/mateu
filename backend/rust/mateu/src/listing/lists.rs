@@ -2,8 +2,9 @@
 
 use super::columns::HISTORY;
 use super::erased::Abilities;
+use super::export::{MAX_ROWS, format_of};
 use super::islands::Island;
-use super::records::Form;
+use super::records::{Form, RECORD_ID};
 use super::search::wire_row;
 use super::{Offer, id_in, text_of};
 use crate::Model;
@@ -17,7 +18,7 @@ use crate::core::registry::normalize_route;
 use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
 use crate::core::sync::Outcome;
-use crate::definitions::{REST_FETCH, options_of_a_record};
+use crate::definitions::{REST_FETCH, button_of_a_record, field_in, of_a_list, options_of_a_record};
 use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
@@ -27,7 +28,7 @@ pub const BULK: &str = "action-on-row-";
 pub const ON_RECORD: &str = "action-on-view-";
 const SELECTED: &str = "crud_selected_items";
 /// As many as an export has.
-const MAX_SELECTED: usize = 10_000;
+const MAX_SELECTED: usize = MAX_ROWS;
 
 /// Asked before any page is made: a route or an action of a list is answered here.
 pub async fn before(exchange: Exchange<'_>) -> Answer {
@@ -52,6 +53,8 @@ pub struct Served<'a> {
     pub island: Option<Island>,
     /// The titles already on the screen.
     pub titles: Vec<String>,
+    /// Its records are changed, and there is no page to see them.
+    pub only_changed: bool,
 }
 
 /// What of a list a route names.
@@ -63,7 +66,10 @@ enum At {
 impl<'a> Served<'a> {
     pub fn new(ex: Exchange<'a>, meta: &'static TypeMeta, base: &str) -> Self {
         let base = format!("/{}", normalize_route(base));
-        Self { ex, meta, base, params: Json::new(), scope: Json::new(), island: None, titles: vec![] }
+        let list = (meta.create)();
+        let facets = list.facets();
+        let only_changed = facets.crud.is_none() && facets.editable.is_some() && facets.navigable.is_none();
+        Self { ex, meta, base, params: Json::new(), scope: Json::new(), island: None, titles: vec![], only_changed }
     }
 
     fn of(ex: Exchange<'a>) -> Result<Option<Self>, ActionError> {
@@ -93,10 +99,14 @@ impl<'a> Served<'a> {
     }
 
     pub fn drawing(&self) -> Drawing<'a> {
-        let Exchange { mateu, request, rq } = self.ex;
-        let mut drawing = Drawing::new(mateu, request, &rq.route);
+        let mut drawing = self.ex.drawing();
         drawing.scope = self.params.clone();
         drawing
+    }
+
+    /// Whether its records are created and changed over it.
+    pub fn edits_in_drawer(&self) -> bool {
+        self.meta.edit_in_drawer || self.meta.split_crud || self.only_changed || self.island.as_ref().is_some_and(|i| i.in_drawer)
     }
 
     pub fn hides(&self, title: &str) -> bool {
@@ -169,6 +179,12 @@ impl<'a> Served<'a> {
     fn which(&self, at: &At) -> (Option<String>, bool) {
         match at {
             At::Record(form) => (form.id.clone(), form.id.is_none()),
+            // The user writes the id of a new record in its form: that is not the record it is of.
+            At::List if self.is_from_drawer() => {
+                let id = self.ex.rq.component_state.get(RECORD_ID).map(text_of).filter(|id| !id.is_empty());
+                let is_new = id.is_none();
+                (id, is_new)
+            }
             At::List => (self.named().into_iter().next(), false),
         }
     }
@@ -233,7 +249,7 @@ impl<'a> Served<'a> {
     }
 
     pub async fn answered(&self) -> Result<Increment, ActionError> {
-        access::ensure_may_open(self.ex.request.identity.as_ref(), self.meta)?;
+        access::ensure_may_open(self.ex.who(), self.meta)?;
         if let Some(island) = &self.island
             && let Some(why) = &island.without
             && !(self.ex.rq.is_load() && island.inner.is_empty())
@@ -260,9 +276,19 @@ impl<'a> Served<'a> {
         }
         let abilities = Abilities::of(&*list);
         let allowed = |may: bool| if may { Ok(()) } else { Err(ActionError::from(Forbidden(format!("'{id}' on {}", self.meta.name)))) };
+        let in_drawer = self.edits_in_drawer() && (matches!(at, At::List) || self.is_from_drawer());
+        if let Some(format) = format_of(id) {
+            return self.export(&*list, format, &state).await;
+        }
         match (id, at) {
             ("", at) => self.page(&*list, abilities, at).await,
             ("search", _) => self.search(&*list, &state).await,
+            ("view" | "edit", _) if in_drawer && abilities.edit => {
+                let record = id_in(&self.ex.rq.parameters).or_else(|| id_in(&state)).ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                self.ensure_reachable(&*list, &record, true).await?;
+                let stored = self.find(&*list, &record, true).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                self.draw_form(&*list, &*stored, &Form { in_drawer, ..Form::of(RecordMode::Edit, &record) }).await
+            }
             ("view", _) if abilities.view || abilities.edit => {
                 let record = id_in(&self.ex.rq.parameters).or_else(|| id_in(&state)).ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
                 Ok(self.go(&if abilities.view { self.at(&record) } else { format!("{}/edit", self.at(&record)) }))
@@ -270,18 +296,27 @@ impl<'a> Served<'a> {
             ("new", _) => {
                 allowed(abilities.create == Offer::On)?;
                 self.ensure_may_create()?;
+                if in_drawer {
+                    return self.draw_form(&*list, &*self.blank(&*list).await?, &Form { in_drawer, ..Form::new() }).await;
+                }
                 Ok(self.go(&self.at("new")))
             }
             ("edit", At::Record(Form { id: Some(record), .. })) => {
                 allowed(abilities.edit)?;
                 Ok(self.go(&format!("{}/edit", self.at(&record))))
             }
+            ("cancel-new" | "cancel-view" | "cancel-edit", _) if in_drawer => Ok(self.close_drawer()),
             ("cancel-new" | "cancel-view", _) => Ok(self.go(&self.base)),
             ("cancel-edit", At::Record(Form { id: Some(record), .. })) if abilities.view => Ok(self.go(&self.at(&record))),
             ("cancel-edit", _) => Ok(self.go(&self.base)),
             ("save" | "create", at) => {
                 let record = match at {
                     At::Record(form) => form.id,
+                    // The address of a drawer is the list's. A change with no record in it is not a new one.
+                    At::List if id == "save" && in_drawer => {
+                        let named = state.get(RECORD_ID).map(text_of).filter(|id| !id.is_empty()).or_else(|| id_in(&state));
+                        Some(named.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?)
+                    }
                     // A listing's form can be over the list: then only its state says which record it is.
                     At::List if id == "save" && list.facets().crud.is_none() => id_in(&state),
                     At::List => None,
@@ -291,17 +326,20 @@ impl<'a> Served<'a> {
                     Some(id) => self.ensure_reachable(&*list, id, true).await?,
                     None => self.ensure_may_create()?,
                 }
-                let form = record.map_or_else(Form::new, |r| Form::of(RecordMode::Edit, &r));
+                let form = Form { in_drawer, ..record.map_or_else(Form::new, |r| Form::of(RecordMode::Edit, &r)) };
                 self.save(&*list, &form, &state).await
             }
             ("delete", at) => {
                 allowed(abilities.remove == Offer::On)?;
                 self.delete(&*list, at, &state).await
             }
+            (REST_FETCH, _) if matches!(self.ex.rq.parameter("_sourceKind"), Some("rows" | "action")) && !self.is_of_the_form() => {
+                self.asked_elsewhere(&*list, &state).await
+            }
             (REST_FETCH, at) => {
                 let field = self.ex.rq.parameter("_sourceId").unwrap_or_default();
-                let has = |t: &&TypeMeta| t.field(field).is_some_and(|f| f.rest_options.is_some());
-                let filters = list.facets().listing.map(|l| l.filters()).filter(has).filter(|_| matches!(at, At::List));
+                let has = |t: &&'static TypeMeta| field_in(t, field).is_some_and(|path| path.last().is_some_and(|f| f.rest_options.is_some()));
+                let filters = list.facets().listing.map(|l| l.filters()).filter(has).filter(|_| matches!(at, At::List) && !self.is_from_drawer());
                 if filters.is_none() {
                     let (id, is_new) = self.which(&at);
                     self.ensure_page_reachable(&*list, id.as_deref(), is_new).await?;
@@ -310,23 +348,50 @@ impl<'a> Served<'a> {
                 let said = self.params.iter().chain(&self.scope).map(|(k, v)| (k.clone(), v.clone())).collect();
                 let form = match at {
                     At::Record(form) => Some(form),
-                    At::List => self.named().first().map(|id| Form::of(RecordMode::Edit, id)),
+                    At::List => self.which(&At::List).0.map(|id| Form::of(RecordMode::Edit, &id)),
                 };
                 let on_screen = match &form {
                     Some(form) if filters.is_none() => Some((self.drawing_of(form), self.on_screen(&*list, form, &state).await?.0)),
                     _ => None,
                 };
                 let on_screen = on_screen.as_ref().map(|(drawing, record)| (drawing, &**record));
+                if self.is_of_the_form() {
+                    let on_screen = on_screen.ok_or_else(|| Forbidden(format!("no such call on {}", self.meta.name)))?;
+                    return button_of_a_record(self.ex, on_screen, &said, self.params.clone()).await;
+                }
                 options_of_a_record(self.ex, holder, on_screen, &said, self.params.clone()).await
             }
             (_, at) => self.other(&mut *list, abilities, at, &state).await,
         }
     }
 
+    /// Whether the call is of a button inside the form of a record.
+    fn is_of_the_form(&self) -> bool {
+        self.ex.rq.parameter("_sourceKind") == Some("action") && self.ex.rq.parameter("_sourceId").is_some_and(|id| id.starts_with(NESTED_ACTION))
+    }
+
+    /// The rows another server has, or a button that calls it: the server makes the call.
+    async fn asked_elsewhere(&self, list: &dyn Model, state: &Json) -> Result<Increment, ActionError> {
+        let id = self.ex.rq.parameter("_sourceId").unwrap_or_default();
+        if self.ex.rq.parameter("_sourceKind") == Some("rows") {
+            let rows = self.meta.rest_listing.as_ref().ok_or_else(|| Forbidden(format!("{} has its own rows", self.meta.name)))?;
+            let mut asked = state.clone();
+            let of_the_list = |name: &String| self.params.contains_key(name) || self.scope.contains_key(name);
+            asked.extend(self.ex.rq.parameters.iter().filter(|(k, _)| !k.starts_with('_') && !of_the_list(k)).map(|(k, v)| (k.clone(), v.clone())));
+            return of_a_list(self.ex, rows.call().wire("GET"), false, asked, self.params.clone(), None).await;
+        }
+        let named = id.strip_prefix(BULK).unwrap_or(id);
+        let button = self.meta.actions.iter().find(|a| a.id == named).and_then(|a| Some((a, a.rest_action.as_ref()?)));
+        let (action, call) = button.ok_or_else(|| Forbidden(format!("no such call on {}", self.meta.name)))?;
+        let stored = self.stored_selection(list, state).await?;
+        self.ex.ensure_button_of_list(&self.drawing(), list, action, &stored)?;
+        of_a_list(self.ex, call.call().wire("POST"), call.for_each_selected_row, stored, self.params.clone(), Some((self.meta, action))).await
+    }
+
     async fn page(&self, list: &dyn Model, abilities: Abilities, at: At) -> Result<Increment, ActionError> {
         let refused = || Forbidden(format!("{} does not open that page", self.meta.name));
         let At::Record(mut form) = at else {
-            return Ok(self.shown(&self.drawing().t(&crate::core::view::title_of(list)), self.draw(list), None, None));
+            return Ok(self.shown(&self.drawing().title_of(list), self.draw(list), None, None));
         };
         let Some(id) = form.id.clone() else {
             if abilities.create != Offer::On {
@@ -334,7 +399,7 @@ impl<'a> Served<'a> {
             }
             return self.draw_form(list, &*self.blank(list).await?, &form).await;
         };
-        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit;
+        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit && !self.edits_in_drawer();
         if form.mode == RecordMode::View && (in_place || !abilities.view) {
             form = Form { mode: RecordMode::Edit, in_place, ..form };
         }
@@ -361,6 +426,7 @@ impl<'a> Served<'a> {
         for id in &ids {
             self.ensure_reachable(list, id, false).await?;
         }
+        self.ex.about_to_run(Some(self.meta), &["delete"]).await?;
         match (facets.crud, facets.deletable) {
             (Some(crud), _) => {
                 for id in &ids {
@@ -380,13 +446,14 @@ impl<'a> Served<'a> {
         let refused = || Forbidden(format!("no such action '{}' on {}", id.chars().take(120).collect::<String>(), self.meta.name));
         let named = id.strip_prefix(BULK).unwrap_or(id);
         if let Some(action) = self.meta.actions.iter().find(|a| a.list_toolbar_button.is_some() && a.id == named) {
-            let stored = self.stored_selection(list, state).await?;
-            let effect = self.ex.run_of_list(&self.drawing(), list, action, &stored, None).await?;
-            // A button that says nothing, or only a message, changed the rows all the same.
-            let quiet = is_quiet(&effect);
-            let (rest, refresh) = without_refresh(effect);
-            let told = self.ex.answer(&self.drawing(), list, rest);
-            return Ok(if quiet || refresh { self.search(list, state).await?.and(told) } else { told });
+            return self.on_rows(list, action, state).await;
+        }
+        if let Some(action) = id.strip_prefix(BULK).and_then(|id| self.meta.actions.iter().find(|a| a.group_action.is_some() && a.id == id)) {
+            let group = self.ex.rq.parameters.get("_groupValue").map(text_of).unwrap_or_default();
+            if list.hooks().hides_on_group(action.id, &group) {
+                return Err(Forbidden(format!("'{}' is not for that group of {}", action.id, self.meta.name)).into());
+            }
+            return self.on_rows(list, action, state).await;
         }
         if let Some(named) = id.strip_prefix(ON_RECORD) {
             let action = self.meta.actions.iter().find(|a| a.view_toolbar_button.is_some() && a.id == named).ok_or_else(refused)?;
@@ -407,6 +474,7 @@ impl<'a> Served<'a> {
                 _ if abilities.create == Offer::On => Form::new(),
                 _ => return Err(refused().into()),
             };
+            let form = Form { in_drawer: self.is_from_drawer(), ..form };
             let (mut record, unread) = self.on_screen(list, &form, state).await?;
             let mut drawing = self.drawing_of(&form);
             return Ok(match self.ex.act(&mut drawing, &mut *record, state, &unread).await? {
@@ -429,6 +497,17 @@ impl<'a> Served<'a> {
         })
     }
 
+    /// A button of the list, over the rows selected in it.
+    async fn on_rows(&self, list: &mut dyn Model, action: &'static crate::meta::ActionMeta, state: &Json) -> Result<Increment, ActionError> {
+        let stored = self.stored_selection(list, state).await?;
+        let effect = self.ex.run_of_list(&self.drawing(), list, action, &stored, None).await?;
+        // A button that says nothing, or only a message, changed the rows all the same.
+        let quiet = is_quiet(&effect);
+        let (rest, refresh) = without_refresh(effect);
+        let told = self.ex.answer(&self.drawing(), list, rest);
+        Ok(if quiet || refresh { self.search(list, state).await?.and(told) } else { told })
+    }
+
     async fn on_record(
         &self,
         list: &mut dyn Model,
@@ -437,14 +516,14 @@ impl<'a> Served<'a> {
         at: At,
         state: &Json,
     ) -> Result<Increment, ActionError> {
-        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit;
+        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit && !self.edits_in_drawer();
         let id = match at {
             At::Record(form) => form.id,
             At::List => id_in(state),
         };
         self.ensure_page_reachable(list, id.as_deref(), false).await?;
         let mode = if in_place { RecordMode::Edit } else { RecordMode::View };
-        let form = Form { mode, id: id.clone(), in_place, touched: false };
+        let form = Form { mode, id: id.clone(), in_place, touched: false, in_drawer: false };
         let mut record = None;
         if let Some(id) = &id
             && self.find(list, id, in_place).await?.is_some()

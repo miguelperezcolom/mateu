@@ -248,10 +248,57 @@ async fn a_call_of_the_browser_is_not_the_servers() {
     assert!(calls.lock().unwrap().is_empty());
 }
 
+#[ui("/orders", title = "${i18n.orders.title}")]
+#[derive(Default)]
+struct Orders {
+    #[field(label = "orders.customer")]
+    customer: String,
+    #[field(label = "Total")]
+    total: i64,
+}
+
+#[tokio::test]
+async fn a_text_is_the_one_of_the_language_of_the_request() {
+    let list = "{type: Form, title: '${i18n.orders.title}', eyesOnly: {roles: [staff]}, content: [{type: Text, text: 'Only: ${i18n.orders.only}, ${i18n.orders.nope} ${state.x}'}, {type: Text, text: '${i18n.orders.secret}', eyesOnly: {roles: [boss]}}]}";
+    let files = [
+        ("translations/en.yaml", "messages: {orders: {title: Orders, only: English, customer: Customer, secret: Margins}}"),
+        ("es.yaml", "{type: Translations, locale: es, messages: {orders: {title: Pedidos, customer: Cliente}}}"),
+        ("list.yaml", list),
+        (
+            "routes.yaml",
+            "routes:\n  - {route: 'all', layout: list.yaml, title: '${i18n.orders.title}', children: [{route: ':id', layout: list.yaml, title: 'N ${route.id}'}]}\n",
+        ),
+    ];
+    let folder = Folder::with("texts", &files);
+    let log = Arc::new(Mutex::new(vec![]));
+    let into = log.clone();
+    let server = folder.server().page::<Orders>().translator(|text, _| (text == "Total").then(|| "${i18n.orders.only}".into()));
+    let mateu = server.log(move |line| into.lock().unwrap().push(line.to_string())).build().unwrap();
+    let from = |locale: Option<&str>| RequestContext { locale: locale.map(Into::into), ..who(&["staff"]) };
+    for (locale, title, customer) in
+        [(Some("es-ES"), "Pedidos", "Cliente"), (Some("en"), "Orders", "Customer"), (Some("fr"), "Orders", "Customer"), (None, "Orders", "Customer")]
+    {
+        let code = ask(&mateu, &from(locale), json!({"route": "/orders"})).await.unwrap().to_string();
+        assert!(code.contains(&format!(r#""title":"{title}""#)) && code.contains(&format!(r#""label":"{customer}""#)), "{locale:?}: {code}");
+        assert!(code.contains(r#""label":"English""#) && !code.contains("i18n."), "{code}");
+        let yaml = ask(&mateu, &from(locale), json!({"route": "/all/7"})).await.unwrap();
+        assert_eq!(yaml["fragments"][0]["data"]["_trail"][0]["label"], title);
+        assert_eq!(yaml["commands"][0]["data"], title);
+        let yaml = yaml.to_string();
+        assert!(yaml.contains("Only: English, orders.nope ${state.x}") && !yaml.contains("i18n.") && !yaml.contains("Margins"), "{yaml}");
+    }
+    let said = log.lock().unwrap().iter().filter(|l| l.contains("orders.nope") && l.contains("'es-ES'")).count();
+    assert_eq!(said, 1, "a missing text is said once for each language");
+    assert!(ask(&mateu, &RequestContext::default(), json!({"route": "/all"})).await.is_err(), "a text does not open a page");
+}
+
 #[test]
 fn a_folder_with_a_mistake_does_not_start() {
     type Case<'c> = (&'c str, &'c [(&'c str, &'c str)], &'c str);
-    let cases: [Case; 11] = [
+    let cases: [Case; 14] = [
+        ("texts", &[("translations/es.yaml", "messages: {a: [b]}")], "translations/es.yaml: line 1: the message 'a' is a list"),
+        ("texts-line", &[("es.yaml", "type: Translations\nmessages:\n  a: x\n  b:\n    c: [d]\n")], "es.yaml: line 5: the message 'b.c' is a list"),
+        ("texts-all", &[("translations/es.yaml", "\nmessages: [a]")], "translations/es.yaml: line 2: 'messages' takes"),
         ("yaml", &[("routes.yaml", "routes:\n  - {route: a, access: {roles: [x]}\n")], "routes.yaml: line"),
         ("gate", &[("a.yaml", "{type: Form, eyesOnly: {role: admin}}")], "a.yaml: 'eyesOnly' takes roles"),
         ("layout", &[("routes.yaml", "routes: [{route: a, layout: none.yaml}]")], "none.yaml"),
@@ -405,4 +452,350 @@ async fn a_button_keeps_its_shortcut_and_a_confirmation_it_answers_opens_over_th
     let fragment = &answer["fragments"][0];
     assert_eq!((&fragment["action"], &fragment["component"]["metadata"]["type"]), (&json!("Add"), &json!("ConfirmDialog")), "{answer}");
     assert_eq!(fragment["component"]["metadata"]["openedCondition"], "true");
+}
+
+/// A screen with rules of its own, drawn by a file.
+#[model]
+struct Loan {
+    #[field(required)]
+    borrower: String,
+    #[field(eyes_only(roles = ["desk"]))]
+    salary: i64,
+    #[field(read_only)]
+    fee: i64,
+    copies: i64,
+    branch: Branch,
+}
+#[model]
+#[derive(Default)]
+struct Branch {
+    #[field(required)]
+    town: String,
+    phone: String,
+}
+impl Default for Loan {
+    fn default() -> Self {
+        Self { borrower: String::new(), salary: 900, fee: 5, copies: 1, branch: Branch { town: "Alcudia".into(), phone: "11".into() } }
+    }
+}
+#[actions]
+impl Loan {
+    #[button("Lend")]
+    fn lend(&mut self) -> Effect {
+        self.copies += 1;
+        Effect::Refresh
+    }
+    #[button("Forgive")]
+    #[disabled_unless(roles = ["desk"])]
+    fn forgive(&self) -> Message {
+        Message::info("forgiven")
+    }
+    #[button("Burn")]
+    #[eyes_only(roles = ["desk"])]
+    fn burn(&self) -> Message {
+        Message::info("burnt")
+    }
+    #[action]
+    fn peek(&self) -> Message {
+        Message::info(format!("fee {} phone {}", self.fee, self.branch.phone))
+    }
+}
+
+const LOAN: &str = "
+pageType: detail
+layout:
+  type: VerticalLayout
+  content:
+    - {type: Text, text: 'Loans of ${i18n.town}'}
+    - {type: FormField, id: borrower, label: Who}
+    - {type: FormField, id: salary, label: Salary}
+    - {type: FormField, id: fee, label: Fee}
+    - {type: FormField, id: branch-town, label: Town}
+    - {type: FormField, id: branch-phone, label: Phone, readOnlyUnless: {roles: [desk]}}
+    - {type: FormField, id: copies, required: true}
+    - {type: Button, label: Lend it, actionId: lend}
+    - {type: Button, label: Forgive, actionId: forgive}
+    - {type: Button, label: Burn, actionId: burn}
+    - {type: Button, label: Peek, actionId: peek, enabledWhen: 'state.copies > 1', disabledReason: Only one}
+";
+
+fn loans(name: &str, page: &str) -> Folder {
+    let routes = "routes:\n  - {route: 'loans/:id', viewModel: Loan, layout: loan.yaml}\n  - {route: plain, viewModel: Loan}\n";
+    Folder::with(name, &[("routes.yaml", routes), ("loan.yaml", page), ("translations/en.yaml", "messages: {town: Alcudia}")])
+}
+
+fn node<'a>(tree: &'a Value, member: &str, id: &str) -> Option<&'a Value> {
+    match tree {
+        Value::Array(items) => items.iter().find_map(|n| node(n, member, id)),
+        Value::Object(members) if tree[member] == id && tree["type"] != "SetDataValue" && members.contains_key("type") => Some(tree),
+        Value::Object(members) => members.values().find_map(|n| node(n, member, id)),
+        _ => None,
+    }
+}
+
+#[tokio::test]
+async fn a_file_draws_a_screen_in_code_and_the_rules_of_the_code_hold() {
+    let folder = loans("over", LOAN);
+    let mateu = folder.server().page::<Loan>().build().unwrap();
+    let body = |action: &str, state: Value| json!({"route": "/loans/7", "serverSideType": "Loan", "actionId": action, "componentState": state});
+    let opened = ask(&mateu, &who(&["staff"]), json!({"route": "/loans/7"})).await.unwrap();
+    let component = &opened["fragments"][0]["component"];
+    assert_eq!((&component["serverSideType"], &component["pageType"]), (&json!("Loan"), &json!("detail")));
+    let tree = &component["children"];
+    assert_eq!(tree[0]["metadata"]["type"], "VerticalLayout");
+    assert_eq!(tree[0]["children"][0]["metadata"]["text"], "Loans of Alcudia");
+    let field = |id: &str| node(tree, "fieldId", id);
+    assert_eq!(field("borrower").unwrap()["label"], "Who");
+    assert_eq!(field("borrower").unwrap()["required"], true);
+    assert_eq!(field("fee").unwrap()["readOnly"], true);
+    assert_eq!(field("branch-phone").unwrap()["readOnly"], true);
+    assert!(field("copies").unwrap()["readOnly"].is_null() && field("branch-town").unwrap()["readOnly"].is_null());
+    assert!(field("salary").is_none() && !opened.to_string().contains("900"));
+    let button = |id: &str| node(tree, "actionId", id);
+    assert_eq!(button("lend").unwrap()["label"], "Lend it");
+    assert_eq!(button("forgive").unwrap()["disabled"], true);
+    assert!(button("burn").is_none());
+    let state = &component["initialData"];
+    assert_eq!((&state["branch"]["town"], &opened["fragments"][0]["state"]["branch-town"]), (&json!("Alcudia"), &json!("Alcudia")));
+    let checked = component["validations"].as_array().unwrap();
+    for id in ["borrower", "copies"] {
+        assert!(checked.iter().any(|v| v["fieldId"] == id), "{id} in {checked:?}");
+    }
+
+    // After an action the file still draws it, and the rules of the screen say what is taken of the request.
+    let mut posted = state.clone();
+    (posted["borrower"], posted["fee"], posted["branch"]["phone"]) = ("Ada".into(), 0.into(), "forged".into());
+    let lent = ask(&mateu, &who(&["staff"]), body("lend", posted.clone())).await.unwrap();
+    let component = &lent["fragments"][0]["component"];
+    assert_eq!(component["children"][0]["metadata"]["type"], "VerticalLayout");
+    assert_eq!((&component["initialData"]["copies"], &component["initialData"]["fee"]), (&json!(2), &json!(5)));
+    assert_eq!(component["initialData"]["branch"]["phone"], "11");
+    let blank = ask(&mateu, &who(&["staff"]), body("lend", state.clone())).await.unwrap();
+    assert!(blank["messages"].to_string().contains("Borrower"), "{blank}");
+    for action in ["forgive", "burn"] {
+        assert!(ask(&mateu, &who(&["staff"]), body(action, posted.clone())).await.is_err(), "{action}");
+        assert!(ask(&mateu, &who(&["desk"]), body(action, posted.clone())).await.is_ok(), "{action}");
+    }
+    // The button of the file says when.
+    let peeked = ask(&mateu, &who(&["staff"]), body("peek", posted.clone())).await.unwrap();
+    assert_eq!(peeked["messages"][0]["text"], "Only one");
+    posted["copies"] = 3.into();
+    let peeked = ask(&mateu, &who(&["staff"]), body("peek", posted)).await.unwrap();
+    assert_eq!(peeked["messages"][0]["text"], "fee 5 phone 11");
+
+    let plain = ask(&mateu, &who(&["staff"]), json!({"route": "/plain"})).await.unwrap();
+    assert_eq!(plain["fragments"][0]["component"]["children"][0]["metadata"]["type"], "Page");
+}
+
+#[tokio::test]
+async fn a_call_of_the_file_is_made_for_whoever_sees_its_field() {
+    let calls = Arc::new(Mutex::new(vec![]));
+    let layout = "
+layout:
+  type: VerticalLayout
+  content:
+    - {type: FormField, id: borrower, optionsSource: {url: 'https://x.example/${state.fee}', proxy: true}}
+    - {type: FormField, id: salary, optionsSource: {url: 'https://x.example/salaries', proxy: true}}
+    - {type: FormField, id: copies, eyesOnly: {roles: [desk]}, optionsSource: {url: 'https://x.example/copies', proxy: true}}
+";
+    let folder = loans("over-calls", layout);
+    let seen = calls.clone();
+    let server = folder.server().page::<Loan>().fetcher(move |fetch: Fetch| {
+        seen.lock().unwrap().push(fetch.url.clone());
+        async { Ok::<_, String>(Fetched { status: 200, body: "[]".into() }) }
+    });
+    let mateu = server.build().unwrap();
+    let ask_for = |id: &str| json!({"route": "/loans/7", "serverSideType": "Loan", "actionId": "__restfetch__", "componentState": {"fee": 99}, "parameters": {"_sourceKind": "options", "_sourceId": id}});
+    let opened = ask(&mateu, &who(&["staff"]), json!({"route": "/loans/7"})).await.unwrap();
+    assert!(opened["fragments"][0]["component"]["actions"].as_array().unwrap().iter().any(|a| a["id"] == "__restfetch__"));
+    ask(&mateu, &who(&["staff"]), ask_for("borrower")).await.unwrap();
+    assert_eq!(*calls.lock().unwrap(), ["https://x.example/5"]);
+    for hidden in ["salary", "copies"] {
+        let _ = ask(&mateu, &who(&["staff"]), ask_for(hidden)).await;
+    }
+    assert_eq!(calls.lock().unwrap().len(), 1);
+    ask(&mateu, &who(&["desk"]), ask_for("copies")).await.unwrap();
+    assert_eq!(calls.lock().unwrap().len(), 2);
+}
+
+#[ui("/hall")]
+#[derive(Default)]
+struct Hall {
+    seats: i64,
+}
+#[ui("/drawn")]
+#[derive(Default)]
+struct Drawn {
+    seats: i64,
+}
+impl Page for Drawn {
+    fn component(&self) -> Option<Component> {
+        Some(Component::view(Hall::default()))
+    }
+}
+
+#[test]
+fn a_file_that_a_screen_in_code_would_ignore_does_not_start() {
+    let layout = |rest: &str| format!("viewModel: Hall\n{rest}\nlayout: {{type: VerticalLayout, content: [{{type: FormField, id: seats}}]}}\n");
+    let with = |node: &str| format!("viewModel: Hall\nlayout: {{type: VerticalLayout, content: [{node}]}}\n");
+    let cases = [
+        ("hall.yaml", layout("").replace("viewModel: Hall\n", ""), "write viewModel: Hall"),
+        ("other.yaml", "{viewModel: Hall, eyesOnly: {roles: [x]}}".into(), "no layout"),
+        ("other.yaml", layout("layoutDelta: {hide: [seats]}"), "'layoutDelta' is not supported"),
+        ("other.yaml", layout("triggers: [{type: OnLoad, actionId: count}]"), "its triggers would not run"),
+        ("other.yaml", layout("actions: [{id: count}]"), "the action 'count' is not one of Hall"),
+        ("other.yaml", with("{type: FormField, id: chairs}"), "the field 'chairs' is not one of Hall"),
+        ("other.yaml", with("{type: Button, label: Count, actionId: count}"), "the action 'count' is not one of Hall"),
+        ("other.yaml", "viewModel: Hall\nlayout: {type: AppShell}\n".into(), "AppShell"),
+        ("other.yaml", layout("").replace("Hall", "Drawn"), "only a form takes a layout"),
+    ];
+    for (i, (file, text, expected)) in cases.iter().enumerate() {
+        let folder = Folder::with(&format!("over-wrong-{i}"), &[(file, text)]);
+        let BuildError(why) = folder.server().page::<Hall>().page::<Drawn>().build().map(|_| ()).expect_err(expected);
+        assert!(why.contains(expected), "{expected}: {why}");
+    }
+    let folder = Folder::with("over-right", &[("hall.yaml", &layout(""))]);
+    assert!(folder.server().page::<Hall>().build().is_ok());
+}
+
+#[model(title = "stay.title")]
+#[derive(Default)]
+struct Visits {}
+impl Crud for Visits {
+    type Row = Visitor;
+    async fn fetch(&self, _: &str) -> Result<Vec<Visitor>, ActionError> {
+        Ok(vec![])
+    }
+    async fn get(&self, id: &str) -> Result<Option<Visitor>, ActionError> {
+        Ok(Some(Visitor { id: id.into(), name: id.replace('_', ".") }))
+    }
+    async fn save(&self, _: Visitor) -> Result<(), ActionError> {
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+/// Its title is what the user wrote.
+#[model]
+#[derive(Default, Clone)]
+struct Visitor {
+    id: String,
+    name: String,
+}
+impl std::fmt::Display for Visitor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.name == "expression" { f.write_str("${i18n.stay.title}") } else { f.write_str(&self.name) }
+    }
+}
+
+#[ui("/visits", title = "${i18n.stay.title}")]
+#[derive(Default)]
+struct VisitsPage {}
+impl Crud for VisitsPage {
+    type Row = Visitor;
+    async fn fetch(&self, text: &str) -> Result<Vec<Visitor>, ActionError> {
+        Visits {}.fetch(text).await
+    }
+    async fn get(&self, id: &str) -> Result<Option<Visitor>, ActionError> {
+        Visits {}.get(id).await
+    }
+    async fn save(&self, _: Visitor) -> Result<(), ActionError> {
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+#[ui("/check-in", title = "stay.title", wizard(progress = "steps"))]
+#[derive(Default)]
+struct CheckIn {
+    #[field(step = 1)]
+    name: String,
+    #[field(step = 2)]
+    room: String,
+    #[field(subresource, step = 1)]
+    visits: Visits,
+}
+impl Wizard for CheckIn {
+    fn step_title(&self, step: i64) -> Option<String> {
+        Some(if step == 1 { "${i18n.stay.who}" } else { "stay.room" }.into())
+    }
+}
+#[actions]
+impl CheckIn {
+    #[action]
+    fn tell(&self) -> Message {
+        Message::success("${i18n.stay.done}").title("stay.title")
+    }
+    #[action]
+    fn refuse(&self) -> Result<Message, UserError> {
+        Err(UserError::new("stay.full"))
+    }
+    #[action]
+    fn greet(&self) -> Message {
+        Message::success(format!("Hello, {}", self.name))
+    }
+}
+
+fn stay(name: &str) -> (Folder, Mateu) {
+    let es = "messages: {stay: {title: Estancia, who: Quién, room: Habitación, done: Hecho, full: Completo}}";
+    let folder = Folder::with(name, &[("translations/es.yaml", es)]);
+    let mateu = folder.server().page::<CheckIn>().page::<VisitsPage>().build().unwrap();
+    (folder, mateu)
+}
+
+#[tokio::test]
+async fn titles_steps_and_messages_are_in_the_language_of_the_request() {
+    let (_folder, mateu) = stay("stay");
+    let spanish = RequestContext { locale: Some("es".into()), ..RequestContext::default() };
+    let wizard = ask(&mateu, &spanish, json!({"route": "/check-in"})).await.unwrap().to_string();
+    for text in ["Estancia", "Quién", "Habitación"] {
+        assert!(wizard.contains(&format!("\"{text}\"")), "{text}: {wizard}");
+    }
+    assert!(!wizard.contains("i18n.") && !wizard.contains("stay."), "{wizard}");
+    let list = ask(&mateu, &spanish, json!({"route": "/visits"})).await.unwrap().to_string();
+    assert!(list.contains("Estancia") && !list.contains("i18n."), "{list}");
+    let act = async |action: &str| {
+        let body = json!({"route": "/check-in", "actionId": action, "componentState": {"name": "${i18n.stay.title}"}});
+        let message = ask(&mateu, &spanish, body).await.unwrap()["messages"][0].clone();
+        (message["title"].as_str().unwrap_or_default().to_string(), message["text"].as_str().unwrap_or_default().to_string())
+    };
+    assert_eq!(act("tell").await, ("Estancia".into(), "Hecho".into()));
+    assert_eq!(act("refuse").await.1, "Completo");
+    // What the user wrote is not a text of the application.
+    assert_eq!(act("greet").await.1, "Hello, ${i18n.stay.title}");
+}
+
+#[tokio::test]
+async fn what_a_record_says_is_not_translated() {
+    let (_folder, mateu) = stay("records");
+    let spanish = RequestContext { locale: Some("es".into()), ..RequestContext::default() };
+    for (id, shown) in [("stay_title", "stay.title"), ("expression", "\\${i18n.stay.title}")] {
+        let page = ask(&mateu, &spanish, json!({"route": format!("/visits/{id}")})).await.unwrap();
+        assert_eq!(page["fragments"][0]["component"]["children"][0]["metadata"]["title"], shown);
+    }
+}
+
+#[tokio::test]
+async fn a_call_that_writes_is_made_once_for_its_key() {
+    let page = "{type: Form, content: [], actions: [{id: send, restAction: {source: {url: 'https://x.example/orders', method: POST, proxy: true}}}]}";
+    let folder = Folder::with("once", &[("page.yaml", page)]);
+    let (calls, fetcher) = recording(Fetched { status: 200, body: r#"{"done": true}"#.into() });
+    let mateu = folder.server().fetcher(fetcher).build().unwrap();
+    let keyed = |key: &str| RequestContext { idempotency_key: Some(key.into()), ..RequestContext::default() };
+    for _ in 0..2 {
+        let answer = ask(&mateu, &keyed("key-00000001"), fetch("send", json!({}))).await.unwrap();
+        assert_eq!(answer["appData"], json!({"_restfetch": {"done": true}}));
+    }
+    assert_eq!(calls.lock().unwrap().len(), 1);
+    // One that failed is made again.
+    let (calls, fetcher) = recording(Fetched { status: 503, body: String::new() });
+    let mateu = folder.server().fetcher(fetcher).build().unwrap();
+    for _ in 0..2 {
+        ask(&mateu, &keyed("key-00000001"), fetch("send", json!({}))).await.unwrap();
+    }
+    assert_eq!(calls.lock().unwrap().len(), 2);
 }

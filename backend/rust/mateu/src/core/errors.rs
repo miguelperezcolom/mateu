@@ -2,6 +2,7 @@
 
 use super::increment::Increment;
 use crate::Mateu;
+use crate::context::RequestContext;
 use crate::effect::{ActionError, UserError};
 use serde_json::{Value, json};
 use std::error::Error;
@@ -11,10 +12,22 @@ fn message(title: &str, text: &str) -> Value {
 }
 
 /// The answer to a request that failed. A bug is logged with the reference the user reads.
-pub fn increment(mateu: &Mateu, error: &ActionError, action_id: &str, reference: &str) -> Increment {
+pub fn increment(mateu: &Mateu, error: &ActionError, action_id: &str, request: &RequestContext) -> Increment {
+    let reference = &request.correlation_id;
     if let Some(own) = error.find::<UserError>() {
-        return Increment::message(message(own.title.as_deref().filter(|t| !t.is_empty()).unwrap_or("Error"), &own.message));
+        let title = own.title.as_deref().filter(|t| !t.is_empty()).unwrap_or("Error");
+        return Increment::message(message(&mateu.told(title, request), &mateu.told(&own.message, request)));
     }
+    let last = logged(mateu, error, action_id, reference);
+    Increment::message(if mateu.shows_errors() {
+        message("Error", &format!("{last} (ref {reference})"))
+    } else {
+        message("Something went wrong", &format!("An unexpected error occurred. Reference: {reference}"))
+    })
+}
+
+/// Logs a bug with the reference the user reads. What is under everything else is given back.
+pub fn logged(mateu: &Mateu, error: &ActionError, action_id: &str, reference: &str) -> String {
     let mut chain = vec![];
     let mut next: Option<&(dyn Error + 'static)> = Some(&*error.0);
     while let Some(e) = next {
@@ -22,11 +35,7 @@ pub fn increment(mateu: &Mateu, error: &ActionError, action_id: &str, reference:
         next = e.source();
     }
     mateu.log(&format!("Error handling action {action_id} [ref {reference}]: {}", chain.join(": ")));
-    Increment::message(if mateu.shows_errors() {
-        message("Error", &format!("{} (ref {reference})", chain.last().map_or("", String::as_str)))
-    } else {
-        message("Something went wrong", &format!("An unexpected error occurred. Reference: {reference}"))
-    })
+    chain.pop().unwrap_or_default()
 }
 
 /// A panic in the application's code, as an error.

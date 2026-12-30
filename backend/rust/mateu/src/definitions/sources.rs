@@ -5,6 +5,8 @@ use crate::BuildError;
 use crate::component::Json;
 use crate::core::build::said;
 use crate::core::way::text_of;
+use crate::meta::StepUp;
+use crate::rest::RestSource;
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashMap};
 
@@ -79,7 +81,7 @@ fn rebased(url: &str, base: &str) -> String {
 }
 
 impl Sources {
-    pub fn read(files: &[SpecFile], environment: Option<&str>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
+    pub fn read(files: &[SpecFile], environment: Option<&str>, coded: &[RestSource], warn: &mut Vec<String>) -> Result<Self, BuildError> {
         let mut out: Vec<Catalogued> = vec![];
         let mut from: HashMap<String, &str> = HashMap::new();
         for file in files.iter().filter(|f| f.name == "sources.yaml" || f.kind() == "Sources") {
@@ -92,10 +94,27 @@ impl Sources {
                 out.push(entry);
             }
         }
+        for source in coded {
+            let known = |all: &[Catalogued]| all.iter().any(|e| e.name == source.name.trim());
+            let entry = catalogued(&source.node()).filter(|_| source.call.goes_somewhere() && source.call.source.is_none());
+            let entry = entry.ok_or_else(|| BuildError(format!("the source '{}' needs a name and a url", source.name)))?;
+            // The file is what whoever runs the application can change.
+            if !known(&out) {
+                out.push(entry);
+            } else if !from.contains_key(&entry.name) {
+                return Err(BuildError(format!("the source '{}' is declared twice in code", entry.name)));
+            }
+        }
         if let Some(name) = said(environment).map(str::trim) {
             match files.iter().find(|f| environment_of(f).as_deref() == Some(name)) {
                 Some(file) => out.iter_mut().for_each(|entry| overlay(entry, &file.data["sources"][&entry.name])),
                 None => warn.push(format!("no file declares the environment '{name}': the sources stay as they are written")),
+            }
+        }
+        for entry in &out {
+            let max_age = ["maxAge", "max_age"].into_iter().find_map(|name| entry.call.get("stepUp")?[name].as_str());
+            if let Some(wrong) = max_age.filter(|text| seconds_of(text).is_none()) {
+                warn.push(format!("the source '{}' has a stepUp maxAge that is not a duration as PT5M, which is used: '{wrong}'", entry.name));
             }
         }
         // One the user must confirm is never called by the browser: nobody would ask them.
@@ -151,8 +170,8 @@ fn catalogued(node: &Value) -> Option<Catalogued> {
     for (name, value) in [("method", "GET"), ("valuePath", "value"), ("labelPath", "label")] {
         call.entry(name).or_insert(value.into());
     }
-    if [&node["stepUp"], &node["step_up"]].into_iter().any(|s| !s.is_null() && *s != false) {
-        call.insert("stepUp".into(), true.into());
+    if let Some(asked) = [&node["stepUp"], &node["step_up"]].into_iter().find(|s| !s.is_null() && **s != false) {
+        call.insert("stepUp".into(), asked.clone());
     }
     let url = call.get("url").and_then(Value::as_str).unwrap_or_default().trim();
     let provenance = match text("provenance").as_deref().map(str::trim) {
@@ -169,6 +188,38 @@ fn catalogued(node: &Value) -> Option<Catalogued> {
         provenance,
         call,
     })
+}
+
+/// What a source asks the user to confirm: `true`, or how long the proof lasts and with what.
+pub fn step_up_of(asked: &Value) -> StepUp {
+    let text = |name: &str| asked[name].as_str().filter(|t| !t.trim().is_empty());
+    let max_age = text("maxAge").or_else(|| text("max_age"));
+    StepUp { actions: vec![], max_age_seconds: max_age.and_then(seconds_of), method: text("method").map(String::from) }
+}
+
+/// The seconds of an ISO 8601 duration of days or less: `PT5M`. `None` if it is not one, or is less than one.
+fn seconds_of(text: &str) -> Option<i64> {
+    let text = text.trim().to_uppercase();
+    let (mut total, mut number, mut in_time) = (0.0, String::new(), false);
+    for c in text.strip_prefix('P')?.chars() {
+        let scale = match c {
+            '0'..='9' | '.' => {
+                number.push(c);
+                continue;
+            }
+            'T' if !in_time && number.is_empty() => {
+                in_time = true;
+                continue;
+            }
+            'D' if !in_time => 86_400.0,
+            'H' if in_time => 3_600.0,
+            'M' if in_time => 60.0,
+            'S' if in_time => 1.0,
+            _ => return None,
+        };
+        total += std::mem::take(&mut number).parse::<f64>().ok()? * scale;
+    }
+    (number.is_empty() && total >= 1.0).then_some(total as i64)
 }
 
 fn environment_of(file: &SpecFile) -> Option<String> {
@@ -190,6 +241,28 @@ fn overlay(entry: &mut Catalogued, change: &Value) {
     }
     if let Some(proxy) = change["proxy"].as_bool() {
         entry.call.insert("proxy".into(), proxy.into());
+    }
+}
+
+/// Takes out of what goes to the browser what the server sends in the calls it makes. The state and the data of a screen
+/// are the application's, not calls.
+pub fn keep_secrets(node: &mut Value, sources: &Sources) {
+    match node {
+        Value::Array(items) => items.iter_mut().for_each(|n| keep_secrets(n, sources)),
+        Value::Object(members) => {
+            for (name, value) in members.iter_mut().filter(|(name, _)| !matches!(name.as_str(), "state" | "data" | "initialData")) {
+                if (name == "source" || name.ends_with("Source"))
+                    && let Value::Object(call) = value
+                    && (call.contains_key("headers") || call.contains_key("body"))
+                    && is_proxied(&sources.resolve(call))
+                {
+                    call.remove("headers");
+                    call.remove("body");
+                }
+                keep_secrets(value, sources);
+            }
+        }
+        _ => {}
     }
 }
 

@@ -10,6 +10,7 @@ use super::naming::{action_id, humanize_type};
 use super::request::Rq;
 use super::state::{SEAL, flattened};
 use crate::component::Json;
+use crate::definitions::{for_the_client, is_proxied};
 use crate::meta::{ActionMeta, FieldMeta, Kind, TypeMeta};
 use crate::{Component, Model};
 use serde_json::{Value, json};
@@ -24,6 +25,7 @@ const COMPACT: &str = ";--vaadin-form-layout-row-spacing:0.2rem;--vaadin-form-la
 const LIST_ACTIONS: [&str; 12] =
     ["_create", "_create-and-stay", "_add", "_select", "_selected", "_prev", "_next", "_save", "_remove", "_move-up", "_move-down", "_cancel"];
 const VALIDATING: [&str; 3] = ["_create", "_create-and-stay", "_save"];
+const REST_DATA: &str = "__restdata__";
 const MAX_NESTED: usize = 6;
 
 /// The actions of a page, in the order the browser gets them, each once.
@@ -61,6 +63,11 @@ pub fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json
         }))),
         "customEvent": (options.custom_event.is_some() || options.custom_event_detail.is_some())
             .then(|| obj(json!({"eventName": options.custom_event.clone().unwrap_or_default(), "detail": options.custom_event_detail}))),
+        "restAction": meta.and_then(|m| m.rest_action.as_ref()).map(|r| obj(json!({
+            "source": for_the_client(r.call().wire("POST")), "successMessage": said(r.success_message.as_deref()),
+            "resultPath": said(r.result_path.as_deref()), "successRoute": said(r.success_route.as_deref()),
+            "forEachSelectedRow": on(r.for_each_selected_row),
+        }))),
         "offline": options.offline.as_deref().filter(|o| *o == "queue"), "busyLabel": said(options.busy_label.as_deref()),
     }))
 }
@@ -85,6 +92,16 @@ pub fn titled_by_data(page: &dyn Model) -> bool {
     page.meta().title.is_none() && page.hooks().title().is_none() && page.text().is_some_and(|t| !t.is_empty())
 }
 
+/// The types of the forms inside a page, each once.
+fn types_inside(page: &'static TypeMeta, out: &mut Vec<&'static TypeMeta>) {
+    for nested in page.fields.iter().filter_map(FieldMeta::nested) {
+        if !out.iter().any(|t| t.is(nested)) {
+            out.push(nested);
+            types_inside(nested, out);
+        }
+    }
+}
+
 fn components(page: &dyn Model) -> impl Iterator<Item = Option<&Component>> {
     page.meta().fields.iter().map(|f| page.field(f.id).and_then(|v| v.component()))
 }
@@ -104,7 +121,33 @@ pub fn page_type(page: &dyn Model) -> &str {
     }
 }
 
+/// Every call a screen in code makes, with what it is for: the fields' options, its rows, its data and its buttons'.
+pub fn calls_of(page: &dyn Model) -> Vec<(&'static str, String, Json)> {
+    let meta = page.meta();
+    let mut out: Vec<_> = page.hooks().rest_calls().iter().map(|c| (c.used_for.name(), c.id.clone(), c.wire())).collect();
+    out.extend(meta.rest_listing.iter().map(|r| ("rows", String::new(), r.call().wire("GET"))));
+    out.extend(meta.rest_data.iter().map(|r| ("data", String::new(), r.call().wire("GET"))));
+    out.extend(meta.fields.iter().filter_map(|f| Some(("options", f.id.to_string(), f.rest_options.as_ref()?.call().wire("GET")))));
+    out.extend(meta.actions.iter().filter_map(|a| Some(("action", a.id.to_string(), a.rest_action.as_ref()?.call().wire("POST")))));
+    out
+}
+
 impl Drawing<'_> {
+    /// Whether the server makes some of the calls of a screen in code, or of the forms inside it.
+    pub fn asks_the_server(&self, page: &dyn Model) -> bool {
+        let sources = &self.mateu.definitions().specs.sources;
+        let proxied = |page: &dyn Model| calls_of(page).iter().any(|(_, _, call)| is_proxied(&sources.resolve(call)));
+        let mut inside = vec![];
+        types_inside(page.meta(), &mut inside);
+        proxied(page) || inside.iter().any(|nested| proxied(&*(nested.create)()))
+    }
+
+    /// Its title in the user's language. What a record says of itself is as it was written.
+    pub fn title_of(&self, page: &dyn Model) -> String {
+        let title = title_of(page);
+        if titled_by_data(page) { title } else { self.t(&title) }
+    }
+
     fn already_says(&self, title: &str) -> bool {
         self.titles.iter().any(|t| self.t(t).trim().eq_ignore_ascii_case(title.trim()))
     }
@@ -122,8 +165,9 @@ impl Drawing<'_> {
 
     fn view_inside(&self, page: &dyn Model) -> Value {
         let (meta, hooks) = (page.meta(), page.hooks());
-        let title = self.t(&title_of(page));
-        let tree = self.tree_of(page);
+        let title = self.title_of(page);
+        let authored = self.authored_for(page);
+        let tree = if authored.is_some() { None } else { self.tree_of(page) };
         let (toolbar, buttons, header_actions) = self.page_actions(page);
         let fabs = self.fabs(meta);
         let mut actions = self.member_actions(page);
@@ -135,25 +179,37 @@ impl Drawing<'_> {
             let id = fab["actionId"].as_str().unwrap_or_default();
             actions.add(wire_action(id, meta.action(id), false));
         }
-        for id in tree.iter().flat_map(Component::action_ids).chain(triggered(meta)) {
+        if let Some(data) = &meta.rest_data {
+            let source = for_the_client(data.call().wire("GET"));
+            let rest = json!({"source": source, "resultPath": data.result_path.as_deref().unwrap_or_default()});
+            actions.add(obj(json!({"id": REST_DATA, "validationRequired": false, "restAction": rest})));
+        }
+        if self.asks_the_server(page) || authored.is_some_and(|a| a.calls_the_server(&self.mateu.definitions().specs)) {
+            actions.plain(crate::definitions::REST_FETCH);
+        }
+        let of_the_layout = authored.map(|a| a.action_ids()).unwrap_or_default();
+        for id in tree.iter().flat_map(Component::action_ids).chain(of_the_layout).chain(triggered(meta)) {
             if self.offered(meta, |a| a.id == id).next().is_some() {
                 actions.plain(&id);
             }
         }
-        let mut children = match &tree {
-            Some(tree) => vec![self.map_component(tree)],
-            None => self.form_cards(page, false),
+        let mut children = match (&tree, authored) {
+            (_, Some(authored)) => vec![self.drawn_by(authored, page)],
+            (Some(tree), _) => vec![self.map_component(tree)],
+            _ => self.form_cards(page, false),
         };
-        if let Some(banner) = &meta.welcome_banner {
+        if let Some(banner) = meta.welcome_banner.as_ref().filter(|_| authored.is_none()) {
             let hero = super::forms::hero(json!({
                 "title": self.opt_t(said(banner.title.as_deref())).unwrap_or_else(|| title.clone()), "subtitle": self.opt_t(banner.subtitle.as_deref()),
                 "image": said(banner.image.as_deref()), "centered": true, "tone": banner.tone, "overline": self.opt_t(said(banner.overline.as_deref())),
             }));
             children.insert(0, hero);
         }
-        let page_type = page_type(page);
+        let page_type = authored.and_then(|a| a.page_type.as_deref()).unwrap_or_else(|| page_type(page));
         let page_width = meta.page_width.clone().or_else(|| hooks.page_width());
-        let (children, style) = if tree.is_some() {
+        let (children, style) = if authored.is_some() {
+            (children, None)
+        } else if tree.is_some() {
             let own = if hooks.component().is_some() { hooks.component_style() } else { meta.style.clone() };
             (children, own)
         } else {
@@ -184,19 +240,28 @@ impl Drawing<'_> {
         if let Some(seal) = self.sealed(page) {
             initial.insert(SEAL.into(), seal.into());
         }
+        let mut validations = if tree.is_some() { vec![] } else { self.client_validations(page) };
+        if let Some(authored) = authored {
+            authored.validations(&mut validations);
+        }
+        let mut triggers = self.triggers(meta);
+        if meta.rest_data.is_some() {
+            triggers.push(json!({"type": "OnLoad", "actionId": REST_DATA}));
+        }
+        let asks_to_leave = meta.confirm_on_navigation_if_dirty || authored.is_some_and(|a| a.asks_to_leave);
         obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": meta.name, "route": self.host_route, "children": children, "style": style,
-            "initialData": initial, "actions": actions.0, "triggers": self.triggers(meta), "emitsName": meta.emits,
-            "confirmOnNavigationIfDirty": on(meta.confirm_on_navigation_if_dirty), "rules": self.rules(page), "pageWidth": page_width,
+            "initialData": initial, "actions": actions.0, "triggers": triggers, "emitsName": meta.emits,
+            "confirmOnNavigationIfDirty": on(asks_to_leave), "rules": self.rules(page), "pageWidth": page_width,
             "pageType": page_type, "staticView": on(meta.static_view),
-            "validations": if tree.is_some() { vec![] } else { self.client_validations(page) },
+            "validations": validations,
         }))
         .into()
     }
 
     /// A page inside another one: an island with its own state.
     pub fn embedded(&self, page: &dyn Model) -> Value {
-        if self.owners.iter().any(|o| o.is(page.meta())) || !access::holds(self.who(), page.meta().eyes_only.as_ref()) {
+        if self.owners.iter().any(|o| o.is(page.meta())) || !access::may_open(self.who(), page.meta()) {
             return Node::new("Div", json!({})).done();
         }
         let mut inside = self.over(page);
@@ -393,7 +458,7 @@ impl Drawing<'_> {
         let mut out = Increment::fragment(json!({
             "targetComponentId": rq.initiator, "component": component, "state": state, "data": self.lookup_labels(page), "action": "Replace",
         }));
-        out.commands.push(json!({"targetComponentId": rq.initiator, "type": "SetWindowTitle", "data": self.t(&title_of(page))}));
+        out.commands.push(json!({"targetComponentId": rq.initiator, "type": "SetWindowTitle", "data": self.title_of(page)}));
         out
     }
 
@@ -402,7 +467,7 @@ impl Drawing<'_> {
         let mut drawing = self.over(page);
         drawing.host_route = rq.consumed_route.clone().unwrap_or_else(|| "_empty".into());
         let component = drawing.view(page);
-        let names_window = !self.island && (self.tree_of(page).is_none() || page.meta().title.is_some());
+        let names_window = !self.island && (self.is_authored(page) || self.tree_of(page).is_none() || page.meta().title.is_some());
         let mut out = self.fragment(page, component, rq);
         if !names_window {
             out.commands.clear();

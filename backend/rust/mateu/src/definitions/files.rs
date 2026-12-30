@@ -6,6 +6,8 @@ use crate::component::Json;
 use crate::model::plain_number;
 use serde_json::Value;
 use std::path::Path;
+use yaml_rust2::parser::{Event, MarkedEventReceiver, Parser};
+use yaml_rust2::scanner::Marker;
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// A file, by its path under the folder: `partials/address.yaml`.
@@ -13,6 +15,7 @@ use yaml_rust2::{Yaml, YamlLoader};
 pub struct SpecFile {
     pub name: String,
     pub data: Value,
+    pub text: String,
 }
 
 impl SpecFile {
@@ -20,8 +23,51 @@ impl SpecFile {
     pub fn stem(&self) -> &str {
         without_extension(self.name.rsplit('/').next().unwrap_or_default())
     }
+    /// The line of the value under these names.
+    pub fn line_of(&self, path: &[String]) -> Option<usize> {
+        let mut finder = Finder { path, at: vec![], line: None };
+        Parser::new_from_str(&self.text).load(&mut finder, false).ok()?;
+        finder.line
+    }
     pub fn kind(&self) -> &str {
         self.data["type"].as_str().unwrap_or_default()
+    }
+}
+
+/// Where the parser is, to say where a value begins.
+struct Finder<'p> {
+    path: &'p [String],
+    /// What is open: of a map, the name of the value being read, or none while a name is; of a list, nothing.
+    at: Vec<Option<Option<String>>>,
+    line: Option<usize>,
+}
+
+impl MarkedEventReceiver for Finder<'_> {
+    fn on_event(&mut self, event: Event, mark: Marker) {
+        let is_end = matches!(event, Event::MappingEnd | Event::SequenceEnd);
+        if is_end {
+            self.at.pop();
+        } else if !matches!(event, Event::Alias(_) | Event::Scalar(..) | Event::MappingStart(..) | Event::SequenceStart(..)) {
+            return;
+        } else if let (Some(Some(name @ None)), Event::Scalar(text, ..)) = (self.at.last_mut(), &event) {
+            *name = Some(text.clone());
+            return;
+        } else if self.line.is_none()
+            && self.at.len() == self.path.len()
+            && self.at.iter().zip(self.path).all(|(at, name)| at.as_ref() == Some(&Some(name.clone())))
+        {
+            self.line = Some(mark.line());
+        }
+        match event {
+            Event::MappingStart(..) => self.at.push(Some(None)),
+            Event::SequenceStart(..) => self.at.push(None),
+            // A value ended: what follows in its map is a name.
+            _ => {
+                if let Some(Some(name)) = self.at.last_mut() {
+                    *name = None;
+                }
+            }
+        }
     }
 }
 
@@ -51,7 +97,7 @@ fn walk(folder: &Path, prefix: &str, out: &mut Vec<SpecFile>) -> Result<(), Buil
                 text => text.map_err(|e| unread(&name, &e))?,
             };
             let data = parse(&text).map_err(|why| unread(&name, &why))?;
-            out.push(SpecFile { name, data });
+            out.push(SpecFile { name, data, text });
         }
     }
     Ok(())

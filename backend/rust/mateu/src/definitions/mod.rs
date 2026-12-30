@@ -8,6 +8,7 @@ mod archetypes;
 mod files;
 mod header;
 mod nodes;
+mod over;
 mod proxy;
 mod routes;
 mod shell;
@@ -15,18 +16,24 @@ mod sources;
 mod specs;
 mod steps;
 mod templates;
-mod url;
+mod translations;
+pub(crate) mod url;
+pub(crate) use translations::names_a_text;
 pub(crate) use url::encoded;
 
 pub(crate) use archetypes::composed;
+use over::Over;
+pub(crate) use over::{Authored, kept};
 pub(crate) use proxy::Fetcher;
 pub use proxy::{Fetch, Fetched, Fetching};
+pub(crate) use sources::{call_of, for_the_client, is_proxied};
 
 use crate::BuildError;
 use crate::Model;
 use crate::component::Json;
-use crate::core::access::{ensure_may_open, may_read};
+use crate::core::access::{ensure_may_open, ensure_may_run, may_read};
 use crate::core::build::{obj, on, said};
+use crate::core::confirmed::policy_of;
 use crate::core::drawing::Drawing;
 use crate::core::increment::Increment;
 use crate::core::naming::humanize_constant;
@@ -35,15 +42,16 @@ use crate::core::request::{Answer, Exchange, Rq};
 use crate::core::validation::required_condition;
 use crate::core::way::{filled, text_of};
 use crate::effect::{ActionError, Forbidden};
-use crate::meta::TypeMeta;
+use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
 use proxy::{Proxy, data};
 pub(crate) use routes::Entry;
 use routes::{Match, norm};
 use serde_json::{Value, json};
-use sources::{call_of, is_proxied, named_in};
+use sources::{Sources, keep_secrets, named_in};
 use specs::{Asked, Seen, Specs};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 pub(crate) const REST_FETCH: &str = "__restfetch__";
 const APP_SOURCE: &str = "_appsource";
@@ -59,46 +67,72 @@ pub(crate) struct Options {
     pub environment: Option<String>,
     pub self_base_url: Option<String>,
     pub secrets: Option<Box<Secrets>>,
-    pub fetcher: Option<Box<Fetcher>>,
+    pub fetcher: Option<Arc<Fetcher>>,
+    /// The entries of the catalogue written in code.
+    pub sources: Vec<crate::rest::RestSource>,
 }
 
 pub(crate) struct Definitions {
     pub specs: Specs,
+    over: Vec<Over>,
+    options: Arc<Options>,
+    pub folder: Option<PathBuf>,
     self_base_url: Option<String>,
-    secrets: Option<Box<Secrets>>,
-    fetcher: Option<Box<Fetcher>>,
+    fetcher: Option<Arc<Fetcher>>,
 }
 
 impl Definitions {
-    pub fn load(options: Options, registry: &Registry, log: &(dyn Fn(&str) + Send + Sync)) -> Result<Self, BuildError> {
+    pub fn load(options: Arc<Options>, registry: &Registry, log: &(dyn Fn(&str) + Send + Sync)) -> Result<Self, BuildError> {
         let env = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
-        let folder = options.folder.or_else(|| env("MATEU_SPECS_DIR").map(PathBuf::from));
-        let environment = options.environment.or_else(|| env("MATEU_ENVIRONMENT"));
+        let folder = options.folder.clone().or_else(|| env("MATEU_SPECS_DIR").map(PathBuf::from));
+        let environment = options.environment.clone().or_else(|| env("MATEU_ENVIRONMENT"));
         let mut warnings = vec![];
-        let specs = folder.map(|f| Specs::load(&f, environment.as_deref(), &mut warnings)).transpose()?.unwrap_or_default();
-        const OVER_A_SCREEN: &str = "a definition over a screen in code (viewModel with a layout or a layoutDelta) is not supported in Rust yet: bind the screen with viewModel in routes.yaml, with no layout";
-        for entry in specs.routes.entries.iter().filter(|e| e.layout.is_some()) {
-            if entry.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some()) {
-                return Err(BuildError(format!("the route '{}': {OVER_A_SCREEN}", entry.route)));
+        let specs = folder.as_ref().map(|f| Specs::load(f, environment.as_deref(), &options.sources, env("MATEU_I18N_FALLBACK"), &mut warnings)).transpose()?;
+        let mut specs = match specs {
+            Some(specs) => specs,
+            None => {
+                let mut specs = Specs::default();
+                specs.sources = Sources::read(&[], None, &options.sources, &mut warnings)?;
+                specs
             }
-        }
-        for (name, page) in specs.pages() {
-            let of_a_screen = page.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some());
-            let route = name.rsplit_once('.').map_or(name, |(route, _)| route);
-            if registry.pages().any(|p| p.route.as_deref().is_some_and(|at| normalize_route(at) == route)) {
-                return Err(BuildError(format!(
-                    "{name}: a screen in code has the route /{route}, and a definition over a screen in code is not supported in Rust yet: give the file another name"
-                )));
-            }
-            if of_a_screen || !page.file["layoutDelta"].is_null() {
-                return Err(BuildError(format!("{name}: {OVER_A_SCREEN}")));
-            }
-        }
+        };
+        let over = over::read(&mut specs, registry)?;
         if options.fetcher.is_none() && specs.sources.has_proxied() {
             warnings.push("some sources are called by the server (proxy: true) and nothing makes the calls: set MateuBuilder::fetcher".into());
         }
         warnings.iter().for_each(|w| log(w));
-        Ok(Self { specs, self_base_url: options.self_base_url.or_else(|| env("MATEU_SELF_BASE_URL")), secrets: options.secrets, fetcher: options.fetcher })
+        Ok(Self {
+            specs,
+            over,
+            folder,
+            self_base_url: options.self_base_url.clone().or_else(|| env("MATEU_SELF_BASE_URL")),
+            fetcher: options.fetcher.clone(),
+            options,
+        })
+    }
+
+    /// The same ones as their files are now.
+    pub fn read_again(&self, registry: &Registry, log: &(dyn Fn(&str) + Send + Sync)) -> Result<Self, BuildError> {
+        let again = Self::load(self.options.clone(), registry, log)?;
+        again.ensure_can_wait(registry)?;
+        Ok(again)
+    }
+
+    /// A call the browser makes itself cannot wait until the user confirms who they are.
+    pub fn ensure_can_wait(&self, registry: &Registry) -> Result<(), BuildError> {
+        let by_the_server = |call: &Json| is_proxied(&self.specs.sources.resolve(call));
+        for page in registry.types() {
+            let of_buttons = page.actions.iter().filter_map(|a| Some((a.id.to_string(), a.rest_action.as_ref()?.call().wire("POST"))));
+            let said = crate::core::view::calls_of(&*(page.create)()).into_iter().filter(|(kind, _, _)| *kind == "action");
+            let mut calls = of_buttons.chain(said.map(|(_, id, call)| (id.to_string(), call)));
+            if let Some((id, _)) = calls.find(|(id, call)| policy_of(page, &[id]).is_some() && !by_the_server(call)) {
+                return Err(BuildError(format!(
+                    "{}.{id}: step_up is of a call of the server, and the browser makes this one: say `proxy` in it or in its source",
+                    page.name
+                )));
+            }
+        }
+        Ok(())
     }
 
     fn secret(&self, name: &str) -> Option<String> {
@@ -106,7 +140,7 @@ impl Definitions {
             let name = if name.starts_with("MATEU_SECRET_") { name.into() } else { format!("MATEU_SECRET_{name}") };
             std::env::var(name).ok()
         };
-        self.secrets.as_ref().and_then(|secrets| secrets(name)).or_else(of_the_environment)
+        self.options.secrets.as_ref().and_then(|secrets| secrets(name)).or_else(of_the_environment)
     }
 }
 
@@ -161,6 +195,9 @@ pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
 /// What every answer carries of the definitions: the sources it names.
 pub(crate) fn finished(exchange: Exchange<'_>, mut answer: Increment) -> Increment {
     let specs = &exchange.mateu.definitions().specs;
+    // Whatever part of a screen carries a call, and whether the call or the catalogue says who makes it.
+    let of_the_commands = answer.commands.iter_mut().filter_map(|c| c.get_mut("data"));
+    answer.fragments.iter_mut().chain(of_the_commands).for_each(|part| keep_secrets(part, &specs.sources));
     // The shell carries all the sources: this is for a page with no shell around.
     let (mut refs, mut carried) = (BTreeSet::new(), specs.sources.is_empty());
     if !carried {
@@ -177,8 +214,27 @@ impl<'a> Exchange<'a> {
         match self.mateu.definitions().specs.seen(route, self.request.identity.as_ref()) {
             Asked::Nothing => Ok(None),
             Asked::Refused => Err(denied("the definition of the route is not for the caller")),
-            Asked::Page(page) => Ok(Some(page)),
+            Asked::Page(mut page) => {
+                // Who may see what is decided by now: a text of a language does not change it.
+                page.each_text(&mut |text| self.mateu.interpolate(text, self.request));
+                Ok(Some(page))
+            }
         }
+    }
+
+    /// The application in YAML the request is of: where it is, and what it says. It is at the base of its interface, or
+    /// at the route itself when no interface is declared there.
+    pub(crate) fn authored_app(&self) -> Result<Option<(String, Value)>, ActionError> {
+        let routes = &self.mateu.definitions().specs.routes;
+        for at in [routes.mount_of(&self.rq.route).base, norm(&self.rq.route).to_string()] {
+            if routes.refuses(self.request.identity.as_ref(), &at) {
+                return Err(denied("route refused by routes.yaml"));
+            }
+            if let Some(shell) = self.seen(&at)?.filter(|s| s.layout["type"] == "AppShell") {
+                return Ok(Some((at, shell.layout.clone())));
+            }
+        }
+        Ok(None)
     }
 
     /// A page of an application written in YAML, asked for from outside it: the shell answers, open on that page.
@@ -297,11 +353,13 @@ fn required(node: &Value, out: &mut Vec<Value>) {
 }
 
 fn proxied<'c>(exchange: &Exchange<'_>, call: &'c Json, name: &str) -> Result<&'c Json, ActionError> {
-    if call.get("stepUp").is_some() {
-        exchange.mateu.log(&format!("The source of {name} declares stepUp, and the Rust backend cannot ask the user for that confirmation yet"));
-        return Err(denied("a source that asks for stepUp"));
+    if !is_proxied(call) {
+        return Err(denied(&format!("{name} is not a call of the server")));
     }
-    if is_proxied(call) { Ok(call) } else { Err(denied(&format!("{name} is not a call of the server"))) }
+    if let Some(asked) = call.get("stepUp") {
+        exchange.hold(&sources::step_up_of(asked))?;
+    }
+    Ok(call)
 }
 
 /// The call of a page the server makes. The request only says which one.
@@ -314,8 +372,37 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     let in_code = exchange.mateu.registry().resolve(rq.server_side_type.as_deref(), &rq.route).or_else(|| exchange.routed());
     let mut said_by_the_page = at.as_ref().map(|m| m.entry.fixed.clone()).unwrap_or_default();
     let mut each_row = false;
+    // The type whose button it is, and the names of it.
+    let (mut owner, mut names) = (in_code, vec![id]);
     let call = if let Some(page) = in_code {
-        options_of(exchange, page, kind, id)?
+        let own = exchange.kept.layout.as_ref().filter(|l| l.of.is(page));
+        match own.and_then(|l| l.calls.iter().find(|d| d.kind == kind && d.id == id)) {
+            Some(declared) => {
+                ensure_may_open(exchange.who(), page)?;
+                if page.field(id).is_some_and(|f| kind == "options" && !may_read(exchange.who(), f)) {
+                    return Err(denied(&format!("field {id} denied")));
+                }
+                Some(declared.call.clone())
+            }
+            None if kind == "action" => {
+                ensure_may_open(exchange.who(), page)?;
+                let pressed = Rq { action_id: id.into(), ..rq.clone() };
+                let found = Exchange { rq: &pressed, ..exchange }.call_of_a_button(page)?;
+                each_row = found.is_some_and(|(_, _, call)| call.for_each_selected_row);
+                match found {
+                    Some((of, action, call)) => {
+                        owner = Some(of);
+                        names.push(action.id);
+                        Some(call.call().wire("POST"))
+                    }
+                    None => said_in_code(exchange, page, kind, id)?,
+                }
+            }
+            None => match options_of(exchange, page, kind, id)? {
+                Some(call) => Some(call),
+                None => said_in_code(exchange, page, kind, id)?.or_else(|| call_of(at.as_ref().filter(|_| kind == "data")?.entry.data.as_ref()?)),
+            },
+        }
     } else if let Some(seen) = exchange.seen(&rq.route)?.filter(|_| kind != "data") {
         let seeds = at.as_ref().map(|m: &Match<'_>| m.state(&Json::new())).unwrap_or_default();
         for field in &seen.locked {
@@ -327,7 +414,15 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     } else {
         at.as_ref().filter(|_| kind == "data").and_then(|m| call_of(m.entry.data.as_ref()?))
     };
-    let Some(call) = call.map(|c| definitions.specs.sources.resolve(&c)) else { return Ok(nothing()) };
+    let Some(call) = call.map(|c| definitions.specs.sources.resolve(&c)) else {
+        exchange.mateu.log(&format!("The page declares no call {name}: one in a part written in code is also said in Page::rest_calls"));
+        // Nothing was done: a button cannot say that it was.
+        return Ok(if kind == "action" && in_code.is_some() {
+            data("_restfetchError", json!({"status": 404, "message": "The page declares no such call"}))
+        } else {
+            nothing()
+        });
+    };
     let call = proxied(&exchange, &call, &name)?;
     let mut state = asked_with(rq);
     if let Some(page) = in_code {
@@ -342,6 +437,9 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
         out.extend(said_by_the_page.clone());
         out
     };
+    if kind == "action" {
+        exchange.about_to_run(owner, &names).await?;
+    }
     let proxy = Proxy { mateu: exchange.mateu, route: at.map(|m| m.params).unwrap_or_default() };
     let asked = match rq.parameters.get("_forEachSelectedRow") {
         Some(Value::String(text)) => text.eq_ignore_ascii_case("true"),
@@ -350,9 +448,68 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     if asked && each_row {
         let rows = state.get("crud_selected_items").and_then(Value::as_array).cloned().unwrap_or_default();
         let states = rows.iter().map(|row| over(&state, row.as_object().unwrap_or(&Json::new())));
-        return Ok(proxy.for_each(call, states).await);
+        return Ok(each_done(exchange, proxy.for_each(call, states).await));
     }
-    Ok(proxy.answer(call, &over(&state, &Json::new())).await)
+    Ok(not_done(exchange, proxy.answer(call, &over(&state, &Json::new())).await))
+}
+
+/// A call that failed can be made again with the same key.
+pub(crate) fn not_done(exchange: Exchange<'_>, answer: Increment) -> Increment {
+    if answer.app_data.as_ref().is_some_and(|data| data.contains_key("_restfetchError")) {
+        exchange.once.failed();
+    }
+    answer
+}
+
+/// What was done for some of the rows is not done again.
+fn each_done(exchange: Exchange<'_>, (answer, nothing_done): (Increment, bool)) -> Increment {
+    if nothing_done {
+        exchange.once.failed();
+    }
+    answer
+}
+
+/// A call a screen in code makes that is not of one of its fields nor of a button: never what the browser says of it.
+fn said_in_code(exchange: Exchange<'_>, page: &TypeMeta, kind: &str, id: &str) -> Result<Option<Json>, ActionError> {
+    let calls = crate::core::view::calls_of(&*(page.create)());
+    let of_the_kind = || calls.iter().filter(|(of, _, _)| *of == kind);
+    // A page has one source of rows and one of data, whatever its name.
+    let only = || of_the_kind().next().filter(|_| kind == "rows" || kind == "data");
+    if page.field(id).is_some_and(|f| kind == "options" && !may_read(exchange.who(), f)) {
+        return Err(denied(&format!("field {id} denied")));
+    }
+    if let Some(action) = page.action(id).filter(|_| kind == "action") {
+        ensure_may_run(exchange.who(), action)?;
+    }
+    Ok(of_the_kind().find(|(_, of, _)| of == id).or_else(only).map(|(_, _, call)| call.clone()))
+}
+
+/// What a list in code asks another server, for whoever has the list: its rows, or what one of its buttons does. `None`:
+/// it is neither. `selected`: the rows the button is for.
+pub(crate) async fn of_a_list(
+    exchange: Exchange<'_>,
+    call: Json,
+    each_row: bool,
+    state: Json,
+    route: Json,
+    runs: Option<(&TypeMeta, &ActionMeta)>,
+) -> Result<Increment, ActionError> {
+    let call = exchange.mateu.definitions().specs.sources.resolve(&call);
+    let call = proxied(&exchange, &call, "a list")?;
+    if let Some((owner, action)) = runs {
+        exchange.about_to_run(Some(owner), &[action.id]).await?;
+    }
+    let proxy = Proxy { mateu: exchange.mateu, route };
+    if !each_row {
+        return Ok(not_done(exchange, proxy.answer(call, &state).await));
+    }
+    let rows = state.get("crud_selected_items").and_then(Value::as_array).cloned().unwrap_or_default();
+    let states = rows.into_iter().map(|row| {
+        let mut one = state.clone();
+        one.extend(row.as_object().cloned().unwrap_or_default());
+        one
+    });
+    Ok(each_done(exchange, proxy.for_each(call, states).await))
 }
 
 /// The options of a field of a record's form, which names its list. `said`: what the list is about.
@@ -375,6 +532,22 @@ pub(crate) async fn options_of_a_record(
     Ok(Proxy { mateu: exchange.mateu, route }.answer(proxied(&exchange, &call, &format!("{kind}/{id}"))?, &state).await)
 }
 
+/// What a button of a form inside a record calls, for who may press it.
+pub(crate) async fn button_of_a_record(
+    exchange: Exchange<'_>,
+    (drawing, record): (&Drawing<'_>, &dyn Model),
+    said: &Json,
+    route: Json,
+) -> Result<Increment, ActionError> {
+    let id = exchange.rq.parameter("_sourceId").unwrap_or_default();
+    let pressed = Rq { action_id: id.into(), ..exchange.rq.clone() };
+    let found = Exchange { rq: &pressed, ..exchange }.call_of_a_button_in(drawing, record, &exchange.rq.component_state)?;
+    let (owner, action, call) = found.ok_or_else(|| denied("the record has no such call"))?;
+    let mut state = drawing.asked_with(record, asked_with(exchange.rq));
+    state.extend(said.clone());
+    of_a_list(exchange, call.call().wire("POST"), false, state, route, Some((owner, action))).await
+}
+
 /// The values a call is asked with: what the page has, and what the request adds.
 fn asked_with(rq: &Rq) -> Json {
     let mut state = rq.component_state.clone();
@@ -382,32 +555,40 @@ fn asked_with(rq: &Rq) -> Json {
     state
 }
 
+/// The field an id is of, after the forms it is inside: `address-city`.
+pub(crate) fn field_in(page: &'static TypeMeta, id: &str) -> Option<Vec<&'static FieldMeta>> {
+    let (mut page, mut rest, mut path) = (page, id, vec![]);
+    while page.field(rest).is_none() {
+        let (segment, after) = rest.split_once('-')?;
+        let field = page.field(segment)?;
+        path.push(field);
+        (page, rest) = (field.nested()?, after);
+    }
+    path.extend(page.field(rest));
+    Some(path)
+}
+
 /// What a field of a screen in code takes its options from, for a caller who may see both.
 fn options_of(exchange: Exchange<'_>, page: &'static TypeMeta, kind: &str, id: &str) -> Result<Option<Json>, ActionError> {
-    let who = exchange.request.identity.as_ref();
+    let who = exchange.who();
     ensure_may_open(who, page)?;
-    let Some(field) = page.fields.iter().find(|f| f.id == id && kind == "options") else { return Ok(None) };
-    let Some(options) = &field.rest_options else { return Ok(None) };
-    if !may_read(who, field) {
-        return Err(denied(&format!("field {id} denied")));
+    let Some(path) = field_in(page, id).filter(|_| kind == "options") else { return Ok(None) };
+    let Some(options) = path.last().and_then(|field| field.rest_options.as_ref()) else { return Ok(None) };
+    for field in path {
+        if !may_read(who, field) {
+            return Err(denied(&format!("field {id} denied")));
+        }
+        field.nested().map_or(Ok(()), |inside| ensure_may_open(who, inside))?;
     }
-    let headers: Json = options.headers.iter().map(|(k, v)| (k.clone(), v.as_str().into())).collect();
-    Ok(call_of(&json!({
-        "ref": options.source, "url": options.url, "method": options.method, "headers": headers, "proxy": options.proxy,
-        "itemsPath": options.items_path, "valuePath": options.value_path, "labelPath": options.label_path,
-    })))
+    Ok(Some(options.call().wire("GET")))
 }
 
 /// A call the shell declares, by what it is for.
 async fn app_source(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     let (rq, definitions) = (exchange.rq, exchange.mateu.definitions());
-    let mount = definitions.specs.routes.mount_of(&rq.route);
-    if definitions.specs.routes.refuses(exchange.request.identity.as_ref(), &mount.base) {
-        return Err(denied("route refused by routes.yaml"));
-    }
-    let shell = exchange.seen(&mount.base)?.filter(|s| s.layout["type"] == "AppShell");
+    let shell = exchange.authored_app()?;
     let (role, field) = (rq.parameter("_appSource").unwrap_or_default(), rq.parameter("_field").unwrap_or_default());
-    let Some(call) = shell.and_then(|s| shell::declared_source(&s.layout, role, field)) else {
+    let Some(call) = shell.and_then(|(_, layout)| shell::declared_source(&layout, role, field)) else {
         return Ok(data("_restfetchError", json!({"status": 404, "message": "The app shell declares no such source"})));
     };
     let call = definitions.specs.sources.resolve(&call);

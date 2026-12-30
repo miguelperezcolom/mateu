@@ -17,7 +17,7 @@ description: |
   The response tests check `route` for `x/behaviour/edit-in-drawer` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 
-  TypeScript and Rust validate the same order on a record page. Their CRUD mappers do not implement drawer editing or Save and next.
+  Rust edits in the drawer, without Save and next. TypeScript validates the same order on a record page: its CRUD mapper implements neither.
 examples:
   - title: Orders
     yaml: specs/ui/explorer/behaviour/edit-in-drawer/open.yaml

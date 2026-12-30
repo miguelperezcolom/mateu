@@ -32,7 +32,7 @@ fn open() -> Http {
 
 fn post(path: &str, body: impl Into<Vec<u8>>) -> Request {
     let headers = vec![("content-type".into(), "application/json; charset=utf-8".into())];
-    Request { method: "POST".into(), path: path.into(), headers, body: body.into(), identity: None }
+    Request { method: "POST".into(), path: path.into(), headers, body: body.into(), identity: None, ..Request::default() }
 }
 
 fn header<'r>(response: &'r Response, name: &str) -> Option<&'r str> {

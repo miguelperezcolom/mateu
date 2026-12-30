@@ -3,20 +3,36 @@
 mod page;
 mod renderer;
 mod security;
+mod uploads;
 
 pub(crate) use renderer::Renderer;
 pub use security::SecurityHeaders;
+pub use uploads::{FILE_NAME, TICKET};
+pub(crate) use uploads::{Uploads, digest_of};
 
 use crate::Mateu;
 use crate::context::{Identity, RequestContext};
+use crate::core::dev::{EVENTS, Events, RELOAD};
+use crate::core::errors;
+use crate::core::live::{Stream, UPDATES, event};
 use crate::effect::Forbidden;
+use crate::uploads::{Chunks, Whole};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 pub const CORRELATION: &str = "X-Mateu-Correlation-Id";
 pub const BUILD: &str = "X-Mateu-Build";
 pub const RENDERER: &str = "X-Mateu-Renderer";
+/// The same in a request that is sent again.
+pub const IDEMPOTENCY_KEY: &str = "Idempotency-Key";
+/// The session of a browser, for who has no name.
+pub const SESSION: &str = "X-Session-Id";
+/// The proof that the user confirmed who they are.
+pub const STEP_UP: &str = "X-Mateu-Step-Up";
+/// What there is only while the application is being written.
+const DEV: &str = "/mateu/dev/";
 /// The largest body that is read.
 pub const MAX_BODY: usize = 10 * 1024 * 1024;
 
@@ -49,6 +65,8 @@ pub struct Request {
     pub body: Vec<u8>,
     /// Who the host says it is.
     pub identity: Option<Identity>,
+    /// Where it comes from, if the host knows.
+    pub address: Option<String>,
 }
 
 impl Request {
@@ -119,6 +137,13 @@ fn digest(mateu: &Mateu) -> String {
     sha.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
+/// What goes after the body of an answer.
+enum Rest {
+    Nothing,
+    File(Box<dyn Chunks>),
+    Live(Box<dyn Chunks>),
+}
+
 /// The pages of a `Mateu` over HTTP.
 #[derive(Debug, Clone)]
 pub struct Http {
@@ -146,18 +171,71 @@ impl Http {
         }
     }
 
-    pub async fn answer(&self, request: Request) -> Response {
-        let path = request.path.split('?').next().unwrap_or_default();
-        let rest = path.strip_prefix(&self.base_url).and_then(|p| p.strip_prefix(API)).or_else(|| path.strip_prefix(API));
-        let kind = rest.and_then(|r| r.split('/').next()).filter(|k| *k == "sync" || *k == "sse");
-        let mut response = match (kind, request.method.as_str()) {
-            (None, "GET" | "HEAD") if rest.is_none() => self.page(path, &request),
-            (None, _) => Response::new(404),
-            (Some(_), "OPTIONS") => self.preflight(&request),
-            (Some(kind), "POST") => self.sync(&request, kind == "sse").await,
-            (Some(_), _) => Response::new(405).with("Allow", "POST"),
+    /// The answer, whole. The stream of an application ends after its first event.
+    pub async fn answer(&self, mut request: Request) -> Response {
+        let mut body = Whole(std::mem::take(&mut request.body));
+        let (mut response, rest) = self.begun(request, &mut body).await;
+        if let Rest::File(mut rest) = rest {
+            while let Ok(Some(piece)) = rest.next().await {
+                response.body.extend(piece);
+            }
+        }
+        response
+    }
+
+    /// The answer to a request whose body, which is not in it, is still coming. What is returned beside the response
+    /// goes after its body, a piece at a time.
+    pub async fn exchange(&self, request: Request, body: &mut dyn Chunks) -> (Response, Option<Box<dyn Chunks>>) {
+        let (response, rest) = self.begun(request, body).await;
+        (
+            response,
+            match rest {
+                Rest::Nothing => None,
+                Rest::File(rest) | Rest::Live(rest) => Some(rest),
+            },
+        )
+    }
+
+    async fn begun(&self, mut request: Request, body: &mut dyn Chunks) -> (Response, Rest) {
+        let path = request.path.split('?').next().unwrap_or_default().to_string();
+        let api = path.strip_prefix(&self.base_url).and_then(|p| p.strip_prefix(API)).or_else(|| path.strip_prefix(API));
+        let mut rest = Rest::Nothing;
+        let mut response = if (api, request.method.as_str()) == (Some("upload"), "POST") {
+            self.upload(&request, body).await
+        } else {
+            loop {
+                match body.next().await {
+                    Ok(Some(piece)) if request.body.len() + piece.len() > MAX_BODY => return (Response::new(413), Rest::Nothing),
+                    Ok(Some(piece)) => request.body.extend(piece),
+                    Ok(None) => break,
+                    Err(_) => return (Response::new(400), Rest::Nothing),
+                }
+            }
+            match (api.and_then(|api| api.strip_prefix("files/")), request.method.as_str()) {
+                (Some(id), "GET" | "HEAD") => {
+                    let (file, content) = self.file(&request, id).await;
+                    rest = content.map_or(Rest::Nothing, Rest::File);
+                    file
+                }
+                _ if request.method == "GET" && api.is_some_and(|api| api.starts_with("documents/")) => {
+                    self.document(&request, &api.unwrap_or_default()["documents/".len()..]).await
+                }
+                (None, method)
+                    if self.mateu.dev().is_some() && (path.starts_with(DEV) || path.strip_prefix(&self.base_url).is_some_and(|p| p.starts_with(DEV))) =>
+                {
+                    let (told, stream) = self.while_written(&request, &path, method);
+                    rest = stream.map_or(Rest::Nothing, |events| Rest::Live(Box::new(events)));
+                    told
+                }
+                _ if (api.is_some_and(|a| a.split('/').next() == Some("sse")), request.method.as_str()) == (true, "POST") => {
+                    let (first, stream) = self.sync(&request, true).await;
+                    rest = stream.map_or(Rest::Nothing, |stream| Rest::Live(Box::new(stream)));
+                    first
+                }
+                _ => self.whole(&request, &path, api).await,
+            }
         };
-        if rest.is_some() {
+        if api.is_some() {
             response = response.with(BUILD, &self.build_id);
             self.allow_origin(&request, &mut response);
         }
@@ -166,7 +244,61 @@ impl Http {
                 response.headers.push((name.clone(), value.clone()));
             }
         }
-        response
+        (response, rest)
+    }
+
+    /// What a browser asks while the application is being written.
+    fn while_written(&self, request: &Request, path: &str, method: &str) -> (Response, Option<Events>) {
+        let asked = path.strip_prefix(&self.base_url).filter(|p| p.starts_with(DEV)).unwrap_or(path);
+        let (Some(dev), at) = (self.mateu.dev(), asked) else { return (Response::new(404), None) };
+        match (at, method) {
+            (EVENTS, "GET") => {
+                let told = Response::new(200).with("Cache-Control", "no-cache, no-transform").with("X-Accel-Buffering", "no");
+                (told.body("text/event-stream", ""), Some(dev.events()))
+            }
+            (RELOAD, "POST") => {
+                let query = request.path.split_once('?').map(|(_, q)| q).unwrap_or_default();
+                self.mateu.reload(query.split('&').any(|p| p == "scope=app"));
+                (Response::new(204), None)
+            }
+            _ => (Response::new(404), None),
+        }
+    }
+
+    async fn whole(&self, request: &Request, path: &str, api: Option<&str>) -> Response {
+        let kind = api.and_then(|a| a.split('/').next()).filter(|k| matches!(*k, "sync" | "sse") || matches!(api, Some("upload" | "upload/target")));
+        match (kind, request.method.as_str()) {
+            (None, "GET" | "HEAD") if api.is_none() => self.page(path, request),
+            (None, _) => Response::new(404),
+            (Some(_), "OPTIONS") => self.preflight(request),
+            (Some("upload"), "POST") => self.upload_target(request).await,
+            (Some(_), "POST") => self.sync(request, false).await.0,
+            (Some(_), _) => Response::new(405).with("Allow", "POST"),
+        }
+    }
+
+    /// The token is what lets it through: a tab that opens carries nothing else.
+    async fn document(&self, request: &Request, token: &str) -> Response {
+        let response = |status| Response::new(status).with("Cache-Control", "no-store");
+        match self.mateu.documents().take(token).await {
+            Ok(Some(taken)) => {
+                let served = response(200)
+                    .with("Content-Disposition", taken.disposition)
+                    .with("X-Content-Type-Options", "nosniff")
+                    .with("Referrer-Policy", "no-referrer")
+                    .body(&taken.media_type, taken.content);
+                if taken.runs { served.with("Content-Security-Policy", "sandbox") } else { served }
+            }
+            Ok(None) => response(404),
+            Err(why) => {
+                errors::logged(&self.mateu, &why, "document", &self.correlation(request));
+                response(500)
+            }
+        }
+    }
+
+    fn correlation(&self, request: &Request) -> String {
+        clean(request.header(CORRELATION)).unwrap_or_else(|| crate::core::state::random_id()[..12].into())
     }
 
     /// The page of the renderer at every address of the application, and its files.
@@ -186,14 +318,19 @@ impl Http {
             Response::new(500)
         };
         let Some((content_type, compressible)) = page::asset(path) else {
-            if !of_the_app || !html || path.starts_with("/mateu/") {
+            if !of_the_app || !html || path.starts_with("/mateu/") || path[self.base_url.len()..].starts_with("/mateu/") {
                 return Response::new(404);
             }
-            let (title, scheme) = self.mateu.window();
+            let context = RequestContext { locale: language(request.header("accept-language")), ..RequestContext::default() };
+            let (title, scheme) = self.mateu.as_it_is_now().window(&context);
             return match renderer.index() {
-                Ok(template) => Response::new(200)
-                    .with("Cache-Control", page::REVALIDATE)
-                    .body(page::HTML, page::rendered(&template, &self.base_url, self.title.as_deref().unwrap_or(&title), scheme.as_deref())),
+                Ok(template) => {
+                    let mut html = page::rendered(&template, &self.base_url, self.title.as_deref().unwrap_or(&title), scheme.as_deref());
+                    if self.mateu.dev().is_some() {
+                        html = page::followed(html, &format!("{}{EVENTS}", self.base_url));
+                    }
+                    Response::new(200).with("Cache-Control", page::REVALIDATE).body(page::HTML, html)
+                }
                 Err(why) => failed(why),
             };
         };
@@ -218,34 +355,35 @@ impl Http {
         response.body(content_type, file.bytes)
     }
 
-    async fn sync(&self, request: &Request, streamed: bool) -> Response {
+    async fn sync(&self, request: &Request, streamed: bool) -> (Response, Option<Stream>) {
         if !is_json(request.header("content-type")) {
-            return Response::new(415).body("text/plain; charset=utf-8", "Mateu endpoints accept only application/json bodies");
+            return (Response::new(415).body("text/plain; charset=utf-8", "Mateu endpoints accept only application/json bodies"), None);
         }
-        let correlation_id = clean(request.header(CORRELATION)).unwrap_or_else(|| crate::core::state::random_id()[..12].into());
-        let context = RequestContext {
-            identity: request.identity.clone(),
-            locale: language(request.header("accept-language")),
-            base_url: self.base_url.clone(),
-            correlation_id: correlation_id.clone(),
-        };
+        let context = self.context(request);
+        let correlation_id = context.correlation_id.clone();
         let body = if request.body.trim_ascii().is_empty() { b"{}" } else { &request.body[..] };
+        let (mut following, followed) = (None, OnceLock::new());
         let answer = match serde_json::from_slice::<Value>(body) {
-            Ok(body) => self.mateu.answer(&body, &context).await,
+            Ok(body) => {
+                if streamed && body["actionId"] == UPDATES {
+                    following = Some(self.mateu.live().follow());
+                }
+                self.mateu.answered(&body, &context, &followed).await
+            }
             Err(why) => Ok(self.mateu.error(why.into(), "", &correlation_id)),
         };
         let response = match answer {
-            Ok(answer) if streamed => Response::new(200)
-                .with("Cache-Control", "no-cache, no-transform")
-                .with("X-Accel-Buffering", "no")
-                .body("text/event-stream", format!("data: {answer}\n\n")),
+            Ok(answer) if streamed => {
+                Response::new(200).with("Cache-Control", "no-cache, no-transform").with("X-Accel-Buffering", "no").body("text/event-stream", event(&answer))
+            }
             Ok(answer) => Response::new(200).body(JSON, answer.to_string()),
             Err(Forbidden(_)) => {
                 let message = json!({"variant": "error", "position": "middle", "title": "", "text": "Forbidden", "duration": 0});
                 Response::new(403).body(JSON, json!({"messages": [message]}).to_string())
             }
         };
-        response.with(CORRELATION, correlation_id)
+        let stream = following.zip(followed.into_inner()).map(|(following, followed)| Stream::new(self.mateu.clone(), followed, following));
+        (response.with(CORRELATION, correlation_id), stream)
     }
 
     fn origin<'r>(&self, request: &'r Request) -> Option<&'r str> {
@@ -272,7 +410,10 @@ impl Http {
         }
         Response::new(204)
             .with("Access-Control-Allow-Methods", "POST, OPTIONS")
-            .with("Access-Control-Allow-Headers", format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}"))
+            .with(
+                "Access-Control-Allow-Headers",
+                format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}, {IDEMPOTENCY_KEY}, {SESSION}, {STEP_UP}, {TICKET}, {FILE_NAME}"),
+            )
             .with("Access-Control-Max-Age", "3600")
     }
 }

@@ -16,7 +16,7 @@ use super::way::text_of;
 use crate::Model;
 use crate::component::{Json, Prop};
 use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Record, UserError};
-use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
+use crate::meta::{ActionMeta, FieldMeta, RestAction, TypeMeta};
 use serde_json::{Value, json};
 
 const NOT_AVAILABLE: &str = "This action is not available.";
@@ -43,16 +43,16 @@ pub enum Outcome {
 
 /// What an action found: the page it is of, and the part of the page that has it.
 struct Target<'t> {
-    page: &'t TypeMeta,
+    page: &'static TypeMeta,
     action: &'t ActionMeta,
     /// The nested forms down to it, and the same as the start of its keys: `supplier-`.
     path: Vec<String>,
     prefix: String,
 }
 
-impl Exchange<'_> {
-    pub fn drawing(&self) -> Drawing<'_> {
-        Drawing::new(self.mateu, self.request, &self.rq.route)
+impl<'a> Exchange<'a> {
+    pub fn drawing(&self) -> Drawing<'a> {
+        Drawing { kept: self.kept, ..Drawing::new(self.mateu, self.request, &self.rq.route) }
     }
 
     /// The answer of an ordinary page.
@@ -76,7 +76,7 @@ impl Exchange<'_> {
     }
 
     pub fn made(&self, meta: &'static TypeMeta, drawing: &mut Drawing<'_>) -> Result<Made, ActionError> {
-        access::ensure_may_open(self.request.identity.as_ref(), meta)?;
+        access::ensure_may_open(self.who(), meta)?;
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
         self.locate(drawing, meta, &self.rq.route);
@@ -92,7 +92,7 @@ impl Exchange<'_> {
     /// The fields the address gives a value and the caller may not change. Anybody writes an address, so an action does
     /// not take it. But what a list of the page is about does come from it, while the page says nothing of its own.
     fn is_shown_only(&self, drawing: &mut Drawing<'_>, page: &mut dyn Model) -> Vec<String> {
-        let (meta, who) = (page.meta(), self.request.identity.as_ref());
+        let (meta, who) = (page.meta(), self.who());
         let fresh = (meta.create)();
         let mut shown = vec![];
         for field in meta.fields.iter().filter(|f| !access::left_open(who, meta, f) && !drawing.fixed.iter().any(|name| name == f.id)) {
@@ -127,6 +127,38 @@ impl Exchange<'_> {
         }
     }
 
+    /// The call the button the request names makes, for a caller who may press it now. `None`: it runs a method.
+    pub fn call_of_a_button(&self, meta: &'static TypeMeta) -> Result<Option<(&'static TypeMeta, &'static ActionMeta, &'static RestAction)>, ActionError> {
+        let mut drawing = self.drawing();
+        let made = self.made(meta, &mut drawing)?;
+        self.call_of_a_button_in(&drawing, &*made.page, &made.state)
+    }
+
+    /// The same for a page, or a record, that is made.
+    pub fn call_of_a_button_in(
+        &self,
+        drawing: &Drawing<'_>,
+        page: &dyn Model,
+        state: &Json,
+    ) -> Result<Option<(&'static TypeMeta, &'static ActionMeta, &'static RestAction)>, ActionError> {
+        let meta = page.meta();
+        let owner = |at: &'static TypeMeta, segment: &str| at.field(segment).and_then(FieldMeta::nested);
+        let id = self.rq.action_id.strip_prefix(NESTED_ACTION).unwrap_or(&self.rq.action_id);
+        let (of, name) = id.rsplit_once('-').map_or((Some(meta), id), |(path, name)| (path.split('-').try_fold(meta, owner), name));
+        let found = of.and_then(|of| of.action(name).and_then(|a| Some((of, a, a.rest_action.as_ref()?))));
+        let Some(found) = found else { return Ok(None) };
+        let target = self.target(drawing, page)?;
+        let part = part(page, &target.path).ok_or_else(|| no_such(&self.rq.action_id, meta))?;
+        self.ensure_offered(drawing, page, part, &target, state)?;
+        Ok(Some(found))
+    }
+
+    /// The same for a button of a list.
+    pub fn ensure_button_of_list(&self, drawing: &Drawing<'_>, list: &dyn Model, action: &'static ActionMeta, stored: &Json) -> Result<(), ActionError> {
+        let target = Target { page: list.meta(), action, path: vec![], prefix: String::new() };
+        self.ensure_offered(drawing, list, list, &target, stored)
+    }
+
     /// Runs what the request names of a page.
     pub async fn run(&self, drawing: &mut Drawing<'_>, made: &mut Made) -> Result<Outcome, ActionError> {
         self.act(drawing, &mut *made.page, &made.state, &made.unread).await
@@ -153,9 +185,10 @@ impl Exchange<'_> {
         }
         let call = self.call(&target, state);
         let is_field_action = id.contains("fieldaction-");
-        let (method, path, prefix) = (action.id, target.path.clone(), target.prefix.clone());
+        let (owner, method, path, prefix) = (target.page, action.id, target.path.clone(), target.prefix.clone());
         drop(target);
         let acting = part_mut(page, &path).ok_or_else(|| no_such(id, meta))?;
+        self.about_to_run(Some(owner), &[method, id]).await?;
         let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
         drawing.nested_path = prefix;
         Ok(Outcome::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
@@ -178,14 +211,22 @@ impl Exchange<'_> {
         }
         let mut call = self.call(&target, stored);
         call.record = record;
+        self.about_to_run(Some(target.page), &[action.id]).await?;
         list.run(action.id, &call).await.ok_or_else(|| no_such(action.id, target.page))?
     }
 
-    /// Runs a method that the page's family has found to be one of its own, with the checks of any other.
-    pub async fn run_own(&self, drawing: &Drawing<'_>, made: &mut Made, action: &'static ActionMeta) -> Result<Effect, ActionError> {
+    /// Whether a method that the page's family has found to be one of its own can run, with the checks of any other. From
+    /// here on a repeat has the first answer.
+    pub async fn ensure_own(&self, drawing: &Drawing<'_>, made: &Made, action: &'static ActionMeta) -> Result<(), ActionError> {
+        let target = Target { page: made.page.meta(), action, path: vec![], prefix: String::new() };
+        self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
+        self.about_to_run(Some(target.page), &[action.id]).await
+    }
+
+    /// Runs it, after `ensure_own`.
+    pub async fn run_own(&self, made: &mut Made, action: &'static ActionMeta) -> Result<Effect, ActionError> {
         let meta = made.page.meta();
         let target = Target { page: meta, action, path: vec![], prefix: String::new() };
-        self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
         let call = self.call(&target, &made.state);
         made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
@@ -230,7 +271,7 @@ impl Exchange<'_> {
     /// `page`: what the request is for; `of`: it, or the form inside it whose action it is.
     fn ensure_offered(&self, drawing: &Drawing, page: &dyn Model, of: &dyn Model, target: &Target, state: &Json) -> Result<(), ActionError> {
         let id = target.action.id;
-        access::ensure_may_run(self.request.identity.as_ref(), target.action)?;
+        access::ensure_may_run(self.who(), target.action)?;
         if of.hooks().is_hidden(id) {
             return Err(no_such(id, target.page));
         }
@@ -247,6 +288,11 @@ impl Exchange<'_> {
                     when.disabled_reason = c.text("disabledReason").map(String::from);
                 }
             });
+        }
+        if when.enabled_when.is_none()
+            && let Some((condition, reason)) = self.kept.layout.as_ref().filter(|l| l.of.is(page.meta())).and_then(|l| l.enablement(&self.rq.action_id))
+        {
+            (when.enabled_when, when.disabled_reason) = (Some(condition), reason);
         }
         let Some(condition) = when.enabled_when.filter(|w| !w.trim().is_empty() && !is_of_the_browser(w)) else { return Ok(()) };
         // Outside the subset, only the browser decides.
@@ -270,10 +316,8 @@ impl Exchange<'_> {
         if drawing.record.is_some() && condition_read.holds(&over(state)).unwrap_or(false) {
             return Err(UserError::new(NO_LONGER_POSSIBLE).into());
         }
-        let reason = when
-            .disabled_reason
-            .map(|r| filled(&r, &over(&access::readable(self.request.identity.as_ref(), page.meta(), checked.clone()))))
-            .filter(|r| !r.trim().is_empty());
+        let reason =
+            when.disabled_reason.map(|r| filled(&r, &over(&access::readable(self.who(), page.meta(), checked.clone())))).filter(|r| !r.trim().is_empty());
         Err(UserError::new(reason.unwrap_or_else(|| NOT_AVAILABLE.into())).into())
     }
 
@@ -284,7 +328,7 @@ impl Exchange<'_> {
         Call {
             action_id: rq.action_id.clone(),
             parameters: rq.parameters.clone(),
-            component_state: access::readable(self.request.identity.as_ref(), target.page, nested.clone()),
+            component_state: access::readable(self.who(), target.page, nested.clone()),
             app_state: rq.app_state.clone(),
             identity: self.request.identity.clone(),
             event: Event {
@@ -305,8 +349,20 @@ impl Exchange<'_> {
         match effect {
             Effect::None => Increment::default(),
             Effect::Refresh => drawing.page_answer(page, rq),
-            Effect::Message(message) => Increment::message(message.wire()),
+            Effect::Message(message) => {
+                let mut wire = message.wire();
+                for name in ["title", "text"] {
+                    if let Some(Value::String(text)) = wire.get_mut(name) {
+                        *text = self.mateu.told(text, self.request);
+                    }
+                }
+                Increment::message(wire)
+            }
             Effect::Command(command) => Increment::command(command.wire(&rq.initiator)),
+            Effect::Document(document) => {
+                let data = self.mateu.documents().handed(document, &self.request.base_url);
+                Increment::command(json!({"targetComponentId": rq.initiator, "type": "DownloadFile", "data": data}))
+            }
             Effect::Banners { banners, append } => Increment {
                 banners: banners
                     .iter()

@@ -20,11 +20,10 @@ description: |
   > are translated, but the APP's title (`@Title` on `I18nDemoApp`, the shell header) shows the raw
   > key. Reported; the YAML path works.
 
-  The Java, C#, TypeScript and Python tests expect the English title. Rust currently returns
-  the literal `${i18n.explorer.i18n.yamlTitle}` and its test documents that gap.
+  The Java, C#, TypeScript, Python and Rust tests expect the English title.
   They do not execute browser actions or call the demo API.
 
-  The four SDK servers load this shared definition at `/explorer/behaviour/i18n/page` from the demo directory. The default Rust server leaves the translation keys visible.
+  The five SDK servers load this shared definition at `/explorer/behaviour/i18n/page` from the demo directory.
 
   The native greeting forms use the shared keys. The language switcher and translator are configured in the Java app.
 knownIssue: >-

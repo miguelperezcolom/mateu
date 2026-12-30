@@ -10,6 +10,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Added
 
+- Browser extension (preview, not in the stores yet): a Mateu tab in the developer tools of Chrome, Edge and Firefox, with
+  the JSON of each component, the data of each view, what each view does and every request.
+- Mateu Explorer: every example shows its code in Java, C#, TypeScript, Python and Rust, tested in its own language; a
+  selector draws the same page with each renderer; the conformance cases can be searched and compared side by side.
+- Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.
+- Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
 - TypeScript: translation catalogues (`type: Translations`, `translations/<locale>.yaml`, `TranslationsSupplier`) and
   `${i18n.key}` in YAML and in code.
 - TypeScript: `@editInDrawer` edits a CRUD in a drawer. An editable listing with no `view()` does so too, as in Java.
@@ -18,6 +24,26 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - .NET and Python: a `Searchable` field that holds several values. The selector adds the checked rows.
 - .NET and Python: `Meta` on the index page, the `DocumentRenderer` port and `PageSetup`.
 - .NET: `IValidationSupplier` and `ModelViewComponent`. Python: `Crud.can_view`.
+- Rust: texts by language (`type: Translations`, `translations/<locale>.yaml`) and `${i18n.key}`, in YAML and in code.
+- Rust: a YAML `layout` over a screen in code (`viewModel`).
+- Rust: `edit_in_drawer` and `split_crud`, `link_to`, `#[group_action]`, draggable rows and `DropZone`.
+- Rust: `GlobalSearch`, `Notifications` and `app(…, inbox = true)` with an `InboxStore`; push to phones with a `PushSender`.
+- Rust: `file_upload` fields send their files to a `FileStorage`; `LocalFiles` keeps them in a folder.
+- Rust: a change sent twice with the same `Idempotency-Key` is made once.
+- Rust: live updates and record presence: `app(…, live_updates = true, presence = true)`, with `Live`.
+- Rust: lists leave as CSV, and as Excel or PDF with a `ListingExporter`. An action can answer with a `Document`.
+- Rust: wizard drafts (`Draftable`), and saved views kept on the server.
+- Rust: REST sources, rows, data, options and actions in code, and menu entries of another application.
+- Rust: `#[step_up]` asks the user to confirm who they are, with an authenticator app or your own provider.
+- Rust: search in the header's selectors, and live reload in development (`MATEU_DEV`, off by default).
+
+### Changed
+
+- Rust: `has_global_search()` needs a `GlobalSearch`; `http::Request`, `RequestContext`, `ListLook` and `MenuEntry` have
+  new fields, so a literal of one needs `..Default::default()`.
+- Rust: the saved views of a signed-in user are kept in the memory of the server, as in Java. Use
+  `.saved_views_in_browser(true)` to leave them in the browser, or give a `SavedViewStore`.
+- Rust: a `List` that is `Editable` and not `Navigable` edits its rows in a drawer.
 
 ### Fixed
 
@@ -28,6 +54,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Python and TypeScript: a route with a parameter that shows another page under an app (`hotels/:code`) opens that page; the
   app opened inside itself.
 - Rust: `defaultParams` of a route start a page written in code too.
+- Rust: an action written in YAML that the server sends to another one is sent once when the request is repeated.
+- Rust: `UiCommand::close_modal_with` sends its event.
+- Rust: `participates_in_host_save` has no effect yet, and the server says so when it starts.
 - Rust: a button keeps its `#[shortcut]` without `#[action]`.
 - Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
 - TypeScript: `UICommand.closeModal(event)` reaches whoever listens to the event.
@@ -52,15 +81,6 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Primer, SLDS and UI5: a custom element of a remote screen is loaded from the remote that sent it, and a screen embedded
   from an origin that the app's menu does not name follows the same rules as in Vaadin and Redwood: it is drawn without its
   custom code and without actions that start by themselves.
-
-### Added
-
-- Browser extension (preview, not in the stores yet): a Mateu tab in the developer tools of Chrome, Edge and Firefox, with
-  the JSON of each component, the data of each view, what each view does and every request.
-- Mateu Explorer: every example shows its code in Java, C#, TypeScript, Python and Rust, tested in its own language; a
-  selector draws the same page with each renderer; the conformance cases can be searched and compared side by side.
-- Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.
-- Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
 
 ## [3.9.0] - 2026-12-28
 Stability: noted bugs and updated dependencies. No new features.
