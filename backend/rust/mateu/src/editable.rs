@@ -32,7 +32,6 @@ use crate::core::request::{Answer, Exchange};
 use crate::core::state::SEAL;
 use crate::core::sync::{Made, Outcome, assign};
 use crate::core::validation::{TITLE, described};
-use crate::core::view::title_of;
 use crate::core::{access, registry::normalize_route};
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::meta::TypeMeta;
@@ -143,7 +142,7 @@ impl Page<'_> {
                 view.save(made.page, self.exchange.request).await?;
                 let saved = view.load(self.exchange.request).await?;
                 let mut out = self.moved(self.page(&*saved, false, false).await?, &format!("{}/view", self.base), true);
-                out.messages.push(json!({"variant": "success", "position": "middle", "title": "", "text": "Saved successfully", "duration": 3000}));
+                out.messages.push(json!({"variant": "success", "position": "middle", "title": "", "text": drawing.t("Saved successfully"), "duration": 3000}));
                 Ok(out)
             }
             // The record's own: the search of a lookup, the button of a field, a row of a list.
@@ -203,7 +202,7 @@ impl Page<'_> {
         let mut actions = drawing.inner_actions(record);
         let own = if self.read_only { &["cancel-edit"][..] } else { &["edit", "save", "cancel-edit"] };
         actions.extend(own.iter().map(|id| obj(json!({"id": id, "validationRequired": *id == "save"}))));
-        let title = drawing.t(&title_of(record));
+        let title = drawing.title_of(record);
         let head = Node::new("Page", json!({"title": title, "toolbar": toolbar, "toc": on(meta.toc || self.owner.toc)}));
         let component = obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": self.owner.name,

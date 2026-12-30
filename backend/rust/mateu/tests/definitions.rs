@@ -295,8 +295,10 @@ async fn a_text_is_the_one_of_the_language_of_the_request() {
 #[test]
 fn a_folder_with_a_mistake_does_not_start() {
     type Case<'c> = (&'c str, &'c [(&'c str, &'c str)], &'c str);
-    let cases: [Case; 12] = [
-        ("texts", &[("translations/es.yaml", "messages: {a: [b]}")], "translations/es.yaml: the message 'a' is a list"),
+    let cases: [Case; 14] = [
+        ("texts", &[("translations/es.yaml", "messages: {a: [b]}")], "translations/es.yaml: line 1: the message 'a' is a list"),
+        ("texts-line", &[("es.yaml", "type: Translations\nmessages:\n  a: x\n  b:\n    c: [d]\n")], "es.yaml: line 5: the message 'b.c' is a list"),
+        ("texts-all", &[("translations/es.yaml", "\nmessages: [a]")], "translations/es.yaml: line 2: 'messages' takes"),
         ("yaml", &[("routes.yaml", "routes:\n  - {route: a, access: {roles: [x]}\n")], "routes.yaml: line"),
         ("gate", &[("a.yaml", "{type: Form, eyesOnly: {role: admin}}")], "a.yaml: 'eyesOnly' takes roles"),
         ("layout", &[("routes.yaml", "routes: [{route: a, layout: none.yaml}]")], "none.yaml"),
@@ -654,4 +656,146 @@ fn a_file_that_a_screen_in_code_would_ignore_does_not_start() {
     }
     let folder = Folder::with("over-right", &[("hall.yaml", &layout(""))]);
     assert!(folder.server().page::<Hall>().build().is_ok());
+}
+
+#[model(title = "stay.title")]
+#[derive(Default)]
+struct Visits {}
+impl Crud for Visits {
+    type Row = Visitor;
+    async fn fetch(&self, _: &str) -> Result<Vec<Visitor>, ActionError> {
+        Ok(vec![])
+    }
+    async fn get(&self, id: &str) -> Result<Option<Visitor>, ActionError> {
+        Ok(Some(Visitor { id: id.into(), name: id.replace('_', ".") }))
+    }
+    async fn save(&self, _: Visitor) -> Result<(), ActionError> {
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+/// Its title is what the user wrote.
+#[model]
+#[derive(Default, Clone)]
+struct Visitor {
+    id: String,
+    name: String,
+}
+impl std::fmt::Display for Visitor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.name == "expression" { f.write_str("${i18n.stay.title}") } else { f.write_str(&self.name) }
+    }
+}
+
+#[ui("/visits", title = "${i18n.stay.title}")]
+#[derive(Default)]
+struct VisitsPage {}
+impl Crud for VisitsPage {
+    type Row = Visitor;
+    async fn fetch(&self, text: &str) -> Result<Vec<Visitor>, ActionError> {
+        Visits {}.fetch(text).await
+    }
+    async fn get(&self, id: &str) -> Result<Option<Visitor>, ActionError> {
+        Visits {}.get(id).await
+    }
+    async fn save(&self, _: Visitor) -> Result<(), ActionError> {
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+#[ui("/check-in", title = "stay.title", wizard(progress = "steps"))]
+#[derive(Default)]
+struct CheckIn {
+    #[field(step = 1)]
+    name: String,
+    #[field(step = 2)]
+    room: String,
+    #[field(subresource, step = 1)]
+    visits: Visits,
+}
+impl Wizard for CheckIn {
+    fn step_title(&self, step: i64) -> Option<String> {
+        Some(if step == 1 { "${i18n.stay.who}" } else { "stay.room" }.into())
+    }
+}
+#[actions]
+impl CheckIn {
+    #[action]
+    fn tell(&self) -> Message {
+        Message::success("${i18n.stay.done}").title("stay.title")
+    }
+    #[action]
+    fn refuse(&self) -> Result<Message, UserError> {
+        Err(UserError::new("stay.full"))
+    }
+    #[action]
+    fn greet(&self) -> Message {
+        Message::success(format!("Hello, {}", self.name))
+    }
+}
+
+fn stay(name: &str) -> (Folder, Mateu) {
+    let es = "messages: {stay: {title: Estancia, who: Quién, room: Habitación, done: Hecho, full: Completo}}";
+    let folder = Folder::with(name, &[("translations/es.yaml", es)]);
+    let mateu = folder.server().page::<CheckIn>().page::<VisitsPage>().build().unwrap();
+    (folder, mateu)
+}
+
+#[tokio::test]
+async fn titles_steps_and_messages_are_in_the_language_of_the_request() {
+    let (_folder, mateu) = stay("stay");
+    let spanish = RequestContext { locale: Some("es".into()), ..RequestContext::default() };
+    let wizard = ask(&mateu, &spanish, json!({"route": "/check-in"})).await.unwrap().to_string();
+    for text in ["Estancia", "Quién", "Habitación"] {
+        assert!(wizard.contains(&format!("\"{text}\"")), "{text}: {wizard}");
+    }
+    assert!(!wizard.contains("i18n.") && !wizard.contains("stay."), "{wizard}");
+    let list = ask(&mateu, &spanish, json!({"route": "/visits"})).await.unwrap().to_string();
+    assert!(list.contains("Estancia") && !list.contains("i18n."), "{list}");
+    let act = async |action: &str| {
+        let body = json!({"route": "/check-in", "actionId": action, "componentState": {"name": "${i18n.stay.title}"}});
+        let message = ask(&mateu, &spanish, body).await.unwrap()["messages"][0].clone();
+        (message["title"].as_str().unwrap_or_default().to_string(), message["text"].as_str().unwrap_or_default().to_string())
+    };
+    assert_eq!(act("tell").await, ("Estancia".into(), "Hecho".into()));
+    assert_eq!(act("refuse").await.1, "Completo");
+    // What the user wrote is not a text of the application.
+    assert_eq!(act("greet").await.1, "Hello, ${i18n.stay.title}");
+}
+
+#[tokio::test]
+async fn what_a_record_says_is_not_translated() {
+    let (_folder, mateu) = stay("records");
+    let spanish = RequestContext { locale: Some("es".into()), ..RequestContext::default() };
+    for (id, shown) in [("stay_title", "stay.title"), ("expression", "\\${i18n.stay.title}")] {
+        let page = ask(&mateu, &spanish, json!({"route": format!("/visits/{id}")})).await.unwrap();
+        assert_eq!(page["fragments"][0]["component"]["children"][0]["metadata"]["title"], shown);
+    }
+}
+
+#[tokio::test]
+async fn a_call_that_writes_is_made_once_for_its_key() {
+    let page = "{type: Form, content: [], actions: [{id: send, restAction: {source: {url: 'https://x.example/orders', method: POST, proxy: true}}}]}";
+    let folder = Folder::with("once", &[("page.yaml", page)]);
+    let (calls, fetcher) = recording(Fetched { status: 200, body: r#"{"done": true}"#.into() });
+    let mateu = folder.server().fetcher(fetcher).build().unwrap();
+    let keyed = |key: &str| RequestContext { idempotency_key: Some(key.into()), ..RequestContext::default() };
+    for _ in 0..2 {
+        let answer = ask(&mateu, &keyed("key-00000001"), fetch("send", json!({}))).await.unwrap();
+        assert_eq!(answer["appData"], json!({"_restfetch": {"done": true}}));
+    }
+    assert_eq!(calls.lock().unwrap().len(), 1);
+    // One that failed is made again.
+    let (calls, fetcher) = recording(Fetched { status: 503, body: String::new() });
+    let mateu = folder.server().fetcher(fetcher).build().unwrap();
+    for _ in 0..2 {
+        ask(&mateu, &keyed("key-00000001"), fetch("send", json!({}))).await.unwrap();
+    }
+    assert_eq!(calls.lock().unwrap().len(), 2);
 }

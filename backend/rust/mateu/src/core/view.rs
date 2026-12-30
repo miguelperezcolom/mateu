@@ -142,6 +142,12 @@ impl Drawing<'_> {
         proxied(page) || inside.iter().any(|nested| proxied(&*(nested.create)()))
     }
 
+    /// Its title in the user's language. What a record says of itself is as it was written.
+    pub fn title_of(&self, page: &dyn Model) -> String {
+        let title = title_of(page);
+        if titled_by_data(page) { title } else { self.t(&title) }
+    }
+
     fn already_says(&self, title: &str) -> bool {
         self.titles.iter().any(|t| self.t(t).trim().eq_ignore_ascii_case(title.trim()))
     }
@@ -159,7 +165,7 @@ impl Drawing<'_> {
 
     fn view_inside(&self, page: &dyn Model) -> Value {
         let (meta, hooks) = (page.meta(), page.hooks());
-        let title = self.t(&title_of(page));
+        let title = self.title_of(page);
         let authored = self.authored_for(page);
         let tree = if authored.is_some() { None } else { self.tree_of(page) };
         let (toolbar, buttons, header_actions) = self.page_actions(page);
@@ -452,7 +458,7 @@ impl Drawing<'_> {
         let mut out = Increment::fragment(json!({
             "targetComponentId": rq.initiator, "component": component, "state": state, "data": self.lookup_labels(page), "action": "Replace",
         }));
-        out.commands.push(json!({"targetComponentId": rq.initiator, "type": "SetWindowTitle", "data": self.t(&title_of(page))}));
+        out.commands.push(json!({"targetComponentId": rq.initiator, "type": "SetWindowTitle", "data": self.title_of(page)}));
         out
     }
 

@@ -691,3 +691,88 @@ fn a_drawer_is_of_a_list() {
         assert!(app.build().unwrap_err().0.contains("edit_in_drawer is of a list"));
     }
 }
+
+/// Its records are changed, and there is no page to see them.
+#[ui("/calls", title = "Calls to make")]
+#[derive(Default)]
+struct CallsToMake;
+impl List for CallsToMake {
+    type Row = Guest;
+    type Filters = NoFilters;
+    async fn search(&self, _: Query<NoFilters>) -> Result<Found<Guest>, ActionError> {
+        Ok(of_booking(&None).into())
+    }
+}
+impl Editable for CallsToMake {
+    type Editor = Guest;
+    async fn edit(&self, id: &str) -> Result<Option<Guest>, ActionError> {
+        Ok(store(|all| all.iter().find(|g| g.id == id).cloned()))
+    }
+    async fn save(&self, guest: Guest) -> Result<Option<String>, ActionError> {
+        put(guest);
+        Ok(None)
+    }
+}
+
+#[tokio::test]
+async fn records_with_no_page_to_see_them_are_changed_in_a_drawer() {
+    stocked();
+    let mateu = Mateu::new().page::<CallsToMake>().log(|_| {}).build().unwrap();
+    let list = say(&mateu, json!({"route": "/calls"})).await;
+    assert!(find(&list, &|n| n["eventName"] == "mateu-crud:saved-in-drawer").is_some());
+    let opened = say(&mateu, json!({"route": "/calls", "actionId": "view", "parameters": {"id": "g1"}})).await;
+    let saved = say(&mateu, from_drawer("/calls", "save", drawer(&opened), json!({"name": "Ana B"}))).await;
+    assert_eq!((commands(&saved), kept("g1").name.as_str()), (vec!["MarkAsClean", "CloseModal"], "Ana B"));
+    // Its address is a page, as it was.
+    let page = say(&mateu, json!({"route": "/calls/g1/edit"})).await;
+    assert_eq!(page["fragments"][0]["action"], "Replace");
+}
+
+#[model]
+#[derive(Default, Clone)]
+struct Rate {
+    id: String,
+    #[field(required)]
+    name: String,
+    #[field(version)]
+    version: i64,
+}
+
+thread_local!(static RATE: RefCell<Rate> = RefCell::default());
+
+#[ui("/rates", title = "Rates", edit_in_drawer)]
+#[derive(Default)]
+struct Rates;
+impl Crud for Rates {
+    type Row = Rate;
+    async fn fetch(&self, _: &str) -> Result<Vec<Rate>, ActionError> {
+        Ok(vec![RATE.with_borrow(Clone::clone)])
+    }
+    async fn get(&self, _: &str) -> Result<Option<Rate>, ActionError> {
+        Ok(Some(RATE.with_borrow(Clone::clone)))
+    }
+    async fn save(&self, rate: Rate) -> Result<(), ActionError> {
+        if rate.version != RATE.with_borrow(|r| r.version) {
+            return Err(UserError::new("Somebody changed it").into());
+        }
+        RATE.set(Rate { version: rate.version + 1, ..rate });
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn a_drawer_drawn_again_still_has_the_version_it_was_opened_with() {
+    RATE.set(Rate { id: "r1".into(), name: "Summer".into(), version: 1 });
+    let mateu = Mateu::new().page::<Rates>().log(|_| {}).build().unwrap();
+    let opened = say(&mateu, json!({"route": "/rates", "actionId": "view", "parameters": {"id": "r1"}})).await;
+    RATE.set(Rate { id: "r1".into(), name: "Winter".into(), version: 2 });
+    let mut form = drawer(&opened).clone();
+    for name in ["", "Spring", "Spring"] {
+        let failed = say(&mateu, from_drawer("/rates", "save", &form, json!({"name": name}))).await;
+        form = drawer(&failed).clone();
+        assert_eq!(RATE.with_borrow(|r| (r.name.clone(), r.version)), ("Winter".into(), 2));
+    }
+}

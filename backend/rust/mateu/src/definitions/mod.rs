@@ -18,6 +18,7 @@ mod steps;
 mod templates;
 mod translations;
 pub(crate) mod url;
+pub(crate) use translations::names_a_text;
 pub(crate) use url::encoded;
 
 pub(crate) use archetypes::composed;
@@ -447,7 +448,7 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     if asked && each_row {
         let rows = state.get("crud_selected_items").and_then(Value::as_array).cloned().unwrap_or_default();
         let states = rows.iter().map(|row| over(&state, row.as_object().unwrap_or(&Json::new())));
-        return Ok(not_done(exchange, proxy.for_each(call, states).await));
+        return Ok(each_done(exchange, proxy.for_each(call, states).await));
     }
     Ok(not_done(exchange, proxy.answer(call, &over(&state, &Json::new())).await))
 }
@@ -455,6 +456,14 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
 /// A call that failed can be made again with the same key.
 pub(crate) fn not_done(exchange: Exchange<'_>, answer: Increment) -> Increment {
     if answer.app_data.as_ref().is_some_and(|data| data.contains_key("_restfetchError")) {
+        exchange.once.failed();
+    }
+    answer
+}
+
+/// What was done for some of the rows is not done again.
+fn each_done(exchange: Exchange<'_>, (answer, nothing_done): (Increment, bool)) -> Increment {
+    if nothing_done {
         exchange.once.failed();
     }
     answer
@@ -500,7 +509,7 @@ pub(crate) async fn of_a_list(
         one.extend(row.as_object().cloned().unwrap_or_default());
         one
     });
-    Ok(not_done(exchange, proxy.for_each(call, states).await))
+    Ok(each_done(exchange, proxy.for_each(call, states).await))
 }
 
 /// The options of a field of a record's form, which names its list. `said`: what the list is about.

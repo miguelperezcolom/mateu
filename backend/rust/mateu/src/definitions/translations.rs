@@ -28,13 +28,19 @@ fn normal(locale: &str) -> String {
     locale.trim().replace('_', "-").to_lowercase()
 }
 
-fn flatten(prefix: &str, messages: &Value, out: &mut BTreeMap<String, String>) -> Result<(), String> {
+/// The names down to a message that is not one.
+type Wrong = Vec<String>;
+
+fn flatten(prefix: &str, messages: &Value, out: &mut BTreeMap<String, String>) -> Result<(), Wrong> {
     for (name, value) in messages.as_object().into_iter().flatten() {
         let key = if prefix.is_empty() { name.clone() } else { format!("{prefix}.{name}") };
         match value {
             Value::Null => {}
-            Value::Object(_) => flatten(&key, value, out)?,
-            Value::Array(_) => return Err(format!("the message '{key}' is a list, not a text")),
+            Value::Object(_) => flatten(&key, value, out).map_err(|mut path| {
+                path.insert(0, name.clone());
+                path
+            })?,
+            Value::Array(_) => return Err(vec![name.clone()]),
             Value::String(text) => drop(out.insert(key, text.clone())),
             other => drop(out.insert(key, other.to_string())),
         }
@@ -56,19 +62,30 @@ fn expression(text: &str) -> Option<(&str, &str)> {
     key.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_').then_some((key, after))
 }
 
+/// Whether `text` is an expression and nothing else.
+pub fn names_a_text(text: &str) -> bool {
+    expression(text.trim()).is_some_and(|(_, after)| after.is_empty())
+}
+
 impl Translations {
     /// `fallback`: the language of the texts another one does not have.
     pub fn read(files: &[SpecFile], fallback: Option<String>) -> Result<Self, (String, String)> {
         let mut out = Self { fallback: fallback.unwrap_or_else(|| FALLBACK.into()), ..Self::default() };
         for file in files.iter().filter(|f| is_translations(f)) {
-            let wrong = |why: String| (file.name.clone(), why);
+            let wrong = |path: &[String], why: String| {
+                let at = file.line_of(path).map(|line| format!("line {line}: ")).unwrap_or_default();
+                (file.name.clone(), at + &why)
+            };
             let messages = &file.data["messages"];
             if !(messages.is_object() || messages.is_null()) {
-                return Err(wrong("'messages' takes the texts by their keys".into()));
+                return Err(wrong(&["messages".into()], "'messages' takes the texts by their keys".into()));
             }
             let named = without_extension(file.name.rsplit('/').next().unwrap_or_default());
             let locale = normal(said(file.data["locale"].as_str()).unwrap_or(named));
-            flatten("", messages, out.texts.entry(locale).or_default()).map_err(wrong)?;
+            flatten("", messages, out.texts.entry(locale).or_default()).map_err(|path| {
+                let why = format!("the message '{}' is a list, not a text", path.join("."));
+                wrong(&[vec!["messages".into()], path].concat(), why)
+            })?;
         }
         Ok(out)
     }
@@ -88,7 +105,9 @@ impl Translations {
         while let Some(at) = rest.find("${") {
             out.push_str(&rest[..at]);
             rest = &rest[at..];
-            match expression(rest) {
+            // `\${` is a text that says it, and no expression.
+            let is_said = out.bytes().rev().take_while(|b| *b == b'\\').count() % 2 == 1;
+            match expression(rest).filter(|_| !is_said) {
                 Some((key, after)) => {
                     out.push_str(self.message(key, locale).unwrap_or_else(|| {
                         missing(key);
@@ -122,7 +141,7 @@ mod tests {
     use crate::definitions::files::parse;
 
     fn read(files: &[(&str, &str)]) -> Result<Translations, (String, String)> {
-        let files: Vec<_> = files.iter().map(|(name, text)| SpecFile { name: name.to_string(), data: parse(text).unwrap() }).collect();
+        let files: Vec<_> = files.iter().map(|(name, text)| SpecFile { name: name.to_string(), data: parse(text).unwrap(), text: text.to_string() }).collect();
         Translations::read(&files, None)
     }
 
@@ -141,6 +160,7 @@ mod tests {
         assert_eq!(say("« ${i18n.orders.only} ${i18n.orders.count} »", Some("es-ES")), "« English 3 »");
         assert_eq!(say("${i18n.orders.title}", None), "Orders");
         assert_eq!(say("${i18n.none.here}!", Some("es")), "none.here!");
+        assert_eq!(say(r"\${i18n.orders.title} \\${i18n.orders.title}", None), r"\${i18n.orders.title} \\Orders");
         for kept in ["${state.i18n.x}", "${i18n.}", "${i18n.a b}", "${i18n.a", "${", "plain"] {
             assert_eq!(say(kept, None), kept);
         }

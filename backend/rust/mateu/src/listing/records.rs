@@ -15,7 +15,7 @@ use crate::core::naming::humanize;
 use crate::core::once::Answered;
 use crate::core::state::{SEAL, Unread, flattened};
 use crate::core::validation::{REQUIRED, is_blank};
-use crate::core::view::{title_of, titled_by_data};
+use crate::core::view::titled_by_data;
 use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
@@ -121,11 +121,6 @@ impl<'a> Served<'a> {
         Ok((record, unread))
     }
 
-    /// Whether its records are created and changed over it.
-    pub fn edits_in_drawer(&self) -> bool {
-        self.meta.edit_in_drawer || self.meta.split_crud || self.island.as_ref().is_some_and(|i| i.in_drawer)
-    }
-
     /// Whether the request comes from the form of a drawer.
     pub fn is_from_drawer(&self) -> bool {
         self.edits_in_drawer() && self.ex.rq.component_state.get(IN_DRAWER) == Some(&Value::Bool(true))
@@ -156,7 +151,7 @@ impl<'a> Served<'a> {
         self.ex.once.failed();
         // It cannot be drawn again when the record is gone.
         let Ok((record, unread)) = self.on_screen(list, form, posted).await else { return Err(error) };
-        let said = errors::increment(self.ex.mateu, &error, &self.ex.rq.action_id, &self.ex.request.correlation_id);
+        let said = errors::increment(self.ex.mateu, &error, &self.ex.rq.action_id, self.ex.request);
         let why = said.messages.first().and_then(|m| m["text"].as_str()).unwrap_or("The record could not be saved").to_string();
         let mut again = self.draw_form(list, &*record, &Form { touched: true, ..form.clone() }).await?;
         let content = &mut again.fragments[0]["component"]["metadata"]["content"];
@@ -173,6 +168,8 @@ impl<'a> Served<'a> {
     async fn stored(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
         let facets = list.facets();
         let creating = form.id.is_none();
+        // Who asks may store it: a repeat has the first answer, and not that the record is already there.
+        self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
         let (mut record, unread) = self.on_screen(list, form, posted).await?;
         let was = match &form.id {
             Some(id) => self.find(list, id, true).await?,
@@ -215,7 +212,6 @@ impl<'a> Served<'a> {
             }
         }
         let mut next = self.base.clone();
-        self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
         match (facets.crud, facets.editable, facets.creatable) {
             (Some(crud), ..) => crud.save(record).await?,
             (None, Some(edit), _) if !creating => {
@@ -285,7 +281,7 @@ impl<'a> Served<'a> {
         let meta = record.meta();
         drawing.owners = vec![meta];
         let viewing = form.mode == RecordMode::View;
-        let title = drawing.t(&title_of(record));
+        let title = drawing.title_of(record);
         let (toolbar, buttons) = self.form_buttons(&drawing, list, form);
         let mut actions = drawing.member_actions(record).into_actions();
         actions.extend(buttons);

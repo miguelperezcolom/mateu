@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
 use std::time::Duration;
 
 /// How often each change was made. A test counts in the one it names.
-static RUNS: [AtomicUsize; 12] = [const { AtomicUsize::new(0) }; 12];
+static RUNS: [AtomicUsize; 13] = [const { AtomicUsize::new(0) }; 13];
 fn run(at: usize) -> usize {
     RUNS[at].fetch_add(1, SeqCst) + 1
 }
@@ -89,7 +89,7 @@ impl Crud for Stock {
 }
 
 fn server(with: impl FnOnce(MateuBuilder) -> MateuBuilder) -> Http {
-    Http::new(with(Mateu::new().page::<Orders>().page::<Stock>().log(|_| {})).build().unwrap())
+    Http::new(with(Mateu::new().page::<Orders>().page::<Stock>().page::<Codes>().page::<SignUp>().log(|_| {})).build().unwrap())
 }
 
 struct Sent<'a> {
@@ -228,4 +228,81 @@ async fn leaving_does_not_cut_a_change() {
     let mut answer = String::new();
     send().await.read_to_string(&mut answer).await.unwrap();
     assert!(answer.contains("slow 1"), "{answer}");
+}
+
+/// Its ids are chosen by who creates the record.
+#[ui("/codes", title = "Codes")]
+#[derive(Default)]
+struct Codes;
+
+#[model]
+#[derive(Default, Clone)]
+struct Code {
+    #[field(label = "Code", editable_only_when_creating)]
+    id: String,
+    name: String,
+}
+
+static CODES: std::sync::Mutex<Vec<Code>> = std::sync::Mutex::new(vec![]);
+
+impl Crud for Codes {
+    type Row = Code;
+    async fn fetch(&self, _: &str) -> Result<Vec<Code>, ActionError> {
+        Ok(CODES.lock().unwrap().clone())
+    }
+    async fn get(&self, id: &str) -> Result<Option<Code>, ActionError> {
+        Ok(CODES.lock().unwrap().iter().find(|c| c.id == id).cloned())
+    }
+    async fn save(&self, code: Code) -> Result<(), ActionError> {
+        CODES.lock().unwrap().push(code);
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn a_record_created_twice_with_its_own_id_has_the_first_answer() {
+    let http = server(|m| m);
+    let state = json!({"id": "A1", "name": "First", "_editing": "new"});
+    let create = |key| Sent { state: state.clone(), ..sent("create", key, 0) };
+    for _ in 0..2 {
+        assert_eq!(said(&http.answer(create("key-00000001").request("/codes/new")).await), "Saved");
+    }
+    let other = said(&http.answer(create("key-00000002").request("/codes/new")).await);
+    assert!(other.contains("already exists"), "{other}");
+    assert_eq!(CODES.lock().unwrap().len(), 1);
+}
+
+/// Who signed up cannot sign up again.
+#[ui("/sign-up", title = "Sign up", wizard)]
+#[derive(Default)]
+struct SignUp {
+    #[field(step = 1)]
+    name: String,
+    #[field(step = 2)]
+    done: String,
+}
+impl Wizard for SignUp {
+    fn before_step(&mut self, _: i64, _: i64) -> Option<Effect> {
+        (runs(12) > 0).then(|| Message::error("Already signed up").into())
+    }
+}
+#[actions]
+impl SignUp {
+    #[wizard_completion]
+    fn finish_it(&self) -> Message {
+        Message::success(format!("signed up {}", run(12)))
+    }
+}
+
+#[tokio::test]
+async fn a_wizard_completed_twice_has_the_first_answer() {
+    let http = server(|m| m);
+    let complete = |key| Sent { state: json!({"name": "Ana", "__step": 1}), ..sent("finishIt", key, 0) };
+    for _ in 0..2 {
+        assert_eq!(said(&http.answer(complete("key-00000001").request("/sign-up")).await), "signed up 1");
+    }
+    assert_eq!(said(&http.answer(complete("key-00000002").request("/sign-up")).await), "Already signed up");
 }
