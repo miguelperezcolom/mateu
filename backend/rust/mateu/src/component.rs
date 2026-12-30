@@ -245,6 +245,7 @@ components! {
     FormField(field_id: String) {
         label: String, data_type: String, stereotype: String, required: bool, read_only: bool, placeholder: String, description: String,
         autofocus: bool, step: f64, slider_min: i64, slider_max: i64, options: Vec<wire::OptionDto>, colspan: i64, initial_value: Value,
+        options_source: Value,
     }
     /// With `bind`, the state path of a nested form that its fields edit; the drawer then brings Cancel and Apply.
     Drawer(header_title: String, content: Component) {

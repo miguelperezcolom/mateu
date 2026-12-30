@@ -14,6 +14,7 @@ use crate::core::header::add_look;
 use crate::core::naming::{humanize, humanize_type};
 use crate::core::parts::offered_layouts;
 use crate::core::view::{title_of, wire_action};
+use crate::definitions::{REST_FETCH, for_the_client};
 use crate::meta::{ActionMeta, FieldMeta, Kind, ToneWhen, TypeMeta};
 use serde_json::{Value, json};
 
@@ -246,6 +247,8 @@ impl Served<'_> {
             "filters": filters, "filtersLayout": filters_layout, "searchable": searchable, "crudlType": "table",
             "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off || meta.drag_rows.is_some()),
             "dragType": meta.drag_rows,
+            "rowsSource": meta.rest_listing.as_ref().map(|r| for_the_client(r.call().wire("GET"))),
+            "rowRoute": meta.rest_listing.as_ref().and_then(|r| said(r.row_route.as_deref())),
             "bulkBar": on(look.bulk_bar), "gridLayout": layout, "gridLayouts": layouts, "groupBy": group.map(|g| g.id),
             "groupDisplay": span.map(|_| "span"), "groupColumns": span_columns,
             "rowStatusField": row.fields.iter().find(|f| f.row_status && access::may_read(drawing.who(), f)).map(|f| f.id),
@@ -280,13 +283,13 @@ impl Served<'_> {
         triggers.extend(drawing.triggers(meta));
         obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": meta.name, "route": self.shown_at(records), "children": [page], "initialData": {},
-            "actions": self.list_actions(list, abilities, bulk_actions), "triggers": triggers, "pageWidth": meta.page_width,
+            "actions": self.list_actions(&drawing, list, abilities, bulk_actions), "triggers": triggers, "pageWidth": meta.page_width,
             "pageType": meta.page_template.as_deref().unwrap_or(page_type), "style": records.then_some(FULL_WIDTH),
         }))
         .into()
     }
 
-    fn list_actions(&self, list: &dyn Model, abilities: Abilities, bulk: Vec<Value>) -> Vec<Value> {
+    fn list_actions(&self, drawing: &Drawing, list: &dyn Model, abilities: Abilities, bulk: Vec<Value>) -> Vec<Value> {
         let plain = |id: &str| json!({"id": id, "validationRequired": false});
         let mut out = vec![plain("search")];
         out.extend(bulk);
@@ -305,6 +308,9 @@ impl Served<'_> {
         }
         if list.facets().audited.is_some() {
             out.push(plain(HISTORY));
+        }
+        if drawing.asks_the_server(list) {
+            out.push(plain(REST_FETCH));
         }
         out
     }

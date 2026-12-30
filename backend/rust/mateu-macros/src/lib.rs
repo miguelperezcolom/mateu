@@ -273,7 +273,7 @@ const FACETS: &[&str] = &[
 /// Shown, not run: these answer a value while the page is drawn.
 const READS: &[&str] = &["banner", "kpi", "app_context"];
 /// They only qualify another attribute.
-const QUALIFIERS: &[&str] = &["label", "shortcut", "eyes_only", "disabled_unless"];
+const QUALIFIERS: &[&str] = &["label", "shortcut", "eyes_only", "disabled_unless", "rest_action"];
 
 fn is_ours(attribute: &syn::Attribute) -> bool {
     attribute.path().get_ident().is_some_and(|i| METHOD.iter().any(|(n, _)| i == n))

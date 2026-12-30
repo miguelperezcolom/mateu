@@ -10,6 +10,7 @@ use crate::component::Json;
 use crate::context::Identity;
 use crate::core::build::said;
 use crate::meta::Gate;
+use crate::rest::RestSource;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
@@ -291,12 +292,12 @@ fn closing_locks(node: &Value, of: Option<&str>) -> BTreeSet<&'static str> {
 }
 
 impl Specs {
-    pub fn load(folder: &Path, environment: Option<&str>, fallback: Option<String>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
+    pub fn load(folder: &Path, environment: Option<&str>, coded: &[RestSource], fallback: Option<String>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
         let files = read(folder)?;
         let parts = Parts::read(&files);
         let routes = Routes::read(&files, warn);
         let translations = Translations::read(&files, fallback).map_err(|(file, why)| BuildError(format!("{file}: {why}")))?;
-        let mut out = Self { sources: Sources::read(&files, environment, warn)?, translations, ..Self::default() };
+        let mut out = Self { sources: Sources::read(&files, environment, coded, warn)?, translations, ..Self::default() };
         for file in &files {
             check(&file.name, &file.data)?;
             let list = ["routes", "actions"].into_iter().find(|n| *n == file.stem() && file.data.is_array());

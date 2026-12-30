@@ -7,6 +7,7 @@ use crate::core::drawing::Drawing;
 use crate::core::request::Rq;
 use crate::core::state::SEAL;
 use crate::core::view::{title_of, wire_action};
+use crate::definitions::REST_FETCH;
 use crate::listing::Offer;
 use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
 use serde_json::{Value, json};
@@ -293,6 +294,9 @@ impl Drawing<'_> {
             out.push(plain("back", false));
         }
         out.extend(self.inner_actions(page).into_iter().map(Value::from));
+        if self.asks_the_server(page) {
+            out.push(plain(REST_FETCH, false));
+        }
         out
     }
 }

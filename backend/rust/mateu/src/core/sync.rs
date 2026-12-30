@@ -16,7 +16,7 @@ use super::way::text_of;
 use crate::Model;
 use crate::component::{Json, Prop};
 use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Record, UserError};
-use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
+use crate::meta::{ActionMeta, FieldMeta, RestAction, TypeMeta};
 use serde_json::{Value, json};
 
 const NOT_AVAILABLE: &str = "This action is not available.";
@@ -127,6 +127,31 @@ impl<'a> Exchange<'a> {
         }
     }
 
+    /// To be called just before anything is changed, by every way of changing it, after every other check.
+    pub async fn about_to_run(&self) -> Result<(), ActionError> {
+        self.once.claim().await
+    }
+
+    /// The call the button the request names makes, for a caller who may press it now. `None`: it runs a method.
+    pub fn call_of_a_button(&self, meta: &'static TypeMeta) -> Result<Option<&'static RestAction>, ActionError> {
+        let owner = |at: &'static TypeMeta, segment: &str| at.field(segment).and_then(FieldMeta::nested);
+        let id = self.rq.action_id.strip_prefix(NESTED_ACTION).unwrap_or(&self.rq.action_id);
+        let (of, name) = id.rsplit_once('-').map_or((Some(meta), id), |(path, name)| (path.split('-').try_fold(meta, owner), name));
+        let Some(call) = of.and_then(|of| of.action(name)?.rest_action.as_ref()) else { return Ok(None) };
+        let mut drawing = self.drawing();
+        let made = self.made(meta, &mut drawing)?;
+        let target = self.target(&drawing, &*made.page)?;
+        let part = part(&*made.page, &target.path).ok_or_else(|| no_such(&self.rq.action_id, meta))?;
+        self.ensure_offered(&drawing, &*made.page, part, &target, &made.state)?;
+        Ok(Some(call))
+    }
+
+    /// The same for a button of a list.
+    pub fn ensure_button_of_list(&self, drawing: &Drawing<'_>, list: &dyn Model, action: &'static ActionMeta, stored: &Json) -> Result<(), ActionError> {
+        let target = Target { page: list.meta(), action, path: vec![], prefix: String::new() };
+        self.ensure_offered(drawing, list, list, &target, stored)
+    }
+
     /// Runs what the request names of a page.
     pub async fn run(&self, drawing: &mut Drawing<'_>, made: &mut Made) -> Result<Outcome, ActionError> {
         self.act(drawing, &mut *made.page, &made.state, &made.unread).await
@@ -156,7 +181,7 @@ impl<'a> Exchange<'a> {
         let (method, path, prefix) = (action.id, target.path.clone(), target.prefix.clone());
         drop(target);
         let acting = part_mut(page, &path).ok_or_else(|| no_such(id, meta))?;
-        self.once.claim().await?;
+        self.about_to_run().await?;
         let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
         drawing.nested_path = prefix;
         Ok(Outcome::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
@@ -179,7 +204,7 @@ impl<'a> Exchange<'a> {
         }
         let mut call = self.call(&target, stored);
         call.record = record;
-        self.once.claim().await?;
+        self.about_to_run().await?;
         list.run(action.id, &call).await.ok_or_else(|| no_such(action.id, target.page))?
     }
 
@@ -189,7 +214,7 @@ impl<'a> Exchange<'a> {
         let target = Target { page: meta, action, path: vec![], prefix: String::new() };
         self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
         let call = self.call(&target, &made.state);
-        self.once.claim().await?;
+        self.about_to_run().await?;
         made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
 

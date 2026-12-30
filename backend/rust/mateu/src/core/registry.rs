@@ -35,6 +35,27 @@ fn is_named(page: Page) -> bool {
     page.is_list() || page.fields.iter().any(|f| f.embedded_list().is_some())
 }
 
+/// A call to another server where nothing would make it, or that goes nowhere.
+fn unusable_call(page: &TypeMeta, facets: &crate::model::Facets) -> Option<String> {
+    let nowhere = |name: &str, call: crate::rest::RestCall| (!call.goes_somewhere()).then(|| format!("{name} needs a source or a url"));
+    if let Some(rows) = &page.rest_listing {
+        let wrong = facets.listing.is_none().then(|| "rest_listing is of a List: a Crud reads its rows with its own code, and the rest have none".into());
+        return wrong.or_else(|| nowhere("rest_listing", rows.call()));
+    }
+    if let Some(data) = &page.rest_data {
+        let wrong = (page.is_list() || facets.wizard.is_some() || page.app.is_some()).then(|| "rest_data is of a form".into());
+        return wrong.or_else(|| nowhere("rest_data", data.call()));
+    }
+    page.fields.iter().find_map(|f| nowhere(&format!("{}: rest_options", f.id), f.rest_options.as_ref()?.call())).or_else(|| {
+        page.actions.iter().find_map(|a| {
+            let call = a.rest_action.as_ref()?.call();
+            let has_a_button = a.button.is_some() || a.toolbar.is_some() || a.action.is_some() || a.fab.is_some() || a.list_toolbar_button.is_some();
+            let wrong = "rest_action goes with #[button], #[toolbar], #[action], #[fab] or #[list_toolbar_button]";
+            if has_a_button { nowhere(&format!("{}: rest_action", a.id), call) } else { Some(format!("{}: {wrong}", a.id)) }
+        })
+    })
+}
+
 impl Registry {
     pub(crate) fn register(&mut self, page: Page) -> Result<(), BuildError> {
         if self.by_name.get(page.name).is_some_and(|there| !there.is(page)) {
@@ -95,6 +116,7 @@ impl Registry {
         }
         let made = (page.create)();
         let facets = made.facets();
+        unusable_call(page, &facets).map_or(Ok(()), |why| Err(BuildError(format!("{}: {why}", page.name))))?;
         if facets.app.is_some_and(|a| a.has_global_search()) && facets.global_search.is_none() {
             return Err(BuildError(format!("{} has a global search and nothing to answer it: implement GlobalSearch", page.name)));
         }
@@ -115,6 +137,9 @@ impl Registry {
                     return Err(BuildError(text));
                 }
                 self.learn(list)?;
+            }
+            if field.nested().or(field.row()).is_some_and(|inside| inside.rest_data.is_some()) {
+                return Err(BuildError(format!("{}.{}: rest_data is of a page, and this is a part of one", page.name, field.id)));
             }
             field.nested().or(field.row()).map_or(Ok(()), |inside| self.learn(inside))?;
         }

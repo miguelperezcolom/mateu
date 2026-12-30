@@ -18,7 +18,7 @@ use crate::core::registry::normalize_route;
 use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
 use crate::core::sync::Outcome;
-use crate::definitions::{REST_FETCH, options_of_a_record};
+use crate::definitions::{REST_FETCH, of_a_list, options_of_a_record};
 use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
@@ -323,6 +323,7 @@ impl<'a> Served<'a> {
                 allowed(abilities.remove == Offer::On)?;
                 self.delete(&*list, at, &state).await
             }
+            (REST_FETCH, _) if matches!(self.ex.rq.parameter("_sourceKind"), Some("rows" | "action")) => self.asked_elsewhere(&*list, &state).await,
             (REST_FETCH, at) => {
                 let field = self.ex.rq.parameter("_sourceId").unwrap_or_default();
                 let has = |t: &&TypeMeta| t.field(field).is_some_and(|f| f.rest_options.is_some());
@@ -346,6 +347,24 @@ impl<'a> Served<'a> {
             }
             (_, at) => self.other(&mut *list, abilities, at, &state).await,
         }
+    }
+
+    /// The rows another server has, or a button that calls it: the server makes the call.
+    async fn asked_elsewhere(&self, list: &dyn Model, state: &Json) -> Result<Increment, ActionError> {
+        let id = self.ex.rq.parameter("_sourceId").unwrap_or_default();
+        if self.ex.rq.parameter("_sourceKind") == Some("rows") {
+            let rows = self.meta.rest_listing.as_ref().ok_or_else(|| Forbidden(format!("{} has its own rows", self.meta.name)))?;
+            let mut asked = state.clone();
+            let of_the_list = |name: &String| self.params.contains_key(name) || self.scope.contains_key(name);
+            asked.extend(self.ex.rq.parameters.iter().filter(|(k, _)| !k.starts_with('_') && !of_the_list(k)).map(|(k, v)| (k.clone(), v.clone())));
+            return of_a_list(self.ex, rows.call().wire("GET"), false, asked, self.params.clone(), false).await;
+        }
+        let named = id.strip_prefix(BULK).unwrap_or(id);
+        let button = self.meta.actions.iter().find(|a| a.id == named).and_then(|a| Some((a, a.rest_action.as_ref()?)));
+        let (action, call) = button.ok_or_else(|| Forbidden(format!("no such call on {}", self.meta.name)))?;
+        let stored = self.stored_selection(list, state).await?;
+        self.ex.ensure_button_of_list(&self.drawing(), list, action, &stored)?;
+        of_a_list(self.ex, call.call().wire("POST"), call.for_each_selected_row, stored, self.params.clone(), true).await
     }
 
     async fn page(&self, list: &dyn Model, abilities: Abilities, at: At) -> Result<Increment, ActionError> {
@@ -386,7 +405,7 @@ impl<'a> Served<'a> {
         for id in &ids {
             self.ensure_reachable(list, id, false).await?;
         }
-        self.ex.once.claim().await?;
+        self.ex.about_to_run().await?;
         match (facets.crud, facets.deletable) {
             (Some(crud), _) => {
                 for id in &ids {

@@ -139,7 +139,7 @@ impl Page<'_> {
                 if !broken.is_empty() {
                     return Err(UserError::titled(TITLE, described(&broken)).into());
                 }
-                self.exchange.once.claim().await?;
+                self.exchange.about_to_run().await?;
                 view.save(made.page, self.exchange.request).await?;
                 let saved = view.load(self.exchange.request).await?;
                 let mut out = self.moved(self.page(&*saved, false, false).await?, &format!("{}/view", self.base), true);

@@ -7,6 +7,7 @@ use super::naming::{action_id, humanize, humanize_constant};
 use super::rows;
 use crate::Model;
 use crate::component::Json;
+use crate::definitions::for_the_client;
 use crate::meta::{Choice, FieldMeta, Kind, TypeMeta};
 use serde_json::{Value, json};
 
@@ -215,7 +216,7 @@ impl Drawing<'_> {
             "style": style,
             "autocomplete": purpose,
             "fieldActions": self.field_buttons(field),
-            "optionsSource": rest_source(field),
+            "optionsSource": field.rest_options.as_ref().map(|o| for_the_client(o.call().wire("GET"))),
             "tones": is_status.then(|| tones(field)),
         });
         Some(Node::new("FormField", props).id(&id).set("style", style).done())
@@ -399,18 +400,4 @@ fn attributes(field: &FieldMeta) -> Vec<Value> {
         }
     }
     out
-}
-
-/// What the browser may know of a data source: never its headers when the server is the one that calls it.
-fn rest_source(field: &FieldMeta) -> Option<Json> {
-    let source = field.rest_options.as_ref()?;
-    if let Some(name) = &source.source {
-        return Some(obj(json!({"ref": name})));
-    }
-    let headers: Json = source.headers.iter().map(|(k, v)| (k.clone(), v.as_str().into())).collect();
-    Some(obj(json!({
-        "method": source.method.as_deref().unwrap_or("GET"), "url": (!source.proxy).then_some(&source.url), "itemsPath": source.items_path,
-        "valuePath": source.value_path, "labelPath": source.label_path, "proxy": on(source.proxy),
-        "headers": (!source.proxy && !headers.is_empty()).then_some(headers),
-    })))
 }

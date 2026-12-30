@@ -245,6 +245,13 @@ impl MateuBuilder {
         self
     }
 
+    /// An entry of the catalogue of REST sources, which the screens name (`rest_options = "countries"`). One with the same
+    /// name in `sources.yaml` takes its place.
+    pub fn rest_source(mut self, source: crate::rest::RestSource) -> Self {
+        self.definitions.sources.push(source);
+        self
+    }
+
     pub fn build(self) -> Result<Mateu, BuildError> {
         let (mut registry, mut routes) = (Registry::default(), Routes::default());
         self.routes.into_iter().try_for_each(|route| routes.add(route, None))?;

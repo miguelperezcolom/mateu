@@ -3,6 +3,7 @@
 use crate::component::Component;
 use crate::context::RequestContext;
 use crate::effect::{PageBanner, UiCommand};
+use crate::rest::DeclaredCall;
 use crate::wire;
 use serde_json::Value;
 
@@ -117,6 +118,12 @@ pub trait Page: Send + Sync {
     fn lookup(&self, field: &str, _text: &str, _page: usize, _size: usize) -> LookupPage {
         let options = self.options(field);
         LookupPage { total: options.len(), options }
+    }
+
+    /// The calls of the parts written in code that the server makes (`proxied`): it makes no other. Say them from what
+    /// the server has, never from the fields.
+    fn rest_calls(&self) -> Vec<DeclaredCall> {
+        vec![]
     }
 
     /// Client rules besides the declared ones.

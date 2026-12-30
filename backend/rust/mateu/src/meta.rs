@@ -75,6 +75,10 @@ pub struct TypeMeta {
     pub edit_in_drawer: bool,
     /// Of a list: its rows can be dragged to a `DropZone` that accepts this type.
     pub drag_rows: Option<String>,
+    /// Of a `List`: another server has its rows, and `search` is not asked.
+    pub rest_listing: Option<RestListing>,
+    /// Of a form: another server has its values.
+    pub rest_data: Option<RestData>,
     pub read_only: bool,
     pub plain_text: bool,
     pub app: Option<App>,
@@ -134,6 +138,8 @@ impl TypeMeta {
             drawer_closed: false,
             edit_in_drawer: false,
             drag_rows: None,
+            rest_listing: None,
+            rest_data: None,
             read_only: false,
             plain_text: false,
             app: None,
@@ -459,6 +465,8 @@ pub struct ActionMeta {
     pub menu_item: Option<MenuItem>,
     pub app_context: Option<AppContext>,
     pub banner: Option<Banner>,
+    /// Its button makes this call, and the method is not run.
+    pub rest_action: Option<RestAction>,
     pub eyes_only: Option<Gate>,
     pub disabled_unless: Option<Gate>,
     /// What an `#[app_context]` method answers.
@@ -536,7 +544,19 @@ options! {
     DetailForm { position: Option<String>, columns: i64, style: Option<String>, theme: Option<String>, min_height_when_detail_visible: Option<String>, }
     RestOptions {
         source: Option<String>, url: Option<String>, method: Option<String>, items_path: Option<String>, value_path: Option<String>,
-        label_path: Option<String>, headers: Vec<(String, String)>, proxy: bool,
+        label_path: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
+    }
+    RestListing {
+        source: Option<String>, url: Option<String>, method: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
+        items_path: Option<String>, row_route: Option<String>,
+    }
+    RestData {
+        source: Option<String>, url: Option<String>, method: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
+        result_path: Option<String>,
+    }
+    RestAction {
+        source: Option<String>, url: Option<String>, method: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
+        success_message: Option<String>, result_path: Option<String>, success_route: Option<String>, for_each_selected_row: bool,
     }
     PrimaryColumn { caption: Option<String>, leading: Option<String>, }
     Priority { value: i64, identifier: bool, }

@@ -214,7 +214,7 @@ impl<'a> Served<'a> {
             }
         }
         let mut next = self.base.clone();
-        self.ex.once.claim().await?;
+        self.ex.about_to_run().await?;
         match (facets.crud, facets.editable, facets.creatable) {
             (Some(crud), ..) => crud.save(record).await?,
             (None, Some(edit), _) if !creating => {

@@ -5,6 +5,7 @@ use crate::BuildError;
 use crate::component::Json;
 use crate::core::build::said;
 use crate::core::way::text_of;
+use crate::rest::RestSource;
 use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashMap};
 
@@ -79,7 +80,7 @@ fn rebased(url: &str, base: &str) -> String {
 }
 
 impl Sources {
-    pub fn read(files: &[SpecFile], environment: Option<&str>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
+    pub fn read(files: &[SpecFile], environment: Option<&str>, coded: &[RestSource], warn: &mut Vec<String>) -> Result<Self, BuildError> {
         let mut out: Vec<Catalogued> = vec![];
         let mut from: HashMap<String, &str> = HashMap::new();
         for file in files.iter().filter(|f| f.name == "sources.yaml" || f.kind() == "Sources") {
@@ -90,6 +91,17 @@ impl Sources {
                     return Err(BuildError(format!("the source '{}' is declared twice: in {first} and in {}", entry.name, file.name)));
                 }
                 out.push(entry);
+            }
+        }
+        for source in coded {
+            let known = |all: &[Catalogued]| all.iter().any(|e| e.name == source.name.trim());
+            let entry = catalogued(&source.node()).filter(|_| source.call.goes_somewhere() && source.call.source.is_none());
+            let entry = entry.ok_or_else(|| BuildError(format!("the source '{}' needs a name and a url", source.name)))?;
+            // The file is what whoever runs the application can change.
+            if !known(&out) {
+                out.push(entry);
+            } else if !from.contains_key(&entry.name) {
+                return Err(BuildError(format!("the source '{}' is declared twice in code", entry.name)));
             }
         }
         if let Some(name) = said(environment).map(str::trim) {
@@ -190,6 +202,28 @@ fn overlay(entry: &mut Catalogued, change: &Value) {
     }
     if let Some(proxy) = change["proxy"].as_bool() {
         entry.call.insert("proxy".into(), proxy.into());
+    }
+}
+
+/// Takes out of what goes to the browser what the server sends in the calls it makes. The state and the data of a screen
+/// are the application's, not calls.
+pub fn keep_secrets(node: &mut Value, sources: &Sources) {
+    match node {
+        Value::Array(items) => items.iter_mut().for_each(|n| keep_secrets(n, sources)),
+        Value::Object(members) => {
+            for (name, value) in members.iter_mut().filter(|(name, _)| !matches!(name.as_str(), "state" | "data" | "initialData")) {
+                if (name == "source" || name.ends_with("Source"))
+                    && let Value::Object(call) = value
+                    && (call.contains_key("headers") || call.contains_key("body"))
+                    && is_proxied(&sources.resolve(call))
+                {
+                    call.remove("headers");
+                    call.remove("body");
+                }
+                keep_secrets(value, sources);
+            }
+        }
+        _ => {}
     }
 }
 

@@ -290,6 +290,7 @@ impl Drawing<'_> {
             "liveUpdates": on(live),
             "presence": on(presence),
             "savedViewsOnServer": on(self.keeps_views()),
+            "restSources": self.mateu.definitions().specs.sources.wire(None),
             "defaultColorScheme": one_of(code["defaultColorScheme"].as_str().or(options.default_color_scheme.as_deref()), &["light", "dark"]),
             "layout": text(&code, "layout").or(options.layout.clone()).unwrap_or("SINGLE_SLOT".into()),
             "accentColor": text(&code, "accentColor").or(options.accent_color.clone()),
