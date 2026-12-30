@@ -81,12 +81,13 @@ test('blocked storage: the id lives in memory for the page', () => {
   resetAgentSessionMemory()
 })
 
-/** A BroadcastChannel stand-in: every instance named alike hears the others (async, like the real one). */
+/** A BroadcastChannel stand-in: every instance named alike hears the others (async, like the real one,
+ *  but with no timer: under load one could arrive after the wait of the page that asked). */
 const busOf = () => {
   const all = []
   return class FakeChannel {
     constructor(name) { this.name = name; this.onmessage = null; all.push(this) }
-    postMessage(data) { for (const c of all) if (c !== this && c.name === this.name) setTimeout(() => c.onmessage && c.onmessage({ data }), 0) }
+    postMessage(data) { for (const c of all) if (c !== this && c.name === this.name) queueMicrotask(() => c.onmessage && c.onmessage({ data })) }
   }
 }
 
