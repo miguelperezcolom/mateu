@@ -40,6 +40,26 @@ public class IdsPaged : IListing<IdsItem>
     public ListingData<IdsItem> Search(SearchRequest request) => new(IdsItem.All.Take(3).ToList(), 500);
 }
 
+public enum IdsColour { Red, Blue }
+
+public class IdsTint { public IdsColour Id { get; set; } }
+
+[UI("/ids/tints")]
+public class IdsTints : IListing<IdsTint>
+{
+    public ListingData<IdsTint> Search(SearchRequest request) =>
+        ListingData<IdsTint>.From([new IdsTint { Id = IdsColour.Red }, new IdsTint { Id = IdsColour.Blue }]);
+}
+
+public class IdsWeight { public decimal Id { get; set; } }
+
+[UI("/ids/weights")]
+public class IdsWeights : IListing<IdsWeight>
+{
+    public ListingData<IdsWeight> Search(SearchRequest request) =>
+        ListingData<IdsWeight>.From([new IdsWeight { Id = 1.5m }, new IdsWeight { Id = 2.5m }]);
+}
+
 /// <summary><c>?ids=A,B</c> on every listing (Java's IdSetFilter).</summary>
 public class IdSetFilterTests
 {
@@ -98,5 +118,17 @@ public class IdSetFilterTests
         var csv = Encoding.UTF8.GetString(Convert.FromBase64String($"{answer["commands"]![0]!["data"]!["base64Content"]}"));
         Assert.Contains("item 5", csv);
         Assert.DoesNotContain("item 4", csv);
+    }
+
+    [Fact]
+    public void An_enum_id_is_asked_for_as_its_row_shows_it() => Assert.Equal(["Blue"], Ids(Run(typeof(IdsTints), "Blue")));
+
+    [Fact]
+    public void A_decimal_id_is_the_same_in_every_culture()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new("es-ES");
+        try { Assert.Equal(["2.5"], Ids(Run(typeof(IdsWeights), "2.5"))); }
+        finally { System.Globalization.CultureInfo.CurrentCulture = before; }
     }
 }

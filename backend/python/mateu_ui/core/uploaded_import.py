@@ -18,9 +18,9 @@ def offered(mapper, cls) -> bool:
         getattr(cls.process_upload, "__mateu_eyes_only__", None))
 
 
-def run(mapper, cls, view, rq):
-    """Runs the view's ``process_upload``, checked as any other action of the view."""
+def run(invoke, mapper, cls, view, rq):
+    """Runs the view's ``process_upload``, checked as any other action of the view. ``invoke`` passes the
+    request only to an override that takes it."""
     action_guard.ensure_may_invoke(mapper, cls, cls.process_upload, ACTION, view)
     file_id = (rq.parameters or {}).get("fileId")
-    args = [None if file_id is None else str(file_id), rq]
-    return awaited(view.process_upload(*args))
+    return awaited(invoke(view.process_upload, None if file_id is None else str(file_id), rq))

@@ -219,7 +219,7 @@ class ListingHandlerMixin(MixinBase):
         if aid == "search":
             return self.listing_search(view, rq)
         if aid == uploaded_import.ACTION and isinstance(view, UploadEnabled):
-            return self.map_result(uploaded_import.run(self.mapper, cls, view, rq), rq)
+            return self.map_result(uploaded_import.run(self._invoke, self.mapper, cls, view, rq), rq)
         # A selector dialog's row pick: write (id, label) back into the host field.
         if aid == "action-on-row-select" and issubclass(cls, Selector):
             return self.selector_row_selected(view, row_type, rq)

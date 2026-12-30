@@ -37,9 +37,18 @@ internal static class IdSetFilter
         return rows.Where(row => IdOf(row) is not { } id || wanted.Contains(id)).ToList();
     }
 
-    /// <summary>The [Id] property, else Id, else the first one.</summary>
-    private static string? IdOf(object row) =>
-        (EntityIds.PropertyOf(row.GetType())
+    /// <summary>The [Id] property, else Id, else the first one; a number or a date as every culture writes it.</summary>
+    private static string? IdOf(object row) => Text((EntityIds.PropertyOf(row.GetType())
          ?? row.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault())
-        ?.GetValue(row)?.ToString();
+        ?.GetValue(row));
+
+    private static string? Text(object? id) => id switch
+    {
+        null => null,
+        Enum => id.ToString(),
+        // as the row's JSON shows it (2026-01-31), not as 01/31/2026
+        DateOnly or DateTime or DateTimeOffset or TimeOnly => JsonSerializer.SerializeToElement(id).GetString(),
+        IFormattable f => f.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+        _ => id.ToString(),
+    };
 }

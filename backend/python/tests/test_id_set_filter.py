@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import json
+from enum import Enum
 
 import pytest
 
@@ -101,3 +102,29 @@ def test_an_export_holds_those_rows_only():
     answer = run(IdsCrud, {"ids": "i5"}, "export-csv")
     csv = base64.b64decode(answer["commands"][0]["data"]["base64Content"]).decode("utf-8-sig")
     assert "item 5" in csv and "item 4" not in csv
+
+
+class Colour(Enum):
+    RED = "r"
+    BLUE = "b"
+
+
+class Tint:
+    id: Colour = Colour.RED
+
+    def __init__(self, id=Colour.RED):
+        self.id = id
+
+
+@ui("/ids/tints")
+class Tints(Listing[Tint]):
+    def search(self, request, http=None):
+        return [Tint(Colour.RED), Tint(Colour.BLUE)]
+
+
+def test_an_enum_id_is_asked_for_as_its_row_shows_it():
+    handler = SyncHandler(MateuRegistry(Tints))
+    answer = json.loads(handler.handle(RunActionRq(
+        route="/ids/tints", server_side_type=type_name(Tints), action_id="search", component_state={"ids": "BLUE"},
+    )).model_dump_json(by_alias=True))
+    assert ids(answer) == ["BLUE"]

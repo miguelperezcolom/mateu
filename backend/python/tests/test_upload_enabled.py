@@ -60,7 +60,7 @@ class NoImport(Listing[Item]):
         return []
 
 
-CLASSES = (ImportingCrud, ImportingListing, ImportingForm, GuardedCrud, NoImport)
+CLASSES: tuple = (ImportingCrud, ImportingListing, ImportingForm, GuardedCrud, NoImport)
 
 
 def run(cls, action="", parameters=None):
@@ -120,3 +120,17 @@ def test_a_listing_that_is_not_upload_enabled_has_no_import():
     assert not find(run(NoImport), "actionId", "import")
     with pytest.raises(MateuForbiddenException):
         run(NoImport, "process-import", {"fileId": "f-5"})
+
+
+@ui("/imports/short")
+class ShortImport(ImportingCrud):
+    def process_upload(self, file_id):
+        IMPORTED.append(file_id)
+
+
+CLASSES += (ShortImport,)
+
+
+def test_an_upload_that_takes_no_request_runs():
+    run(ShortImport, "process-import", {"fileId": "f-6"})
+    assert IMPORTED == ["f-6"]

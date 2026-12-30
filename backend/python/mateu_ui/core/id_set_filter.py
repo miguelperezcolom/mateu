@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import Any
 
 from .mapper.crud_modes import record_id_field
@@ -30,6 +31,7 @@ def narrow(rows: list, ids: tuple[str, ...], row_type: Any = None) -> list:
     def keep(row) -> bool:
         name = field or record_id_field(type(row)) or "id"
         found = row.get(name) if isinstance(row, dict) else getattr(row, name, None)
-        return found is None or str(found) in wanted
+        # an enum travels by its name
+        return found is None or (found.name if isinstance(found, Enum) else str(found)) in wanted
 
     return [row for row in rows if keep(row)]

@@ -404,7 +404,7 @@ class CrudHandlerMixin(MixinBase):
 
             idempotency_keys.checkpoint()
         if aid == uploaded_import.ACTION and isinstance(crud, UploadEnabled):
-            return self.map_result(uploaded_import.run(self.mapper, crud_type, crud, rq), rq)
+            return self.map_result(uploaded_import.run(self._invoke, self.mapper, crud_type, crud, rq), rq)
         if aid in ("create", "save", SAVE_AND_NEXT):
             return self.crud_save(crud, element, id_, rq, base_route)
         if aid == "update-row":

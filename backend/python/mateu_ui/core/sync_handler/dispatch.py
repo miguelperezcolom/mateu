@@ -820,7 +820,7 @@ class DispatchMixin(MixinBase):
             instance.toggle_bottom_panel()
             return self.render(type_, instance, rq)
         if rq.action_id == uploaded_import.ACTION and isinstance(instance, UploadEnabled):
-            return self.map_result(uploaded_import.run(self.mapper, type_, instance, rq), rq)
+            return self.map_result(uploaded_import.run(self._invoke, self.mapper, type_, instance, rq), rq)
         return self.run_action(type_, instance, rq, layout_override)
 
     def _definition_page_actions(self, spec) -> list:
