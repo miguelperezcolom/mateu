@@ -41,6 +41,7 @@ pub mod editable;
 pub mod effect;
 pub mod hooks;
 pub mod http;
+pub mod idempotency;
 pub mod inbox;
 pub mod listing;
 pub mod matrix;

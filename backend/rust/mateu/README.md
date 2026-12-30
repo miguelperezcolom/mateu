@@ -88,6 +88,9 @@ and a page or a screen in code names one as `${i18n.orders.title}`. The language
 | `MATEU_UPLOADS_SECRET` | `.secret(…)` | What signs the values the browser keeps for the server. Several instances must share it. |
 | `MATEU_UPLOADS_MAX_BYTES` | | The largest file of a field that says none, with a `.file_storage(…)`: 100 MB. |
 | `MATEU_UPLOADS_MAX_FILES_PER_TICKET` | | How many files a form can send of a field that takes several: 100. |
+| `MATEU_IDEMPOTENCY_TTL_SECONDS` | `.idempotency_store(…)` | How long the answer to a change is kept, in case it is sent again: a day. |
+| `MATEU_IDEMPOTENCY_MAX_ENTRIES`, `MATEU_IDEMPOTENCY_MAX_ENTRIES_PER_CALLER` | | How many are kept: 2000, and 100 of one caller. |
+| `MATEU_IDEMPOTENCY_JOIN_SECONDS` | | How long the second request waits for the first: 60. |
 | `MATEU_CORS_ALLOWED_ORIGINS` | `HttpOptions::cors_origins` | The other origins that may call this server. |
 | `MATEU_BUILD_ID` | `HttpOptions::build_id` | What tells one deployment from another. |
 | `MATEU_ERRORS_DETAILED` | `.detailed_errors(…)` | Shows unexpected errors to the user: for development only. |

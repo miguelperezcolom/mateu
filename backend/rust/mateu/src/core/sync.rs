@@ -156,6 +156,7 @@ impl<'a> Exchange<'a> {
         let (method, path, prefix) = (action.id, target.path.clone(), target.prefix.clone());
         drop(target);
         let acting = part_mut(page, &path).ok_or_else(|| no_such(id, meta))?;
+        self.once.claim().await?;
         let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
         drawing.nested_path = prefix;
         Ok(Outcome::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
@@ -178,6 +179,7 @@ impl<'a> Exchange<'a> {
         }
         let mut call = self.call(&target, stored);
         call.record = record;
+        self.once.claim().await?;
         list.run(action.id, &call).await.ok_or_else(|| no_such(action.id, target.page))?
     }
 
@@ -187,6 +189,7 @@ impl<'a> Exchange<'a> {
         let target = Target { page: meta, action, path: vec![], prefix: String::new() };
         self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
         let call = self.call(&target, &made.state);
+        self.once.claim().await?;
         made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
 

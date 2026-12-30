@@ -39,4 +39,8 @@ pub struct RequestContext {
     /// The path the UI is mounted at, with no trailing slash.
     pub base_url: String,
     pub correlation_id: String,
+    /// The `Idempotency-Key` of the request: a change sent again with the same one is not made again.
+    pub idempotency_key: Option<String>,
+    /// Where it comes from. It only tells apart those who have no name, for the limits on each.
+    pub client_address: Option<String>,
 }

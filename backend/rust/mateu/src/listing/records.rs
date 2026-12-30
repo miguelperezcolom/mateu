@@ -11,6 +11,7 @@ use crate::core::drawing::{Drawing, RecordMode, is_technical_id};
 use crate::core::errors;
 use crate::core::increment::Increment;
 use crate::core::naming::humanize;
+use crate::core::once::Answered;
 use crate::core::state::{SEAL, Unread, flattened};
 use crate::core::validation::{REQUIRED, is_blank};
 use crate::core::view::{title_of, titled_by_data};
@@ -148,9 +149,10 @@ impl<'a> Served<'a> {
                 let commands = [UiCommand::mark_as_clean(), closed].iter().map(|c| Increment::command(c.wire(target))).fold(self.done("Saved"), Increment::and);
                 return Ok(commands);
             }
-            Err(refused) if refused.find::<Forbidden>().is_some() => return Err(refused),
+            Err(passed) if passed.find::<Forbidden>().is_some() || passed.0.is::<Answered>() => return Err(passed),
             Err(error) => error,
         };
+        self.ex.once.failed();
         // It cannot be drawn again when the record is gone.
         let Ok((record, unread)) = self.on_screen(list, form, posted).await else { return Err(error) };
         let said = errors::increment(self.ex.mateu, &error, &self.ex.rq.action_id, &self.ex.request.correlation_id);
@@ -212,6 +214,7 @@ impl<'a> Served<'a> {
             }
         }
         let mut next = self.base.clone();
+        self.ex.once.claim().await?;
         match (facets.crud, facets.editable, facets.creatable) {
             (Some(crud), ..) => crud.save(record).await?,
             (None, Some(edit), _) if !creating => {

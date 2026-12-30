@@ -1,6 +1,6 @@
 //! The files of the `file_upload` fields: what a field lets its form send, the bytes that come, and the file that goes.
 
-use super::{Http, JSON, Request, Response, is_json};
+use super::{Http, IDEMPOTENCY_KEY, JSON, Request, Response, is_json};
 use crate::BuildError;
 use crate::context::{Identity, RequestContext};
 use crate::core::errors;
@@ -258,6 +258,8 @@ impl Http {
             identity: request.identity.clone(),
             locale: super::language(request.header("accept-language")),
             base_url: self.base_url.clone(),
+            idempotency_key: request.header(IDEMPOTENCY_KEY).map(String::from),
+            client_address: request.address.clone(),
             correlation_id: self.correlation(request),
         }
     }

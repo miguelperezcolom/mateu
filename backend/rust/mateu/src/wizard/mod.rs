@@ -74,7 +74,7 @@ pub(crate) async fn for_type(exchange: Exchange<'_>, page: &'static TypeMeta) ->
             Outcome::Effect(effect) => after(exchange, &drawing, &made, effect, step),
         }));
     }
-    if completes { complete(exchange, &drawing, made, step).await } else { travel(exchange, &drawing, made, step) }.map(Some)
+    if completes { complete(exchange, &drawing, made, step).await } else { travel(exchange, &drawing, made, step).await }.map(Some)
 }
 
 /// The page at a step.
@@ -134,7 +134,7 @@ async fn complete(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made,
 }
 
 /// Back, on, over a step, or to one that is already done.
-fn travel(exchange: Exchange, drawing: &Drawing, mut made: Made, step: i64) -> Result<Increment, ActionError> {
+async fn travel(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made, step: i64) -> Result<Increment, ActionError> {
     let steps = Steps::of(made.page.meta());
     let Some(wizard) = made.page.facets().wizard else { return Ok(Increment::default()) };
     let mut forward = false;
@@ -147,6 +147,7 @@ fn travel(exchange: Exchange, drawing: &Drawing, mut made: Made, step: i64) -> R
                 let next = steps.next(wizard, step);
                 if next.is_none() {
                     ensure_filled(drawing, &made, steps.applicable_until(&*made.page, step))?;
+                    exchange.once.claim().await?;
                     let effect = made.page.steps().map_or(Ok(Effect::None), |w| w.finish())?;
                     return Ok(after(exchange, drawing, &made, effect, step));
                 }

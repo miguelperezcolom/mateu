@@ -212,6 +212,16 @@ fn build() -> Result<Mateu, mateu::BuildError> {
   and up to 100 files (`MATEU_UPLOADS_MAX_FILES_PER_TICKET`), or 10 for a field with one.
 - The reference comes back from the browser. Before you use it, check in your store that the file is the user's.
 
+### A change sent twice
+
+A browser or a phone that got no answer can send a change again: the phone does it with the actions marked
+`#[action(offline = "queue")]`, once it has a connection. Both requests carry the same `Idempotency-Key`, and the change
+is made once: the second has the first one's answer. What was refused or failed is not remembered. It covers the methods
+of a page, saving and deleting in a list, and an `EditableView`.
+
+The keys are kept in the memory of the process. With several instances, implement `IdempotencyStore` over something they
+share and give it to `.idempotency_store(…)`.
+
 ### Dates
 
 With the feature `chrono`, its `NaiveDate`, `NaiveDateTime` and `NaiveTime` are fields:
@@ -903,7 +913,7 @@ Compared with the [parity matrix](/reference/parity/), this preview does not hav
   [content service](/java-ui-definition/components/content-slot/): the host gives their text;
 - **static bundles** (the export to plain files);
 - **server-side sign-in** (the browser session kept by your backend);
-- **offline** use;
+- **offline** data and screens (a change that waits for a connection is sent and made once);
 - a **test harness** for your screens;
 - **parts that load later** (a part of a page fetched after it is shown);
 - **long-running tasks with progress**, the **PWA / mobile manifest** and

@@ -7,8 +7,8 @@ mod uploads;
 
 pub(crate) use renderer::Renderer;
 pub use security::SecurityHeaders;
-pub(crate) use uploads::Uploads;
 pub use uploads::{FILE_NAME, TICKET};
+pub(crate) use uploads::{Uploads, digest_of};
 
 use crate::Mateu;
 use crate::context::{Identity, RequestContext};
@@ -21,6 +21,8 @@ use std::path::PathBuf;
 pub const CORRELATION: &str = "X-Mateu-Correlation-Id";
 pub const BUILD: &str = "X-Mateu-Build";
 pub const RENDERER: &str = "X-Mateu-Renderer";
+/// The same in a request that is sent again.
+pub const IDEMPOTENCY_KEY: &str = "Idempotency-Key";
 /// The largest body that is read.
 pub const MAX_BODY: usize = 10 * 1024 * 1024;
 
@@ -53,6 +55,8 @@ pub struct Request {
     pub body: Vec<u8>,
     /// Who the host says it is.
     pub identity: Option<Identity>,
+    /// Where it comes from, if the host knows.
+    pub address: Option<String>,
 }
 
 impl Request {
@@ -315,7 +319,10 @@ impl Http {
         }
         Response::new(204)
             .with("Access-Control-Allow-Methods", "POST, OPTIONS")
-            .with("Access-Control-Allow-Headers", format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}, {TICKET}, {FILE_NAME}"))
+            .with(
+                "Access-Control-Allow-Headers",
+                format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}, {IDEMPOTENCY_KEY}, {TICKET}, {FILE_NAME}"),
+            )
             .with("Access-Control-Max-Age", "3600")
     }
 }

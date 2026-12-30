@@ -8,6 +8,7 @@ use crate::{Mateu, effect::ActionError};
 use serde_json::Value;
 
 use super::increment::Increment;
+use super::once::Once;
 
 /// The body of a request. A member with a value of another type is as if it had not come.
 #[derive(Debug, Clone, Default)]
@@ -77,6 +78,7 @@ pub struct Exchange<'a> {
     pub request: &'a RequestContext,
     pub rq: &'a Rq,
     pub kept: &'a Kept,
+    pub once: &'a Once<'a>,
 }
 
 impl<'a> Exchange<'a> {

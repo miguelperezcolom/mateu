@@ -52,7 +52,8 @@ fn local(folder: &Folder) -> LocalFiles {
 async fn form(http: &Http, who: Option<&str>) -> Value {
     let headers = vec![("Content-Type".into(), "application/json".into())];
     let body = br#"{"route":"/claim","consumedRoute":""}"#.to_vec();
-    let request = Request { method: "POST".into(), path: "/mateu/v3/sync/claim".into(), headers, body, identity: who.map(Identity::named) };
+    let request =
+        Request { method: "POST".into(), path: "/mateu/v3/sync/claim".into(), headers, body, identity: who.map(Identity::named), ..Request::default() };
     let page: Value = serde_json::from_str(http.answer(request).await.text()).unwrap();
     let mut out = json!({});
     fields(&page["fragments"][0]["component"], &mut out);
@@ -73,7 +74,7 @@ fn fields(node: &Value, out: &mut Value) {
 fn upload(ticket: &Value, name: &str, content_type: &str, body: &[u8]) -> Request {
     let headers = [("X-Mateu-Upload-Ticket", ticket.as_str().unwrap_or_default()), ("X-Mateu-File-Name", name), ("Content-Type", content_type)];
     let headers = headers.map(|(n, v)| (n.to_string(), v.to_string())).to_vec();
-    Request { method: "POST".into(), path: "/mateu/v3/upload".into(), headers, body: body.into(), identity: None }
+    Request { method: "POST".into(), path: "/mateu/v3/upload".into(), headers, body: body.into(), identity: None, ..Request::default() }
 }
 fn json_of(response: &Response) -> Value {
     serde_json::from_str(response.text()).unwrap()

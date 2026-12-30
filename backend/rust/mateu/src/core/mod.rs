@@ -11,6 +11,7 @@ pub(crate) mod forms;
 pub(crate) mod header;
 pub(crate) mod increment;
 pub(crate) mod naming;
+pub(crate) mod once;
 pub(crate) mod parts;
 pub(crate) mod reach;
 pub mod registry;
@@ -22,17 +23,20 @@ pub(crate) mod seals;
 pub(crate) mod shell;
 pub(crate) mod state;
 pub(crate) mod sync;
+pub(crate) mod timer;
 pub(crate) mod validation;
 pub(crate) mod view;
 pub(crate) mod way;
 
 use crate::context::RequestContext;
 use crate::effect::{ActionError, Forbidden, UserError};
+use crate::idempotency::{IdempotencyStore, InMemoryKeys};
 use crate::inbox::{InMemoryInbox, InboxStore};
 use crate::meta::TypeMeta;
 use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
 use increment::Increment;
+use once::{Answered, Once};
 use registry::Registry;
 use request::{Exchange, Rq};
 use routes::{Route, Routes};
@@ -74,6 +78,7 @@ struct Parts {
     renderer: Option<crate::http::Renderer>,
     inbox: Box<dyn InboxStore>,
     uploads: crate::http::Uploads,
+    keys: Box<dyn IdempotencyStore>,
     /// The texts already said to be missing.
     missing: Mutex<HashSet<String>>,
 }
@@ -98,6 +103,7 @@ pub struct MateuBuilder {
     definitions: definitions::Options,
     inbox: Option<Box<dyn InboxStore>>,
     storages: Vec<Box<dyn FileStorage>>,
+    keys: Option<Box<dyn IdempotencyStore>>,
 }
 
 impl MateuBuilder {
@@ -151,6 +157,11 @@ impl MateuBuilder {
     /// Where the files of the `file_upload` fields go. With several, a field names its own.
     pub fn file_storage(mut self, store: impl FileStorage + 'static) -> Self {
         self.storages.push(Box::new(store));
+        self
+    }
+    /// Where the `Idempotency-Key`s already used are kept: in the memory of the process if it is not said.
+    pub fn idempotency_store(mut self, store: impl IdempotencyStore + 'static) -> Self {
+        self.keys = Some(Box::new(store));
         self
     }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
@@ -224,6 +235,7 @@ impl MateuBuilder {
             detailed_errors: self.detailed_errors.unwrap_or_else(|| env("MATEU_ERRORS_DETAILED").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
             http: self.http,
             uploads,
+            keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
             missing: Mutex::default(),
         })))
@@ -311,8 +323,10 @@ impl Mateu {
     /// user reads.
     pub async fn answer(&self, body: &Value, request: &RequestContext) -> Result<Value, Forbidden> {
         let rq = Rq::read(body);
-        match errors::caught(self.handle(&rq, request)).await {
+        let once = Once::new(&*self.0.keys, &rq, request);
+        let answer = match errors::caught(self.handle(&rq, request, &once)).await {
             Ok(increment) => Ok(increment.wire()),
+            Err(ActionError(error)) if error.is::<Answered>() => return Ok(error.downcast::<Answered>().map(|a| a.0).unwrap_or_default()),
             Err(error) => match error.find::<Forbidden>() {
                 Some(refused) => {
                     self.log(&format!("Refused: {refused} [ref {}]", request.correlation_id));
@@ -320,11 +334,15 @@ impl Mateu {
                 }
                 None => Ok(errors::increment(self, &error, &rq.action_id, &request.correlation_id).wire()),
             },
+        };
+        if let Err(why) = once.finish(answer.as_ref().ok()).await {
+            errors::logged(self, &why, &rq.action_id, &request.correlation_id);
         }
+        answer
     }
 
-    async fn handle(&self, rq: &Rq, request: &RequestContext) -> Result<Increment, ActionError> {
-        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING };
+    async fn handle(&self, rq: &Rq, request: &RequestContext, once: &Once<'_>) -> Result<Increment, ActionError> {
+        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once };
         let page = exchange.of_the_page();
         let rq = page.as_ref().unwrap_or(rq);
         let exchange = Exchange { rq, ..exchange };

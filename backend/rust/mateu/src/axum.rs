@@ -1,13 +1,14 @@
 //! The pages in an axum application.
 
-use crate::http::{Http, Request, Response};
+use crate::http::{Http, IDEMPOTENCY_KEY, Request, Response};
 use crate::uploads::Chunks;
 use crate::{ActionError, Identity, Mateu, Pending};
 use axum::Router;
 use axum::body::{Body, BodyDataStream, Bytes};
-use axum::extract::{Request as Incoming, State};
+use axum::extract::{ConnectInfo, Request as Incoming, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode};
 use futures_core::Stream;
+use std::net::SocketAddr;
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
@@ -31,7 +32,7 @@ fn routes(mateu: Mateu, all: bool) -> Router {
 
 /// Serves the pages at an address, and nothing else.
 pub async fn serve_at(mateu: Mateu, address: &str) -> std::io::Result<()> {
-    axum::serve(tokio::net::TcpListener::bind(address).await?, routes(mateu, true)).await
+    axum::serve(tokio::net::TcpListener::bind(address).await?, routes(mateu, true).into_make_service_with_connect_info::<SocketAddr>()).await
 }
 
 /// The body of a request, as it comes.
@@ -77,8 +78,17 @@ async fn serve(State(http): State<Http>, incoming: Incoming) -> axum::response::
         headers: parts.headers.iter().filter_map(text).collect(),
         body: vec![],
         identity: parts.extensions.get::<Identity>().cloned(),
+        address: parts.extensions.get::<ConnectInfo<SocketAddr>>().map(|c| c.0.ip().to_string()),
     };
-    let (Response { status: code, headers, body }, rest) = http.exchange(request, &mut Coming(body.into_data_stream())).await;
+    let mut body = Coming(body.into_data_stream());
+    let (Response { status: code, headers, body }, rest) = if parts.headers.contains_key(IDEMPOTENCY_KEY) {
+        // Who sends it will ask again: a change is not cut in the middle because they left.
+        let work = tokio::spawn(async move { http.exchange(request, &mut body).await });
+        let Ok(answer) = work.await else { return status(StatusCode::INTERNAL_SERVER_ERROR) };
+        answer
+    } else {
+        http.exchange(request, &mut body).await
+    };
     let mut response = axum::response::Response::builder().status(code);
     for (name, value) in headers {
         response = response.header(name, value);

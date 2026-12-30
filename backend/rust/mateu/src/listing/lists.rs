@@ -382,6 +382,7 @@ impl<'a> Served<'a> {
         for id in &ids {
             self.ensure_reachable(list, id, false).await?;
         }
+        self.ex.once.claim().await?;
         match (facets.crud, facets.deletable) {
             (Some(crud), _) => {
                 for id in &ids {
