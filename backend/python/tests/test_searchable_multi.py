@@ -4,11 +4,15 @@ the ids the field holds, and the labels travel as chips."""
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass, field
 from typing import Annotated
 
+import pytest
+
+from mateu_ui.core.action_guard import MateuForbiddenException
 from mateu_ui.core.registry import MateuRegistry, type_name
 from mateu_ui.core.sync_handler import RunActionRq, SyncHandler
-from mateu_ui.uidl import Listing, LookupLabelSupplier, Searchable, SelectedItem, Selector, action, title, ui
+from mateu_ui.uidl import EyesOnly, Listing, LookupLabelSupplier, Searchable, SelectedItem, Selector, action, title, ui
 
 NAMES = {"h1": "Hotel One", "h2": "Hotel Two", "h3": "Hotel Three"}
 
@@ -31,6 +35,12 @@ class HotelSelector(Listing[HotelRow], Selector, LookupLabelSupplier):
 
     def label(self, field_name, id):
         return NAMES.get(id)
+
+
+@ui("/multi-strict")
+class StrictSelector(HotelSelector):
+    def label(self, field_name, id):
+        return NAMES[id]
 
 
 class CodeRow:
@@ -89,7 +99,7 @@ def find(tree, pred):
     return found
 
 
-def field(answer, name):
+def field_named(answer, name):
     return find(answer, lambda n: n.get("fieldId") == name and "dataType" in n)[0]
 
 
@@ -112,9 +122,9 @@ def multi(field_id, values, labels):
 
 def test_a_multi_valued_field_is_a_searchable_array():
     answer = run(MultiForm)
-    assert (field(answer, "hotels")["dataType"], field(answer, "hotels")["stereotype"]) == ("array", "searchable")
-    assert field(answer, "codes")["dataType"] == "array"
-    assert field(answer, "hotel")["dataType"] == "string"
+    assert (field_named(answer, "hotels")["dataType"], field_named(answer, "hotels")["stereotype"]) == ("array", "searchable")
+    assert field_named(answer, "codes")["dataType"] == "array"
+    assert field_named(answer, "hotel")["dataType"] == "string"
 
 
 def test_the_labels_of_every_id_travel_in_data():
@@ -199,3 +209,57 @@ def test_the_ids_round_trip_into_lists_and_sets():
     CAPTURED.clear()
     run(MultiForm, "capture", {"hotels": ["h2", "h1"], "codes": [7, "8", 7], "hotel": "h3"})
     assert CAPTURED == [(["h2", "h1"], {7, 8})]
+
+
+@dataclass
+class Place:
+    hotels: Annotated[list[str], Searchable(HotelSelector)] = field(default_factory=list)
+
+
+@ui("/multi-edges")
+class EdgeForm:
+    place: Place
+    numbers: Annotated[list[int], Searchable(CodeSelector)] = None  # type: ignore[assignment]
+    maybe: Annotated[list[int] | None, Searchable(CodeSelector)] = None
+    strict: Annotated[list[str], Searchable(StrictSelector)] = None  # type: ignore[assignment]
+    secret: Annotated[list[str], Searchable(HotelSelector), EyesOnly(roles=["boss"])] = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.place = Place(["h1"])
+
+    @action()
+    def capture(self):
+        CAPTURED.append((self.place.hotels, self.numbers, self.maybe))
+
+
+def run_edges(action_id="", state=None):
+    handler = SyncHandler(MateuRegistry(EdgeForm, HotelSelector, CodeSelector, StrictSelector))
+    return json.loads(handler.handle(RunActionRq(
+        route="/multi-edges", consumed_route="_empty", server_side_type=type_name(EdgeForm), action_id=action_id,
+        initiator_component_id="ms", component_state=state or {}, parameters={},
+    )).model_dump_json(by_alias=True))
+
+
+def test_numbers_are_ids_and_not_rows():
+    assert (field_of := field_named(run_edges(), "numbers"))["dataType"] == "array"
+    assert field_of["stereotype"] == "searchable"
+    CAPTURED.clear()
+    run_edges("capture", {"numbers": [1, 2], "maybe": [2], "place-hotels": ["h1", "h2"]})
+    assert CAPTURED == [(["h1", "h2"], [1, 2], [2])]
+
+
+def test_the_selector_of_a_nested_form_s_field_adds_too():
+    answer = run_edges("codesearch-place-hotels", {"place-hotels": ["h1", "h3"]})
+    data = find(answer, lambda n: (n.get("initialData") or {}).get("_searchableMulti"))[0]["initialData"]
+    assert data["_searchableValues"] == ["h1", "h3"]
+    assert data["_searchableLabels"] == {"h1": "Hotel One", "h3": "Hotel Three"}
+
+
+def test_an_id_the_supplier_fails_on_shows_as_itself():
+    data = run_edges("", {"strict": ["h1", "gone"]})["fragments"][0]["data"]
+    assert data["strict-labels"] == {"h1": "Hotel One", "gone": "gone"}
+
+
+def test_the_selector_of_a_field_the_caller_may_not_see_is_refused():
+    with pytest.raises(MateuForbiddenException):
+        run_edges("codesearch-secret", {"secret": ["h1"]})

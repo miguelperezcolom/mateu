@@ -304,7 +304,7 @@ class FieldMapperMixin(MixinBase):
     def grid_row_type(f) -> type | None:
         """The row type of a grid (list-of-complex-rows) field; None when the field is not a
         grid (scalars, strings, enums…)."""
-        if get_origin(f.type) is not list:
+        if get_origin(f.type) is not list or f.has(Searchable):  # ids picked in a selector are no rows
             return None
         args = get_args(f.type)
         arg = args[0] if args else None

@@ -59,6 +59,33 @@ public class SmForm
     public void Capture() => Captured = this;
 }
 
+[UI("/multi-strict")]
+public class SmStrict : Listing<SmNoFilters, SmHotel>, ISelector<SmHotel>, ILookupLabelSupplier
+{
+    public override ListingData<SmHotel> Search(SearchRequest request) => ListingData<SmHotel>.From([]);
+    public SelectedItem Selected(SmHotel row) => new(row.Id, row.Name);
+    public string? Label(string fieldName, object id) => SmHotel.Names[$"{id}"];
+}
+
+public class SmPlace
+{
+    [Searchable(typeof(SmHotels))] public List<string> Hotels { get; set; } = ["h1"];
+}
+
+[UI("/multi-edges")]
+public class SmEdges
+{
+    public static SmEdges? Captured;
+
+    public SmPlace Place { get; set; } = new();
+    [Searchable(typeof(SmCodes))] public List<int> Numbers { get; set; } = [];
+    [Searchable(typeof(SmStrict))] public List<string> Strict { get; set; } = [];
+    [EyesOnly(Roles = ["boss"]), Searchable(typeof(SmHotels))] public List<string> Secret { get; set; } = [];
+
+    [Button]
+    public void Capture() => Captured = this;
+}
+
 /// <summary>[Searchable] on a multi-valued field (Java's SearchableSelection).</summary>
 public class SearchableMultiTests
 {
@@ -206,4 +233,37 @@ public class SearchableMultiTests
         Assert.Equal([guid], SmForm.Captured.Refs);
         Assert.Equal("h3", SmForm.Captured.Hotel);
     }
+
+    [Fact]
+    public void Numbers_are_ids_and_not_rows()
+    {
+        Assert.Equal("searchable", $"{Field(Run(typeof(SmEdges)), "numbers")["stereotype"]}");
+        Run(typeof(SmEdges), "capture", new()
+        {
+            ["numbers"] = new[] { 1, 2 }, ["place-hotels"] = new[] { "h1", "h2" },
+        });
+        Assert.Equal([1, 2], SmEdges.Captured!.Numbers);
+        Assert.Equal(["h1", "h2"], SmEdges.Captured.Place.Hotels);
+    }
+
+    [Fact]
+    public void The_selector_of_a_nested_form_s_field_adds_too()
+    {
+        var answer = Run(typeof(SmEdges), "codesearch-place-hotels", new() { ["place-hotels"] = new[] { "h1", "h3" } });
+        var data = Find(answer, n => n["initialData"] is JsonObject d && d.ContainsKey("_searchableMulti")).First()["initialData"]!;
+        Assert.Equal("""["h1","h3"]""", data["_searchableValues"]!.ToJsonString());
+        Assert.Equal("""{"h1":"Hotel One","h3":"Hotel Three"}""", data["_searchableLabels"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void An_id_the_supplier_fails_on_shows_as_itself()
+    {
+        var answer = Run(typeof(SmEdges), "", new() { ["strict"] = new[] { "h1", "gone" } });
+        Assert.Equal("""{"h1":"Hotel One","gone":"gone"}""",
+            answer["fragments"]![0]!["data"]!["strict-labels"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void The_selector_of_a_field_the_caller_may_not_see_is_refused() =>
+        Assert.Throws<MateuForbiddenException>(() => Run(typeof(SmEdges), "codesearch-secret", new() { ["secret"] = new[] { "h1" } }));
 }

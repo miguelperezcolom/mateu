@@ -8,9 +8,12 @@ appended, duplicates dropped — so the renderer just sets it."""
 
 from __future__ import annotations
 
+import logging
 from typing import Any, get_args, get_origin
 
 from mateu_ui.dtos import CustomEventRecord, UICommand
+
+log = logging.getLogger("mateu.searchable")
 
 FIELD = "_searchableField"
 MULTI = "_searchableMulti"
@@ -34,10 +37,17 @@ def labels_of(field_id: str, ids: list, *suppliers: Any) -> dict[str, str]:
     from mateu_ui.uidl import LookupLabelSupplier
 
     labels: dict[str, str] = {}
+    def said(supplier: Any, one: Any) -> Any:
+        try:
+            return supplier.label(field_id, one)
+        except Exception as e:  # noqa: BLE001 - an id nobody can name (a deleted record) shows as itself
+            log.debug("no label for an id of field %s (%s)", field_id, type(e).__name__)
+            return None
+
     for one in ids:
         label = next(
             (found for s in suppliers if isinstance(s, LookupLabelSupplier)
-             and (found := s.label(field_id, one)) is not None), None)
+             and (found := said(s, one)) is not None), None)
         labels[str(one)] = str(one) if label is None else str(label)
     return labels
 

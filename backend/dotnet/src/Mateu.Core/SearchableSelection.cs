@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using Mateu.Dtos;
 using Mateu.Uidl;
+using Microsoft.Extensions.Logging;
 
 namespace Mateu.Core;
 
@@ -32,8 +33,19 @@ internal static class SearchableSelection
         var labels = new Dictionary<string, string>();
         foreach (var id in ids)
             labels[Text(id)] = suppliers.OfType<ILookupLabelSupplier>()
-                .Select(s => s.Label(fieldId, id is JsonElement ? Text(id) : id)).FirstOrDefault(l => l is not null) ?? Text(id);
+                .Select(s => Said(s, fieldId, id is JsonElement ? Text(id) : id)).FirstOrDefault(l => l is not null) ?? Text(id);
         return labels;
+    }
+
+    /// <summary>The supplier's label; none when it fails: an id nobody can name (a deleted record) shows as itself.</summary>
+    private static string? Said(ILookupLabelSupplier supplier, string fieldId, object id)
+    {
+        try { return supplier.Label(fieldId, id); }
+        catch (Exception e)
+        {
+            MateuLogging.For("Mateu.Searchable").LogDebug("No label for an id of field {Field} ({Error})", fieldId, e.GetType().Name);
+            return null;
+        }
     }
 
     private static string Text(object? value) => value switch

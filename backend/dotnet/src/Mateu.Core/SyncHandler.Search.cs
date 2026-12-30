@@ -41,7 +41,8 @@ internal sealed partial class SyncHandler
         if (_mapper.FindNestedLookup(form, fieldId, only) is not var (owner, property)) throw ActionGuard.NoSuchAction(rq.ActionId!);
         if (rq.ActionId.StartsWith("codesearch-", StringComparison.Ordinal))
             return property.Find<SearchableAttribute>() is { } searchable
-                ? OpenSelector(searchable.Selector, fieldId, rq)
+                ? OpenSelector(searchable.Selector, fieldId, rq, SearchableSelection.IsMultiValued(property),
+                    owner is ILookupLabelSupplier || form is not ILookupLabelSupplier ? owner : form)
                 : throw ActionGuard.NoSuchAction(rq.ActionId);
         if (property.Find<LookupAttribute>() is null) throw ActionGuard.NoSuchAction(rq.ActionId);
         var own = (owner as IOptionsSupplier)?.Options(Naming.CamelCase(property.Name)).ToList();
@@ -78,6 +79,8 @@ internal sealed partial class SyncHandler
         var fieldId = rq.ActionId!["codesearch-".Length..];
         var property = ReflectionMapper.EditableProperties(hostType)
             .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldId);
+        if (property is not null && !ActionGuard.Authorized(ActionGuard.Gate(property)))
+            ActionGuard.Deny($"{hostType.FullName}.{property.Name} denied by [EyesOnly]");
         // a multi-valued field's selector adds to what the field holds, named by the view model or itself
         var multi = property is not null && SearchableSelection.IsMultiValued(property);
         var named = multi && typeof(ILookupLabelSupplier).IsAssignableFrom(hostType) ? Activator.CreateInstance(hostType) : null;

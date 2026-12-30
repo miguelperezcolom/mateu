@@ -81,11 +81,16 @@ class SearchHandlerMixin(MixinBase):
         field_id = (rq.action_id or "")[len("codesearch-"):]
         selector_type: Any = None
         multi = False
+        named = None
         if "-" in field_id:
             holder = form if form is not None else host_type()
-            selector_type = self._nested_field(holder, rq, field_id, Searchable, only).field.marker(Searchable).selector
+            nested = self._nested_field(holder, rq, field_id, Searchable, only)
+            selector_type = nested.field.marker(Searchable).selector
+            multi = searchable_selection.is_multi_valued(nested.field.type)
+            named = nested.owner if isinstance(nested.owner, LookupLabelSupplier) else None
         for f in view_fields(host_type):
             if camel_case(f.name) == field_id and f.has(Searchable):
+                action_guard.ensure_field_visible(self.mapper, host_type, f)
                 selector_type = f.marker(Searchable).selector
                 multi = searchable_selection.is_multi_valued(f.type)
                 break
@@ -100,7 +105,8 @@ class SearchHandlerMixin(MixinBase):
             held = (rq.component_state or {}).get(field_id)
             ids = [v for v in held if v is not None] if isinstance(held, list) else []
             # the view model labels its own ids when it can, else the selector (Java's SearchableValues)
-            named = (form if form is not None else host_type()) if issubclass(host_type, LookupLabelSupplier) else None
+            if named is None and issubclass(host_type, LookupLabelSupplier):
+                named = form if form is not None else host_type()
             initial.update({
                 "fieldId": field_id,
                 searchable_selection.FIELD: field_id,
