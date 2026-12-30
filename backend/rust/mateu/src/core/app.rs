@@ -175,7 +175,30 @@ impl Exchange<'_> {
     }
 }
 
+/// Whether an application has a stream, and says who else is on a record.
+fn follows(code: &Value, options: &App) -> (bool, bool) {
+    let flag = |name: &str, declared: bool| code[name].as_bool().unwrap_or(declared);
+    (flag("liveUpdates", options.live_updates), flag("presence", options.presence))
+}
+
+pub(crate) fn live_of(page: &TypeMeta, model: &dyn crate::Model) -> (bool, bool) {
+    let shell = model.facets().app.and_then(AppPage::shell);
+    let code = shell.and_then(|s| serde_json::to_value(&s.wire).ok()).unwrap_or_default();
+    follows(&code, page.app.as_ref().unwrap_or(&App::default()))
+}
+
 impl Drawing<'_> {
+    /// The values of the header; in an application with a stream, with what was said last of each.
+    pub fn header_values(&self, mut declared: Vec<Value>, live: bool) -> Vec<Value> {
+        let said = if live { self.mateu.live().header_values() } else { Default::default() };
+        for value in &mut declared {
+            if let Some(now) = value["id"].as_str().and_then(|id| said.get(id)) {
+                value["value"] = now.as_str().into();
+            }
+        }
+        declared
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn app(
         &self,
@@ -205,6 +228,7 @@ impl Drawing<'_> {
         let home_route =
             home.map(String::from).or(text(&code, "homeRoute")).or_else(|| first_route(&items).map(String::from)).unwrap_or("_no_home_route".into());
         let flag = |v: &Value, name: &str, declared: bool| on(v[name].as_bool().unwrap_or(declared));
+        let (live, presence) = follows(&code, options);
         let chromeless = flag(&code, "chromeless", options.chromeless);
         let command_center = on(chromeless.is_some() || flag(&code, "commandCenterEnabled", options.command_center).is_some());
         let to_parent = shell.is_some_and(|s| s.back_link_to_parent) || options.back_link.as_deref().is_some_and(|b| b.eq_ignore_ascii_case("PARENT"));
@@ -258,7 +282,8 @@ impl Drawing<'_> {
             "webMcp": on(options.web_mcp),
             "themeToggle": flag(&code, "themeToggle", options.theme_toggle),
             "mobileQr": flag(&code, "mobileQr", options.mobile_qr),
-            "liveUpdates": flag(&code, "liveUpdates", options.live_updates),
+            "liveUpdates": on(live),
+            "presence": on(presence),
             "defaultColorScheme": one_of(code["defaultColorScheme"].as_str().or(options.default_color_scheme.as_deref()), &["light", "dark"]),
             "layout": text(&code, "layout").or(options.layout.clone()).unwrap_or("SINGLE_SLOT".into()),
             "accentColor": text(&code, "accentColor").or(options.accent_color.clone()),
@@ -284,7 +309,7 @@ impl Drawing<'_> {
             "followLabel": text(&code, "followLabel"),
             "followingLabel": text(&code, "followingLabel"),
             "shortcuts": array(&code, "shortcuts").iter().filter_map(|s| shortcut(s, mount)).collect::<Vec<_>>(),
-            "headerValues": array(&code, "headerValues"),
+            "headerValues": self.header_values(array(&code, "headerValues").to_vec(), live),
         });
         let mut widgets: Vec<Value> = shell.map(|s| &s.widgets[..]).unwrap_or_default().iter().map(|w| self.map_component(w)).collect();
         match own.and_then(AppPage::widgets) {

@@ -18,7 +18,7 @@ pub trait Chunks: Send {
 }
 
 /// All of them at once.
-pub(crate) struct Whole(pub Vec<u8>);
+pub struct Whole(pub Vec<u8>);
 impl Chunks for Whole {
     fn next(&mut self) -> Pending<'_, Option<Vec<u8>>> {
         let piece = Some(std::mem::take(&mut self.0)).filter(|b| !b.is_empty());

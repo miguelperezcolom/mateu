@@ -65,7 +65,12 @@ fn now() -> String {
 
 /// A moment as an entry of the inbox says it: in UTC.
 fn said_as(seconds: u64) -> String {
-    let (days, minutes) = ((seconds / 86_400) as i64, seconds % 86_400 / 60);
+    moment(seconds)[..16].replace('T', " ")
+}
+
+/// A moment in UTC, as in ISO 8601.
+pub fn moment(seconds: u64) -> String {
+    let (days, of_day) = ((seconds / 86_400) as i64, seconds % 86_400);
     // The civil date of a day count: https://howardhinnant.github.io/date_algorithms.html
     let z = days + 719_468;
     let (era, day) = (z.div_euclid(146_097), z.rem_euclid(146_097));
@@ -73,7 +78,8 @@ fn said_as(seconds: u64) -> String {
     let of_year = day - (365 * year + year / 4 - year / 100);
     let month = (5 * of_year + 2) / 153;
     let (d, m) = (of_year - (153 * month + 2) / 5 + 1, if month < 10 { month + 3 } else { month - 9 });
-    format!("{:04}-{m:02}-{d:02} {:02}:{:02}", year + era * 400 + i64::from(m <= 2), minutes / 60, minutes % 60)
+    let year = year + era * 400 + i64::from(m <= 2);
+    format!("{year:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", of_day / 3600, of_day / 60 % 60, of_day % 60)
 }
 
 impl<'a> Exchange<'a> {
@@ -189,8 +195,10 @@ impl<'a> Exchange<'a> {
             };
             message["key"] = id.into();
             // What the action did is done: the user reads the message all the same.
-            if let Err(why) = self.mateu.inbox().add(user, entry).await {
-                self.mateu.log(&format!("A message could not be kept in the inbox: {} [ref {}]", why.0, self.request.correlation_id));
+            match self.mateu.inbox().add(user, entry.clone()).await {
+                // Their other sessions see it now.
+                Ok(()) => self.mateu.live().notify(user, entry),
+                Err(why) => self.mateu.log(&format!("A message could not be kept in the inbox: {} [ref {}]", why.0, self.request.correlation_id)),
             }
         }
         answer
@@ -204,5 +212,6 @@ mod tests {
         for (seconds, text) in [(0, "1970-01-01 00:00"), (951_782_400, "2000-02-29 00:00"), (1_798_588_740, "2026-12-29 23:59")] {
             assert_eq!(super::said_as(seconds), text);
         }
+        assert_eq!(super::moment(1_798_588_799), "2026-12-29T23:59:59Z");
     }
 }

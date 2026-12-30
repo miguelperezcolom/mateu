@@ -49,8 +49,8 @@ impl Chunks for Coming {
 /// A piece on its way, with what gives the next one.
 type Piece = Pin<Box<dyn Future<Output = (Box<dyn Chunks>, Result<Option<Vec<u8>>, ActionError>)> + Send>>;
 
-/// The rest of an answer, as it goes.
-struct Going(Option<Piece>);
+/// An answer as it goes: what there is of it, and the rest.
+struct Going(Vec<u8>, Option<Piece>);
 impl Going {
     fn piece(mut from: Box<dyn Chunks>) -> Piece {
         Box::pin(async move {
@@ -62,9 +62,12 @@ impl Going {
 impl Stream for Going {
     type Item = Result<Bytes, Box<dyn std::error::Error + Send + Sync>>;
     fn poll_next(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        let Some(piece) = &mut self.0 else { return Poll::Ready(None) };
+        if !self.0.is_empty() {
+            return Poll::Ready(Some(Ok(std::mem::take(&mut self.0).into())));
+        }
+        let Some(piece) = &mut self.1 else { return Poll::Ready(None) };
         let Poll::Ready((from, piece)) = piece.as_mut().poll(context) else { return Poll::Pending };
-        self.0 = matches!(piece, Ok(Some(_))).then(|| Self::piece(from));
+        self.1 = matches!(piece, Ok(Some(_))).then(|| Self::piece(from));
         Poll::Ready(piece.map_err(|why| why.0).map(|p| p.map(Bytes::from)).transpose())
     }
 }
@@ -93,7 +96,10 @@ async fn serve(State(http): State<Http>, incoming: Incoming) -> axum::response::
     for (name, value) in headers {
         response = response.header(name, value);
     }
-    let body = rest.map_or_else(|| Body::from(body), |rest| Body::from_stream(Going(Some(Going::piece(rest)))));
+    let body = match rest {
+        Some(rest) => Body::from_stream(Going(body, Some(Going::piece(rest)))),
+        None => Body::from(body),
+    };
     response.body(body).unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
 }
 

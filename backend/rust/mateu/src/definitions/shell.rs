@@ -183,7 +183,7 @@ impl Drawing<'_> {
             "globalSearchEnabled": on(search.is_object()), "globalSearchSource": source(&search["source"]),
             "actions": list(&shell["actions"]).filter_map(flow).collect::<Vec<_>>(), "restSources": sources.wire(None),
             "shortcuts": list(&shell["shortcuts"]).filter_map(|s| shortcut(s, &at)).collect::<Vec<_>>(),
-            "headerValues": list(&shell["headerValues"]).filter(|v| !v["id"].is_null()).map(header_value).collect::<Vec<_>>(),
+            "headerValues": self.header_values(list(&shell["headerValues"]).filter(|v| !v["id"].is_null()).map(header_value).collect(), flag("liveUpdates").is_some()),
             "liveUpdates": flag("liveUpdates"), "presence": flag("presence"),
             "idleSession": idle_session(shell["idleTimeoutMinutes"].as_f64(), warning, shell["idleSignOutUrl"].as_str(), &at),
             "requiredCapabilities": needed.iter().filter(|(_, needed)| *needed).map(|(name, _)| *name).collect::<Vec<_>>(),

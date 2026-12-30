@@ -174,6 +174,45 @@ it can. In the form of a stored record (a `Crud`, an editable view) a number nob
 value. One that is typed, or that is in a page with nothing stored, is rounded, and so is an `id`: the
 record it opens is another one, or none. **Make those ids a `String`.**
 
+### Live updates
+
+With `app(…, live_updates = true)` each browser keeps a stream open, and the server says what changes without being
+asked. Give a `Live` to the builder and keep a clone of it:
+
+```rust
+use mateu::prelude::*;
+use mateu::Live;
+
+#[ui("", app(title = "Front desk", inbox = true, live_updates = true, presence = true))]
+#[derive(Default)]
+struct FrontDesk {}
+impl AppPage for FrontDesk {
+    fn shell(&self) -> Option<AppShell> {
+        let day = wire::HeaderValueDto::new().id("day").label("Business date").value("1 May");
+        Some(AppShell { wire: wire::AppDto::new().header_values([day]), ..AppShell::default() })
+    }
+}
+
+fn build() -> Result<(Mateu, Live), mateu::BuildError> {
+    let live = Live::new();
+    Ok((Mateu::new().page::<FrontDesk>().live(live.clone()).build()?, live))
+}
+
+fn close_the_day(live: &Live) {
+    live.header_value("day", "2 May");
+    live.notify("ana", AppNotification::new("close-1", "The day is closed"));
+}
+```
+
+- `header_value` changes a value of the header in every open session, and is what the next ones start with.
+- `notify`, `notify_all`, `remove` and `refresh` change the bell of a user, by the name of their `Identity`. Store the
+  entry first: this only shows it. A message with `persistence("inbox")` reaches the user's other sessions by itself.
+- It reaches the sessions of this process. With several instances, say it in each.
+
+With `presence = true` the page of a record shows who else has it open and who is editing it. Only callers with a name
+take part, and only on records they can open. With several instances, implement `PresenceStore` over something they share
+and give it to `.presence_store(…)`. With `live_updates` a change shows at once; without it, within ten seconds.
+
 ### Files
 
 A `String` field with `file_upload` takes a file, and a `Vec<String>` several. With no storage the file is in the value,

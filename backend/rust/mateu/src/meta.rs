@@ -492,7 +492,7 @@ options! {
         title: Option<String>, subtitle: Option<String>, variant: Option<String>, layout: Option<String>, accent_color: Option<String>,
         page_width: Option<String>, density: Option<String>, density_toggle: bool, ask_label: Option<String>, ask_icon: Option<String>,
         back_link: Option<String>, theme_toggle: bool, default_color_scheme: Option<String>, command_center: bool, chromeless: bool,
-        access_keys: bool, web_mcp: bool, live_updates: bool, mobile_qr: bool, idle_timeout_minutes: Option<f64>,
+        access_keys: bool, web_mcp: bool, live_updates: bool, presence: bool, mobile_qr: bool, idle_timeout_minutes: Option<f64>,
         idle_warning_seconds: Option<i64>, idle_sign_out_url: Option<String>, inbox: bool,
     }
     AutoSave { action: Option<String>, debounce_millis: Option<i64>, }

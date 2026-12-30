@@ -10,6 +10,7 @@ pub(crate) mod fields;
 pub(crate) mod forms;
 pub(crate) mod header;
 pub(crate) mod increment;
+pub(crate) mod live;
 pub(crate) mod naming;
 pub(crate) mod once;
 pub(crate) mod parts;
@@ -32,10 +33,12 @@ use crate::context::RequestContext;
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::idempotency::{IdempotencyStore, InMemoryKeys};
 use crate::inbox::{InMemoryInbox, InboxStore};
+use crate::live::{Change, InMemoryPresence, Live, PresenceStore};
 use crate::meta::TypeMeta;
 use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
 use increment::Increment;
+use live::Followed;
 use once::{Answered, Once};
 use registry::Registry;
 use request::{Exchange, Rq};
@@ -43,7 +46,8 @@ use routes::{Route, Routes};
 use seals::Sealer;
 use serde_json::Value;
 use std::collections::HashSet;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::atomic::AtomicU64;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 type SlotText = dyn Fn(&str, &RequestContext) -> Option<String> + Send + Sync;
 type Translate = dyn Fn(&str, &RequestContext) -> Option<String> + Send + Sync;
@@ -79,6 +83,10 @@ struct Parts {
     inbox: Box<dyn InboxStore>,
     uploads: crate::http::Uploads,
     keys: Box<dyn IdempotencyStore>,
+    live: Live,
+    presence: Box<dyn PresenceStore>,
+    /// When the ones that went silent were last taken out, in seconds.
+    swept: AtomicU64,
     /// The texts already said to be missing.
     missing: Mutex<HashSet<String>>,
 }
@@ -104,6 +112,8 @@ pub struct MateuBuilder {
     inbox: Option<Box<dyn InboxStore>>,
     storages: Vec<Box<dyn FileStorage>>,
     keys: Option<Box<dyn IdempotencyStore>>,
+    live: Live,
+    presence: Option<Box<dyn PresenceStore>>,
 }
 
 impl MateuBuilder {
@@ -164,6 +174,16 @@ impl MateuBuilder {
         self.keys = Some(Box::new(store));
         self
     }
+    /// What tells the open sessions of an application with `app(…, live_updates = true)` that something changed: keep a clone.
+    pub fn live(mut self, live: Live) -> Self {
+        self.live = live;
+        self
+    }
+    /// Where it is kept who has each record open, with `app(…, presence = true)`: in memory if it is not said.
+    pub fn presence_store(mut self, store: impl PresenceStore + 'static) -> Self {
+        self.presence = Some(Box::new(store));
+        self
+    }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
         self.http = options;
         self
@@ -210,6 +230,9 @@ impl MateuBuilder {
             registry.learn(page)?;
         }
         registry.told_apart()?;
+        let presence = self.presence.unwrap_or_else(|| Box::<InMemoryPresence>::default());
+        let live = self.live.clone();
+        presence.on_change(Arc::new(move |scope, record| live.tell(Change::Presence { scope: scope.into(), record: record.into() })));
         let uploads = crate::http::Uploads::new(self.storages)?;
         for page in registry.types() {
             let lost = |storage: Option<&str>| !uploads.knows(storage);
@@ -235,6 +258,9 @@ impl MateuBuilder {
             detailed_errors: self.detailed_errors.unwrap_or_else(|| env("MATEU_ERRORS_DETAILED").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
             http: self.http,
             uploads,
+            live: self.live,
+            presence,
+            swept: AtomicU64::new(0),
             keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
             missing: Mutex::default(),
@@ -262,6 +288,15 @@ impl Mateu {
     }
     pub(crate) fn uploads(&self) -> &crate::http::Uploads {
         &self.0.uploads
+    }
+    pub(crate) fn live(&self) -> &Live {
+        &self.0.live
+    }
+    pub(crate) fn presence(&self) -> &dyn PresenceStore {
+        &*self.0.presence
+    }
+    pub(crate) fn swept(&self) -> &AtomicU64 {
+        &self.0.swept
     }
     pub(crate) fn sealer(&self) -> &Sealer {
         &self.0.sealer
@@ -322,9 +357,13 @@ impl Mateu {
     /// The answer to the body of a request, as JSON. Only a refusal is an error: any other failure is an answer the
     /// user reads.
     pub async fn answer(&self, body: &Value, request: &RequestContext) -> Result<Value, Forbidden> {
+        self.answered(body, request, &OnceLock::new()).await
+    }
+
+    pub(crate) async fn answered(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
         let rq = Rq::read(body);
         let once = Once::new(&*self.0.keys, &rq, request);
-        let answer = match errors::caught(self.handle(&rq, request, &once)).await {
+        let answer = match errors::caught(self.handle(&rq, request, &once, followed)).await {
             Ok(increment) => Ok(increment.wire()),
             Err(ActionError(error)) if error.is::<Answered>() => return Ok(error.downcast::<Answered>().map(|a| a.0).unwrap_or_default()),
             Err(error) => match error.find::<Forbidden>() {
@@ -341,8 +380,8 @@ impl Mateu {
         answer
     }
 
-    async fn handle(&self, rq: &Rq, request: &RequestContext, once: &Once<'_>) -> Result<Increment, ActionError> {
-        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once };
+    async fn handle(&self, rq: &Rq, request: &RequestContext, once: &Once<'_>, followed: &OnceLock<Followed>) -> Result<Increment, ActionError> {
+        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once, followed };
         let page = exchange.of_the_page();
         let rq = page.as_ref().unwrap_or(rq);
         let exchange = Exchange { rq, ..exchange };
@@ -367,6 +406,9 @@ impl Mateu {
             return Ok(answer);
         }
         if let Some(answer) = exchange.asked_by_the_shell().await? {
+            return Ok(answer);
+        }
+        if let Some(answer) = exchange.followed_by_the_shell().await? {
             return Ok(answer);
         }
         if let Some(answer) = exchange.app()? {

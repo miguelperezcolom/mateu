@@ -477,10 +477,11 @@ listings, lists inside a page, routed tabs and the audit trail; the date matrix;
 wizards, editable views, foldouts, collections with their detail and dashboards; pages, routes, menus
 and data sources written in YAML, with the REST proxy (the application gives the HTTP client); the
 security defaults (CORS off, only declared actions run, `eyes_only` / `read_only_unless` /
-`disabled_unless` against the identity the host authenticated); an axum adapter. Not yet: MCP, micro
-frontends, the static bundle exporter, server-side sign-in, offline use, the test harness, parts that
-load later, large-file uploads, long-running tasks with progress, the PWA / mobile manifest and
-observability. YAML definitions are read once, at start-up.
+`disabled_unless` against the identity the host authenticated); the inbox and the global search of an
+app; file uploads to a storage; `Idempotency-Key`; live updates and record presence; an axum adapter.
+Not yet: MCP, micro frontends, the static bundle exporter, server-side sign-in, offline data and
+screens, the test harness, parts that load later, long-running tasks with progress, the PWA / mobile
+manifest and observability. YAML definitions are read once, at start-up.
 
 Port idiom (Rust): a screen is a struct read by macros at compile time; what it decides while it runs
 is a trait it implements (`Page`, `Crud`, `List`, `Wizard`, `EditableView`, `CollectionDetail`), and

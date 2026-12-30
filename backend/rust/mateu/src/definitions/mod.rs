@@ -179,6 +179,21 @@ impl<'a> Exchange<'a> {
         }
     }
 
+    /// The application in YAML the request is of: where it is, and what it says. It is at the base of its interface, or
+    /// at the route itself when no interface is declared there.
+    pub(crate) fn authored_app(&self) -> Result<Option<(String, Value)>, ActionError> {
+        let routes = &self.mateu.definitions().specs.routes;
+        for at in [routes.mount_of(&self.rq.route).base, norm(&self.rq.route).to_string()] {
+            if routes.refuses(self.request.identity.as_ref(), &at) {
+                return Err(denied("route refused by routes.yaml"));
+            }
+            if let Some(shell) = self.seen(&at)?.filter(|s| s.layout["type"] == "AppShell") {
+                return Ok(Some((at, shell.layout.clone())));
+            }
+        }
+        Ok(None)
+    }
+
     /// A page of an application written in YAML, asked for from outside it: the shell answers, open on that page.
     fn shell_around(&self) -> Answer {
         let rq = self.rq;
@@ -409,13 +424,9 @@ fn options_of(exchange: Exchange<'_>, page: &'static TypeMeta, kind: &str, id: &
 /// A call the shell declares, by what it is for.
 async fn app_source(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     let (rq, definitions) = (exchange.rq, exchange.mateu.definitions());
-    let mount = definitions.specs.routes.mount_of(&rq.route);
-    if definitions.specs.routes.refuses(exchange.request.identity.as_ref(), &mount.base) {
-        return Err(denied("route refused by routes.yaml"));
-    }
-    let shell = exchange.seen(&mount.base)?.filter(|s| s.layout["type"] == "AppShell");
+    let shell = exchange.authored_app()?;
     let (role, field) = (rq.parameter("_appSource").unwrap_or_default(), rq.parameter("_field").unwrap_or_default());
-    let Some(call) = shell.and_then(|s| shell::declared_source(&s.layout, role, field)) else {
+    let Some(call) = shell.and_then(|(_, layout)| shell::declared_source(&layout, role, field)) else {
         return Ok(data("_restfetchError", json!({"status": 404, "message": "The app shell declares no such source"})));
     };
     let call = definitions.specs.sources.resolve(&call);

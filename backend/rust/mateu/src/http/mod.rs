@@ -12,11 +12,13 @@ pub(crate) use uploads::{Uploads, digest_of};
 
 use crate::Mateu;
 use crate::context::{Identity, RequestContext};
+use crate::core::live::{Stream, UPDATES, event};
 use crate::effect::Forbidden;
 use crate::uploads::{Chunks, Whole};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 pub const CORRELATION: &str = "X-Mateu-Correlation-Id";
 pub const BUILD: &str = "X-Mateu-Build";
@@ -127,6 +129,13 @@ fn digest(mateu: &Mateu) -> String {
     sha.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect()
 }
 
+/// What goes after the body of an answer.
+enum Rest {
+    Nothing,
+    File(Box<dyn Chunks>),
+    Live(Box<dyn Chunks>),
+}
+
 /// The pages of a `Mateu` over HTTP.
 #[derive(Debug, Clone)]
 pub struct Http {
@@ -154,11 +163,11 @@ impl Http {
         }
     }
 
-    /// The answer, whole.
+    /// The answer, whole. The stream of an application ends after its first event.
     pub async fn answer(&self, mut request: Request) -> Response {
         let mut body = Whole(std::mem::take(&mut request.body));
-        let (mut response, rest) = self.exchange(request, &mut body).await;
-        if let Some(mut rest) = rest {
+        let (mut response, rest) = self.begun(request, &mut body).await;
+        if let Rest::File(mut rest) = rest {
             while let Ok(Some(piece)) = rest.next().await {
                 response.body.extend(piece);
             }
@@ -168,26 +177,42 @@ impl Http {
 
     /// The answer to a request whose body, which is not in it, is still coming. What is returned beside the response
     /// goes after its body, a piece at a time.
-    pub async fn exchange(&self, mut request: Request, body: &mut dyn Chunks) -> (Response, Option<Box<dyn Chunks>>) {
+    pub async fn exchange(&self, request: Request, body: &mut dyn Chunks) -> (Response, Option<Box<dyn Chunks>>) {
+        let (response, rest) = self.begun(request, body).await;
+        (
+            response,
+            match rest {
+                Rest::Nothing => None,
+                Rest::File(rest) | Rest::Live(rest) => Some(rest),
+            },
+        )
+    }
+
+    async fn begun(&self, mut request: Request, body: &mut dyn Chunks) -> (Response, Rest) {
         let path = request.path.split('?').next().unwrap_or_default().to_string();
         let api = path.strip_prefix(&self.base_url).and_then(|p| p.strip_prefix(API)).or_else(|| path.strip_prefix(API));
-        let mut rest = None;
+        let mut rest = Rest::Nothing;
         let mut response = if (api, request.method.as_str()) == (Some("upload"), "POST") {
             self.upload(&request, body).await
         } else {
             loop {
                 match body.next().await {
-                    Ok(Some(piece)) if request.body.len() + piece.len() > MAX_BODY => return (Response::new(413), None),
+                    Ok(Some(piece)) if request.body.len() + piece.len() > MAX_BODY => return (Response::new(413), Rest::Nothing),
                     Ok(Some(piece)) => request.body.extend(piece),
                     Ok(None) => break,
-                    Err(_) => return (Response::new(400), None),
+                    Err(_) => return (Response::new(400), Rest::Nothing),
                 }
             }
             match (api.and_then(|api| api.strip_prefix("files/")), request.method.as_str()) {
                 (Some(id), "GET" | "HEAD") => {
                     let (file, content) = self.file(&request, id).await;
-                    rest = content;
+                    rest = content.map_or(Rest::Nothing, Rest::File);
                     file
+                }
+                _ if (api.is_some_and(|a| a.split('/').next() == Some("sse")), request.method.as_str()) == (true, "POST") => {
+                    let (first, stream) = self.sync(&request, true).await;
+                    rest = stream.map_or(Rest::Nothing, |stream| Rest::Live(Box::new(stream)));
+                    first
                 }
                 _ => self.whole(&request, &path, api).await,
             }
@@ -211,7 +236,7 @@ impl Http {
             (None, _) => Response::new(404),
             (Some(_), "OPTIONS") => self.preflight(request),
             (Some("upload"), "POST") => self.upload_target(request).await,
-            (Some(kind), "POST") => self.sync(request, kind == "sse").await,
+            (Some(_), "POST") => self.sync(request, false).await.0,
             (Some(_), _) => Response::new(405).with("Allow", "POST"),
         }
     }
@@ -270,29 +295,35 @@ impl Http {
         response.body(content_type, file.bytes)
     }
 
-    async fn sync(&self, request: &Request, streamed: bool) -> Response {
+    async fn sync(&self, request: &Request, streamed: bool) -> (Response, Option<Stream>) {
         if !is_json(request.header("content-type")) {
-            return Response::new(415).body("text/plain; charset=utf-8", "Mateu endpoints accept only application/json bodies");
+            return (Response::new(415).body("text/plain; charset=utf-8", "Mateu endpoints accept only application/json bodies"), None);
         }
         let context = self.context(request);
         let correlation_id = context.correlation_id.clone();
         let body = if request.body.trim_ascii().is_empty() { b"{}" } else { &request.body[..] };
+        let (mut following, followed) = (None, OnceLock::new());
         let answer = match serde_json::from_slice::<Value>(body) {
-            Ok(body) => self.mateu.answer(&body, &context).await,
+            Ok(body) => {
+                if streamed && body["actionId"] == UPDATES {
+                    following = Some(self.mateu.live().follow());
+                }
+                self.mateu.answered(&body, &context, &followed).await
+            }
             Err(why) => Ok(self.mateu.error(why.into(), "", &correlation_id)),
         };
         let response = match answer {
-            Ok(answer) if streamed => Response::new(200)
-                .with("Cache-Control", "no-cache, no-transform")
-                .with("X-Accel-Buffering", "no")
-                .body("text/event-stream", format!("data: {answer}\n\n")),
+            Ok(answer) if streamed => {
+                Response::new(200).with("Cache-Control", "no-cache, no-transform").with("X-Accel-Buffering", "no").body("text/event-stream", event(&answer))
+            }
             Ok(answer) => Response::new(200).body(JSON, answer.to_string()),
             Err(Forbidden(_)) => {
                 let message = json!({"variant": "error", "position": "middle", "title": "", "text": "Forbidden", "duration": 0});
                 Response::new(403).body(JSON, json!({"messages": [message]}).to_string())
             }
         };
-        response.with(CORRELATION, correlation_id)
+        let stream = following.zip(followed.into_inner()).map(|(following, followed)| Stream::new(self.mateu.clone(), followed, following));
+        (response.with(CORRELATION, correlation_id), stream)
     }
 
     fn origin<'r>(&self, request: &'r Request) -> Option<&'r str> {
