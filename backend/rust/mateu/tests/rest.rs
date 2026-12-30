@@ -354,6 +354,20 @@ async fn the_options_of_a_field_are_asked_for_wherever_it_is() {
     }
 }
 
+#[test]
+fn an_option_that_does_nothing_is_said_when_it_starts() {
+    #[ui("/host")]
+    #[derive(Default)]
+    struct Host {
+        #[field(subresource, participates_in_host_save)]
+        stays: Stays,
+    }
+    let said = Arc::new(Mutex::new(vec![]));
+    let kept = said.clone();
+    Mateu::new().page::<Host>().log(move |line| kept.lock().unwrap().push(line.to_string())).build().unwrap();
+    assert!(said.lock().unwrap().iter().any(|line| line.starts_with("Host.stays: participates_in_host_save")));
+}
+
 #[ui("/shown")]
 #[derive(Default)]
 struct Shown {}

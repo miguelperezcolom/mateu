@@ -327,6 +327,14 @@ impl MateuBuilder {
         exporters.push(Box::new(CsvExporter));
         let env = |name: &str| std::env::var(name).ok();
         let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
+        for page in registry.types() {
+            page.fields.iter().filter(|f| f.participates_in_host_save).for_each(|f| {
+                log(&format!(
+                    "{}.{}: participates_in_host_save does nothing here: the list saves its own changes, and not when its page is saved",
+                    page.name, f.id
+                ));
+            });
+        }
         let set = |name: &str| env(name).filter(|v| !v.trim().is_empty());
         let expo =
             self.expo_push.unwrap_or_else(|| set("MATEU_PUSH_EXPO_ENABLED").is_some_and(|v| matches!(v.trim().to_lowercase().as_str(), "true" | "1" | "yes")));
