@@ -9,11 +9,14 @@ use super::way::text_of;
 use crate::Model;
 use crate::component::Json;
 use crate::effect::{ActionError, Effect, Forbidden, UserError};
+use crate::hooks::AppPage;
 use crate::inbox::{AnyNotifications, AppNotification, InboxStore};
 use serde_json::{Value, json};
 
 const SEARCH: &str = "_globalsearch";
 const INBOX: &str = "_notifications-";
+/// What a selector of the header offers, as the user types.
+const CONTEXT: &str = "_appcontext-search-";
 
 /// The caller's inbox in one request: the entries the application says, and the ones kept for the caller.
 struct Inbox<'a> {
@@ -97,17 +100,27 @@ impl<'a> Exchange<'a> {
     /// The answer to what the shell asks: only the application's own struct says it.
     pub async fn asked_by_the_shell(&self) -> Answer {
         let id = self.rq.action_id.as_str();
-        if id != SEARCH && !id.starts_with(INBOX) {
+        if id != SEARCH && !id.starts_with(INBOX) && !id.starts_with(CONTEXT) {
             return Ok(None);
         }
         let registry = self.mateu.registry();
         let named = self.rq.server_side_type.as_deref().and_then(|t| registry.by_name(t));
         let app = named.or(registry.app()).filter(|page| page.app.is_some());
+        if let (Some(field), None, None) = (id.strip_prefix(CONTEXT), app, named)
+            && let Some((_, shell)) = self.authored_app()?
+        {
+            let drawing = self.drawing();
+            return self.options_of(field, shell["contextSelectors"].as_array().into_iter().flatten().map(|s| drawing.shell_selector(s)).collect()).map(Some);
+        }
         let app = app.ok_or_else(|| Forbidden(format!("'{}' is of an application, and none is named", id.chars().take(120).collect::<String>())))?;
         access::ensure_may_open(self.who(), app)?;
         let mut model = (app.create)();
         model.open(self.request);
         let facets = model.facets();
+        if let Some(field) = id.strip_prefix(CONTEXT) {
+            let shell = facets.app.and_then(AppPage::shell).and_then(|s| serde_json::to_value(&s.wire).ok()).unwrap_or_default();
+            return self.options_of(field, self.drawing().selectors(app, facets.app, &shell)).map(Some);
+        }
         if id == SEARCH {
             let search = facets.global_search.ok_or_else(|| UserError::new("This application has no global search"))?;
             let text = self.rq.parameters.get("searchText").map(text_of).unwrap_or_default();
@@ -120,6 +133,19 @@ impl<'a> Exchange<'a> {
         }
         let kept = self.user().map(|user| (self.mateu.inbox(), user));
         self.inbox(&*model, Inbox { ex: *self, own: facets.notifications, kept }).await.map(Some)
+    }
+
+    /// The options of one of the selectors the caller has, whose label has what they wrote.
+    fn options_of(&self, field: &str, selectors: Vec<Value>) -> Result<Increment, ActionError> {
+        let selector = selectors.iter().find(|s| s["fieldName"] == field);
+        let selector =
+            selector.ok_or_else(|| UserError::new(format!("{} is not a context selector of this app", field.chars().take(120).collect::<String>())))?;
+        let wanted = self.rq.parameters.get("searchText").filter(|v| !v.is_null()).map(text_of).unwrap_or_default().trim().to_lowercase();
+        let options = selector["options"].as_array().into_iter().flatten();
+        let found = options.filter(|o| o["label"].as_str().unwrap_or_default().to_lowercase().contains(&wanted));
+        let content: Vec<Value> = found.map(|o| json!({"value": o["value"], "label": o["label"]})).collect();
+        let count = content.len();
+        Ok(self.data(&format!("_appcontext_{field}"), json!({"content": content, "totalElements": count, "pageSize": count, "pageNumber": 0})))
     }
 
     async fn inbox(&self, app: &dyn Model, inbox: Inbox<'_>) -> Result<Increment, ActionError> {

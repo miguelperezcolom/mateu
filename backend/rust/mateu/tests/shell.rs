@@ -351,3 +351,53 @@ async fn a_menu_has_other_applications() {
     assert_eq!(menu[1]["submenus"][0]["label"], "Others");
     assert!(Mateu::new().page::<Broken>().build().unwrap_err().0.contains("with `remote`"));
 }
+
+#[ui("/desk", app = "Desk")]
+#[derive(Default)]
+struct Desk_ {}
+impl AppPage for Desk_ {
+    fn context_options(&self, selector: &str) -> Vec<wire::OptionDto> {
+        let all: &[(&str, &str)] = if selector == "hotel" { &[("1", "Mirador Centre"), ("2", "Harbour")] } else { &[("x", "Secret")] };
+        all.iter().map(|(value, label)| wire::OptionDto::new().value(*value).label(*label)).collect()
+    }
+}
+#[actions]
+impl Desk_ {
+    #[app_context("Hotel")]
+    fn hotel(&self) -> String {
+        String::new()
+    }
+    #[app_context("Ledger")]
+    #[eyes_only(roles = ["boss"])]
+    fn ledger(&self) -> String {
+        String::new()
+    }
+}
+
+#[tokio::test]
+async fn a_selector_is_searched_by_who_has_it() {
+    let folder = std::env::temp_dir().join(format!("mateu-selector-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("routes.yaml"), "routes:\n  - {route: office, layout: office.yaml}\n").unwrap();
+    std::fs::write(folder.join("office.yaml"), "layout:\n  type: AppShell\n  title: Office\n  contextSelectors:\n    - {fieldName: team, label: Team, options: [{value: a, label: Alpha}, {value: b, label: Beta}]}\n").unwrap();
+    let app = Mateu::new().page::<Desk_>().log(|_| {}).build().unwrap();
+    let authored = Mateu::new().definitions(&folder).log(|_| {}).build().unwrap();
+    std::fs::remove_dir_all(folder).unwrap();
+    let ana = RequestContext { identity: Some(Identity::named("ana")), ..RequestContext::default() };
+    let search = async |app: &Mateu, route: &str, field: &str, text: &str| {
+        let rq = json!({"route": route, "actionId": format!("_appcontext-search-{field}"), "parameters": {"searchText": text}});
+        app.answer(&rq, &ana).await.unwrap()
+    };
+    let found = search(&app, "/desk", "hotel", " MIR").await;
+    let one = json!({"content": [{"value": "1", "label": "Mirador Centre"}], "totalElements": 1, "pageSize": 1, "pageNumber": 0});
+    assert_eq!(found["fragments"][0]["data"]["_appcontext_hotel"], one);
+    assert_eq!(search(&app, "/desk", "hotel", "").await["fragments"][0]["data"]["_appcontext_hotel"]["totalElements"], 2);
+    assert_eq!(
+        search(&authored, "/office", "team", "be").await["fragments"][0]["data"]["_appcontext_team"]["content"],
+        json!([{"value": "b", "label": "Beta"}])
+    );
+    for field in ["ledger", "nothing"] {
+        let answer = search(&app, "/desk", field, "").await.to_string();
+        assert!(answer.contains("is not a context selector") && !answer.contains("Secret"));
+    }
+}

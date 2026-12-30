@@ -132,7 +132,7 @@ impl Drawing<'_> {
         .into()
     }
 
-    fn shell_selector(&self, selector: &Value) -> Value {
+    pub(crate) fn shell_selector(&self, selector: &Value) -> Value {
         let name = text_of(&selector["fieldName"]);
         let option = |o: &Value| json!({"value": text_of(&o["value"]), "label": self.t(&text(&o["label"]).unwrap_or_else(|| text_of(&o["value"])))});
         let label = said(selector["label"].as_str()).map_or_else(|| humanize(&name), |l| self.t(l));

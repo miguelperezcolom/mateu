@@ -245,8 +245,7 @@ impl Drawing<'_> {
         let command_center = on(chromeless.is_some() || flag(&code, "commandCenterEnabled", options.command_center).is_some());
         let to_parent = shell.is_some_and(|s| s.back_link_to_parent) || options.back_link.as_deref().is_some_and(|b| b.eq_ignore_ascii_case("PARENT"));
         let parent = registry.above(mount).filter(|_| to_parent);
-        let mut selectors: Vec<Value> = array(&code, "contextSelectors").iter().map(|s| self.selector(s)).collect();
-        selectors.extend(self.declared_selectors(page, own));
+        let selectors = self.selectors(page, own, &code);
         let mut actions: Vec<Value> = array(&code, "contextActions").iter().map(|a| self.header_action(a, mount)).collect();
         actions.extend(own.map(AppPage::header_actions).unwrap_or_default().iter().map(|a| obj(serde_json::to_value(a).unwrap_or_default()).into()));
         let facets = model.facets();
@@ -420,6 +419,13 @@ impl Drawing<'_> {
             Value::Array(submenus) => submenus,
             _ => unreachable!("a folder is made with its submenus"),
         }
+    }
+
+    /// The selectors of the header the caller has: the ones of the shell, and the ones its struct declares.
+    pub fn selectors(&self, app: &'static TypeMeta, own: Option<&dyn AppPage>, code: &Value) -> Vec<Value> {
+        let mut selectors: Vec<Value> = array(code, "contextSelectors").iter().map(|s| self.selector(s)).collect();
+        selectors.extend(self.declared_selectors(app, own));
+        selectors
     }
 
     fn declared_selectors(&self, app: &'static TypeMeta, own: Option<&dyn AppPage>) -> Vec<Value> {
