@@ -61,3 +61,62 @@ public sealed record Document
     /// <summary>Shown and handed to the browser's print dialog at once.</summary>
     public Document Printed() => new(Filename, MediaType, Content, LazyContent, DocumentDisposition.Inline, true);
 }
+
+/// <summary>Paper sizes of a <see cref="PageSetup"/>.</summary>
+public enum PaperSize { A4, Letter }
+
+/// <summary>The sizes of <see cref="PaperSize"/> in PostScript points (1/72 inch).</summary>
+public static class PaperSizes
+{
+    public static float WidthPt(this PaperSize paper) => paper == PaperSize.Letter ? 612f : 595.28f;
+
+    public static float HeightPt(this PaperSize paper) => paper == PaperSize.Letter ? 792f : 841.89f;
+}
+
+/// <summary>How an <see cref="IDocumentRenderer"/> lays a document out. The header and footer are plain text
+/// repeated on every page; <c>{page}</c>, <c>{pages}</c> and <c>{title}</c> are replaced by the page number, the
+/// page count and <c>Title</c>. Each may hold up to three parts separated by <c>|</c> — left, centre and right.
+/// EXPERIMENTAL (documents API). (Mirrors Java's io.mateu.uidl.data.PageSetup.)</summary>
+public sealed record PageSetup
+{
+    /// <summary>The default footer: the page number on the right.</summary>
+    public const string PageNumbers = "||{page} / {pages}";
+
+    private readonly float _marginMm = 18;
+
+    public PaperSize Paper { get; init; } = PaperSize.A4;
+    public bool Landscape { get; init; }
+
+    /// <summary>The margin on every side, in millimetres; 18 when not positive.</summary>
+    public float MarginMm
+    {
+        get => _marginMm;
+        init => _marginMm = value <= 0 ? 18 : value;
+    }
+
+    public string? Title { get; init; }
+    public string? Header { get; init; }
+    public string? Footer { get; init; }
+
+    /// <summary>A4 portrait, 18 mm margins, page numbers in the footer.</summary>
+    public static PageSetup A4() => new() { Footer = PageNumbers };
+
+    /// <summary>US Letter portrait, 18 mm margins, page numbers in the footer.</summary>
+    public static PageSetup Letter() => new() { Paper = PaperSize.Letter, Footer = PageNumbers };
+}
+
+/// <summary>Turns HTML into a printable document (a PDF) — a port for invoices, registration cards and reports.
+/// <b>Mateu ships no implementation</b>: your application implements it with the library of its choice and
+/// returns the bytes from an action wrapped in a <see cref="Document"/>. EXPERIMENTAL (documents API).
+/// (Mirrors Java's io.mateu.uidl.interfaces.DocumentRenderer.)</summary>
+public interface IDocumentRenderer
+{
+    /// <summary>The media type of what <see cref="Render(string, PageSetup)"/> produces.</summary>
+    string MediaType => Document.PdfMediaType;
+
+    /// <summary>Renders <paramref name="html"/> laid out by <paramref name="setup"/>.</summary>
+    byte[] Render(string html, PageSetup setup);
+
+    /// <summary>Renders <paramref name="html"/> on A4 with page numbers.</summary>
+    byte[] Render(string html) => Render(html, PageSetup.A4());
+}

@@ -553,7 +553,8 @@ public static partial class MateuExtensions
         // the app's default colour scheme (<meta name="mateu-color-scheme">), ahead of the theme script
         var colorScheme = ColorSchemes.Of(MobileManifest.AppTypeOf(registry, baseUrl),
             MobileManifest.AppTypeOf(registry, baseUrl) is null ? app.Services.GetService<SyncHandler>()?.MountShell(baseUrl) : null);
-        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(ColorSchemes.Head(html, colorScheme), signIn, mobileApp), publicBase + prefix,
+        var metaType = MobileManifest.AppTypeOf(registry, baseUrl);
+        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(ColorSchemes.Head(UiPage.WithMetas(html, metaType), colorScheme), signIn, mobileApp), publicBase + prefix,
             MobileManifest.Derive(MobileManifest.AppTypeOf(registry, baseUrl),
                 app.Services.GetService<SyncHandler>()?.MountShell(baseUrl)), versionSkew?.BuildId, pwaOption, publicBase);
         app.Use(async (ctx, next) =>

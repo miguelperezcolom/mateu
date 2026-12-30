@@ -21,6 +21,26 @@ namespace Mateu.Core;
 /// </remarks>
 internal static class UiPage
 {
+    /// <summary><paramref name="html"/> with the [Meta] elements of <paramref name="type"/> at the end of its
+    /// head (Java's IndexPage extraHead), attribute values escaped.</summary>
+    public static string WithMetas(string html, Type? type)
+    {
+        // reflection does not promise the order of repeated attributes; the metadata keeps the declared one
+        var tags = string.Concat((type?.GetCustomAttributesData() ?? [])
+            .Where(d => d.AttributeType == typeof(Mateu.Uidl.MetaAttribute))
+            .Select(d =>
+            {
+                string Named(string name) => d.NamedArguments.FirstOrDefault(a => a.MemberName == name).TypedValue.Value as string ?? "";
+                var attributes = new[]
+                {
+                    ("name", Named("Name")), ("http-equiv", Named("HttpEquiv")), ("charset", Named("Charset")),
+                }.Where(a => a.Item2.Length > 0).Append(("content", d.ConstructorArguments[0].Value as string ?? ""));
+                return "<meta " + string.Join(" ", attributes.Select(a => $"{a.Item1}=\"{System.Net.WebUtility.HtmlEncode(a.Item2)}\"")) + ">";
+            }));
+        var end = html.IndexOf("</head>", StringComparison.Ordinal);
+        return tags.Length == 0 || end < 0 ? html : html.Insert(end, tags);
+    }
+
     /// <summary>The renderer the server serves, when not passed to <c>MapMateu(ui: …)</c>.</summary>
     public const string EnvVar = "MATEU_UI";
 
