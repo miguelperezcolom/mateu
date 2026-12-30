@@ -19,6 +19,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Rust: `defaultParams` of a route start a page written in code too.
 - Rust: a button keeps its `#[shortcut]` without `#[action]`.
 - Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
+- Web: text searched while a list was still loading keeps its rows; the slower first answer put the whole list back.
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
 - Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.
