@@ -4,7 +4,7 @@ import { client, meta, stripUndefined, type ComponentDto, type Json } from "../d
 import { YamlAppShell } from "./yamlAppShell.js";
 import type { AccessGate, AppOptions, MenuItemOptions } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
-import type { AppHeaderAction, AppShell, MenuEntry } from "../uidl/app.js";
+import type { AppHeaderAction, AppShell, MenuEntry, RemoteMenu } from "../uidl/app.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { densityWireName, humanize, humanizeConstant, pageWidthWireName } from "./naming.js";
 import { enumMembers, methodsWith, viewFields, type EnumLike } from "./reflection.js";
@@ -67,7 +67,9 @@ export class AppMapper {
 
   private applyMountRouting(items: Json[], mount: string, appSsn: string, prefix = ""): Json[] {
     return items.map((item) => {
-      if (item["remote"]) return { ...item, uriPrefix: mount };
+      const remote = item["remoteSpec"] as Json | undefined;
+      // lowered by the SAME helper as a YAML shell's `type: RemoteMenu`
+      if (remote) return this.yamlShell().menu([remote], mount, prefix)[0]!;
       if ((item["rules"] as unknown[])?.length) return item;
       if (!item["route"]) return { ...item, submenus: this.applyMountRouting((item["submenus"] as Json[]) ?? [], mount, appSsn, prefix) };
       const path = relative(mount, prefix, item["route"] as string);
@@ -83,7 +85,16 @@ export class AppMapper {
     });
   }
 
+  private remoteEntry(spec: RemoteMenu, label: string | undefined, name: string): Json {
+    if (!spec.baseUrl?.trim()) throw new Error(`the remote menu '${name || label}' needs a baseUrl`);
+    const path = spec.path ?? (name ? "/" + name : undefined);
+    if (!path && !label) throw new Error(`the remote menu at ${spec.baseUrl} needs a path or a label`);
+    // (route "" so that the shell's own walks pass it by until it is lowered at its mount)
+    return { remoteSpec: stripUndefined({ ...spec, type: "RemoteMenu", path, label: label || undefined }), route: "", submenus: [] };
+  }
+
   private menuEntry(e: MenuEntry): Json {
+    if (e.remote) return this.remoteEntry(e.remote, e.label, "");
     return stripUndefined({
       label: this.mapper.T(e.label),
       route: e.route ?? "",
@@ -118,6 +129,11 @@ export class AppMapper {
       if (!this.mapper.authorized(m.markers["eyesOnly"] as AccessGate)) continue;
       const o = (m.markers["menuItem"] ?? {}) as MenuItemOptions;
       if (o.view && !this.mapper.authorized(classMarker<AccessGate>(o.view, "eyesOnly"))) continue;
+      if (o.remote) {
+        const group = trimSlashes(o.group ?? "");
+        ((group ? folderOf(group)["submenus"] : items) as Json[]).push(this.remoteEntry(o.remote, o.label, m.name));
+        continue;
+      }
       const route = o.view ? "/" + normalizeRoute(classMarker<string>(o.view, "ui")) : (o.route ?? "/" + m.name);
       const label = o.label ?? (o.view ? (classMarker<string>(o.view, "title") ?? humanize(m.name)) : humanize(m.name));
       const entry: Json = stripUndefined({

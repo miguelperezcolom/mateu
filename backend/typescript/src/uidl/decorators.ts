@@ -558,6 +558,8 @@ export const banner = (theme: BannerOptions["theme"] = "INFO", titleText = "", o
   marker({ banner: { theme, title: titleText, ...options } });
 
 export interface MenuItemOptions {
+  /** A section of another app, in place of `route` / `view`; the method name is its path. */
+  remote?: import("./app.js").RemoteMenu;
   label?: string;
   /** The view the entry opens (its route), else `route`, else "/" + the method's name. */
   view?: Function;

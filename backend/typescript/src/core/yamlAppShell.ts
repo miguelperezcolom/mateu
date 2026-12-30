@@ -99,7 +99,7 @@ export class YamlAppShell {
     readonly mapNode: (node: unknown) => ComponentDto,
   ) {}
 
-  private menu(raw: unknown, mount: string, prefix: string): Json[] {
+  menu(raw: unknown, mount: string, prefix: string): Json[] {
     const out: Json[] = [];
     for (const item of (Array.isArray(raw) ? raw : []) as Json[]) {
       if (!item || typeof item !== "object") continue;
