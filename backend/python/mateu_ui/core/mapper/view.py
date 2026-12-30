@@ -54,6 +54,7 @@ from ..registry import type_name
 from ..titles import record_title, titled_by_data
 from ._base import MixinBase
 from .composed_page_header import composed_page_header
+from .. import crud_navigation
 from .decorations import triggered_action_ids
 from .layout import section_affordance_ids
 from ._common import (
@@ -308,6 +309,19 @@ class ViewMapperMixin(MixinBase):
                     )
                 )
             ] + children
+
+        # a page authored over a crud's sub-screen gets the crud's navigation (its own ids win)
+        navigation = crud_navigation.current.get()
+        if navigation is not None and navigation.view_type is cls:
+            toolbar, buttons, actions = list(toolbar), list(buttons), list(actions)
+            drawn = {b.action_id for b in [*toolbar_buttons, *buttons]}
+            for target, injected in ((toolbar, navigation.toolbar), (buttons, navigation.buttons)):
+                for label, aid in injected:
+                    if aid not in drawn and not crud_navigation.owns(cls, aid):
+                        target.append(Button(label=self.T(label), action_id=aid))
+                        actions.append(Action(id=aid, validation_required=False))
+        else:
+            navigation = None
 
         compact = bool(class_flag(cls, "__mateu_compact__", False))
         page_type = page_type_of(cls)

@@ -93,6 +93,12 @@ def meta(content: str, *, name: str = "", http_equiv: str = "", charset: str = "
     return deco
 
 
+def no_crud_navigation(cls: type) -> type:
+    """A page authored over a crud's sub-screen keeps only its own buttons (Java's ``@NoCrudNavigation``)."""
+    setattr(cls, "__mateu_no_crud_navigation__", True)
+    return cls
+
+
 def wizard_layout(mode: str) -> Callable[[type], type]:
     """Chooses how a Wizard is laid out: "steps" (default — one step at a time), "accumulative" —
     the current step editable under a read-only "Previous answers" recap of every completed step —
