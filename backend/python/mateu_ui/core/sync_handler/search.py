@@ -55,7 +55,7 @@ from mateu_ui.uidl.placement import Lookup
 from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
-from mateu_ui.uidl import LookupLabelSupplier
+from mateu_ui.uidl import LookupLabelSupplier, ValidationSupplier
 from ._base import MixinBase
 from .record_not_found import RecordNotFound
 from ._common import (
@@ -838,7 +838,10 @@ class SearchHandlerMixin(MixinBase):
     @staticmethod
     def required_missing(entity, element, mapper=None) -> list[str]:
         """The labels of the required fields left empty — only the ones the user can edit
-        (``validation.editable``: a locked one carries no constraint)."""
+        (``validation.editable``: a locked one carries no constraint). A ``ValidationSupplier``'s own
+        rules replace them, as on the client."""
+        if isinstance(entity, ValidationSupplier):
+            return []
         out = []
         for f in view_fields(element):
             if f.has(Required) and not hidden_in_current_form(f) and editable(mapper, element, f):
@@ -854,7 +857,10 @@ class SearchHandlerMixin(MixinBase):
         A field the crud record form being checked does not render (``HiddenInCreate()`` on a
         create, ``HiddenInEditor()`` on an edit) is skipped: the client sent no validation for
         it (Java's ServerConstraintCheck → PageFormBuilder.rendersAsInput), and so is one the user
-        cannot edit (``validation.editable`` — Java's PageFormBuilder.isEditable)."""
+        cannot edit (``validation.editable`` — Java's PageFormBuilder.isEditable). None of a
+        ``ValidationSupplier``."""
+        if isinstance(entity, ValidationSupplier):
+            return []
         fields = [
             f for f in view_fields(element)
             if not hidden_in_current_form(f) and editable(mapper, element, f)

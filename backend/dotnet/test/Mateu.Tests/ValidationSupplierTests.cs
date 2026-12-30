@@ -48,6 +48,35 @@ public class VsEmbed
     public Dialog Open() => new() { Content = new ModelViewComponent(new VsDetail()) };
 }
 
+public class VsRecord : IValidationSupplier
+{
+    public string Id { get; set; } = "";
+    [Required] public string Name { get; set; } = "";
+    public IReadOnlyList<Validation> Validations() => [];
+}
+
+[UI("vs/records")]
+public class VsRecords : Crud<VsRecord>
+{
+    public static int Saved;
+    public override IEnumerable<VsRecord> Fetch(string? search) => [new() { Id = "r1", Name = "One" }];
+    public override void Save(VsRecord entity) => Saved++;
+}
+
+public class VsNamed
+{
+    [Required] public string Name { get; set; } = "";
+}
+
+[UI("vs/editable")]
+public class VsEditable : AutoEditableView<VsNamed>, IValidationSupplier
+{
+    public static int Saved;
+    public override VsNamed Load() => new();
+    public override void Persist(VsNamed entity) => Saved++;
+    public IReadOnlyList<Validation> Validations() => [];
+}
+
 /// <summary>IValidationSupplier and ModelViewComponent (Java's ValidationSupplier, ModelViewComponent).</summary>
 public class ValidationSupplierTests
 {
@@ -76,6 +105,26 @@ public class ValidationSupplierTests
         var refused = Assert.Throws<UserFacingException>(() => Run(typeof(VsPlain), "vs/plain", "save"));
         Assert.Contains("Cannot be empty", refused.Message);
         Assert.Equal(0, VsPlain.Saved);
+    }
+
+    [Fact]
+    public void A_crud_saves_a_record_that_supplies_its_own()
+    {
+        VsRecords.Saved = 0;
+        Handler.Handle(new RunActionRqDto
+        {
+            Route = "vs/records/r1/edit", ServerSideType = typeof(VsRecords).FullName, ActionId = "save",
+            ComponentState = new() { ["name"] = "" },
+        });
+        Assert.Equal(1, VsRecords.Saved);
+    }
+
+    [Fact]
+    public void An_editable_view_that_supplies_its_own_saves()
+    {
+        VsEditable.Saved = 0;
+        Run(typeof(VsEditable), "vs/editable/edit", "save");
+        Assert.Equal(1, VsEditable.Saved);
     }
 
     [Fact]

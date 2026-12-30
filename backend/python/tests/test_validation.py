@@ -254,3 +254,35 @@ def test_an_open_maximum_reads_as_javas_integer_max_value():
             "Size must be between 2 and 2147483647",
         )
     ]
+
+
+class SuppliedRecord(ValidationSupplier):
+    id: str = ""
+    name: Annotated[str, Required()] = "one"
+    age: Annotated[int, Min(18)] = 18
+
+    def __init__(self, id=""):
+        self.id = id
+
+    def validations(self):
+        return []
+
+
+SUPPLIED_SAVED: list = []
+
+
+@ui("val-supplied-records")
+class SuppliedRecords(Crud[SuppliedRecord]):
+    def fetch(self, search=None):
+        return [SuppliedRecord("r1")]
+
+    def save(self, item):
+        SUPPLIED_SAVED.append((item.name, item.age))
+
+
+def test_a_crud_saves_a_record_that_supplies_its_own_validations():
+    SyncHandler(MateuRegistry(SuppliedRecords)).handle(RunActionRq(
+        route="val-supplied-records/r1/edit", server_side_type=type_name(SuppliedRecords), action_id="save",
+        component_state={"name": "", "age": 3},
+    ))
+    assert SUPPLIED_SAVED == [("", 3)]

@@ -1106,7 +1106,8 @@ internal sealed partial class SyncHandler
     }
 
     private static List<string> RequiredMissing(object entity, Type element, bool? creating = null) =>
-        ReflectionMapper.EditableProperties(element)
+        // a supplier's rules replace the annotated ones, as on the client
+        entity is IValidationSupplier ? [] : ReflectionMapper.EditableProperties(element)
             // a field the form did not render cannot be asked for (Java's ServerConstraintCheck)
             .Where(p => creating is null || !ReflectionMapper.HiddenInForm(p, creating.Value ? "new" : "edit"))
             // nor one the user cannot edit: a locked field carries no constraint
