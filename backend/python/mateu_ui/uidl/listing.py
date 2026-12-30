@@ -183,6 +183,11 @@ class Crud(Generic[T]):
         New button and refuses a forced ``new``/``create`` (403)."""
         return True
 
+    def can_view(self) -> bool:
+        """Whether a record has a page of its own (Java's ``Crud.canView()``). False makes the rows open
+        nothing and answers not-found at ``/{id}``."""
+        return True
+
     def can_edit(self) -> bool:
         """Whether the user may edit records here (Java's ``Crud.canEdit()``). False refuses a
         forced ``edit``/``save``/``save-and-next``/``update-row`` and the ``/{id}/edit`` route (403)."""

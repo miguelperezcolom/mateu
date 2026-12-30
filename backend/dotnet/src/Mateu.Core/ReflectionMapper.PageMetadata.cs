@@ -16,8 +16,11 @@ internal sealed partial class ReflectionMapper
     /// ("Cannot be empty"). An absent value satisfies every bound but the required one (Bean
     /// Validation's reading). A [Hidden("expr")] field's constraints are relaxed while it is hidden,
     /// as Java's ValidationMapper does. Emitted in field-declaration order.</summary>
-    private List<ValidationDto> MapValidations(Type type, IReadOnlyCollection<PropertyInfo>? only = null)
+    private List<ValidationDto> MapValidations(Type type, IReadOnlyCollection<PropertyInfo>? only = null, object? instance = null)
     {
+        // a view that supplies its own replaces every derived one (Java's ValidationMapper)
+        if (instance is IValidationSupplier supplier)
+            return supplier.Validations().Select(v => new ValidationDto(v.Condition, v.FieldId, v.Message)).ToList();
         var validations = new List<ValidationDto>();
         AddValidations(type, only, "", validations, 0);
         // the class's cross-field [FormValidation]s after the field constraints (Java's
@@ -44,6 +47,7 @@ internal sealed partial class ReflectionMapper
     /// form is sent).</summary>
     private IEnumerable<string> RowViolations(Type type, object instance, int depth = 0)
     {
+        if (instance is IValidationSupplier) yield break;
         foreach (var p in EditableProperties(type).Where(p => p.CanRead && IsEditable(type, p)))
         {
             if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden)) continue;
@@ -269,6 +273,8 @@ internal sealed partial class ReflectionMapper
     private static void AddViolations(Type type, object instance, List<(PropertyInfo, string)> broken, int depth,
         Func<PropertyInfo, bool>? include, bool includeRequired)
     {
+        // a supplier's rules replace the annotated ones (Java's ServerConstraintCheck)
+        if (instance is IValidationSupplier) return;
         var invariant = System.Globalization.CultureInfo.InvariantCulture;
         foreach (var p in EditableProperties(type).Where(p => p is { CanRead: true, CanWrite: true }))
         {

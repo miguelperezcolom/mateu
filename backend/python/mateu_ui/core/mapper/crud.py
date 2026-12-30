@@ -185,6 +185,8 @@ class CrudMapperMixin(MixinBase):
         # edit never takes from the client (editable_in_a_row); each committed cell dispatches the
         # crud's update-row action (Java parity).
         inline = getattr(cls, "__mateu_inline_editing__", False)
+        # can_view() False: the rows open nothing, unless the crud edits them in a drawer
+        opens_records = _capable(instance or cls(), "can_view") or bool(getattr(cls, "__mateu_edit_in_drawer__", False))
         columns: list[GridColumn] = []
         # the rows open by click: the technical id is not a column (W-V-TABLE-ID); HiddenInList(): the
         # entity field has no listing column (Java's ListingColumnBuilder)
@@ -209,7 +211,7 @@ class CrudMapperMixin(MixinBase):
                 tooltip_path=self.tooltip_path_of(f),
                 value_labels=value_labels_of(f.type),
                 # the first column opens the record (Java: ListRouteResolver.withViewOnFirstColumn)
-                action_id="view" if not columns else None,
+                action_id="view" if not columns and opens_records else None,
             ), f), f), f.type, grouped=self.group_by_of(element) is not None)))
         # Crud.display() (CrudDisplay): New / Delete on | off | disabled — a disabled affordance
         # travels as a disabled button, an off one does not travel (Java's ListRouteResolver).

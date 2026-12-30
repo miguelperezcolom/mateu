@@ -359,6 +359,11 @@ class CrudHandlerMixin(MixinBase):
         may_create = not read_only_crud and display.create.enabled()
         may_edit = not read_only_crud and _capable(crud, "can_edit")
         may_delete = not read_only_crud and display.delete.enabled()
+        may_view = _capable(crud, "can_view")
+        # no record page (can_view False): a typed or bookmarked one is not served either — hiding the
+        # row link is UX, this is the rule (Java's ViewRouteResolver)
+        if mode == "view" and id_ is not None and not may_view:
+            raise RecordNotFound(id_)
         # create or update is decided by the ROUTE (crud_save: no id = insert), so that is what is
         # gated, whatever the action calls itself
         persists = aid in ("create", "save", SAVE_AND_NEXT)
@@ -372,6 +377,9 @@ class CrudHandlerMixin(MixinBase):
             # the Undo of a delete is offered only by a crud that declares Restorable
             or (aid == Restorable.RESTORE_ACTION and not is_restorable(crud))
             or (aid == "edit" and not may_edit)
+            # a drawer crud's "view" opens its editor, so it is the edit gate that holds there
+            or (aid == "view" and not may_view
+                and not (getattr(crud_type, "__mateu_edit_in_drawer__", False) and may_edit))
             or (aid in (None, "") and mode == "new" and not may_create)
             or (aid in (None, "") and mode == "edit" and not may_edit)
         )
@@ -476,7 +484,7 @@ class CrudHandlerMixin(MixinBase):
         if aid in ("cancel-new", "cancel-view"):
             return self.navigate(base_route, None, rq)
         if aid == "cancel-edit":
-            return self.navigate(base_route if id_ is None else f"{base}/{id_}", None, rq)
+            return self.navigate(base_route if id_ is None or not may_view else f"{base}/{id_}", None, rq)
         if aid in (None, ""):
             if mode == "new":
                 return self.render_entity(
@@ -1314,7 +1322,7 @@ class CrudHandlerMixin(MixinBase):
         if id_ is None and self.mapper._crud_display(type(crud), crud).create.enabled():
             # a create's confirmation offers "Add another" (the crud can still create)
             return self.navigate_after_create(base_route, rq)
-        if id_ is not None and self.record_page_edits(crud, True):
+        if id_ is not None and _capable(crud, "can_view") and self.record_page_edits(crud, True):
             # edit in place: the save stays on the record (its page is the edit form)
             return self.navigate(f"{base_route.rstrip('/')}/{id_}", "Saved", rq)
         return self.navigate(base_route, "Saved", rq)

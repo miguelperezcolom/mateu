@@ -93,7 +93,7 @@ internal sealed partial class ReflectionMapper
             EmitsName = emits,
             Rules = MapRules(modelType, model),
             // the entity's constraints ride on the view page too (Java emits them on both)
-            Validations = MapValidations(modelType),
+            Validations = MapValidations(modelType, instance: model as IValidationSupplier ?? view as IValidationSupplier),
             PageType = mode == "edit" ? "form" : "detail",
             // the editor guards what was typed, like any create/edit form
             ConfirmOnNavigationIfDirty = mode == "edit",
