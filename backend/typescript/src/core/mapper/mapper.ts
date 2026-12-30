@@ -552,8 +552,8 @@ export class Mapper {
     const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: readableState(cls, initial, marker ? unreadableContext(f, instance) : []), actions: [], style: "width: 100%;" } as unknown as ComponentDto;
     let content: ComponentDto = wrapper;
     if (marker) {
-      const heading = subresourceTitle(f);
-      const pageTitle = classMarker<string>(instance.constructor, "title") ?? "";
+      const heading = this.T(subresourceTitle(f));
+      const pageTitle = this.T(classMarker<string>(instance.constructor, "title") ?? "");
       const showTitle =
         marker.showTitle &&
         !(currentTab && (heading.toLowerCase() === currentTab[0].toLowerCase() || (currentTab[1] === 1 && currentTab[2] === 1))) &&
@@ -562,7 +562,7 @@ export class Mapper {
       if (showTitle) parts.push(client(meta("Text", { text: heading, container: "h3", noMargins: true }), { style: "", cssClasses: "mateu-subresource-title" }));
       if (marker.help) {
         parts.push(
-          client(meta("Text", { text: marker.help, container: "p", noMargins: true }), {
+          client(meta("Text", { text: this.T(marker.help), container: "p", noMargins: true }), {
             style: "color: var(--lumo-secondary-text-color, #666); margin: 0 0 .5rem 0;",
             cssClasses: "mateu-subresource-help",
           }),

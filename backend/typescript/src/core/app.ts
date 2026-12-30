@@ -380,7 +380,7 @@ export function renderApp(handler: SyncHandler, appMapper: AppMapper, cls: Funct
   if (md["noBreadcrumbs"] && (shellBackLink ?? appOptions(cls).backLink ?? "").toUpperCase() === "PARENT") {
     const [route, label] = parentLink(handler.registry, md["rootRoute"] as string);
     md["backRoute"] = route;
-    md["backLabel"] = label;
+    md["backLabel"] = handler.mapper.optT(label);
   }
   if (routedMount !== undefined) asRoutedMaster(handler, md, cls, routedMount, rq);
   const home = routedMount !== undefined ? undefined : (md["homeRoute"] as string | undefined);

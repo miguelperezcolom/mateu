@@ -471,7 +471,7 @@ export class CrudMapper {
   private readonly mayRead: MayRead = (f) => this.mapper.permitted(f);
 
   mapCrud(cls: Function, element: Function, route: string, instance: CrudBase<unknown>): Json {
-    const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+    const title = this.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
     // HeroSearch: a centered hero header over the listing, results as cards, no auto-search
     const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true ? (instance as unknown as { heroTitle(): string | undefined; heroSubtitle(): string | undefined; heroImage(): string | undefined }) : undefined;
     const grouped = groupByOf(element, this.mayRead) !== undefined;
@@ -511,7 +511,7 @@ export class CrudMapper {
       }),
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );
-    const heroSection = hero ? client(meta("HeroSection", { title: hero.heroTitle(), subtitle: hero.heroSubtitle(), image: hero.heroImage(), centered: true })) : undefined;
+    const heroSection = hero ? client(meta("HeroSection", { title: this.mapper.optT(hero.heroTitle()), subtitle: this.mapper.optT(hero.heroSubtitle()), image: hero.heroImage(), centered: true })) : undefined;
     const page = client(meta("Page"), { children: heroSection ? [heroSection, crud] : [crud], style: compact ? undefined : FULL_WIDTH });
     const actions: Json[] = [
       { id: "search", validationRequired: false },
@@ -541,7 +541,7 @@ export class CrudMapper {
   mapListing(cls: Function, route: string): Json {
     const lt = listingTypes(cls)!;
     const rowType = lt.row;
-    const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+    const title = this.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
     const caps = capabilities(cls);
     const rowsClickable = caps.navigable || caps.editable;
     const grouped = groupByOf(rowType, this.mayRead) !== undefined;
@@ -613,7 +613,7 @@ export class CrudMapper {
     const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true;
     const heroView = instance as unknown as { heroTitle?: () => string; heroSubtitle?: () => string; heroImage?: () => string };
     if (hero) {
-      const heroSection = client(meta("HeroSection", { title: heroView.heroTitle?.(), subtitle: heroView.heroSubtitle?.(), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
+      const heroSection = client(meta("HeroSection", { title: this.mapper.optT(heroView.heroTitle?.()), subtitle: this.mapper.optT(heroView.heroSubtitle?.()), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
       page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, ...pageChildren] });
     } else if (bridged) page = client(meta("Page"), { children: pageChildren, style: FULL_WIDTH });
     else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons }), { children: pageChildren });
@@ -1212,7 +1212,7 @@ export class CrudHandler {
       if (mode === "edit") return this.renderEntity(crudType, element, await this.getOrNew(crud, element, id), "edit", `${baseRoute}/${id}/edit`, rq);
       // an island's listing is a block of the host page: it does not name the window
       const island = (rq.route ?? "").includes(EMBEDDED_MARKER);
-      return this.handler.fragmentResponse(classMarker<string>(crudType, "title") ?? humanize(crudType.name), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq, undefined, !island);
+      return this.handler.fragmentResponse(this.mapper.T(classMarker<string>(crudType, "title") ?? humanize(crudType.name)), this.crudMapper.mapCrud(crudType, element, baseRoute, crud), rq, undefined, !island);
     }
     if (aid.startsWith(NESTED_ACTION_PREFIX)) {
       const stored = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
@@ -1593,7 +1593,7 @@ export class CrudHandler {
       }
       const bridged = caps.navigable || caps.editable || caps.creatable || caps.deletable;
       const route = bridged ? baseRoute : (rq.consumedRoute ?? "_empty");
-      return this.handler.fragmentResponse(classMarker<string>(cls, "title") ?? humanize(cls.name), this.crudMapper.mapListing(cls, route), rq);
+      return this.handler.fragmentResponse(this.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name)), this.crudMapper.mapListing(cls, route), rq);
     }
     return this.handler.runAction(cls, view, rq);
   }

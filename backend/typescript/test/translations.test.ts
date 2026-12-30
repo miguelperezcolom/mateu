@@ -8,7 +8,7 @@ import { createSyncHandler, type HandlerOptions } from "../src/core/handler.js";
 import { MateuRegistry } from "../src/core/registry.js";
 import { withRequest } from "../src/core/request.js";
 import { TranslationRegistry } from "../src/core/translations.js";
-import { button, label, Message, title, TranslationsSupplier, ui, type Translations } from "../src/index.js";
+import { button, Crud, label, Listing, Message, step, title, TranslationsSupplier, ui, Wizard, type Translations } from "../src/index.js";
 
 class CodeMessages extends TranslationsSupplier {
   translations(): Translations[] {
@@ -21,6 +21,26 @@ class CodeMessages extends TranslationsSupplier {
 class Translated {
   @label("orders.onlyEnglish") note = "";
   @button() go(): Message { return new Message("went"); }
+}
+
+class Note { id = ""; name = ""; }
+@ui("i18n-crud")
+@title("${i18n.orders.title}")
+class TranslatedCrud extends Crud(Note) {
+  fetch() { return []; }
+  get() { return undefined; }
+  save() {}
+  delete() {}
+}
+@ui("i18n-listing")
+@title("orders.title")
+class TranslatedListing extends Listing(Note) {
+  search() { return []; }
+}
+@ui("i18n-wizard")
+@title("${i18n.orders.title}")
+class TranslatedWizard extends Wizard {
+  @step(1) name = "";
 }
 
 const root = mkdtempSync(join(tmpdir(), "mateu-i18n-"));
@@ -39,7 +59,7 @@ writeFileSync(join(root, "orders.yaml"), `layout:
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const render = async (locale: string | null, route = "/orders", options: HandlerOptions = {}): Promise<string> => {
-  const handler = createSyncHandler(new MateuRegistry([CodeMessages, Translated]), { specsDirectory: root, logger: { warn: () => {}, error: () => {}, info: () => {} }, ...options });
+  const handler = createSyncHandler(new MateuRegistry([CodeMessages, Translated, TranslatedCrud, TranslatedListing, TranslatedWizard]), { specsDirectory: root, logger: { warn: () => {}, error: () => {}, info: () => {} }, ...options });
   return JSON.stringify(await withRequest({ locale, headers: {}, query: {} }, () => handler.handle({ route })));
 };
 
@@ -71,6 +91,13 @@ describe("translations", () => {
     expect(es).toContain("Only in English");
     expect(es).not.toContain("orders.onlyEnglish");
     expect(es).not.toContain("${i18n");
+  });
+
+  test.each(["/i18n-crud", "/i18n-listing", "/i18n-wizard"])("the title of %s", async (route) => {
+    const es = await render("es", route);
+    expect(es).toContain("Pedidos");
+    expect(es).not.toMatch(/orders\.title/);
+    expect(await render("en", route)).not.toContain("Pedidos");
   });
 
   test("an app translator runs too, and a key is still looked up", async () => {

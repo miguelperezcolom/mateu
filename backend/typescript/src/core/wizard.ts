@@ -80,9 +80,9 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   const stepFields = viewFields(cls).map((f) => [f, stepOf(f)] as const);
   const currentFields = stepFields.filter(([, s]) => s === current).map(([f]) => f);
   const fields = currentFields.map((f) => mapper.mapField(f, wizard, resultStep));
-  const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+  const title = mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
   const titleText = client(meta("Text", { text: title, container: "h2" }), { style: "margin: 0;" });
-  const stepTitle = (i: number) => wizard.stepTitle(i);
+  const stepTitle = (i: number) => mapper.optT(wizard.stepTitle(i));
   const hasResult = completion !== undefined && total > 1;
   const shown: number[] = [];
   for (let i = 1; i <= (hasResult ? total - 1 : total); i++) if (steps.applies(i)) shown.push(i);
@@ -299,7 +299,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   let step = typeof raw === "number" ? Math.trunc(raw) : 1;
   const steps = new Steps(cls, wizard);
   const route = rq.consumedRoute || "_empty";
-  const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+  const title = handler.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
   const render = (s: number) => handler.fragmentResponse(title, mapWizard(handler.mapper, cls, wizard, route, s), rq);
   const aid = rq.actionId ?? "";
   if (isLookupSearch(aid)) return answerLookup(handler, rq, wizard, [], viewFields(cls).filter((f) => stepOf(f) === step));

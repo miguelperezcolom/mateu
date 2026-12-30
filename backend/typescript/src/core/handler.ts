@@ -306,7 +306,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     if (backLinkParent(shell)) {
       const [route, label] = parentLink(registry, md["rootRoute"] as string);
       md["backRoute"] = route;
-      md["backLabel"] = label;
+      md["backLabel"] = handler.mapper.optT(label);
     }
     return handler.fragmentResponse("", component, rq, undefined, false);
   };

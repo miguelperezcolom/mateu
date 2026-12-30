@@ -8,6 +8,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- TypeScript: translation catalogues (`type: Translations`, `translations/<locale>.yaml`, `TranslationsSupplier`) and
+  `${i18n.key}` in YAML and in code.
+- TypeScript: `@editInDrawer` edits a CRUD in a drawer. An editable listing with no `view()` does so too, as in Java.
+- TypeScript: the global search and the notifications of an app written in code are served, with an `InboxStore`.
+
 ### Fixed
 
 - Java: a link straight to a screen of a remote that has only YAML opens it; the remote was asked for the shell's own class
@@ -19,6 +26,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Rust: `defaultParams` of a route start a page written in code too.
 - Rust: a button keeps its `#[shortcut]` without `#[action]`.
 - Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
+- TypeScript: `UICommand.closeModal(event)` reaches whoever listens to the event.
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
 - Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.
