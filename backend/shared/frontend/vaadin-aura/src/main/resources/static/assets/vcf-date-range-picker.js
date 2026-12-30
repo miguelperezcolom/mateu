@@ -1,5 +1,5 @@
 
-import{A as e,D as t,I as n,L as r,M as i,N as a,O as o,R as s,S as c,T as l,a as u,c as d,d as f,f as p,i as m,j as h,l as g,n as _,o as v,p as y,r as b,s as x,t as S,u as C,z as w}from"./vendor-vaadin.js";import{M as T}from"./vendor-lit.js";import{s as E}from"./vendor.js";w(`vcf-date-range-picker-overlay`,T`
+import{A as e,D as t,I as n,L as r,M as i,N as a,O as o,R as s,S as c,T as l,a as u,c as d,d as f,f as p,i as m,j as h,l as g,n as _,o as v,p as y,r as b,s as x,t as S,u as C,z as w}from"./vendor-vaadin.js";import{N as T}from"./vendor-lit.js";import{s as E}from"./vendor.js";w(`vcf-date-range-picker-overlay`,T`
       [part="overlay"] {
         /*
         Width:

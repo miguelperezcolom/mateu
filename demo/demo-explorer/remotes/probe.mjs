@@ -164,7 +164,7 @@ await check('remote menu: a YAML-only remote screen loads in the shell', async (
   await click(page, 'Orders')
   await click(page, 'Order O-1')
   await waitForText(page, 'Order o-1')
-}, { knownBug: 'a leaf without serverSideType (YAML remote) is sent with the SHELL\'s serverSideType → the remote answers 403' })
+})
 await check('static remote: the Help Center (manifest.json) renders in the shell with no sync call', async () => {
   const page = await newPage()
   await page.goto(`${EXPLORER}/fed`)

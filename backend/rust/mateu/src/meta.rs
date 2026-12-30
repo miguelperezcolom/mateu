@@ -464,7 +464,7 @@ impl ActionMeta {
     }
 
     pub fn shortcut(&self) -> Option<&str> {
-        self.shortcut.as_deref().or(self.action.as_ref()?.shortcut.as_deref())
+        self.shortcut.as_deref().or_else(|| self.action.as_ref()?.shortcut.as_deref())
     }
 
     /// The list whose bulk bar shows this button.

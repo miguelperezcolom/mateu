@@ -80,6 +80,7 @@ impl Exchange<'_> {
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
         self.locate(drawing, meta, &self.rq.route);
+        assign(&mut *page, &drawing.defaults);
         let unread = drawing.bind(&mut *page, &state);
         let shown = self.is_shown_only(drawing, &mut *page);
         let given = drawing.scope.iter().filter(|(name, _)| self.rq.is_load() || !shown.contains(name));
@@ -118,6 +119,7 @@ impl Exchange<'_> {
     pub fn locate(&self, drawing: &mut Drawing<'_>, page: &TypeMeta, route: &str) {
         if let Some(place) = self.place_of(page) {
             (drawing.scope, drawing.fixed, drawing.titles) = (place.parameters, place.fixed, place.titles);
+            drawing.defaults = place.defaults;
         } else if let Some((at, parameters)) = self.mateu.registry().at(route)
             && at.is(page)
         {
@@ -324,7 +326,7 @@ impl Exchange<'_> {
                 if is_panel {
                     component.put("inline", Prop::Json(false.into()));
                 }
-                let over = is_panel || matches!(component.wire_type(), "Drawer" | "Dialog");
+                let over = is_panel || matches!(component.wire_type(), "Drawer" | "Dialog" | "ConfirmDialog");
                 let mut wire = drawing.map_component(&component);
                 if is_panel {
                     over_the_page(&mut wire, rq);

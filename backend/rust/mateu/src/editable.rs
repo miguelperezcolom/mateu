@@ -96,6 +96,7 @@ pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
     let base = found.filter(|(page, _)| page.is(meta)).map_or_else(|| normalize_route(meta.route.as_deref().unwrap_or_default()).to_string(), |(_, base)| base);
     let mut drawing = exchange.drawing();
     exchange.locate(&mut drawing, meta, &base);
+    assign(&mut *view, &drawing.defaults);
     assign(&mut *view, &drawing.scope);
     view.open(exchange.request);
     let Some(editable) = view.facets().editable_view else { return Ok(None) };

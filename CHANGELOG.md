@@ -10,6 +10,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- Java: a link straight to a screen of a remote that has only YAML opens it; the remote was asked for the shell's own class
+  and refused it.
+- .NET, Python, TypeScript and Rust: a `ConfirmDialog` that an action answers with opens over the page. Python drew nothing,
+  and the others put it in the place of the page.
+- Python and TypeScript: a route with a parameter that shows another page under an app (`hotels/:code`) opens that page; the
+  app opened inside itself.
+- Rust: `defaultParams` of a route start a page written in code too.
+- Rust: a button keeps its `#[shortcut]` without `#[action]`.
+- Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
 - Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.

@@ -1,6 +1,7 @@
 import Element from "@mateu/shared/apiClients/dtos/componentmetadata/Element";
 import { html, LitElement, TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
+import { createRef, ref } from "lit/directives/ref.js";
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent.ts";
 import { MateuComponent } from "@infra/ui/mateu-component.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
@@ -226,21 +227,19 @@ export const renderElement = (
     if (resolved.attributes['id']) {
         selector = '#' + resolved.attributes['id']
     }
-    // Each element gets its OWN container, addressed by the component id: every container carries
-    // the same class, so a lookup by class alone finds the first one for all of them and a second
-    // element on the same page hydrates inside — and then re-hydrates from — the first one's box.
-    const containerSelector = component.id
-        ? `.element-container[data-element-id="${component.id}"]`
-        : '.element-container'
+    // Each element is drawn in its OWN container, held by reference: two elements declared the same
+    // on one page have the same id, and looking the container up by it found the first one for both.
+    const box = createRef<HTMLElement>()
     setTimeout(() => {
-        const elementContainer = container.shadowRoot?.querySelector(containerSelector)
-        const htmlElement = elementContainer?.querySelector(selector)
+        const elementContainer = box.value
+        if (!elementContainer) return // drawn again, or gone, since
+        const htmlElement = elementContainer.querySelector(selector)
         if (!htmlElement) {
             const htmlElement = document.createElement(element.name);
             const m = managedOf(htmlElement, container)
             hydrate(htmlElement, element, component, resolved, m)
             wireEvents(htmlElement, element, m)
-            elementContainer?.appendChild(htmlElement)
+            elementContainer.appendChild(htmlElement)
         } else {
             while (htmlElement.firstChild) {
                 htmlElement.removeChild(htmlElement.lastChild!);
@@ -250,5 +249,5 @@ export const renderElement = (
             wireEvents(htmlElement as HTMLElement, element, m)
         }
     })
-    return html`<div class="element-container" data-element-id="${ifDefined(component.id)}"></div>`
+    return html`<div class="element-container" data-element-id="${ifDefined(component.id)}" ${ref(box)}></div>`
 }

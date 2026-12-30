@@ -660,6 +660,8 @@ public class OverlayDemo
         Content = new Text("push body"),
     };
 
+    [Button] public ConfirmDialog OpenConfirmation() => new() { Header = "Discard it?", ConfirmActionId = "discarded" };
+
     [Button] public Dialog OpenDialog() => new()
     {
         HeaderTitle = "Confirm",
@@ -1791,6 +1793,20 @@ public class SyncHandlerTests
     {
         var json = Render(Handler().Handle(new RunActionRqDto { Route = "reservation", ConsumedRoute = "reservation" }));
         Assert.Contains("\"stereotype\":\"searchable\"", json);
+    }
+
+    [Fact]
+    public void Action_returned_confirmation_is_an_add_fragment_on_the_initiator()
+    {
+        var inc = Handler().Handle(new RunActionRqDto
+        {
+            ActionId = "openConfirmation", Route = "overlays", ServerSideType = typeof(OverlayDemo).FullName, InitiatorComponentId = "comp-9",
+        });
+
+        var frag = Assert.Single(inc.Fragments);
+        Assert.Equal("comp-9", frag.TargetComponentId);
+        Assert.Equal("Add", frag.Action);
+        Assert.Contains("\"type\":\"ConfirmDialog\"", Render(inc));
     }
 
     [Fact]

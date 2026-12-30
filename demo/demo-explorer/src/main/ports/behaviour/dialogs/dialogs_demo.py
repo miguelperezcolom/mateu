@@ -1,7 +1,7 @@
 # Open a dialog, confirm a destructive action and choose whether to publish.
 from typing import Annotated
 from mateu_ui.uidl.components import Dialog, ConfirmDialog, Text
-from mateu_ui.uidl import Message, MessageVariant, Hidden, PlainText, action, action_options, button, title, ui
+from mateu_ui.uidl import Message, MessageVariant, PlainText, action, action_options, button, title, ui
 
 
 @ui("ask-user")
@@ -23,23 +23,16 @@ class DialogsDemo:
 
     @button("Publish")
     def publish(self):
-        self.ask = True
-        return self
-
-    ask: Annotated[bool, Hidden()] = False
-    choice: ConfirmDialog = ConfirmDialog(opened_condition="state.ask",
-                             header="Publish the article?", content=Text(text="Publish now, or keep it as a draft."),
+        return ConfirmDialog(header="Publish the article?", content=Text(text="Publish now, or keep it as a draft."),
                              can_cancel=True, can_reject=True, confirm_text="Publish", reject_text="Keep as draft",
                              confirm_action_id="published", reject_action_id="keptAsDraft")
 
     @action
     def published(self):
-        self.ask = False
         self.last_answer = "published"
         return self
 
     @action
     def kept_as_draft(self):
-        self.ask = False
         self.last_answer = "kept as draft"
         return self

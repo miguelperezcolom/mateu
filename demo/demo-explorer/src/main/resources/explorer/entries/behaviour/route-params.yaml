@@ -21,7 +21,7 @@ description: |
   The response tests check `url` for `/x/behaviour/route-params/web/palma?currency=USD&nights=3` in the Java demo response.
   Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 
-  Rust reads fixed parameters from the route table and repeats the defaults in RateQuote because code-bound routes skip defaultParams. The other four examples declare the routes in code.
+  Rust reads the fixed and the default parameters from the route table. The other four examples declare the routes in code.
 examples:
   - title: The links to try
     java: io.mateu.explorer.examples.behaviour.routeparams.RateLinks

@@ -34,7 +34,7 @@ routes:
     layout: orders.yaml
   - route: orders/new            # BEFORE orders/:id, or "new" is read as an id
     layout: order-new.yaml
-  - route: orders/:id            # :name = path parameter → state.id
+  - route: orders/:id            # :name = path parameter → ${route.id}
     layout: order.yaml
     data: order                  # a sources.yaml name: fetched on load, merged into the page state
   - route: orders/pending        # one screen, two routes, told apart by a PINNED parameter

@@ -25,7 +25,6 @@ impl Default for ArrivalsDesk {
 #[actions]
 impl ArrivalsDesk {
     #[button("Check in")]
-    #[action]
     #[shortcut("ctrl+alt+c")]
     fn check_in(&self) -> Message { Message::new(format!("Checked in {}", self.selected)) }
 

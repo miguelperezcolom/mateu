@@ -2,17 +2,12 @@
 use mateu::prelude::*;
 
 #[ui("/quote", title = "Rate quote", read_only)]
+#[derive(Default)]
 pub struct RateQuote {
     hotel: String,
     currency: String,
     nights: i64,
     channel: String,
-}
-
-impl Default for RateQuote {
-    fn default() -> Self {
-        Self { hotel: String::new(), currency: "EUR".into(), nights: 1, channel: String::new() }
-    }
 }
 
 #[tokio::main(flavor = "current_thread")]

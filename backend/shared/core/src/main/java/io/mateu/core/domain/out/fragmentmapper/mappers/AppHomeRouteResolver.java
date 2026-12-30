@@ -129,6 +129,14 @@ final class AppHomeRouteResolver {
       String appRoute,
       HttpRequest httpRequest,
       Optional<Actionable> selectedOption) {
+    // A home mounted from a REMOTE that names no type (a YAML-only one has no class) stays without
+    // one: the shell's own class means nothing to the remote, which refused it.
+    if (app.homeServerSideType() == null
+        && app.homeBaseUrl() != null
+        && !app.homeBaseUrl().isBlank()
+        && !app.homeBaseUrl().equals(httpRequest.getAttribute("baseUrl"))) {
+      return "";
+    }
     var provided =
         app.homeServerSideType() != null ? app.homeServerSideType() : app.serverSideType();
     // An embedded mediator (an orchestrator in a host page's field or tab) names its home Screen

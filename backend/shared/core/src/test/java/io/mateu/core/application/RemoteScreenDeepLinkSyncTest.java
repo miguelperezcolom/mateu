@@ -49,6 +49,16 @@ class RemoteScreenDeepLinkSyncTest {
 
   /** The remote app as the live Java remote answers it: mount /inventory, unprefixed routes. */
   public static class FakeInventory implements MateuHttpClient {
+    private final String homeType;
+
+    public FakeInventory() {
+      this("io.remote.InventoryApp");
+    }
+
+    FakeInventory(String homeType) {
+      this.homeType = homeType;
+    }
+
     @Override
     public CompletableFuture<UIIncrementDto> send(String baseUrl, RunActionRqDto request) {
       return send(baseUrl, request, null);
@@ -64,7 +74,7 @@ class RemoteScreenDeepLinkSyncTest {
               .homeRoute("/stock")
               .homeConsumedRoute("")
               .homeBaseUrl("/inventory")
-              .homeServerSideType("io.remote.InventoryApp")
+              .homeServerSideType(homeType)
               .menu(
                   List.of(
                       MenuOptionDto.builder().label("Stock").path("/stock").route("/stock").build(),
@@ -127,6 +137,18 @@ class RemoteScreenDeepLinkSyncTest {
       assertThat(app.homeBaseUrl()).isEqualTo(REMOTE);
       assertThat(app.homeRoute()).isEqualTo("/stock");
       assertThat(app.homeServerSideType()).isEqualTo("io.remote.InventoryApp");
+    }
+  }
+
+  @Test
+  void aRemoteThatNamesNoTypeIsNotAskedForTheShellsOwn() {
+    // a YAML-only remote has no view class: it refused the shell's (403)
+    for (var shell : List.of(NonRootShell.class, RootShell.class)) {
+      try (var mateu = TestMateu.withUisAndBeans(List.of(new FakeInventory(null)), shell)) {
+        var app = freshDeepLink(mateu, shell == RootShell.class ? "" : "/fed", "/stock");
+        assertThat(app.homeBaseUrl()).isEqualTo(REMOTE);
+        assertThat(app.homeServerSideType()).isEmpty();
+      }
     }
   }
 }

@@ -14,7 +14,7 @@ from types import ModuleType
 import pytest
 
 from mateu_ui.core.route_registry import RouteEntrySupplier
-from mateu_ui.testing import MateuTest, MateuTestError
+from mateu_ui.testing import MateuTest
 
 DEMO = Path(__file__).resolve().parents[3] / "demo" / "demo-explorer"
 PORTS = DEMO / "src" / "main" / "ports"
@@ -22,8 +22,6 @@ FILES = sorted(PORTS.rglob("*.py"))
 PACKAGE = "explorer_ports"
 # the entries that navigate to "the small demo apps' pages" import them from the folder that has them
 SHARED = sorted({str(file.parent) for file in FILES if file.name == "pages.py"})
-# a page that a route entry puts under an app: the app opens itself instead, again and again (Java opens the page)
-KNOWN = {"behaviour/menus-in-code/hotel_chain_app.py": "hotels/:code"}
 ERRORS = ("Page not found", "Route not found", "Unknown metadata type", "Something went wrong")
 
 
@@ -111,12 +109,7 @@ def test_port_answers(file: Path) -> None:
     shells = ["/" + (cls.__dict__.get("__mateu_app_route__") or cls.__dict__.get("__mateu_ui__") or "").strip("/")
               for cls in vars(module).values() if isinstance(cls, type) and "__mateu_app__" in cls.__dict__]
     mateu = MateuTest(module)
-    known = KNOWN.get(str(file.relative_to(PORTS)))
     for route in _pages(module):
-        if known and route == "/" + known.replace(":code", "1"):
-            with pytest.raises(MateuTestError, match="keeps redirecting"):
-                mateu.open(route)
-            continue
         if route in shells:
             shell = str(mateu.exchange({"route": route, "consumedRoute": ""}))
             assert "'type': 'App'" in shell, f"{route} drew no app"
