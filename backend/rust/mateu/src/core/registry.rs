@@ -112,6 +112,16 @@ impl Registry {
         if let Some(action) = page.actions.iter().find(|a| a.group_action.is_some() && !page.is_list()) {
             return Err(BuildError(format!("{}.{}: group_action is of a list", page.name, action.id)));
         }
+        for (action, item) in page.actions.iter().filter_map(|a| Some((a, a.menu_item.as_ref()?))) {
+            let of_a_remote = item.path.is_some() || item.consumed_route.is_some() || item.server_side_type.is_some() || item.explode || item.hidden;
+            let problem = match item.remote.as_deref() {
+                None if of_a_remote => "path, consumed_route, server_side_type, explode and hidden are of a menu_item with `remote`",
+                Some(url) if url.trim().is_empty() => "remote needs the address of the other application",
+                Some(_) if item.view.is_some() => "a menu_item goes to a view or is remote, not both",
+                _ => continue,
+            };
+            return Err(BuildError(format!("{}.{}: {problem}", page.name, action.id)));
+        }
         if let Some(kind) = &page.drag_rows {
             let of_a_list = "drag_rows is of a list, and it is neither a Crud nor a List";
             let unnamed = "drag_rows needs the type a DropZone accepts";

@@ -303,3 +303,51 @@ async fn a_search_nobody_can_keep_is_refused() {
     assert!(views(&app, "ana", "save", save(json!({"name": "one more"}))).await.unwrap_err().contains("too many saved views"));
     assert_eq!(views(&app, "ana", "rename", json!({"name": "v1", "newName": "v2"})).await.unwrap_err(), "A view with that name already exists.");
 }
+
+#[ui("/shop", app)]
+#[derive(Default)]
+struct Shop {}
+#[actions]
+impl Shop {
+    #[menu_item(remote = "/forms-service")]
+    fn forms(&self) {}
+    #[menu_item("Workflows", group = "Admin", remote = "/wf", explode = true, hidden = true)]
+    fn workflow(&self) {}
+    #[menu_item(remote = "/secret")]
+    #[eyes_only(roles = ["boss"])]
+    fn secret(&self) {}
+}
+#[ui("/coded", app)]
+#[derive(Default)]
+struct Coded {}
+impl AppPage for Coded {
+    fn menu(&self) -> Option<Vec<MenuEntry>> {
+        let of = |path: &str| MenuEntry::remote(RemoteMenu::new("/sales", path));
+        Some(vec![of("/sales"), MenuEntry::new("More", "").submenus([of("/sales-2").label("Others")]), of("")])
+    }
+}
+#[ui("/broken", app)]
+#[derive(Default)]
+struct Broken {}
+#[actions]
+impl Broken {
+    #[menu_item(explode = true)]
+    fn nothing(&self) {}
+}
+
+#[tokio::test]
+async fn a_menu_has_other_applications() {
+    let app = Mateu::new().page::<Shop>().page::<Coded>().log(|_| {}).build().unwrap();
+    let drawn = ask(&app, "ana", json!({"route": "/shop"})).await.unwrap()["fragments"][0]["component"]["metadata"].clone();
+    let forms = json!({
+        "label": "Forms", "path": "/forms", "route": "", "consumedRoute": "", "serverSideType": "", "uriPrefix": "/shop", "visible": true, "remote": true,
+        "baseUrl": "/forms-service", "routePrefix": "/forms", "submenus": [], "rules": [],
+    });
+    assert_eq!((&drawn["menu"][0], &drawn["variant"], drawn["menu"].as_array().unwrap().len()), (&forms, &json!("MENU_ON_TOP"), 2));
+    let flows = &drawn["menu"][1]["submenus"][0];
+    assert_eq!((&flows["label"], &flows["shellLabel"], &flows["explode"], &flows["visible"]), (&json!("Workflows"), &json!(true), &json!(true), &json!(false)));
+    let menu = ask(&app, "ana", json!({"route": "/coded"})).await.unwrap()["fragments"][0]["component"]["metadata"]["menu"].clone();
+    assert_eq!((&menu[0]["label"], &menu[0]["routePrefix"], menu.as_array().unwrap().len()), (&json!("Sales"), &json!("/sales"), 2));
+    assert_eq!(menu[1]["submenus"][0]["label"], "Others");
+    assert!(Mateu::new().page::<Broken>().build().unwrap_err().0.contains("with `remote`"));
+}

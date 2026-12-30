@@ -9,7 +9,7 @@ use super::naming::{humanize, humanize_constant};
 use super::registry::{Registry, normalize_route};
 use super::request::{Answer, Exchange, Rq};
 use crate::component::Json;
-use crate::hooks::{AppPage, AppShell, MenuEntry};
+use crate::hooks::{AppPage, AppShell, MenuEntry, RemoteMenu};
 use crate::meta::{App, TypeMeta};
 use serde_json::{Value, json};
 
@@ -42,7 +42,9 @@ pub(crate) fn count(items: &[Value]) -> usize {
 }
 
 fn first_route(items: &[Value]) -> Option<&str> {
-    items.iter().find_map(|item| if submenus(item).is_empty() { item["route"].as_str().filter(|r| !r.is_empty()) } else { first_route(submenus(item)) })
+    items.iter().find_map(|item| {
+        if submenus(item).is_empty() { item["route"].as_str().filter(|r| !r.is_empty() && item["remote"] != true) } else { first_route(submenus(item)) }
+    })
 }
 
 pub(crate) fn variant(declared: Option<&str>, items: &[Value]) -> String {
@@ -50,7 +52,12 @@ pub(crate) fn variant(declared: Option<&str>, items: &[Value]) -> String {
         return declared.into();
     }
     let deep = |i: &Value| !submenus(i).is_empty();
-    if !items.iter().any(deep) {
+    fn has_remote(items: &[Value]) -> bool {
+        items.iter().any(|i| i["remote"] == true || has_remote(submenus(i)))
+    }
+    if has_remote(items) {
+        "MENU_ON_TOP"
+    } else if !items.iter().any(deep) {
         "TABS"
     } else if items.iter().any(|i| submenus(i).iter().any(deep)) {
         "TILES"
@@ -219,14 +226,14 @@ impl Drawing<'_> {
         let options = page.app.as_ref().unwrap_or(&default);
         let registry = self.mateu.registry();
         let mut items = match (shell, own.and_then(AppPage::menu)) {
-            (Some(shell), _) => shell.menu.iter().map(|e| self.menu_entry(e)).collect(),
-            (None, Some(menu)) => menu.iter().map(|e| self.menu_entry(e)).collect(),
+            (Some(shell), _) => shell.menu.iter().filter_map(|e| self.menu_entry(e)).collect(),
+            (None, Some(menu)) => menu.iter().filter_map(|e| self.menu_entry(e)).collect(),
             (None, None) => self.declared_menu(page),
         };
         if let Some(menu) = menu {
             items = menu;
         }
-        mounted(&mut items, mount, page.name, "");
+        self.mounted(&mut items, mount, page.name, "");
         let text = |v: &Value, name: &str| said(v[name].as_str()).map(String::from);
         let code = shell.and_then(|s| serde_json::to_value(&s.wire).ok()).unwrap_or(json!({}));
         let title = self.t(&text(&code, "title").or(options.title.clone()).unwrap_or_else(|| humanize(page.name)));
@@ -332,14 +339,26 @@ impl Drawing<'_> {
         (Node::around(metadata).id("ux_main_app").children(widgets).set("style", style).set("cssClasses", css).done(), title)
     }
 
-    fn menu_entry(&self, entry: &MenuEntry) -> Value {
-        obj(json!({
+    fn menu_entry(&self, entry: &MenuEntry) -> Option<Value> {
+        if let Some(remote) = &entry.remote {
+            return self.remote_entry(remote, &entry.label);
+        }
+        let entry = obj(json!({
             "label": self.t(&entry.label), "route": entry.route, "serverSideType": "", "visible": true,
             "display": entry.display.as_deref().filter(|d| *d == "cards"), "description": self.opt_t(said(entry.description.as_deref())),
             "icon": said(entry.icon.as_deref()), "image": said(entry.image.as_deref()),
-            "submenus": entry.submenus.iter().map(|e| self.menu_entry(e)).collect::<Vec<_>>(),
-        }))
-        .into()
+            "submenus": entry.submenus.iter().filter_map(|e| self.menu_entry(e)).collect::<Vec<_>>(),
+        }));
+        Some(entry.into())
+    }
+
+    /// It is written when its place is known, as one of YAML.
+    fn remote_entry(&self, remote: &RemoteMenu, label: &str) -> Option<Value> {
+        let node = remote.node(label);
+        if node.is_none() {
+            self.mateu.log(&format!("A remote menu is not shown: it needs a base url, and a path or a label ('{}', '{label}')", remote.base_url));
+        }
+        node.map(|node| json!({REMOTE: node, "route": "", "submenus": []}))
     }
 
     /// The methods with `#[menu_item]` the caller may follow, in the folders they name.
@@ -356,6 +375,15 @@ impl Drawing<'_> {
                 None => item.route.clone().unwrap_or_else(|| format!("/{}", action.id)),
             };
             let label = item.label.clone().or(action.label.clone()).or(view.and_then(|v| v.title.clone())).unwrap_or_else(|| humanize(action.id));
+            let remote = item.remote.as_ref().map(|url| RemoteMenu {
+                base_url: url.clone(),
+                path: Some(item.path.clone().unwrap_or_else(|| format!("/{}", action.id))),
+                route: item.route.clone().unwrap_or_default(),
+                consumed_route: item.consumed_route.clone().unwrap_or_default(),
+                server_side_type: item.server_side_type.clone().unwrap_or_default(),
+                explode: item.explode,
+                hidden: item.hidden,
+            });
             let entry = json!({
                 "label": self.t(&label), "route": route, "serverSideType": view.map_or("", |v| v.name), "consumedRoute": route, "visible": true,
                 "description": self.opt_t(said(item.description.as_deref())), "icon": said(item.icon.as_deref()), "image": said(item.image.as_deref()),
@@ -367,7 +395,10 @@ impl Drawing<'_> {
                 path = if path.is_empty() { folder.into() } else { format!("{path}/{folder}") };
                 into = self.folder(app, into, folder, &path);
             }
-            into.push(obj(entry).into());
+            match remote {
+                Some(remote) => into.extend(self.remote_entry(&remote, item.label.as_deref().or(action.label.as_deref()).unwrap_or_default())),
+                None => into.push(obj(entry).into()),
+            }
         }
         items
     }
@@ -448,29 +479,38 @@ pub(crate) fn shortcut(shortcut: &Value, mount: &str) -> Option<Value> {
     Some(obj(json!({"key": key.map(str::to_lowercase), "label": label, "route": absolute, "actionId": action, "code": code})).into())
 }
 
-/// The entries as they are under the app: their absolute routes, and which app they are of.
-fn mounted(items: &mut [Value], mount: &str, app: &str, prefix: &str) {
-    for item in items {
-        let Some(item) = item.as_object_mut() else { continue };
-        item.remove("_folder");
-        let route = item.get("route").and_then(Value::as_str).unwrap_or_default();
-        let mut inner = prefix.to_string();
-        if !route.is_empty() {
-            let own = below(mount, route);
-            let path = if prefix.is_empty() || prefix == "/" {
-                joined("", own)
-            } else if own.starts_with(&format!("{prefix}/")) {
-                own.into()
-            } else {
-                joined(prefix, own)
-            };
-            let members: Json =
-                obj(json!({"path": path, "route": format!("{mount}{path}"), "consumedRoute": mount, "uriPrefix": mount, "serverSideType": app}));
-            item.extend(members);
-            inner = path;
-        }
-        if let Some(Value::Array(submenus)) = item.get_mut("submenus") {
-            mounted(submenus, mount, app, &inner);
+/// Where a remote entry waits for its place.
+const REMOTE: &str = "_remote";
+
+impl Drawing<'_> {
+    /// The entries as they are under the app: their absolute routes, and which app they are of.
+    fn mounted(&self, items: &mut [Value], mount: &str, app: &str, prefix: &str) {
+        for item in items {
+            if let Some(remote) = item.get(REMOTE) {
+                *item = self.shell_entry(remote, mount, prefix);
+                continue;
+            }
+            let Some(item) = item.as_object_mut() else { continue };
+            item.remove("_folder");
+            let route = item.get("route").and_then(Value::as_str).unwrap_or_default();
+            let mut inner = prefix.to_string();
+            if !route.is_empty() {
+                let own = below(mount, route);
+                let path = if prefix.is_empty() || prefix == "/" {
+                    joined("", own)
+                } else if own.starts_with(&format!("{prefix}/")) {
+                    own.into()
+                } else {
+                    joined(prefix, own)
+                };
+                let members: Json =
+                    obj(json!({"path": path, "route": format!("{mount}{path}"), "consumedRoute": mount, "uriPrefix": mount, "serverSideType": app}));
+                item.extend(members);
+                inner = path;
+            }
+            if let Some(Value::Array(submenus)) = item.get_mut("submenus") {
+                self.mounted(submenus, mount, app, &inner);
+            }
         }
     }
 }

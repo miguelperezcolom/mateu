@@ -607,6 +607,8 @@ options! {
     MenuItem {
         label: Option<String>, view: Option<Describe>, route: Option<String>, group: Option<String>, description: Option<String>,
         icon: Option<String>, image: Option<String>,
+        /// The address of another Mateu application, whose menu goes here. The ones below are only of it.
+        remote: Option<String>, path: Option<String>, consumed_route: Option<String>, server_side_type: Option<String>, explode: bool, hidden: bool,
     }
     AppContext { label: Option<String>, }
 }

@@ -87,7 +87,7 @@ impl Drawing<'_> {
         list(menu).map(|item| self.shell_entry(item, mount, prefix)).collect()
     }
 
-    fn shell_entry(&self, item: &Value, mount: &str, prefix: &str) -> Value {
+    pub fn shell_entry(&self, item: &Value, mount: &str, prefix: &str) -> Value {
         let kind = item["type"].as_str().unwrap_or_default();
         let remote = kind == "RemoteMenu";
         let path = path_of(mount, prefix, item);
