@@ -1197,6 +1197,7 @@ export class SyncHandler {
   liveHeartbeat?: () => void = () => presence.sweep(this.presenceStore);
   /** Where record presence is kept (`presenceStore`; default: the bounded in-memory store). */
   presenceStore: PresenceStore = presence.DEFAULT_STORE;
+  savedViews: import("./savedViews.js").SavedViewsSettings = { server: true };
   /** Where `inbox` messages are kept (`inboxStore`). */
   inboxStore: InboxStore = new InMemoryInboxStore();
 

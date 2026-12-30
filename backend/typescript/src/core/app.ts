@@ -237,6 +237,7 @@ export class AppMapper {
       contextSelectors,
       contextActions,
       notificationsEnabled: notificationsEnabled || undefined,
+      savedViewsOnServer: this.mapper.savedViewsOnServer() || undefined,
       globalSearchEnabled: globalSearchEnabled || undefined,
       commandCenterEnabled: commandCenterEnabled || undefined,
       chromeless: options.chromeless || undefined,

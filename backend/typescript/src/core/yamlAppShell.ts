@@ -340,6 +340,7 @@ export class YamlAppShell {
       contextSelectors: selectors,
       contextActions: headerActions,
       notificationsEnabled: notifications ? true : undefined,
+      savedViewsOnServer: this.mapper.savedViewsOnServer() || undefined,
       notificationsSource: notifications ? wire(notifications["source"]) : undefined,
       notificationsReadSource: notifications ? wire(notifications["markRead"]) : undefined,
       globalSearchEnabled: search ? true : undefined,

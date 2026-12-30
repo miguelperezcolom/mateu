@@ -1,4 +1,6 @@
 // Builds the sync handler with every request kind wired in.
+import { SAVED_VIEWS_PREFIX, savedViewsAction, savedViewsOwner } from "./savedViews.js";
+import type { SavedViewStore } from "../uidl/savedViews.js";
 import { Exporters } from "./export.js";
 import { ListingExporter } from "../uidl/export.js";
 import { appLevelAction, isAppLevel } from "./appLevel.js";
@@ -71,6 +73,10 @@ export interface HandlerOptions {
   presenceStore?: PresenceStore;
   /** Where the `inbox` messages of signed-in callers are kept; default: the bounded in-memory store. */
   inboxStore?: InboxStore;
+  /** Where signed-in users' saved listing views are kept. Default: this process's memory, lost on restart. */
+  savedViewStore?: SavedViewStore;
+  /** "browser" keeps saved views in the browser (default "server"; env MATEU_SAVED_VIEWS_STORAGE). */
+  savedViews?: "server" | "browser";
   /** Writers of list exports (Excel, PDF, or a CSV of your own), besides the registered ListingExporter classes. */
   exporters?: ListingExporter[];
   // ── micro frontends resolved in the server and content slots (EXPERIMENTAL) ──
@@ -141,6 +147,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   if (options.inboxStore) handler.inboxStore = options.inboxStore;
+  handler.savedViews = { server: (options.savedViews ?? process.env["MATEU_SAVED_VIEWS_STORAGE"] ?? "server").trim().toLowerCase() !== "browser", store: options.savedViewStore };
+  handler.mapper.savedViewsOnServer = () => handler.savedViews.server && savedViewsOwner() !== undefined;
   handler.mapper.exporters = new Exporters([...(options.exporters ?? []), ...discovered(registry, ListingExporter as unknown as abstract new () => ListingExporter)]);
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
@@ -158,6 +166,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       for (const named of namedBy(rq)) if (isApp(named)) handler.ensureClassAccess(named);
       // the inbox and the global search belong to the app: its type, whatever the route
       if (isAppLevel(rq.actionId)) return appLevelAction(handler, rq);
+      // saved listing views: app-level too, the caller's own
+      if (rq.actionId?.startsWith(SAVED_VIEWS_PREFIX)) return savedViewsAction(handler, rq);
       // live UI push: the UI side of the agent channel — app-level, whatever the type and route
       if (rq.actionId && AGENT_PUSH_ACTIONS.has(rq.actionId)) return agentPushAction(handler, rq);
       // the authoring plane's reserved actions: a YAML page rendered from text, and its validator

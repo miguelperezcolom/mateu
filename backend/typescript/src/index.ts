@@ -16,6 +16,8 @@ export * from "./uidl/routes.js";
 export * from "./uidl/inbox.js";
 export * from "./uidl/export.js";
 export * from "./uidl/documents.js";
+export * from "./uidl/savedViews.js";
+export { InMemorySavedViewStore } from "./core/savedViews.js";
 export * from "./uidl/translations.js";
 export * from "./uidl/progress.js";
 export * from "./uidl/live.js";

@@ -137,6 +137,8 @@ export class Mapper {
   /** The registered file stores and the upload-ticket secret. */
   uploads?: Uploads;
   exporters = new Exporters();
+  /** Whether this caller's saved listing views live on the server (AppDto.savedViewsOnServer). */
+  savedViewsOnServer: () => boolean = () => false;
   /** The prefix the fields being mapped carry (`supplier-` inside an inline supplier). */
   prefix = "";
   level = 0;
