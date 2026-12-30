@@ -26,7 +26,7 @@ from .. import action_guard, capabilities, crud_navigation
 from ..agent_push import ACTIONS as AGENT_PUSH_ACTIONS
 from ..push import PUSH_ACTIONS
 from ..mapper import set_current_audience, set_current_translate
-from ..mapper._common import busy_label_of
+from ..mapper._common import busy_label_of, crud_element_type, listing_types
 from ..registry import normalize, type_name
 from .. import layout_delta
 from ._base import MixinBase
@@ -143,6 +143,16 @@ class DispatchMixin(MixinBase):
         finally:
             crud_navigation.current.reset(token)
 
+    def _declared_for_the_view(self, rq: RunActionRq) -> dict[str, str]:
+        """The parameters of the @ui route answering the request, when they are the state of the view it is for:
+        not a list's, nor those of the page around an island."""
+        declared = self.registry.path_params(rq.route)
+        found = self.registry.resolve_by_prefix(rq.route) if declared else None
+        if found is None or crud_element_type(found[0]) is not None or listing_types(found[0]) is not None:
+            return {}
+        named = self.registry.known_type(rq.server_side_type)
+        return declared if named is None or named is found[0] or "__mateu_app__" in named.__dict__ else {}
+
     def _handle_resolved(self, rq: RunActionRq, request_base_url: str | None = None) -> UIIncrement:
         # 0. Audience projection: the appState value under "audience" (the @app_context selector
         # named audience) filters Audience()-marked members for the whole request.
@@ -151,11 +161,13 @@ class DispatchMixin(MixinBase):
         set_current_translate(self.mapper.T)
 
         # the parameters of a @ui route (@ui("/things/:thing_id")) are the view's state; what the
-        # client already holds wins (the order of RouteMatch.params)
-        declared = self.registry.path_params(rq.route)
+        # client already holds wins (the order of RouteMatch.params). A list takes them from the address
+        # (page_scope.bind_list): in its state they would be fields of the record its form saves
+        declared = self._declared_for_the_view(rq)
         if declared:
-            state = {k: v for k, v in (rq.component_state or {}).items() if v is not None}
-            rq = rq.model_copy(update={"component_state": {**declared, **state}})
+            state = rq.component_state or {}
+            missing = {k: v for k, v in declared.items() if state.get(k) is None}
+            rq = rq.model_copy(update={"component_state": {**state, **missing}})
 
         # 0b. Visual-builder contract: the ModelView's bindable fields + actions instead of a render
         # (the tooling POSTs a sync request with the ModelView as serverSideType and this action;

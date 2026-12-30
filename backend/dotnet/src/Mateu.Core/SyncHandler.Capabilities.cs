@@ -20,7 +20,7 @@ internal sealed partial class SyncHandler
         if (!string.IsNullOrEmpty(rq.ServerSideType)
             && registry.Resolve(rq.ServerSideType, null) is { } byName
             && CapabilityProfile.Of(byName) is { } p1)
-            return (p1, "/" + (byName.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? ""));
+            return (p1, registry.BaseOf(byName, rq.Route));
 
         if (registry.ResolveByPrefix(rq.Route) is { } pref && CapabilityProfile.Of(pref.Type) is { } p2)
             return (p2, "/" + pref.BaseRoute);

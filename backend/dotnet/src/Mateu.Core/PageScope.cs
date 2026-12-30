@@ -976,7 +976,12 @@ internal sealed class PageScope
     private static Dictionary<string, object?> AddressAt(RouteRegistry? routes, string? route, string? type)
     {
         var address = new Dictionary<string, object?>();
-        if (RoutedTabs.EntryOf(routes, route, type) is not { } match) return address;
+        if (RoutedTabs.EntryOf(routes, route, type) is not { } match)
+        {
+            // a [UI] route with parameters
+            foreach (var (k, v) in RoutedTabs.Tables.Registry?.PathParams(route) ?? address) address[k] = v;
+            return address;
+        }
         foreach (var (k, v) in match.PathParams) address[k] = v;
         foreach (var (k, v) in match.Entry.FixedParams) address[k] = v;
         return address;

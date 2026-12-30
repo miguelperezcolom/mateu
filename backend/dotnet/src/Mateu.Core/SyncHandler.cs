@@ -85,7 +85,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     public async Task<UIIncrementDto> HandleAsync(
         RunActionRqDto rq, string? requestBaseUrl = null, CancellationToken cancellationToken = default)
     {
-        rq = MountRelativeLoad(LoadActionNormalised(Addressed(rq)));
+        rq = WithDeclaredPathParams(MountRelativeLoad(LoadActionNormalised(Addressed(rq))));
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         if (rq.ActionId is "__restfetch__" or AppSourceAction)
         {
@@ -140,14 +140,19 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         _routes.MountRelativeRoute(rq.Route, rq.ConsumedRoute) is { } absolute ? rq with { Route = absolute } : rq;
 
     /// <summary>The parameters of a [UI] route (<c>[UI("/things/:thingId")]</c>) are the view's state;
-    /// what the client already holds wins (the order of <see cref="RouteMatch.Params"/>).</summary>
+    /// what the client already holds wins (the order of <see cref="RouteMatch.Params"/>). Only of the view the
+    /// request is for: not of an island in it, nor of a list, which takes them from the address (in its state
+    /// they would be fields of the record its form saves).</summary>
     private RunActionRqDto WithDeclaredPathParams(RunActionRqDto rq)
     {
         var declared = registry.PathParams(rq.Route);
-        if (declared.Count == 0) return rq;
-        var state = new Dictionary<string, object?>(declared);
-        foreach (var (key, value) in rq.ComponentState ?? [])
-            if (value is not null) state[key] = value;
+        if (declared.Count == 0 || registry.ResolveByPrefix(rq.Route)?.Type is not { } view
+            || ReflectionMapper.CrudElementType(view) is not null || ReflectionMapper.ListingTypes(view) is not null
+            || CapabilityProfile.Of(view) is not null) return rq;
+        if (registry.TypeByName(rq.ServerSideType) is { } named && named != view && named.GetCustomAttribute<AppAttribute>() is null) return rq;
+        var state = new Dictionary<string, object?>(rq.ComponentState ?? []);
+        foreach (var (key, value) in declared)
+            if (state.GetValueOrDefault(key) is null or JsonElement { ValueKind: JsonValueKind.Null }) state[key] = value;
         return rq with { ComponentState = state };
     }
 

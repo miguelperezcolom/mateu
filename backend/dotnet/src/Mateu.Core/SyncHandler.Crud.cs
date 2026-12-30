@@ -28,7 +28,7 @@ internal sealed partial class SyncHandler
             return (island.Type, islandElement, island.BaseRoute);
         if (!string.IsNullOrEmpty(rq.ServerSideType) && registry.Resolve(rq.ServerSideType, null) is { } byName
             && ReflectionMapper.CrudElementType(byName) is { } el1)
-            return (byName, el1, "/" + (byName.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? ""));
+            return (byName, el1, registry.BaseOf(byName, rq.Route));
 
         if (registry.ResolveByPrefix(rq.Route) is { } pref
             && ReflectionMapper.CrudElementType(pref.Type) is { } el2)

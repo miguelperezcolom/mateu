@@ -72,7 +72,7 @@ class ListingHandlerMixin(MixinBase):
                 return island[0], crud_element_type(island[0]), island[1]
             by_name = self.registry.resolve(rq.server_side_type, None)
             if by_name is not None and crud_element_type(by_name) is not None:
-                base = "/" + normalize(getattr(by_name, "__mateu_ui__", ""))
+                base = self.registry.base_of(by_name, rq.route)
                 return by_name, crud_element_type(by_name), base
         pref = self.registry.resolve_by_prefix(rq.route)
         if pref is not None:
@@ -96,7 +96,7 @@ class ListingHandlerMixin(MixinBase):
             if island is not None and listing_types(island[0]) is not None:
                 return island
             if by_name is not None and listing_types(by_name) is not None:
-                return by_name, "/" + normalize(getattr(by_name, "__mateu_ui__", ""))
+                return by_name, self.registry.base_of(by_name, rq.route)
         pref = self.registry.resolve_by_prefix(rq.route)
         if pref is not None:
             t, base = pref

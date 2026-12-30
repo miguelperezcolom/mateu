@@ -33,6 +33,7 @@ from .. import searchable_selection, row_editing
 
 from .. import action_guard, held_values, multilingual, nested_forms, nested_lookups, validation
 from ..mapper import ReflectionMapper
+from ..mapper.crud_modes import record_id_field
 from ..naming import (
     camel_case,
     humanize,
@@ -87,10 +88,11 @@ class ResponseHelpersMixin(MixinBase):
         from .. import routed_tabs
 
         routes = getattr(self, "routes", None)
+        declared = self.registry.path_params(route)
         if routes is None:
-            return {}
+            return declared
         match = routed_tabs.entry_of(routes, route, server_side_type, self.registry.known_type(server_side_type))
-        return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else {}
+        return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else declared
 
     def _with_page_seal(self, component, rq: RunActionRq | None):
         """A page with the seal of what the server says its lists are about (``page_scope``)."""
@@ -347,6 +349,8 @@ class ResponseHelpersMixin(MixinBase):
         parent = {name: value for name, value in page_scope.address().items() if name in own}
         parent.update({camel_case(name): value for name, value in routed_tabs.scope_values_for(type(crud)).items()})
         parent.update(scope_seals.sealed(scope_seals.fixed_scope(self.mapper, type(crud), rq)))
+        # the parent's id (``cust/:id/orders``) is never the record's own
+        parent.pop(camel_case(record_id_field(type(record)) or ""), None)
         if parent:
             # the parent of one that has it already is not to be changed by opening it under another; a zero or
             # an empty text is one too, but in a record that is new

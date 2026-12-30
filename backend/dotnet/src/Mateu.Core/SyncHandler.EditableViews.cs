@@ -18,7 +18,7 @@ internal sealed partial class SyncHandler
             ReflectionMapper.IsEditableView(t) || (typeof(IMasterDetailView).IsAssignableFrom(t) && !t.IsAbstract);
         if (!string.IsNullOrEmpty(rq.ServerSideType) && registry.Resolve(rq.ServerSideType, null) is { } byName
             && Orchestrated(byName))
-            return (byName, "/" + (byName.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? ""));
+            return (byName, registry.BaseOf(byName, rq.Route));
         if (registry.ResolveByPrefix(rq.Route) is { } pref && Orchestrated(pref.Type))
             return (pref.Type, "/" + pref.BaseRoute);
         return null;
