@@ -266,3 +266,8 @@ public interface IValidationSupplier
 {
     IReadOnlyList<Validation> Validations();
 }
+
+/// <summary>A page authored over a crud's sub-screen keeps only its own buttons. (C# analogue of
+/// @NoCrudNavigation.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class NoCrudNavigationAttribute : Attribute;

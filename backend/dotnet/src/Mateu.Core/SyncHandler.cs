@@ -374,6 +374,21 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             rq = recordRoute;
         }
 
+        // 0h. A page authored over a crud's sub-screen (base/:id, /:id/edit, /new) answers instead of the
+        // crud: explicit beats derived (Java's authored registry); over a crud it gets its navigation.
+        var subPage = CrudSubPage.Of(registry, _routes, rq.Route, rq.ActionId, rq.ServerSideType);
+        ReflectionMapper.SubPage.Value = subPage;
+        if (subPage is not null)
+        {
+            if (!string.IsNullOrEmpty(rq.ServerSideType) && registry.TypeByName(rq.ServerSideType) != subPage.ViewType)
+                rq = rq with { ServerSideType = null };
+            if (rq.ActionId is { } wanted && subPage.Targets.TryGetValue(wanted, out var target) && !CrudSubPage.Owns(subPage.ViewType, wanted))
+            {
+                ActionGuard.EnsureViewVisible(subPage.ViewType);
+                return UIIncrementDto.Of(commands: [new UICommandDto(Target(rq), "NavigateTo", target)]);
+            }
+        }
+
         // 1. App shell at the root route. NOT for the shell's content slot loading the home of an
         // app that declares none ("_no_home_route" / "_page"): Java renders the app class as a plain
         // page there (ActionInstanceCreator.isTerminalRoute) — answering the shell again nested it
@@ -394,19 +409,19 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return HandleAudit(audited, rq);
 
         // 2. A Crud (resolved by serverSideType or by route prefix) — list / detail / new / edit + actions.
-        if (ResolveCrud(rq) is { } c)
+        if (subPage is null && ResolveCrud(rq) is { } c)
             return HandleCrud(c.Type, c.Element, c.BaseRoute, rq);
 
         // 2a. A capability listing (IListing + whatever capabilities it declares) — the page
         // serves ONLY the routes/buttons of the declared capabilities (the capability crud
         // bridge; mirrors Java's CapabilityCrud). Declarative Listing<TFilters,TRow> subclasses
         // without interaction capabilities fall through to their own path below.
-        if (ResolveCapability(rq) is { } cap)
+        if (subPage is null && ResolveCapability(rq) is { } cap)
             return HandleCapabilityListing(cap.Profile, cap.BaseRoute, rq);
 
         // 2a'. An editable view (EditableView / AutoEditableView: view ⇄ /edit) or a master-detail
         // view (button bar of detail parts) — Java's MultiView orchestrators of the same names.
-        if (ResolveOrchestratedView(rq) is { } orchestrated)
+        if (subPage is null && ResolveOrchestratedView(rq) is { } orchestrated)
             return HandleOrchestratedView(orchestrated.Type, orchestrated.BaseRoute, rq);
 
         // The AUTHORED registry answers before the attribute-declared views — explicit beats
@@ -480,6 +495,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // [AppContext] selector named audience), so it only filters [Audience]-marked members out of
         // what is rendered. Access control is [EyesOnly]/[DisabledUnless] against the identity.
         ReflectionMapper.SetCurrentRegistry(registry);
+        ReflectionMapper.SubPage.Value = null;
         ReflectionMapper.SetCurrentAudience(
             rq.AppState.TryGetValue("audience", out var audience) ? StateString(audience) : null);
     }

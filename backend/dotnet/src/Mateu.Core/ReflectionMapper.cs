@@ -44,6 +44,10 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
 
     internal static void SetCurrentRegistry(MateuRegistry? current) => CurrentRegistry.Value = current;
 
+    /// <summary>The crud sub-screen override being answered: its page gets the crud's navigation. AsyncLocal
+    /// for the same reason as <see cref="Audience"/>.</summary>
+    internal static readonly AsyncLocal<CrudSubPage?> SubPage = new();
+
     private bool _inlineValues;
 
     /// <summary>A view's page as part of the component around it: it has no state of its own there, so each
@@ -383,6 +387,21 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                 Tone = banner.Tone == HeroTone.Auto ? null : banner.Tone.ToString().ToLowerInvariant(),
                 Overline = banner.Overline.Length > 0 ? T(banner.Overline) : null,
             }, "welcome-banner", []));
+
+        // a page authored over a crud's sub-screen gets the crud's navigation (its own ids win)
+        if (SubPage.Value is { } subPage && subPage.ViewType == type)
+        {
+            var drawn = buttonMethods.Select(m => Naming.CamelCase(m.Name)).ToHashSet();
+            List<ButtonDto> Injected(IReadOnlyList<(string Label, string ActionId)> wanted)
+            {
+                var add = wanted.Where(b => !drawn.Contains(b.ActionId) && !CrudSubPage.Owns(type, b.ActionId)).ToList();
+                actions.AddRange(add.Where(b => actions.All(x => x.Id != b.ActionId))
+                    .Select(b => new ActionDto(b.ActionId, ValidationRequired: false)));
+                return add.Select(b => new ButtonDto(T(b.Label), b.ActionId)).ToList();
+            }
+            toolbar = [.. toolbar, .. Injected(subPage.Toolbar)];
+            buttons = [.. buttons, .. Injected(subPage.Buttons)];
+        }
 
         var compact = type.Find<CompactAttribute>() != null;
         // pageTitle is the humanized class name; title is the declared [Title] (falling back to the
