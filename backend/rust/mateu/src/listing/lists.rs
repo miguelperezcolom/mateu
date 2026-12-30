@@ -2,6 +2,7 @@
 
 use super::columns::HISTORY;
 use super::erased::Abilities;
+use super::export::{MAX_ROWS, format_of};
 use super::islands::Island;
 use super::records::{Form, RECORD_ID};
 use super::search::wire_row;
@@ -27,7 +28,7 @@ pub const BULK: &str = "action-on-row-";
 pub const ON_RECORD: &str = "action-on-view-";
 const SELECTED: &str = "crud_selected_items";
 /// As many as an export has.
-const MAX_SELECTED: usize = 10_000;
+const MAX_SELECTED: usize = MAX_ROWS;
 
 /// Asked before any page is made: a route or an action of a list is answered here.
 pub async fn before(exchange: Exchange<'_>) -> Answer {
@@ -266,6 +267,9 @@ impl<'a> Served<'a> {
         let abilities = Abilities::of(&*list);
         let allowed = |may: bool| if may { Ok(()) } else { Err(ActionError::from(Forbidden(format!("'{id}' on {}", self.meta.name)))) };
         let in_drawer = self.edits_in_drawer() && (matches!(at, At::List) || self.is_from_drawer());
+        if let Some(format) = format_of(id) {
+            return self.export(&*list, format, &state).await;
+        }
         match (id, at) {
             ("", at) => self.page(&*list, abilities, at).await,
             ("search", _) => self.search(&*list, &state).await,

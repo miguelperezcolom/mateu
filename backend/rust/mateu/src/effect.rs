@@ -3,6 +3,7 @@
 use crate::component::Component;
 use crate::context::Identity;
 use crate::{Model, wire};
+use base64::Engine;
 use serde_json::{Map, Value, json};
 
 /// What the browser sent with an action.
@@ -366,6 +367,11 @@ impl UiCommand {
     }
     pub fn run_action(action_id: impl Into<String>, parameters: Value) -> Self {
         Self { kind: "RunAction", data: json!({"actionId": action_id.into(), "parameters": parameters}) }
+    }
+    /// The browser saves these bytes as a file.
+    pub fn download_file(filename: impl Into<String>, media_type: impl Into<String>, content: impl AsRef<[u8]>) -> Self {
+        let content = base64::engine::general_purpose::STANDARD.encode(content);
+        Self { kind: "DownloadFile", data: json!({"filename": filename.into(), "mimeType": media_type.into(), "base64Content": content}) }
     }
     /// Said by screen readers, not shown.
     pub fn announce(text: impl Into<String>) -> Self {

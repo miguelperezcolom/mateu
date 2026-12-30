@@ -35,6 +35,7 @@
 pub mod audit;
 mod columns;
 mod erased;
+mod export;
 mod islands;
 mod lists;
 mod records;
@@ -47,6 +48,7 @@ pub(crate) use lists::before;
 
 use crate::component::Json;
 use crate::effect::ActionError;
+use crate::export::ExportFormat;
 use crate::{Model, model};
 use serde_json::Value;
 
@@ -163,6 +165,8 @@ pub struct ListLook {
     pub grid_layout: Option<String>,
     /// The layouts the user can switch between.
     pub grid_layouts: Vec<String>,
+    /// The files its user can take the list away in: all of what the search and the filters on the screen find.
+    pub exports: Vec<ExportFormat>,
 }
 
 #[derive(Debug, Clone, Default)]

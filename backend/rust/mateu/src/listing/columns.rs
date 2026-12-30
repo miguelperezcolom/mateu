@@ -83,13 +83,17 @@ fn filters_layout(filters: &[Value]) -> &'static str {
 }
 
 impl Served<'_> {
-    fn columns(&self, drawing: &Drawing, row: &TypeMeta, opens: bool) -> Vec<Value> {
-        let grouped = group_of(drawing, row).is_some();
-        let shown = |f: &&FieldMeta| {
+    /// The fields of a row the caller sees in the list.
+    pub fn shown_columns<'t>(&self, drawing: &Drawing, row: &'t TypeMeta) -> impl Iterator<Item = &'t FieldMeta> {
+        row.fields.iter().filter(|f| {
             let whole = f.nested().is_some() || f.row().is_some() || f.has_no_value();
             drawing.visible(f) && !f.hidden_in_list && !f.always_hidden() && !whole
-        };
-        let mut fields: Vec<&FieldMeta> = row.fields.iter().filter(shown).collect();
+        })
+    }
+
+    fn columns(&self, drawing: &Drawing, row: &TypeMeta, opens: bool) -> Vec<Value> {
+        let grouped = group_of(drawing, row).is_some();
+        let mut fields: Vec<&FieldMeta> = self.shown_columns(drawing, row).collect();
         // The id is already in the address of the record each row opens.
         if opens && fields.len() >= 2 {
             fields.retain(|f| f.id != "id" || f.label.is_some());
@@ -216,7 +220,8 @@ impl Served<'_> {
         let opens = abilities.view || abilities.edit;
         let (bulk, bulk_actions) = self.bulk(&drawing, if records { BULK } else { "" });
         let history = facets.audited.map(|a| json!({"type": "Button", "label": drawing.t(&a.history_label()), "actionId": HISTORY}));
-        let mut toolbar = bulk.clone();
+        let exports = self.export_buttons(list);
+        let mut toolbar: Vec<_> = bulk.iter().chain(&exports).cloned().collect();
         let button = |offer: Offer, label: &str, id: &str, color: Option<&str>| {
             let props = json!({"type": "Button", "label": drawing.t(label), "actionId": id, "color": color, "disabled": on(offer == Offer::Disabled)});
             (offer != Offer::Off).then(|| Value::from(obj(props)))
@@ -260,7 +265,7 @@ impl Served<'_> {
                 if compact.is_some() { page.done() } else { page.style(FULL_WIDTH).done() }
             }
             None => {
-                let buttons: Vec<_> = bulk.into_iter().chain(history.clone()).collect();
+                let buttons: Vec<_> = bulk.into_iter().chain(exports).chain(history.clone()).collect();
                 let shown = (!self.hides(&title)).then_some(&title);
                 let props = json!({"title": shown, "pageTitle": drawing.t(&humanize_type(meta.name)), "pageType": page_type, "toolbar": buttons});
                 Node::new("Page", props).children(vec![grid]).done()
@@ -284,6 +289,7 @@ impl Served<'_> {
         let plain = |id: &str| json!({"id": id, "validationRequired": false});
         let mut out = vec![plain("search")];
         out.extend(bulk);
+        out.extend(super::export::actions(list));
         if !abilities.any() {
             out.extend([plain("action-on-row-*"), plain("action-on-view-*")]);
         }

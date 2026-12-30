@@ -31,6 +31,7 @@ pub(crate) mod way;
 
 use crate::context::RequestContext;
 use crate::effect::{ActionError, Forbidden, UserError};
+use crate::export::{CsvExporter, ExportFormat, ListingExporter};
 use crate::idempotency::{IdempotencyStore, InMemoryKeys};
 use crate::inbox::{InMemoryInbox, InboxStore};
 use crate::live::{Change, InMemoryPresence, Live, PresenceStore};
@@ -85,6 +86,7 @@ struct Parts {
     keys: Box<dyn IdempotencyStore>,
     live: Live,
     presence: Box<dyn PresenceStore>,
+    exporters: Vec<Box<dyn ListingExporter>>,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
     /// The texts already said to be missing.
@@ -114,6 +116,7 @@ pub struct MateuBuilder {
     keys: Option<Box<dyn IdempotencyStore>>,
     live: Live,
     presence: Option<Box<dyn PresenceStore>>,
+    exporters: Vec<Box<dyn ListingExporter>>,
 }
 
 impl MateuBuilder {
@@ -184,6 +187,11 @@ impl MateuBuilder {
         self.presence = Some(Box::new(store));
         self
     }
+    /// Who writes the lists as files of a format: for Excel and PDF there is nobody else.
+    pub fn exporter(mut self, exporter: impl ListingExporter + 'static) -> Self {
+        self.exporters.push(Box::new(exporter));
+        self
+    }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
         self.http = options;
         self
@@ -240,6 +248,13 @@ impl MateuBuilder {
                 return Err(BuildError(format!("{}.{}: no file storage has that name: give it to `file_storage`", page.name, field.id)));
             }
         }
+        let mut exporters = self.exporters;
+        for format in ExportFormat::ALL {
+            if exporters.iter().filter(|e| e.format() == format).count() > 1 {
+                return Err(BuildError(format!("two exporters write {format:?}")));
+            }
+        }
+        exporters.push(Box::new(CsvExporter));
         let env = |name: &str| std::env::var(name).ok();
         let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
         let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
@@ -260,6 +275,7 @@ impl MateuBuilder {
             uploads,
             live: self.live,
             presence,
+            exporters,
             swept: AtomicU64::new(0),
             keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
@@ -294,6 +310,10 @@ impl Mateu {
     }
     pub(crate) fn presence(&self) -> &dyn PresenceStore {
         &*self.0.presence
+    }
+    /// The application's comes before Mateu's.
+    pub(crate) fn exporter(&self, format: ExportFormat) -> Option<&dyn ListingExporter> {
+        self.0.exporters.iter().find(|e| e.format() == format).map(|e| &**e)
     }
     pub(crate) fn swept(&self) -> &AtomicU64 {
         &self.0.swept
