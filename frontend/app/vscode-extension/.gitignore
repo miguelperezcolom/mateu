@@ -9,3 +9,4 @@ templates/
 starters/
 figma/
 coverage/
+e2e/out/

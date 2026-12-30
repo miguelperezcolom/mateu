@@ -10,3 +10,4 @@ vitest.config.*
 .gitignore
 *.vsix
 coverage/**
+e2e/**

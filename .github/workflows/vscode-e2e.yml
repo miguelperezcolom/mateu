@@ -1,0 +1,58 @@
+name: VS Code extension e2e
+
+# The packaged extension in a real VS Code (frontend/app/vscode-extension/e2e): the visual editor opens a page, asks,
+# saves, undoes, plays it and draws the board, and the YAML schema marks a wrong type in the text. The unit tests play
+# VS Code's part themselves, so they cannot see VS Code and the editor stop understanding each other.
+on:
+  pull_request:
+    paths:
+      - 'frontend/app/vscode-extension/**'
+      - 'frontend/web/monorepo/apps/visual-editor/**'
+      - '.github/workflows/vscode-e2e.yml'
+  # a new VS Code can break it with no change of ours
+  schedule:
+    - cron: '20 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  vscode-e2e:
+    name: VS Code extension in a real VS Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The same install as publish-plugins.yml, so that the .vsix is the one people get.
+      - name: Install dependencies
+        run: |
+          (cd frontend/web/monorepo && npm ci --workspace mateu --workspace mateu-visual-editor --include-workspace-root --ignore-scripts --no-audit --no-fund) &
+          web=$!
+          (cd e2e && npm ci --ignore-scripts --no-audit --no-fund) &
+          playwright=$!
+          (cd frontend/app/vscode-extension && npm ci --ignore-scripts --no-audit --no-fund)
+          wait $web && wait $playwright
+      - name: Package the .vsix
+        run: cd frontend/app/vscode-extension && npx --no -- vsce package -o mateu-visual-editor.vsix
+      - name: What VS Code needs to start with no screen
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends xvfb libgtk-3-0t64 libasound2t64 libnss3 libgbm1 libxkbfile1 libsecret-1-0
+      - name: Run it in VS Code
+        run: cd frontend/app/vscode-extension && xvfb-run -a -s '-screen 0 1440x900x24' node e2e/run.mjs mateu-visual-editor.vsix
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vscode-e2e-${{ github.run_attempt }}
+          path: frontend/app/vscode-extension/e2e/out/
+          if-no-files-found: warn
+          retention-days: 14
