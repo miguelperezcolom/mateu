@@ -149,6 +149,7 @@ async fn the_browser_knows_the_calls_and_none_of_their_secrets() {
     let text = list.to_string();
     assert!(text.contains(r#""rowsSource":{"ref":"countries"}"#) && text.contains(r#""rowRoute":"countries/${row.code}""#), "{text}");
     assert!(has(&text, json!({"id": "__restfetch__", "validationRequired": false})));
+    assert!(!text.contains(r#""type":"OnLoad""#), "a first search would replace the rows of the source: {text}");
     assert_eq!(list["restSources"][0]["name"], "countries");
     let text = ask(&mateu, json!({"route": "profile"})).await.unwrap().to_string();
     assert!(text.contains(

@@ -8,6 +8,29 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- Rust: texts by language (`type: Translations`, `translations/<locale>.yaml`) and `${i18n.key}`, in YAML and in code.
+- Rust: a YAML `layout` over a screen in code (`viewModel`).
+- Rust: `edit_in_drawer` and `split_crud`, `link_to`, `#[group_action]`, draggable rows and `DropZone`.
+- Rust: `GlobalSearch`, `Notifications` and `app(…, inbox = true)` with an `InboxStore`; push to phones with a `PushSender`.
+- Rust: `file_upload` fields send their files to a `FileStorage`; `LocalFiles` keeps them in a folder.
+- Rust: a change sent twice with the same `Idempotency-Key` is made once.
+- Rust: live updates and record presence: `app(…, live_updates = true, presence = true)`, with `Live`.
+- Rust: lists leave as CSV, and as Excel or PDF with a `ListingExporter`. An action can answer with a `Document`.
+- Rust: wizard drafts (`Draftable`), and saved views kept on the server.
+- Rust: REST sources, rows, data, options and actions in code, and menu entries of another application.
+- Rust: `#[step_up]` asks the user to confirm who they are, with an authenticator app or your own provider.
+- Rust: search in the header's selectors, and live reload in development (`MATEU_DEV`, off by default).
+
+### Changed
+
+- Rust: `has_global_search()` needs a `GlobalSearch`; `http::Request`, `RequestContext`, `ListLook` and `MenuEntry` have
+  new fields, so a literal of one needs `..Default::default()`.
+- Rust: the saved views of a signed-in user are kept in the memory of the server, as in Java. Use
+  `.saved_views_in_browser(true)` to leave them in the browser, or give a `SavedViewStore`.
+- Rust: a `List` that is `Editable` and not `Navigable` edits its rows in a drawer.
+
 ### Fixed
 
 - Java: a link straight to a screen of a remote that has only YAML opens it; the remote was asked for the shell's own class
@@ -17,6 +40,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Python and TypeScript: a route with a parameter that shows another page under an app (`hotels/:code`) opens that page; the
   app opened inside itself.
 - Rust: `defaultParams` of a route start a page written in code too.
+- Rust: an action written in YAML that the server sends to another one is sent once when the request is repeated.
+- Rust: `UiCommand::close_modal_with` sends its event.
+- Rust: `participates_in_host_save` has no effect yet, and the server says so when it starts.
 - Rust: a button keeps its `#[shortcut]` without `#[action]`.
 - Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.

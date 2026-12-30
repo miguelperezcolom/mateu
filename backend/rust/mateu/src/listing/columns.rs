@@ -276,7 +276,9 @@ impl Served<'_> {
                 Node::new("Page", props).children(vec![grid]).done()
             }
         };
-        let mut triggers = if hero.is_none() { vec![json!({"type": "OnLoad", "actionId": "search", "times": 1})] } else { vec![] };
+        // The browser reads the rows of another server by itself: a search here would put none in their place.
+        let mut triggers =
+            if hero.is_none() && meta.rest_listing.is_none() { vec![json!({"type": "OnLoad", "actionId": "search", "times": 1})] } else { vec![] };
         if self.edits_in_drawer() {
             // The drawer closes saying it: only then the list has it to search again.
             triggers.push(json!({"type": "OnCustomEvent", "eventName": SAVED_IN_DRAWER, "actionId": "search", "source": "DOCUMENT"}));
