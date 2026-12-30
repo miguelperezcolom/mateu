@@ -2328,6 +2328,7 @@ public class SyncHandlerTests
         Assert.Contains("\"url\":\"https://api.example.com/countries?q=${state.searchText}\"", json);
         Assert.Contains("\"itemsPath\":\"data.countries\"", json);
         Assert.Contains("\"Authorization\":\"Bearer x\"", json);
+        Assert.DoesNotContain("\"type\":\"OnLoad\"", json); // a first search would replace the rows of the source
         // columns come from the Row type (the frontend keys each JSON item by column id)
         Assert.Contains("\"id\":\"code\"", json);
         Assert.Contains("\"id\":\"population\"", json);

@@ -2074,6 +2074,7 @@ def test_rest_listing_carries_the_endpoint_descriptor_and_columns_from_the_row_t
     assert '"url": "https://api.example.com/countries?q=${state.searchText}"' in j
     assert '"itemsPath": "data.countries"' in j
     assert '"Authorization": "Bearer x"' in j
+    assert '"type": "OnLoad"' not in j  # a first search would replace the rows of the source
     # columns come from the Row type (the frontend keys each JSON item by column id)
     assert '"id": "code"' in j
     assert '"id": "population"' in j

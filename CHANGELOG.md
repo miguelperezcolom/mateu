@@ -33,6 +33,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - .NET and Python: a page of your own at `<crud>/:id`, `<crud>/:id/edit` or `<crud>/new` is shown, with Back to list, Edit
   and Cancel (`NoCrudNavigation` removes them). It was ignored: if you have one, it will appear now. It follows the
   access of the record's route.
+- .NET and Python: a listing whose rows come from another server (`RestListing`) keeps them. A first search could leave it
+  empty.
 - .NET and Python: a CRUD validates a record by its own `ValidationSupplier` when it saves it.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
 - Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.

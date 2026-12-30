@@ -738,9 +738,10 @@ class CrudMapperMixin(MixinBase):
             id=_id(), server_side_type=type_name(cls), route=route, children=[page],
             initial_data={}, actions=actions,
             # A smart search / hero search page starts EMPTY (the user searches); plain listings
-            # preload, once.
+            # preload, once. The browser reads a @rest_listing's rows by itself: a search would put
+            # none in their place (Java's TriggerMapper).
             triggers=(
-                [] if smart_search or hero is not None
+                [] if smart_search or hero is not None or self._rest_listing(cls) is not None
                 else [Trigger(type="OnLoad", action_id="search", times=1)]
             ) + self.events_of(cls)[0],
             page_width=getattr(cls, "__mateu_page_width__", None),

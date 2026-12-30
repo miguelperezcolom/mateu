@@ -1150,7 +1150,8 @@ internal sealed partial class ReflectionMapper
     private static List<object> ListingTriggers(Type viewType, bool preload)
     {
         var triggers = new List<object>();
-        if (preload) triggers.Add(PreloadSearch());
+        // The browser reads a [RestListing]'s rows by itself: a search would put none in their place (Java's TriggerMapper).
+        if (preload && RestListingOf(viewType) is null) triggers.Add(PreloadSearch());
         triggers.AddRange(EventsOf(viewType).Triggers);
         return triggers;
     }
