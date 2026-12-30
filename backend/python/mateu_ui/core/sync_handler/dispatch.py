@@ -237,6 +237,12 @@ class DispatchMixin(MixinBase):
                 owner = self.registry.resolve_by_prefix(rq.route)
                 if owner is not None and owner[0] is not app_t:
                     rq = rq.model_copy(update={"server_side_type": type_name(owner[0])})
+                elif self._is_record_route_under(app_t, rq.route):
+                    # a RECORD route an author registered under the app (hotels/:code): the record's
+                    # page, not the app inside itself (Java's authoredRecordRouteUnderTheApp). The
+                    # app the request names keeps its own gate.
+                    action_guard.ensure_class_access(self.mapper, app_t)
+                    rq = rq.model_copy(update={"server_side_type": None})
 
         # 1. App shell at the root route — unless this is the shell's own CONTENT load: an app with
         # no home route aims its content area at the "_no_home_route" sentinel with its own type,
@@ -460,6 +466,20 @@ class DispatchMixin(MixinBase):
         if bound_spec and yaml_spec.page_type:
             increment = _with_page_type_on_view(increment, type_name(type_), yaml_spec.page_type)
         return increment
+
+    def _is_record_route_under(self, app_type: type, route: str | None) -> bool:
+        """Whether ``route`` is an authored one with a path parameter that shows another view than
+        the app, deeper than the app's own route."""
+        from ..registry import normalize
+
+        path = normalize(route)
+        if not path or "_level" in path or "/_" in path:
+            return False
+        found = self.routes.match(route)
+        if found is None or not found.path_params or not found.entry.view_model:
+            return False
+        own = normalize(app_type.__dict__.get("__mateu_app_route__") or app_type.__dict__.get("__mateu_ui__") or "")
+        return found.entry.view_model != type_name(app_type) and len(normalize(found.entry.route)) > len(own)
 
     def _level_island(self, rq: RunActionRq):
         """``(host type, level type)`` a ``/_level/<Host>/<key>`` route addresses: a known host

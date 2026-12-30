@@ -17,8 +17,6 @@ const FILES = (readdirSync(PORTS, { recursive: true }) as string[])
   .map((f) => join(PORTS, f))
   .filter((f) => !dirname(f).endsWith("server")) // they listen as soon as they load
   .sort();
-// a page that a route entry puts under an app: the app opens itself instead, again and again (Java opens the page)
-const KNOWN = ["menus-in-code/hotels/:code"];
 const ERRORS = ["Page not found", "Route not found", "Unknown metadata type", "Something went wrong"];
 
 describe("the Explorer's TypeScript examples", () => {
@@ -50,10 +48,6 @@ describe("the Explorer's TypeScript examples", () => {
         const shell = JSON.stringify(await mateu.exchange({ route: at, consumedRoute: "" }));
         expect(shell, route).toContain('"type":"App"');
         expect(errors(shell), route).toEqual([]);
-        continue;
-      }
-      if (KNOWN.includes(route)) {
-        await expect(mateu.open(at), route).rejects.toThrow("keeps redirecting");
         continue;
       }
       const screen = await mateu.open(at);

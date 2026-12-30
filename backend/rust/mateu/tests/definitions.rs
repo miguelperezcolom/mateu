@@ -353,3 +353,56 @@ content:
         }
     }
 }
+
+#[ui("/quote", title = "Quote")]
+#[derive(Default)]
+struct Quote {
+    currency: String,
+    nights: i64,
+    channel: String,
+}
+
+#[actions]
+impl Quote {
+    #[action]
+    fn said(&self) -> String {
+        format!("{} {} {}", self.currency, self.nights, self.channel)
+    }
+    #[button("Print")]
+    #[shortcut("ctrl+p")]
+    fn print(&self) {}
+    #[button("Discard")]
+    fn discard(&self) -> Component {
+        ConfirmDialog::new("Discard it?").confirm_action_id("said").into()
+    }
+}
+
+#[tokio::test]
+async fn a_route_starts_a_page_in_code_with_its_default_parameters() {
+    let routes = "
+routes:
+  - {route: web, viewModel: Quote, defaultParams: {currency: EUR, nights: 1, channel: any}, fixedParams: {channel: web}}
+";
+    let folder = Folder::with("defaults", &[("routes.yaml", routes)]);
+    let mateu = folder.server().page::<Quote>().build().unwrap();
+    let anybody = RequestContext::default();
+    let page = ask(&mateu, &anybody, json!({"route": "/web"})).await.unwrap();
+    let fragment = &page["fragments"][0];
+    let state = if fragment["state"].is_object() { &fragment["state"] } else { &fragment["component"]["initialData"] };
+    assert_eq!((&state["currency"], &state["nights"], &state["channel"]), (&json!("EUR"), &json!(1), &json!("web")), "{state}");
+    // what the browser says wins over a default, and not over what the route fixes
+    let said = json!({"route": "/web", "serverSideType": "Quote", "actionId": "said", "componentState": {"currency": "USD", "channel": "phone"}});
+    assert_eq!(ask(&mateu, &anybody, said).await.unwrap()["messages"][0]["text"], "USD 1 web");
+}
+
+#[tokio::test]
+async fn a_button_keeps_its_shortcut_and_a_confirmation_it_answers_opens_over_the_page() {
+    let mateu = Mateu::new().page::<Quote>().log(|_| {}).build().unwrap();
+    let anybody = RequestContext::default();
+    let page = ask(&mateu, &anybody, json!({"route": "/quote"})).await.unwrap().to_string();
+    assert!(page.contains(r#""shortcut":"ctrl+p""#), "{page}");
+    let answer = ask(&mateu, &anybody, json!({"route": "/quote", "serverSideType": "Quote", "actionId": "discard"})).await.unwrap();
+    let fragment = &answer["fragments"][0];
+    assert_eq!((&fragment["action"], &fragment["component"]["metadata"]["type"]), (&json!("Add"), &json!("ConfirmDialog")), "{answer}");
+    assert_eq!(fragment["component"]["metadata"]["openedCondition"], "true");
+}

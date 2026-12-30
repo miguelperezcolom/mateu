@@ -29,7 +29,7 @@ import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { entryOf, mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud, isOrchestrator } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
-import { definitionPageType, definitionWindowTitle, mapYamlNode, mayOpen, noteClosingLocks, noteIgnoredPages, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
+import { definitionPageType, definitionWindowTitle, mapYamlNode, mayOpen, noteClosingLocks, noteIgnoredPages, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs, type RouteMatch } from "./yaml.js";
 import { currentRequest, withOverride } from "./request.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
@@ -107,6 +107,16 @@ function microFrontendResolver(registry: MateuRegistry, options: HandlerOptions,
     settings,
     logger,
   });
+}
+
+/** Whether a route is an authored one with a path parameter that shows another view than the app, deeper
+ *  than the app's own route. */
+function isRecordRouteUnder(match: RouteMatch | undefined, app: Function, ownRoute: string | undefined, route: string | null | undefined): boolean {
+  const path = normalizeRoute(route);
+  if (!match || !path || path.includes("_level") || path.includes("/_")) return false;
+  const { entry, pathParams } = match;
+  return Object.keys(pathParams).length > 0 && !!entry.viewModel && entry.viewModel !== typeName(app)
+    && normalizeRoute(entry.route).length > normalizeRoute(ownRoute).length;
 }
 
 function isTerminalRoute(route: string | null | undefined): boolean {
@@ -188,6 +198,12 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         if (appType && isApp(appType)) {
           const owner = registry.resolveByPrefix(rq.route);
           if (owner && owner[0] !== appType) rq.serverSideType = typeName(owner[0]);
+          // a RECORD route an author registered under the app (hotels/:code): the record's page, not
+          // the app inside itself (Java's authoredRecordRouteUnderTheApp). The app keeps its own gate.
+          else if (isRecordRouteUnder(routes.match(rq.route), appType, registry.routeOf(appType), rq.route)) {
+            handler.ensureClassAccess(appType);
+            rq.serverSideType = undefined;
+          }
         }
       }
       if (!rq.actionId) {

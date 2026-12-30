@@ -1,7 +1,7 @@
-# A parameterised route: the path parameter `id` lands in the page state.
+# A parameterised route: any text of the page reads the path parameter `id` as ${route.id}.
 $schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/uidl-schema.json
 type: Form
-title: Order ${state.id}
+title: Order ${route.id}
 subtitle: A deep link into a remote screen keeps the shell's URL
 content:
   - type: Text

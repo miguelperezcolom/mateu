@@ -1649,9 +1649,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             appendBanners: pbs.Appending),
         PageBanner b => UIIncrementDto.Of(banners: [BannerOf(b)]),
         IEnumerable<PageBanner> bs => UIIncrementDto.Of(banners: bs.Select(BannerOf).Cast<object>().ToList()),
-        // An overlay (drawer/dialog) → an ADD fragment on the initiator, so it stacks on top of
+        // An overlay (drawer/dialog/confirmation) → an ADD fragment on the initiator, so it stacks on top of
         // the page instead of replacing it (mirrors Java's FragmentDataSerializer.isOverlay).
-        Drawer or Dialog => UIIncrementDto.Of(fragments:
+        Drawer or Dialog or ConfirmDialog => UIIncrementDto.Of(fragments:
             [new UIFragmentDto(rq?.InitiatorComponentId ?? "",
                 ComponentMapper.Map((IComponent)result!), null, null, "Add", null)]),
         // An ActionPanel opens at once as an overlay too, bound to the clicked row when a row

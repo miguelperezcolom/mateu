@@ -379,9 +379,9 @@ class ActionHandlerMixin(MixinBase):
                 type="DownloadFile",
                 data=documents.to_file_download(result, request.base_url if request else None),
             )])
-        # An overlay (drawer/dialog) → an ADD fragment on the initiator, so it stacks on top of
+        # An overlay (drawer/dialog/confirmation) → an ADD fragment on the initiator, so it stacks on top of
         # the page instead of replacing it (mirrors Java's FragmentDataSerializer.isOverlay).
-        if isinstance(result, (fluent.Drawer, fluent.Dialog)):
+        if isinstance(result, (fluent.Drawer, fluent.Dialog, fluent.ConfirmDialog)):
             return UIIncrement.of(
                 fragments=[
                     UIFragment(

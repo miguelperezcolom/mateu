@@ -265,8 +265,9 @@ URL. Author each level as a child of the one above it, so the URL *is* the path:
 - **Every ancestor stays in scope.** A level reads the path parameters of every level above it as
   `${route.<name>}` — in a source's url or body, a title, a `rowRoute`, a rule: on
   `/customers/acme/orders/1001/lines/2`, `${route.customerId}` is `acme` and `${route.orderId}` is
-  `1001`. Path parameters still land in `state` (and in same-named Java/.NET/Python fields) as
-  before; `route` is the scope to use, because it never collides with a form field called `id`.
+  `1001`. Path parameters also land in the `state` of a page that has one (and in same-named fields of
+  its class); a definition with only texts has no state. `route` is the scope to use: it is always
+  there, and it never collides with a form field called `id`.
   See [data sources](/concepts/data-sources/#the-route-scope).
 - **Rows open the next level with a relative `rowRoute`.** `./${row.id}` (or `../${row.id}`)
   resolves under the route on screen, read as a directory: a row of the orders at

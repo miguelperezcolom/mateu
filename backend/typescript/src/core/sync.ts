@@ -1291,7 +1291,7 @@ export class SyncHandler {
         return increment({ fragments: [{ targetComponentId: target, component: wire, action: "Add" }] });
       }
       const wire = this.mapper.mapComponent(result);
-      const overlay = result.wireType === "Drawer" || result.wireType === "Dialog";
+      const overlay = ["Drawer", "Dialog", "ConfirmDialog"].includes(result.wireType);
       return increment({ fragments: [{ targetComponentId: target, component: wire, action: overlay ? "Add" : "Replace" }] });
     }
     if (Array.isArray(result)) {

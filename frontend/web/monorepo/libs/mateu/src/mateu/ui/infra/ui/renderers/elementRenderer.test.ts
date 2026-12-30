@@ -2,24 +2,26 @@
 // The subject here IS the DOM: what a custom element receives when the component around it
 // re-renders with new state, and whether it survives that re-render as the same node.
 import { describe, it, expect, beforeEach } from 'vitest'
-import { LitElement } from 'lit'
-import { renderElement, remoteOriginOf, moduleUrlFor } from './elementRenderer'
+import { LitElement, render as draw } from 'lit'
+import { renderElement as templateOf, remoteOriginOf, moduleUrlFor } from './elementRenderer'
 import Element from '@mateu/shared/apiClients/dtos/componentmetadata/Element'
 import ClientSideComponent from '@mateu/shared/apiClients/dtos/ClientSideComponent'
 import { ComponentState, ComponentData } from '@infra/ui/renderers/types'
 
-// renderElement hydrates the real element inside a setTimeout, after the template has been
-// committed — a host with a shadow root and the container div is all it looks at.
-// The container div is what renderElement's own template puts in the host's shadow root, one per
-// component id — mounted here by hand because the test drives the renderer, not a Lit host.
+// renderElement hydrates the real element inside a setTimeout, after its template is in the page: each
+// component has a place in the host's shadow root, and its template is drawn there.
 const host = (...ids: string[]) => {
     const el = document.createElement('div')
     el.attachShadow({ mode: 'open' })
-    el.shadowRoot!.innerHTML = ids.map((id) =>
-        `<div class="element-container" data-element-id="${id}"></div>`).join('')
+    el.shadowRoot!.innerHTML = ids.map((id) => `<div data-place="${id}"></div>`).join('')
     document.body.appendChild(el)
     return el
 }
+
+const renderIn = (place: string, ...args: Parameters<typeof templateOf>) =>
+    draw(templateOf(...args), (args[0] as unknown as HTMLElement).shadowRoot!.querySelector<HTMLElement>(`[data-place="${place}"]`)!)
+
+const renderElement = (...args: Parameters<typeof templateOf>) => renderIn(args[2].id!, ...args)
 
 const settle = () => new Promise((resolve) => setTimeout(resolve))
 
@@ -134,6 +136,15 @@ describe('renderElement', () => {
         const containers = h.shadowRoot!.querySelectorAll('.element-container')
         expect(containers[0].querySelector('workflow-graph')?.getAttribute('overlay')).toBe('left')
         expect(containers[1].querySelector('other-graph')?.getAttribute('overlay')).toBe('right')
+    })
+
+    it('draws two elements declared the same, which have the same id', async () => {
+        const h = host('left', 'right')
+        for (const place of ['left', 'right'])
+            renderIn(place, h as unknown as LitElement, element({ overlay: 'x' }), component(), {}, {}, {}, {})
+        await settle()
+        for (const container of h.shadowRoot!.querySelectorAll('.element-container'))
+            expect(container.querySelectorAll('workflow-graph')).toHaveLength(1)
     })
 })
 
