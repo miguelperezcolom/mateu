@@ -12,6 +12,7 @@ pub(crate) use uploads::{Uploads, digest_of};
 
 use crate::Mateu;
 use crate::context::{Identity, RequestContext};
+use crate::core::errors;
 use crate::core::live::{Stream, UPDATES, event};
 use crate::effect::Forbidden;
 use crate::uploads::{Chunks, Whole};
@@ -209,6 +210,9 @@ impl Http {
                     rest = content.map_or(Rest::Nothing, Rest::File);
                     file
                 }
+                _ if request.method == "GET" && api.is_some_and(|api| api.starts_with("documents/")) => {
+                    self.document(&request, &api.unwrap_or_default()["documents/".len()..]).await
+                }
                 _ if (api.is_some_and(|a| a.split('/').next() == Some("sse")), request.method.as_str()) == (true, "POST") => {
                     let (first, stream) = self.sync(&request, true).await;
                     rest = stream.map_or(Rest::Nothing, |stream| Rest::Live(Box::new(stream)));
@@ -238,6 +242,26 @@ impl Http {
             (Some("upload"), "POST") => self.upload_target(request).await,
             (Some(_), "POST") => self.sync(request, false).await.0,
             (Some(_), _) => Response::new(405).with("Allow", "POST"),
+        }
+    }
+
+    /// The token is what lets it through: a tab that opens carries nothing else.
+    async fn document(&self, request: &Request, token: &str) -> Response {
+        let response = |status| Response::new(status).with("Cache-Control", "no-store");
+        match self.mateu.documents().take(token).await {
+            Ok(Some(taken)) => {
+                let served = response(200)
+                    .with("Content-Disposition", taken.disposition)
+                    .with("X-Content-Type-Options", "nosniff")
+                    .with("Referrer-Policy", "no-referrer")
+                    .body(&taken.media_type, taken.content);
+                if taken.runs { served.with("Content-Security-Policy", "sandbox") } else { served }
+            }
+            Ok(None) => response(404),
+            Err(why) => {
+                errors::logged(&self.mateu, &why, "document", &self.correlation(request));
+                response(500)
+            }
         }
     }
 

@@ -2,6 +2,7 @@
 
 use crate::component::Component;
 use crate::context::Identity;
+use crate::document::Document;
 use crate::{Model, wire};
 use base64::Engine;
 use serde_json::{Map, Value, json};
@@ -158,6 +159,8 @@ pub enum Effect {
     Refresh,
     Message(Message),
     Command(UiCommand),
+    /// A file, shown or saved.
+    Document(Document),
     /// A drawer or a dialog opens over the page; any other component takes its place.
     Show(Component),
     Banners {
@@ -187,7 +190,7 @@ impl Effect {
 /// Everything an action may return.
 #[diagnostic::on_unimplemented(
     message = "an action cannot return `{Self}`",
-    note = "it can return: (), Effect, Message, UiCommand, a Component, a String (shown as a message), a Vec or an Option of them, or a Result of any"
+    note = "it can return: (), Effect, Message, UiCommand, a Document, a Component, a String (shown as a message), a Vec or an Option of them, or a Result of any"
 )]
 pub trait IntoEffect {
     fn into_effect(self) -> Result<Effect, ActionError>;
@@ -236,6 +239,7 @@ macro_rules! effects {
 effects! {
     Message => Effect::Message;
     UiCommand => Effect::Command;
+    Document => Effect::Document;
     Component => Effect::Show;
     crate::component::Drawer => |c| Effect::Show(Component::from(c));
     crate::component::Dialog => |c| Effect::Show(Component::from(c));

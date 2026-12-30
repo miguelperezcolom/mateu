@@ -37,6 +37,7 @@ pub mod core;
 #[cfg(feature = "chrono")]
 mod dates;
 pub mod definitions;
+pub mod document;
 pub mod editable;
 pub mod effect;
 pub mod export;
@@ -60,6 +61,7 @@ pub use component::Component;
 pub use context::{Identity, RequestContext};
 pub use core::routes::Route;
 pub use core::{BuildError, Mateu, MateuBuilder};
+pub use document::{Document, DocumentRenderer, PageSetup};
 pub use editable::EditableView;
 pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, Pending, UiCommand, UserError};
 pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
@@ -75,6 +77,7 @@ struct Readme;
 
 pub mod prelude {
     pub use crate::component::*;
+    pub use crate::document::Document;
     pub use crate::effect::{ActionError, Call, Clicked, Effect, Event, Message, Opened, PageBanner, Parameters, Selected, UiCommand, UserError};
     pub use crate::export::ExportFormat;
     pub use crate::hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};

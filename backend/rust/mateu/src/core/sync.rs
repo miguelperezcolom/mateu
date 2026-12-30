@@ -313,6 +313,10 @@ impl<'a> Exchange<'a> {
             Effect::Refresh => drawing.page_answer(page, rq),
             Effect::Message(message) => Increment::message(message.wire()),
             Effect::Command(command) => Increment::command(command.wire(&rq.initiator)),
+            Effect::Document(document) => {
+                let data = self.mateu.documents().handed(document, &self.request.base_url);
+                Increment::command(json!({"targetComponentId": rq.initiator, "type": "DownloadFile", "data": data}))
+            }
             Effect::Banners { banners, append } => Increment {
                 banners: banners
                     .iter()

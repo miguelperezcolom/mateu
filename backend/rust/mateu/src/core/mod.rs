@@ -30,6 +30,7 @@ pub(crate) mod view;
 pub(crate) mod way;
 
 use crate::context::RequestContext;
+use crate::document::Documents;
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::export::{CsvExporter, ExportFormat, ListingExporter};
 use crate::idempotency::{IdempotencyStore, InMemoryKeys};
@@ -87,6 +88,7 @@ struct Parts {
     live: Live,
     presence: Box<dyn PresenceStore>,
     exporters: Vec<Box<dyn ListingExporter>>,
+    documents: Documents,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
     /// The texts already said to be missing.
@@ -276,6 +278,7 @@ impl MateuBuilder {
             live: self.live,
             presence,
             exporters,
+            documents: Documents::default(),
             swept: AtomicU64::new(0),
             keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
@@ -314,6 +317,9 @@ impl Mateu {
     /// The application's comes before Mateu's.
     pub(crate) fn exporter(&self, format: ExportFormat) -> Option<&dyn ListingExporter> {
         self.0.exporters.iter().find(|e| e.format() == format).map(|e| &**e)
+    }
+    pub(crate) fn documents(&self) -> &Documents {
+        &self.0.documents
     }
     pub(crate) fn swept(&self) -> &AtomicU64 {
         &self.0.swept

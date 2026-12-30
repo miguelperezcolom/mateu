@@ -2,6 +2,7 @@
 
 use base64::Engine;
 use mateu::export::{ExportedFile, ListingExport, ListingExporter};
+use mateu::http::{Http, HttpOptions, Request};
 use mateu::prelude::*;
 use mateu::{Forbidden, Pending};
 use serde_json::{Value, json};
@@ -147,4 +148,94 @@ async fn a_list_that_offers_no_file_gives_none() {
     assert!(ask(app(), "", "Arrivals", "export-excel", json!({})).await.is_err());
     assert!(ASKED.take().is_empty());
     assert!(!ask(app(), "", "Closed", "", json!({})).await.unwrap().to_string().contains("export-csv"));
+}
+
+#[ui("/stay")]
+#[derive(Default)]
+struct Stay;
+#[actions]
+impl Stay {
+    #[button]
+    fn small(&self) -> Document {
+        Document::pdf("a.pdf", *b"small").printed()
+    }
+    #[button]
+    fn plain(&self) -> UiCommand {
+        UiCommand::download_file("t.txt", "text/plain", "t")
+    }
+    #[button]
+    fn later(&self) -> Vec<Effect> {
+        vec![Document::lazy("big.csv", "text/csv", || async { Ok(b"a,b".to_vec()) }).into(), Message::success("Done").into()]
+    }
+    #[button]
+    fn page(&self) -> Document {
+        Document::inline("p.html", "text/html", "<b>x</b>")
+    }
+    #[button]
+    fn broken(&self) -> Document {
+        Document::lazy("b.csv", "text/csv", || async { Err(ActionError::new("the disk is full")) })
+    }
+    #[button]
+    #[eyes_only(roles = ["boss"])]
+    fn secret(&self) -> Document {
+        Document::pdf("s.pdf", *b"s")
+    }
+}
+
+fn site() -> Http {
+    let options = HttpOptions { base_url: "/shop".into(), ..HttpOptions::default() };
+    Http::new(Mateu::new().page::<Stay>().http(options).log(|_| {}).build().unwrap())
+}
+async fn pressed(site: &Http, action: &str) -> Value {
+    let body = json!({"route": "/stay", "serverSideType": "Stay", "actionId": action}).to_string().into_bytes();
+    let headers = vec![("content-type".into(), "application/json".into())];
+    let request = Request { method: "POST".into(), path: "/shop/mateu/v3/sync/stay".into(), headers, body, ..Request::default() };
+    serde_json::from_str(site.answer(request).await.text()).unwrap()
+}
+async fn fetched(site: &Http, method: &str, document: &Value) -> mateu::http::Response {
+    let path = document["url"].as_str().unwrap_or_else(|| panic!("no address: {document}")).into();
+    site.answer(Request { method: method.into(), path, ..Request::default() }).await
+}
+fn header<'r>(response: &'r mateu::http::Response, name: &str) -> &'r str {
+    response.headers.iter().find(|(n, _)| n == name).map_or("", |(_, v)| v)
+}
+
+#[tokio::test]
+async fn a_small_document_goes_in_the_answer() {
+    let site = site();
+    let small = &pressed(&site, "small").await["commands"][0];
+    let data = json!({"filename": "a.pdf", "mimeType": "application/pdf", "base64Content": "c21hbGw=", "disposition": "inline", "print": true});
+    assert_eq!((&small["type"], &small["data"]), (&json!("DownloadFile"), &data));
+    let plain = &pressed(&site, "plain").await["commands"][0];
+    assert_eq!(plain["data"], json!({"filename": "t.txt", "mimeType": "text/plain", "base64Content": "dA=="}));
+}
+
+#[tokio::test]
+async fn the_others_are_fetched_once() {
+    let site = site();
+    let answer = pressed(&site, "later").await;
+    assert_eq!(answer["messages"][0]["text"], "Done");
+    let document = &answer["commands"][0]["data"];
+    assert!(document["url"].as_str().unwrap().starts_with("/shop/mateu/v3/documents/") && document.get("base64Content").is_none());
+    // Asking what is there does not spend it.
+    assert_eq!(fetched(&site, "HEAD", document).await.status, 404);
+    let first = fetched(&site, "GET", document).await;
+    assert_eq!((first.status, first.text(), header(&first, "Content-Type")), (200, "a,b", "text/csv"));
+    assert_eq!((header(&first, "Cache-Control"), header(&first, "X-Content-Type-Options")), ("no-store", "nosniff"));
+    assert_eq!(header(&first, "Content-Disposition"), "attachment; filename=\"big.csv\"; filename*=UTF-8''big.csv");
+    let again = fetched(&site, "GET", document).await;
+    assert_eq!((again.status, header(&again, "Cache-Control")), (404, "no-store"));
+    let broken = pressed(&site, "broken").await;
+    let failed = fetched(&site, "GET", &broken["commands"][0]["data"]).await;
+    assert_eq!((failed.status, failed.text()), (500, ""));
+}
+
+#[tokio::test]
+async fn what_a_browser_runs_is_not_run_as_the_application() {
+    let site = site();
+    let answer = pressed(&site, "page").await;
+    let page = fetched(&site, "GET", &answer["commands"][0]["data"]).await;
+    let policies: Vec<_> = page.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case("Content-Security-Policy")).map(|(_, v)| v.as_str()).collect();
+    assert_eq!((page.text(), policies), ("<b>x</b>", vec!["sandbox"]));
+    assert!(!pressed(&site, "secret").await.to_string().contains("DownloadFile"));
 }
