@@ -1,26 +1,26 @@
-import{Pi as e,Ui as t,Wi as n,Xi as r,ai as i,li as a,oi as o,qi as s,ti as c,xr as l}from"./index-Dk_7GdcG.js";var u=class extends i{constructor(...e){super(...e),this.fieldId=``,this.cameraOpen=!1,this.cameraError=!1,this.fileFallback=e=>{let t=e.target,n=t.files?.[0];if(!n)return;let r=new FileReader;r.onload=()=>this.emit(r.result),r.readAsDataURL(n),t.value=``}}disconnectedCallback(){super.disconnectedCallback(),this.stopStream()}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}stopStream(){this.stream?.getTracks().forEach(e=>e.stop()),this.stream=void 0}async openCamera(){this.cameraError=!1;try{this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:`environment`},audio:!1}),this.cameraOpen=!0,await this.updateComplete;let e=this.renderRoot.querySelector(`video`);e&&(e.srcObject=this.stream,await e.play())}catch{this.stopStream(),this.cameraOpen=!1,this.cameraError=!0}}closeCamera(){this.stopStream(),this.cameraOpen=!1}shoot(){let e=this.renderRoot.querySelector(`video`);if(!e||e.videoWidth===0)return;let t=document.createElement(`canvas`);t.width=e.videoWidth,t.height=e.videoHeight,t.getContext(`2d`).drawImage(e,0,0),this.closeCamera(),this.emit(t.toDataURL(`image/jpeg`,.9))}triggerFallback(){this.renderRoot.querySelector(`input[type=file]`)?.click()}render(){let t=this.value!=null&&this.value!==``;return a`
+import{Fi as e,Gi as t,Ji as n,Sr as r,Wi as i,Zi as a,ni as o,oi as s,si as c,ui as l}from"./index-CmL68JA5.js";var u=class extends s{constructor(...e){super(...e),this.fieldId=``,this.cameraOpen=!1,this.cameraError=!1,this.fileFallback=e=>{let t=e.target,n=t.files?.[0];if(!n)return;let r=new FileReader;r.onload=()=>this.emit(r.result),r.readAsDataURL(n),t.value=``}}disconnectedCallback(){super.disconnectedCallback(),this.stopStream()}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}stopStream(){this.stream?.getTracks().forEach(e=>e.stop()),this.stream=void 0}async openCamera(){this.cameraError=!1;try{this.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:`environment`},audio:!1}),this.cameraOpen=!0,await this.updateComplete;let e=this.renderRoot.querySelector(`video`);e&&(e.srcObject=this.stream,await e.play())}catch{this.stopStream(),this.cameraOpen=!1,this.cameraError=!0}}closeCamera(){this.stopStream(),this.cameraOpen=!1}shoot(){let e=this.renderRoot.querySelector(`video`);if(!e||e.videoWidth===0)return;let t=document.createElement(`canvas`);t.width=e.videoWidth,t.height=e.videoHeight,t.getContext(`2d`).drawImage(e,0,0),this.closeCamera(),this.emit(t.toDataURL(`image/jpeg`,.9))}triggerFallback(){this.renderRoot.querySelector(`input[type=file]`)?.click()}render(){let t=this.value!=null&&this.value!==``;return l`
             <input type="file" accept="image/*" capture="environment" style="display: none;"
                    @change="${this.fileFallback}">
-            ${this.cameraOpen?a`
+            ${this.cameraOpen?l`
                 <video class="viewfinder" playsinline muted></video>
                 <div class="actions">
                     <button class="button button--primary" @click="${this.shoot}">${e(`capture`)}</button>
                     <button class="button" @click="${this.closeCamera}">${e(`cancel`)}</button>
                 </div>
-            `:a`
-                ${t?a`<img class="preview" src="${this.value}" alt="Photo"/>`:a`<div class="placeholder" aria-hidden="true">${l(`vaadin:camera`,`width: var(--lumo-icon-size-l, 2.25rem); height: var(--lumo-icon-size-l, 2.25rem);`)}</div>`}
+            `:l`
+                ${t?l`<img class="preview" src="${this.value}" alt="Photo"/>`:l`<div class="placeholder" aria-hidden="true">${r(`vaadin:camera`,`width: var(--lumo-icon-size-l, 2.25rem); height: var(--lumo-icon-size-l, 2.25rem);`)}</div>`}
                 <div class="actions">
                     <button class="button button--primary" @click="${this.openCamera}">
                         ${t?`Retake`:`Take photo`}
                     </button>
-                    ${this.cameraError?a`
-                        <button class="button" @click="${this.triggerFallback}">Use file / native camera</button>`:o}
-                    ${t?a`
-                        <button class="button button--danger" @click="${()=>this.emit(``)}">${e(`delete`)}</button>`:o}
+                    ${this.cameraError?l`
+                        <button class="button" @click="${this.triggerFallback}">Use file / native camera</button>`:c}
+                    ${t?l`
+                        <button class="button button--danger" @click="${()=>this.emit(``)}">${e(`delete`)}</button>`:c}
                 </div>
-                ${this.cameraError?a`
-                    <div class="error-hint">Camera unavailable — the file picker opens the device camera on phones.</div>`:o}
-            `}`}static{this.styles=s`
+                ${this.cameraError?l`
+                    <div class="error-hint">Camera unavailable — the file picker opens the device camera on phones.</div>`:c}
+            `}`}static{this.styles=n`
         :host {
             display: block;
             max-width: 420px;
@@ -76,4 +76,4 @@ import{Pi as e,Ui as t,Wi as n,Xi as r,ai as i,li as a,oi as o,qi as s,ti as c,x
             font-size: var(--lumo-font-size-xs, 0.75rem);
             color: var(--lumo-secondary-text-color, rgba(0, 0, 0, 0.6));
         }
-    `}};c([n()],u.prototype,`fieldId`,void 0),c([n()],u.prototype,`value`,void 0),c([t()],u.prototype,`cameraOpen`,void 0),c([t()],u.prototype,`cameraError`,void 0),u=c([r(`mateu-camera-capture`)],u);export{u as MateuCameraCapture};
+    `}};o([t()],u.prototype,`fieldId`,void 0),o([t()],u.prototype,`value`,void 0),o([i()],u.prototype,`cameraOpen`,void 0),o([i()],u.prototype,`cameraError`,void 0),u=o([a(`mateu-camera-capture`)],u);export{u as MateuCameraCapture};
