@@ -87,6 +87,7 @@ describe("REST sources in code", () => {
     expect(text).toContain('"rowsSource":{"ref":"countries"}');
     expect(text).toContain('"rowRoute":"countries/${row.code}"');
     expect(text).toContain('"id":"__restfetch__"');
+    expect(text).not.toContain('"type":"OnLoad"');
     expect(text).not.toContain("secret.KEY");
   });
 

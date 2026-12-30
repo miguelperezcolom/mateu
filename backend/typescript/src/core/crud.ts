@@ -674,7 +674,8 @@ export class CrudMapper {
       children: [page],
       initialData: {},
       actions,
-      triggers: [...(hero || smartSearch ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...(listingDrawer(cls) ? [savedInDrawerTrigger] : []), ...this.mapper.eventsOf(cls).triggers],
+      // the browser reads a @restListing's rows by itself: a search would put none in their place (Java's TriggerMapper)
+      triggers: [...(hero || smartSearch || restRows ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...(listingDrawer(cls) ? [savedInDrawerTrigger] : []), ...this.mapper.eventsOf(cls).triggers],
       pageWidth: classMarker<string>(cls, "pageWidth"),
       pageType: pageTypeOf(cls),
       style: bridged ? FULL_WIDTH : undefined,
