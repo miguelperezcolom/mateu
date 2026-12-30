@@ -26,7 +26,12 @@ const COMPONENTS = {
   hl: { name: 'Mateu/Layout/HorizontalLayout' },
   fp: { name: 'Mateu/Layout/FoldoutPanel' },
   io: { name: 'Mateu/Page Templates/ItemOverviewPage' },
+  gp: { name: 'Mateu/Page Templates/GuidedProcessPage' },
+  gs: { name: 'Mateu/Page Templates/GuidedProcessStep' },
+  app: { name: 'Mateu/Shell/App' },
+  no: { name: 'Mateu/Display/Notice' },
 }
+const slot = (name, children) => ({ id: id(), name: `slot:${name}`, type: 'SLOT', children })
 
 test('a screen named like an authored specs/ui file is renamed, with a warning', () => {
   const { files, warnings } = converter().convert(
@@ -135,4 +140,33 @@ test('the generated header is what tells a generated file', () => {
   assert.ok(wasGenerated('# Generated from the Figma frame "x" (node 1:1) by design/figma/to-yaml.\n'))
   assert.ok(!wasGenerated('type: Routes\n'))
   assert.ok(!existsSync(join(here, 'nope')))
+})
+
+test('a step outside its guided process gives its content, and says so; inside, it is a step', () => {
+  const step = () => instance('gs', { 'title#1:1': { type: 'TEXT', value: 'Who' } }, [slot('content', [text('Your name')])])
+  const alone = converter().convert(fileOf([frame('Alone', [step()])], COMPONENTS))
+  assert.match(alone.files[0].text, /type: Text\n\s+text: Your name/)
+  assert.doesNotMatch(alone.files[0].text, /Who/)
+  assert.match(alone.warnings.join('\n'), /only works inside its slot of the page template/)
+
+  const inside = converter().convert(fileOf([frame('Inside', [instance('gp', {}, [slot('steps', [step()])])])], COMPONENTS))
+  assert.match(inside.files[0].text, /steps:\n\s+- title: Who/)
+  assert.deepEqual(inside.warnings, [])
+
+  const wrong = converter().convert(fileOf([frame('Wrong', [instance('gp', {}, [slot('steps', [text('No step')])])])], COMPONENTS))
+  assert.match(wrong.warnings.join('\n'), /slot made of .*GuidedProcessStep/)
+})
+
+test('the menu drawn in an app is its menu: each entry opens the screen of that name', () => {
+  const { files, warnings } = converter().convert(
+    fileOf([frame('Shell', [instance('app', { 'title#1:1': { type: 'TEXT', value: 'Desk' } }, [text('New orders', 'Menu1'), text('Clients', 'Menu2')])])], COMPONENTS),
+  )
+  assert.match(files[0].text, /type: RouteLink\n\s+label: New orders\n\s+route: new-orders\n\s+- type: RouteLink\n\s+label: Clients\n\s+route: clients/)
+  assert.deepEqual(warnings, [])
+})
+
+test('an action with a text and no actionId is said, since it is not shown', () => {
+  const convert = (props) => converter().convert(fileOf([frame('N', [instance('no', props, [text('Read it', 'Text'), text('See the map', 'Action')])])], COMPONENTS)).warnings
+  assert.match(convert({}).join('\n'), /action "See the map" has no actionId/)
+  assert.deepEqual(convert({ 'actionId#1:2': { type: 'TEXT', value: 'map' } }), [])
 })

@@ -276,6 +276,16 @@ export class Contract {
   }
 }
 
+/** The slots made of one kind of piece, and that piece (a record of the schema, not a component). */
+const PART_SLOTS = {
+  'template.steps': 'GuidedProcessStep',
+  'template.end': 'DockedPanel',
+  'template.bottom': 'DockedPanel',
+}
+
+/** Components that draw their action only when it has both a label and an id. */
+const ACTION_NEEDS_ID = new Set(['Notice', 'EmptyState', 'TaskProgress'])
+
 export class FigmaToYaml {
   /**
    * `drawnValues`: keep what a field draws as its value (`f.drawn`, field id → text), for a UI
@@ -283,6 +293,8 @@ export class FigmaToYaml {
    * illustration and stays out of the output.
    */
   constructor({ contract, schema, drawnValues = false }) {
+    /** The pieces converted, by the object they became. */
+    this.parts = new WeakMap()
     this.contract = contract instanceof Contract ? contract : new Contract(contract)
     this.schema = schema instanceof Schema ? schema : new Schema(schema)
     this.drawnValues = drawnValues
@@ -293,6 +305,7 @@ export class FigmaToYaml {
    * files in document order, partials last.
    */
   convert(file) {
+    this.selfTesting = false
     this.file = file
     this.warnings = []
     this.partials = new Map()
@@ -324,6 +337,7 @@ export class FigmaToYaml {
    */
   selfTest(file, pageName = SELF_TEST_PAGE) {
     this.file = file
+    this.selfTesting = true
     this.partials = new Map()
     this.partialSlugs = new Map()
     const canvas = (file.document?.children ?? []).find((c) => c.type === 'CANVAS' && c.name === pageName)
@@ -377,6 +391,11 @@ export class FigmaToYaml {
     ]
     const value = f.partial || !f.value.type ? f.value : { $schema: SCHEMA_URL, ...f.value }
     return head.join('\n') + '\n' + toYaml(f.partial || !f.value.type ? this.tidy(value) : this.page(value))
+  }
+
+  /** A warning about how a component is used. The library self-test fills every slot and text with samples, so it skips these. */
+  advise(node, message) {
+    if (!this.selfTesting) this.warn(node, message)
   }
 
   warn(node, message) {
@@ -578,10 +597,13 @@ export class FigmaToYaml {
     const items = new Map()
     const lists = new Map()
     let drawnValue
+    // each entry of a drawn menu opens the screen of the same name
+    const menu = []
     for (const p of this.readParams(node, entry)) {
       const spec = y.params && p.name in y.params ? y.params[p.name] : p.name
       if (spec === null) {
         if (p.name === 'value') drawnValue = p.value
+        if (p.name === 'menu' && y.type === 'AppShell') menu.push({ at: p.index ?? 1, link: { type: 'RouteLink', label: p.value, route: slugify(p.value) } })
         continue
       }
       const s = typeof spec === 'string' ? { path: spec } : spec
@@ -624,6 +646,11 @@ export class FigmaToYaml {
     if (this.drawnValues && drawnValue !== undefined && this.drawn && obj.id) this.drawn[obj.id] = drawnValue
     for (const [path, all] of lists) this.put(ctx, path, all, true)
     if (items.size) this.put(ctx, y.items, [...items.keys()].sort((a, b) => a - b).map((k) => items.get(k)), true)
+    if (menu.length) obj.menu = menu.sort((a, b) => a.at - b.at).map((m) => m.link)
+    if (ACTION_NEEDS_ID.has(y.type) && obj.actionLabel && !obj.actionId) {
+      this.advise(node, `the action "${obj.actionLabel}" has no actionId, so it is not shown: set the actionId property`)
+    }
+    if (y.record && !y.into) this.parts.set(obj, { node, name: entry.name, schema: y.schema })
     return y.into ? { into: y.into, value: obj } : obj
   }
 
@@ -707,7 +734,7 @@ export class FigmaToYaml {
   }
 
   slotValue(children, spec) {
-    let items = this.nodes(children)
+    let items = this.nodes(children, PART_SLOTS[spec.path])
     if (spec.flatten) {
       items = items.flatMap((c) => (c.type === 'HorizontalLayout' && Array.isArray(c.content) ? c.content : [c]))
     }
@@ -719,8 +746,12 @@ export class FigmaToYaml {
 
   // ── nodes ────────────────────────────────────────────────────────────────────────────────
 
-  /** Converts a list of layers; page-level ones are collected, not returned. */
-  nodes(children) {
+  /**
+   * Converts a list of layers; page-level ones are collected, not returned. `part` is the piece the
+   * slot is made of (a guided process is made of steps): a piece anywhere else is not a component,
+   * so its content is taken in its place, and anything else in such a slot is said.
+   */
+  nodes(children, part) {
     const out = []
     const list = children.filter((c) => c.visible !== false)
     for (const child of list) {
@@ -730,6 +761,14 @@ export class FigmaToYaml {
         this.into.push(v)
         continue
       }
+      const piece = isObject(v) ? this.parts.get(v) : undefined
+      if (piece && piece.schema !== part) {
+        this.warn(piece.node, `it only works inside its slot of the page template: its content is read in its place`)
+        const inside = v.content
+        if (inside !== undefined) out.push(...(Array.isArray(inside) ? inside : [inside]))
+        continue
+      }
+      if (part && !piece) this.advise(child, `it is in a slot made of Mateu/Page Templates/${part}, so it may not be shown: put it inside one`)
       out.push(v)
     }
     return out
