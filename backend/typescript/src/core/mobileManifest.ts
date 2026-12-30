@@ -86,6 +86,7 @@ export function mobileManifest(appType: Function | undefined, mateuVersion: stri
 }
 
 /** The compact JSON body. */
-export function mobileManifestJson(appType: Function | undefined, mateuVersion: string | undefined): string {
-  return JSON.stringify(mobileManifest(appType, mateuVersion));
+export function mobileManifestJson(appType: Function | undefined, mateuVersion: string | undefined, devEvents?: string): string {
+  const manifest = mobileManifest(appType, mateuVersion);
+  return JSON.stringify(devEvents ? { ...manifest, devEvents } : manifest);
 }

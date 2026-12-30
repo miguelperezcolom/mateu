@@ -289,6 +289,9 @@ export class SyncHandler {
   /** Whether the reserved `__content_slots__` action answers the content slot descriptor. */
   contentSlotsDescriptorEnabled = false;
 
+  /** Development mode: reads again what was read from `specsDirectory`. */
+  reloadSpecs: () => void = () => {};
+  specsDirectory: string | null = null;
   /** Step-up authentication (`stepUpProviders`, `totpSecrets`, `stepUpSecret`). */
   stepUp: StepUpSettings = { providers: [] };
 

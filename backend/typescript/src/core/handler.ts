@@ -302,57 +302,67 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
   const supplied = registry.classes().filter((c) => c.prototype instanceof RouteEntrySupplier).flatMap((c) => new (c as new () => RouteEntrySupplier)().routes() ?? []);
   handler.featureFlags = registry.classes().filter((c) => c.prototype instanceof FeatureFlags).map((c) => new (c as new () => FeatureFlags)());
-  const routes = new RouteRegistry(specsDirectory, supplied);
-  const translations = new TranslationRegistry({ directory: specsDirectory, classes: registry.classes(), locale: options.locale ?? process.env["MATEU_LOCALE"], logger: handler.logger });
-  handler.mapper.translations = translations;
-  const specs = new YamlSpecs(specsDirectory, routes, translations);
-  noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
-  noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
-  handler.routes = routes;
-  handler.hasDefinition = (route) => specs.deepest(route) === route;
-  const extendedBy = (type: Function): Function[] => {
-    const above = Object.getPrototypeOf(type) as Function | null;
-    return above && above !== Function.prototype && above.name ? [above, ...extendedBy(above)] : [];
-  };
-  handler.layoutAccess = (rq, types) => {
-    const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), above: extendedBy(type).map((above) => ({ type: above, routes: registry.routesOf(above) })), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
-    return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
-  };
-  const said = new Set<Function>();
-  const keptByFiles = (cls: Function, route: string | null | undefined) =>
-    accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
-  handler.keptFromTheCaller = (page, route) => [page, ...extendedBy(page)].flatMap((cls) => {
-    const kept = keptByFiles(cls, route);
-    return kept ? [...kept.hidden, ...kept.refused] : [];
-  });
-  handler.openedElsewhere = (cls, route) => {
-    const kept = keptByFiles(cls, route);
-    if (!kept) return;
-    hide(cls, kept.hidden);
-    lock(cls, kept.locked);
-    if (!kept.hidden.length || said.has(cls)) return;
-    said.add(cls);
-    handler.logger.warn(`${typeName(cls)}: another page shows it, without ${kept.hidden.join(", ")}: the file of ${kept.routes.map((at) => `'${at}'`).join(", ")} hides it from this caller. (Said once per class.)`);
-  };
-  handler.mountShell = (baseUrl) => {
-    for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {
-      try {
-        const spec = specs.specFor(route, () => true);
-        if (spec && spec.layout["type"] === "AppShell") return spec.layout;
-      } catch {
-        // an unreadable definition never fails the page; it just presents nothing
-        return undefined;
+  // everything read from the specs directory: read again on a change in development mode
+  let routes!: RouteRegistry;
+  let specs!: YamlSpecs;
+  let restSources!: RestSourceRegistry;
+  let shells!: YamlAppShell;
+  const readSpecs = () => {
+    routes = new RouteRegistry(specsDirectory, supplied);
+    const translations = new TranslationRegistry({ directory: specsDirectory, classes: registry.classes(), locale: options.locale ?? process.env["MATEU_LOCALE"], logger: handler.logger });
+    handler.mapper.translations = translations;
+    specs = new YamlSpecs(specsDirectory, routes, translations);
+    noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
+    noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
+    handler.routes = routes;
+    handler.hasDefinition = (route) => specs.deepest(route) === route;
+    const extendedBy = (type: Function): Function[] => {
+      const above = Object.getPrototypeOf(type) as Function | null;
+      return above && above !== Function.prototype && above.name ? [above, ...extendedBy(above)] : [];
+    };
+    handler.layoutAccess = (rq, types) => {
+      const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), above: extendedBy(type).map((above) => ({ type: above, routes: registry.routesOf(above) })), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
+      return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+    };
+    const said = new Set<Function>();
+    const keptByFiles = (cls: Function, route: string | null | undefined) =>
+      accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+    handler.keptFromTheCaller = (page, route) => [page, ...extendedBy(page)].flatMap((cls) => {
+      const kept = keptByFiles(cls, route);
+      return kept ? [...kept.hidden, ...kept.refused] : [];
+    });
+    handler.openedElsewhere = (cls, route) => {
+      const kept = keptByFiles(cls, route);
+      if (!kept) return;
+      hide(cls, kept.hidden);
+      lock(cls, kept.locked);
+      if (!kept.hidden.length || said.has(cls)) return;
+      said.add(cls);
+      handler.logger.warn(`${typeName(cls)}: another page shows it, without ${kept.hidden.join(", ")}: the file of ${kept.routes.map((at) => `'${at}'`).join(", ")} hides it from this caller. (Said once per class.)`);
+    };
+    handler.mountShell = (baseUrl) => {
+      for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {
+        try {
+          const spec = specs.specFor(route, () => true);
+          if (spec && spec.layout["type"] === "AppShell") return spec.layout;
+        } catch {
+          // an unreadable definition never fails the page; it just presents nothing
+          return undefined;
+        }
       }
-    }
-    return undefined;
+      return undefined;
+    };
+    restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, [...declaredCatalog(registry), ...(options.restSources ?? [])]);
+    handler.restSources = restSources;
+    handler.authoring = { specs, restSources };
+    apps.restSources = restSources;
+    shells = new YamlAppShell(handler.mapper, restSources, (n) => mapYamlNode(handler.mapper, n));
   };
-  const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, [...declaredCatalog(registry), ...(options.restSources ?? [])]);
-  handler.restSources = restSources;
-  handler.authoring = { specs, restSources };
-  apps.restSources = restSources;
+  readSpecs();
+  handler.reloadSpecs = readSpecs;
+  handler.specsDirectory = specsDirectory;
   const proxyFor = (rq: import("./request.js").RunActionRq) =>
     new RestProxy({ selfBaseUrl: options.selfBaseUrl, secrets: options.secrets, timeoutMillis: options.proxyTimeoutMillis, route: routes.match(rq.route)?.pathParams ?? {} });
-  const shells = new YamlAppShell(handler.mapper, restSources, (n) => mapYamlNode(handler.mapper, n));
   /** A `type: AppShell` answer: no window title of its own, as an @app class emits none; its "← Parent" link when it asks. */
   const shellResponse = (shell: Json, mount: { basePath: string; home?: string }, rq: import("./request.js").RunActionRq, homeRoute?: string) => {
     const component = shells.component(shell, mount.basePath, mount.home, homeRoute);
