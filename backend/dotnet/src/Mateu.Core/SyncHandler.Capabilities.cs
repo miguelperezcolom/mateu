@@ -70,7 +70,7 @@ internal sealed partial class SyncHandler
                 profile.Searchable ? SearchText(rq) : null,
                 profile.FiltersType is { } filtersType ? AssembleFilters(filtersType, rq.ComponentState) : null,
                 null,
-                new Pageable(0, int.MaxValue, PageableOf(rq).Sort)) with { FilterState = rq.ComponentState };
+                new Pageable(0, int.MaxValue, PageableOf(rq).Sort)) with { FilterState = rq.ComponentState, Ids = IdSetFilter.Of(rq.ComponentState) };
             return ExportRows(export, profile.ListingInterface.GetMethod("Search")!.Invoke(listing, [all]),
                 profile.RowType, profile.ListingType, rq);
         }
@@ -153,7 +153,7 @@ internal sealed partial class SyncHandler
             profile.Searchable ? SearchText(rq) : null,
             profile.FiltersType is { } filtersType ? AssembleFilters(filtersType, rq.ComponentState) : null,
             null,
-            PageableOf(rq)) with { FilterState = rq.ComponentState };
+            PageableOf(rq)) with { FilterState = rq.ComponentState, Ids = IdSetFilter.Of(rq.ComponentState) };
         var found = profile.ListingInterface.GetMethod("Search")!.Invoke(listing, [request]);
         return EmitListingData(found, profile.RowType, rq, listing);
     }

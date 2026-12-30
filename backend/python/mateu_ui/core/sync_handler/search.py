@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from mateu_ui.core import observability
+from dataclasses import replace
 from datetime import (
     date,
     datetime,
@@ -47,7 +48,7 @@ from ..naming import (
 from mateu_ui.uidl import GroupActionVisibility
 
 from ..reflection import methods_with, view_fields
-from .. import action_guard, held_values, multilingual, nested_lookups
+from .. import action_guard, held_values, id_set_filter, multilingual, nested_lookups
 from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.placement import Lookup
@@ -144,6 +145,17 @@ class SearchHandlerMixin(MixinBase):
         rq = self.guarded_query(rq, row_type)
         request = self.build_search_request(view, filters_type, rq)
         found = self._invoke(view.search, request, rq)
+        if request.ids and isinstance(found, ListingData):
+            kept = id_set_filter.narrow(list(found.rows), request.ids, row_type)
+            if len(kept) != len(found.rows):
+                # one page of the requested rows (Java's IdSetFilter.narrow)
+                found = replace(
+                    found, rows=kept, total_elements=None if found.total_elements is None else len(kept))
+                if found.total_elements is not None:
+                    rq = rq.model_copy(update={"component_state": {**(rq.component_state or {}), "page": 0}})
+                    request = replace(request, pageable=replace(request.pageable, page=0))
+        elif request.ids:
+            found = id_set_filter.narrow(list(found or []), request.ids, row_type)
         props = self.row_props(row_type) if row_type is not None else []
         supplied_groups = None
         if isinstance(found, ListingData):
@@ -425,12 +437,16 @@ class SearchHandlerMixin(MixinBase):
         else:
             found = awaited(crud.find(self.search_text(rq), state, pageable))
         if found is not None:
+            content, total, ids = list(found.content), found.total_elements, id_set_filter.ids_of(state)
+            kept = id_set_filter.narrow(content, ids, element)
+            if len(kept) != len(content):
+                content, total, pageable = kept, len(kept), replace(pageable, page=0)
             rows = _numbered(
-                [self._row_dict(item, props, crud) for item in found.content], pageable.page, pageable.size
+                [self._row_dict(item, props, crud) for item in content], pageable.page, pageable.size
             )
             crud_data: dict[str, Any] = {"page": {
                 "content": rows, "pageSize": pageable.size, "pageNumber": pageable.page,
-                "totalElements": found.total_elements,
+                "totalElements": total,
             }}
             filtered: list = []
 
@@ -487,11 +503,12 @@ class SearchHandlerMixin(MixinBase):
         """fetch + the smart-search-bar filters: the WHOLE filtered result set the summaries
         aggregate over (not just the visible page)."""
         state = rq.component_state or {}
-        return [
+        found = [
             item
             for item in awaited(crud.fetch(self.search_text(rq)))
             if self._matches_filters(item, props, state)
         ]
+        return id_set_filter.narrow(found, id_set_filter.ids_of(state))
 
     # ── Listing aggregates + row grouping (Aggregate()/GroupBy(), mirrors Java's
     # ListingSummarySpec + CrudRepository.summaries) ─────────────────────────────

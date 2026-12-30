@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
+from .. import action_guard, id_set_filter, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -461,4 +461,5 @@ class ListingHandlerMixin(MixinBase):
                 size=_whole(state.get("size"), 10),
                 sort=sort,
             ),
+            ids=id_set_filter.ids_of(state),
         )

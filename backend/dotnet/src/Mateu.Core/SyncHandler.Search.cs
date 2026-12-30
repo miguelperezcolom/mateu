@@ -129,7 +129,7 @@ internal sealed partial class SyncHandler
         rq = WithDeclaredPageSize(rq, view);
         rq = NarrowListingQuery(rq, rowType, filtersType);
         var request = new SearchRequest(
-            SearchText(rq), AssembleFilters(filtersType, rq.ComponentState), null, PageableOf(rq)) with { FilterState = rq.ComponentState };
+            SearchText(rq), AssembleFilters(filtersType, rq.ComponentState), null, PageableOf(rq)) with { FilterState = rq.ComponentState, Ids = IdSetFilter.Of(rq.ComponentState) };
         var found = view.GetType().GetMethod("Search", [typeof(SearchRequest)])!.Invoke(view, [request]);
         return EmitListingData(found, rowType, rq, view);
     }
@@ -164,10 +164,14 @@ internal sealed partial class SyncHandler
         if (found is null) return PageRows([], props, rq);
         var content = ((System.Collections.IEnumerable)found.GetType().GetProperty("Content")!.GetValue(found)!)
             .Cast<object>().ToList();
+        var returned = content.Count;
+        content = IdSetFilter.Narrow(content, IdSetFilter.Of(rq.ComponentState));
         var summaries = ListingSummaries(found, content, rowType, listing);
         if (found.GetType().GetProperty("TotalElements")!.GetValue(found) is not long total)
             return PageRows(content, props, rq, summaries, wholeResult: true, listing: listing);
         var page = ToInt(GetState(rq.ComponentState, "page"), 0);
+        // a page the search did not narrow itself: one page of the requested rows (Java's IdSetFilter.narrow)
+        if (content.Count != returned) (total, page) = (content.Count, 0);
         var size = ToInt(GetState(rq.ComponentState, "size"), 10);
         if (size <= 0) size = content.Count == 0 ? 1 : content.Count;
         var rows = content.Select(item => listing is null ? RowDict(item, props) : WithLookupLabels(RowDict(item, props), item, props, listing)).ToList();
@@ -484,7 +488,11 @@ internal sealed partial class SyncHandler
         {
             var content = (System.Collections.IEnumerable)found.GetType().GetProperty("Content")!.GetValue(found)!;
             var totalElements = (long)found.GetType().GetProperty("TotalElements")!.GetValue(found)!;
-            var pushedRows = content.Cast<object>().Select(item => WithLookupLabels(RowDict(item, props), item, props, instance)).ToList();
+            var returned = content.Cast<object>().ToList();
+            var kept = IdSetFilter.Narrow(returned, IdSetFilter.Of(rq.ComponentState));
+            if (kept.Count != returned.Count)
+                (totalElements, pageable) = (kept.Count, pageable with { Page = 0 });
+            var pushedRows = kept.Select(item => WithLookupLabels(RowDict(item, props), item, props, instance)).ToList();
             var pushedCrud = new Dictionary<string, object?>
             {
                 ["page"] = new { content = Numbered(pushedRows, pageable.Page, pageable.Size), pageSize = pageable.Size, pageNumber = pageable.Page, totalElements },
@@ -541,7 +549,8 @@ internal sealed partial class SyncHandler
     private static List<object> FilteredRows(object instance, RunActionRqDto rq, List<PropertyInfo> props)
     {
         var fetched = (System.Collections.IEnumerable)instance.GetType().GetMethod("Fetch")!.Invoke(instance, [SearchText(rq)])!;
-        return fetched.Cast<object>().Where(item => MatchesFilters(item, props, rq.ComponentState)).ToList();
+        return IdSetFilter.Narrow(fetched.Cast<object>().Where(item => MatchesFilters(item, props, rq.ComponentState)).ToList(),
+            IdSetFilter.Of(rq.ComponentState));
     }
 
     // ── Listing aggregates + row grouping ([Aggregate]/[GroupBy], mirrors Java's

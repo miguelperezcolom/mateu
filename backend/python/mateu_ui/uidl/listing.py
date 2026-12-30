@@ -328,6 +328,9 @@ class SearchRequest:
     filters: object | None = None
     criteria: tuple = ()
     pageable: Pageable = dataclass_field(default_factory=Pageable)
+    #: the framework's reserved id-set filter (``?ids=A,B``): the rows asked for, empty for all. A search
+    #: that does not honour it is narrowed to them (Java's ``SearchRequest.ids``).
+    ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
