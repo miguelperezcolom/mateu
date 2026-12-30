@@ -36,6 +36,21 @@ public class SubSchool
     [MenuItem("Students")] public SubStudents Students() => new();
 }
 
+[UI("sub-others")]
+public class SubOtherStudents : SubStudentsBase;
+
+[UI("sub-numbered")]
+public class SubNumbered : SubStudentsBase
+{
+    public override SubStudent? Get(string id) => int.TryParse(id, out var n) ? new() { Id = $"{n}", Name = "Ada" } : null;
+}
+
+public class SubNumberedPage : SubPlain
+{
+    [Button]
+    public Message Hit() => new("hit");
+}
+
 public class SubStudentPage : ItemOverview
 {
     public IComponent Body { get; set; } = new Text("the authored student page");
@@ -78,6 +93,8 @@ public class SubRoutes : IRouteEntrySupplier
         RouteEntry.Of("sub-readonly/:id", typeof(SubReadOnlyPage).FullName!),
         RouteEntry.Of("sub-custom/:id", typeof(SubCustomPage).FullName!),
         RouteEntry.Of("sub-own/:id", typeof(SubOwnEditPage).FullName!),
+        RouteEntry.Of("sub-numbered/:id", typeof(SubNumberedPage).FullName!),
+        RouteEntry.Of("sub-numbered/7", null) with { Access = new Access(Roles: ["boss"]) },
     ];
 }
 
@@ -183,4 +200,19 @@ public class CrudSubRouteNavigationTests
     [Fact]
     public void Without_an_authored_page_the_crud_answers() =>
         Assert.Equal(typeof(SubCustomStudents).FullName, Served(Run("sub-custom/s1/edit", typeof(SubCustomStudents))));
+
+    [Fact]
+    public void A_list_inside_the_page_loads_itself() =>
+        Assert.Equal(typeof(SubOtherStudents).FullName, Served(Run("sub-students/s1", typeof(SubOtherStudents))));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("hit")]
+    public void A_record_closed_in_the_crud_is_closed_in_the_page(string action)
+    {
+        var type = action.Length > 0 ? typeof(SubNumberedPage) : null;
+        Run("sub-numbered/8", type, action);
+        foreach (var closed in new[] { "sub-numbered/7", "sub-numbered/07" })
+            Assert.Throws<MateuForbiddenException>(() => Run(closed, type, action));
+    }
 }

@@ -41,6 +41,7 @@ def sub_page(handler, rq) -> CrudSubPage | None:
     from .mapper._common import crud_element_type, listing_types
     from .mapper.crud import _capable
     from .reflection import class_flag
+    from .sync_handler.crud import _finds_in, _real_id
 
     route = (rq.route or "").split("?", 1)[0]
     match = handler.routes.match(route)
@@ -69,9 +70,19 @@ def sub_page(handler, rq) -> CrudSubPage | None:
     ours = handler.registry.known_type(rq.server_side_type) if rq.server_side_type else None
     if rq.action_id and rq.server_side_type and ours is not view_type:
         return None
+    # an island of the page loads itself on the page's route: it is no load of the page
+    if ours is not None and ours is not view_type and ours is not owner and "__mateu_app__" not in ours.__dict__:
+        return None
+    # the record (or the new one) has to be open to the caller as the crud's own screen is
+    base_route = "/" + base
+    if kind == "new":
+        handler.ensure_may_create(owner, base_route)
+    else:
+        handler.ensure_record_reachable(
+            owner, base_route, record_id, edits=kind == "edit", real_id=_real_id(_finds_in(owner)))
     if not issubclass(owner, Crud) or view_type.__dict__.get("__mateu_no_crud_navigation__"):
         return CrudSubPage(view_type)
-    list_route = "/" + base
+    list_route = base_route
     if kind == "new":
         return CrudSubPage(view_type, buttons=(("Cancel", "cancel-new"),), targets={"cancel-new": list_route})
     if kind == "edit":

@@ -12,6 +12,12 @@ namespace Mateu.Core;
 /// wins, and [NoCrudNavigation] turns the buttons off.</para></summary>
 internal sealed record CrudSubPage(Type ViewType)
 {
+    /// <summary>The list whose screen the page is, its route, and the record of it (null: a new one).</summary>
+    public required Type Owner { get; init; }
+    public required string BaseRoute { get; init; }
+    public string? RecordId { get; init; }
+    public bool Edits { get; init; }
+
     /// <summary>(label, action id) for the page's toolbar and for its button bar.</summary>
     public IReadOnlyList<(string Label, string ActionId)> Toolbar { get; init; } = [];
     public IReadOnlyList<(string Label, string ActionId)> Buttons { get; init; } = [];
@@ -52,9 +58,13 @@ internal sealed record CrudSubPage(Type ViewType)
         if (!string.IsNullOrEmpty(actionId) && !string.IsNullOrEmpty(serverSideType) && registry.TypeByName(serverSideType) != viewType)
             return null;
 
-        var page = new CrudSubPage(viewType);
-        if (!crud || viewType.Find<NoCrudNavigationAttribute>() is not null) return page;
+        // an island of the page loads itself on the page's route: it is no load of the page
+        if (registry.TypeByName(serverSideType) is { } ours && ours != viewType && ours != owner && ours.GetCustomAttribute<AppAttribute>() is null)
+            return null;
+
         listRoute = "/" + listRoute;
+        var page = new CrudSubPage(viewType) { Owner = owner, BaseRoute = listRoute, RecordId = id, Edits = kind == "edit" };
+        if (!crud || viewType.Find<NoCrudNavigationAttribute>() is not null) return page;
         if (kind == "new")
             return page with { Buttons = [("Cancel", "cancel-new")], Targets = new Dictionary<string, string> { ["cancel-new"] = listRoute } };
         if (kind == "edit")

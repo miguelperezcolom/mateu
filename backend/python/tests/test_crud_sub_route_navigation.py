@@ -13,6 +13,7 @@ from mateu_ui.core.action_guard import MateuForbiddenException
 from mateu_ui.core.registry import MateuRegistry, type_name
 from mateu_ui.uidl.components import Markdown
 from mateu_ui.core.sync_handler import RunActionRq, SyncHandler
+from mateu_ui.core.yaml_access import Access
 from mateu_ui.uidl import (
     Crud, ItemOverview, Message, app, button, menu_item, no_crud_navigation, read_only, title, toolbar, ui,
 )
@@ -255,3 +256,50 @@ def test_under_an_app_too(sent_as, app_type, crud, routes, route, view):
     )).model_dump_json(by_alias=True))
     assert answer["fragments"][0]["component"]["serverSideType"] == type_name(view)
     assert "cancel-view" in ids(answer, "toolbar")
+
+
+@ui("/other-students")
+class OtherStudents(Base):
+    pass
+
+
+def test_a_list_inside_the_page_loads_itself():
+    handler = SyncHandler(MateuRegistry(Students, OtherStudents, Routes))
+    answer = json.loads(handler.handle(RunActionRq(
+        route="students/s1", consumed_route="", server_side_type=type_name(OtherStudents), component_state={},
+        parameters={},
+    )).model_dump_json(by_alias=True))
+    assert answer["fragments"][0]["component"]["serverSideType"] == type_name(OtherStudents)
+
+
+@ui("/numbered")
+class Numbered(Base):
+    def get(self, id):
+        return Student(str(int(id)), "Ada") if id.isdigit() else None
+
+
+class NumberedPage(Plain):
+    @button()
+    def hit(self):
+        return Message("hit")
+
+
+class ClosedRecordRoutes(RouteEntrySupplier):
+    def routes(self):
+        return [RouteEntry(route="numbered/:id", view_model=type_name(NumberedPage)),
+                RouteEntry(route="numbered/7", access=Access(roles=("boss",)))]
+
+
+@pytest.mark.parametrize("action", ["", "hit"])
+def test_a_record_closed_in_the_crud_is_closed_in_the_page(action):
+    handler = SyncHandler(MateuRegistry(Numbered, ClosedRecordRoutes))
+
+    def ask(route):
+        return handler.handle(RunActionRq(
+            route=route, consumed_route="", server_side_type=type_name(NumberedPage) if action else None,
+            action_id=action, component_state={}, parameters={}))
+
+    ask("numbered/8")
+    for closed in ("numbered/7", "numbered/07"):
+        with pytest.raises(MateuForbiddenException):
+            ask(closed)

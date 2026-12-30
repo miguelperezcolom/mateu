@@ -508,6 +508,12 @@ internal sealed partial class SyncHandler
             ActionGuard.Deny($"creating in {listType.FullName} denied by access: of its route");
     }
 
+    /// <summary>How the list finds a record by its id; null when it shows none.</summary>
+    private static Func<string, object?>? RecordsOfOwner(Type list) =>
+        ReflectionMapper.CrudElementType(list) is not null ? id => FindIn(Activator.CreateInstance(list)!)(id)
+        : CapabilityProfile.Of(list) is { } profile ? id => FindIn(profile, Activator.CreateInstance(list)!)(id)
+        : null;
+
     private static Func<string, object?> FindIn(object crud) => id => crud.GetType().GetMethod("Get")!.Invoke(crud, [id]);
 
     /// <summary>A record's page runs a method of the application: every id the request names has to be of a record the

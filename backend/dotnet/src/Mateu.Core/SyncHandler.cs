@@ -387,6 +387,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             if (!string.IsNullOrEmpty(rq.ServerSideType) && registry.TypeByName(rq.ServerSideType) != subPage.ViewType)
                 rq = rq with { ServerSideType = null };
+            // the record (or the new one) has to be open to the caller as the crud's own screen is
+            if (subPage.RecordId is { } record) EnsureRecordReachable(subPage.Owner, subPage.BaseRoute, [record], RecordsOfOwner(subPage.Owner), edits: subPage.Edits);
+            else EnsureMayCreate(subPage.Owner, subPage.BaseRoute);
             if (rq.ActionId is { } wanted && subPage.Targets.TryGetValue(wanted, out var target) && !CrudSubPage.Owns(subPage.ViewType, wanted))
             {
                 ActionGuard.EnsureViewVisible(subPage.ViewType);
