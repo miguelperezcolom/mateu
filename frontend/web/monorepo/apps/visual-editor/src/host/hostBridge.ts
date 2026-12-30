@@ -145,11 +145,15 @@ export interface HostWindowLike {
  *    carries the page's own origin; or
  *  - it was posted by the PARENT frame (a webview host such as VSCode embeds the editor in a frame)
  *    from the page's own origin, a `vscode-webview:` origin, or the origin the host declared in
- *    `window.__mateuHostOrigin`.
+ *    `window.__mateuHostOrigin`; or
+ *  - the editor is a VS Code webview and the message carries that webview's own origin.
  */
 export const isTrustedHostMessage = (e: HostMessageLike, win: HostWindowLike): boolean => {
     const own = win.location.origin
     if (e.source === win) return e.origin === own
+    // VS Code hides the parent frame (it sets window.parent = window), so its messages cannot be told by their
+    // source. The origin of a webview is made up for that webview alone: whoever carries it is VS Code.
+    if (own.startsWith('vscode-webview:') && e.origin === own) return true
     const framed = win.parent !== undefined && win.parent !== null && win.parent !== win
     if (framed && e.source === win.parent) {
         return e.origin === own

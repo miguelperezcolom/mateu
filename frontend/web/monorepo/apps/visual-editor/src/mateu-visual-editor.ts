@@ -218,7 +218,7 @@ export class MateuVisualEditor extends LitElement {
         :host { container-type: inline-size; }
         @container (max-width: 1500px) { .toolbar .preview-source input { width: 8rem; } }
         @container (max-width: 1250px) { .toolbar .brand, .toolbar .word { display: none; } }
-        @container (max-width: 1000px) {
+        @container (max-width: 1120px) {
             .toolbar { gap: 0.3rem; padding: 0.4rem 0.5rem; }
             .toolbar .sep, .toolbar .renderer { display: none; }
             .toolbar .preview-source input { width: 5.5rem; }

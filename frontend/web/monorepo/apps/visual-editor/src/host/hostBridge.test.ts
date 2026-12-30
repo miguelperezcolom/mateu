@@ -39,6 +39,15 @@ describe('isTrustedHostMessage', () => {
         expect(isTrustedHostMessage({ source: parent, origin: 'https://evil.example' }, win)).toBe(false)
     })
 
+    it('accepts VS Code, which sets window.parent = window: by the origin of its webview', () => {
+        const own = 'vscode-webview://1lk7ho4u'
+        const win = { location: { origin: own } } as HostWindowLike & { parent: unknown }
+        win.parent = win
+        expect(isTrustedHostMessage({ source: {}, origin: own }, win)).toBe(true)
+        expect(isTrustedHostMessage({ source: {}, origin: 'vscode-webview://another' }, win)).toBe(false)
+        expect(isTrustedHostMessage({ source: {}, origin: 'http://127.0.0.1:50543' }, win)).toBe(false)
+    })
+
     it('accepts a parent origin the host declared', () => {
         const { win, parent } = framedWindow('https://ide.example')
         expect(isTrustedHostMessage({ source: parent, origin: 'https://ide.example' }, win)).toBe(true)
