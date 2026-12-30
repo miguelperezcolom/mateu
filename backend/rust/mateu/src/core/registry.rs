@@ -106,6 +106,12 @@ impl Registry {
         if page.edit_in_drawer && !page.is_list() {
             return Err(BuildError(format!("{}: edit_in_drawer is of a list, and it is neither a Crud nor a List", page.name)));
         }
+        if page.split_crud && (page.create)().facets().crud.is_none() {
+            return Err(BuildError(format!("{}: split_crud is of a Crud", page.name)));
+        }
+        if let Some(action) = page.actions.iter().find(|a| a.group_action.is_some() && !page.is_list()) {
+            return Err(BuildError(format!("{}.{}: group_action is of a list", page.name, action.id)));
+        }
         if let Some(kind) = &page.drag_rows {
             let of_a_list = "drag_rows is of a list, and it is neither a Crud nor a List";
             let unnamed = "drag_rows needs the type a DropZone accepts";
@@ -124,6 +130,9 @@ impl Registry {
             return Err(BuildError(format!("{}: Notifications and GlobalSearch are of the struct with `app`: nobody asks another one", page.name)));
         }
         for field in &page.fields {
+            if field.link_to.is_some() && (field.nested().is_some() || field.row().is_some() || field.has_no_value()) {
+                return Err(BuildError(format!("{}.{}: link_to is of a field with a value of its own", page.name, field.id)));
+            }
             if field.edit_in_drawer && (field.embedded_list().is_none() || field.subresource.is_none()) {
                 return Err(BuildError(format!(
                     "{}.{}: edit_in_drawer is of a list, or of a field that has one with #[field(subresource)]",

@@ -247,6 +247,7 @@ impl Served<'_> {
             "filters": filters, "filtersLayout": filters_layout, "searchable": searchable, "crudlType": "table",
             "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off || meta.drag_rows.is_some()),
             "dragType": meta.drag_rows,
+            "groupActions": said_by_groups(&drawing, meta),
             "rowsSource": meta.rest_listing.as_ref().map(|r| for_the_client(r.call().wire("GET"))),
             "rowRoute": meta.rest_listing.as_ref().and_then(|r| said(r.row_route.as_deref())),
             "bulkBar": on(look.bulk_bar), "gridLayout": layout, "gridLayouts": layouts, "groupBy": group.map(|g| g.id),
@@ -293,6 +294,9 @@ impl Served<'_> {
         let plain = |id: &str| json!({"id": id, "validationRequired": false});
         let mut out = vec![plain("search")];
         out.extend(bulk);
+        if abilities.any() {
+            out.extend(on_groups(drawing, self.meta).map(|a| asking(&format!("{BULK}{}", a.id), a, false, None)));
+        }
         out.extend(super::export::actions(list));
         if !abilities.any() {
             out.extend([plain("action-on-row-*"), plain("action-on-view-*")]);
@@ -319,6 +323,17 @@ impl Served<'_> {
     pub fn page_size(&self, look: &ListLook) -> Option<u32> {
         look.page_size.filter(|s| *s > 0).or(self.meta.page_size.filter(|s| *s > 0))
     }
+}
+
+/// The buttons of the groups the caller sees.
+fn on_groups<'a>(drawing: &'a Drawing<'a>, meta: &'static TypeMeta) -> impl Iterator<Item = &'static ActionMeta> + 'a {
+    drawing.offered(meta, |a| a.group_action.is_some())
+}
+
+fn said_by_groups(drawing: &Drawing, meta: &'static TypeMeta) -> Option<Vec<Value>> {
+    let label = |a: &ActionMeta| drawing.t(said(a.group_action.as_deref()).map_or_else(|| humanize(a.id), String::from).as_str());
+    let buttons: Vec<_> = on_groups(drawing, meta).map(|a| json!({"type": "Button", "label": label(a), "actionId": a.id})).collect();
+    (!buttons.is_empty()).then_some(buttons)
 }
 
 /// The action of a button that may ask before it runs: its own flag, or a question written in `#[action]`.

@@ -73,6 +73,8 @@ pub struct TypeMeta {
     pub drawer_closed: bool,
     /// Of a list: its records are created and changed in a drawer over it, not in a page.
     pub edit_in_drawer: bool,
+    /// Of a `Crud`: the form of a record is beside the list, which goes on working.
+    pub split_crud: bool,
     /// Of a list: its rows can be dragged to a `DropZone` that accepts this type.
     pub drag_rows: Option<String>,
     /// Of a `List`: another server has its rows, and `search` is not asked.
@@ -137,6 +139,7 @@ impl TypeMeta {
             no_breadcrumbs: false,
             drawer_closed: false,
             edit_in_drawer: false,
+            split_crud: false,
             drag_rows: None,
             rest_listing: None,
             rest_data: None,
@@ -277,6 +280,8 @@ pub struct FieldMeta {
     pub multilingual: Option<Multilingual>,
     pub detail_form: Option<DetailForm>,
     pub rest_options: Option<RestOptions>,
+    /// An icon beside it that goes to an address, which may have `${…}` of the state.
+    pub link_to: Option<LinkTo>,
     pub primary_column: Option<PrimaryColumn>,
     pub priority: Option<Priority>,
     pub group_by: Option<GroupBy>,
@@ -370,6 +375,7 @@ impl FieldMeta {
             multilingual: None,
             detail_form: None,
             rest_options: None,
+            link_to: None,
             primary_column: None,
             priority: None,
             group_by: None,
@@ -460,6 +466,8 @@ pub struct ActionMeta {
     pub handler: bool,
     pub fab: Option<Fab>,
     pub list_toolbar_button: Option<ListToolbarButton>,
+    /// The label of a button that each group of the list has. The group is in the parameters, as `_groupValue`.
+    pub group_action: Option<String>,
     pub view_toolbar_button: Option<ViewToolbarButton>,
     pub wizard_completion: Option<WizardCompletion>,
     pub menu_item: Option<MenuItem>,
@@ -558,6 +566,7 @@ options! {
         source: Option<String>, url: Option<String>, method: Option<String>, headers: Vec<(String, String)>, body: Option<String>, proxy: bool,
         success_message: Option<String>, result_path: Option<String>, success_route: Option<String>, for_each_selected_row: bool,
     }
+    LinkTo { href: String, icon: String, title: String, target: String, }
     PrimaryColumn { caption: Option<String>, leading: Option<String>, }
     Priority { value: i64, identifier: bool, }
     GroupBy { display: Option<String>, columns: Vec<String>, }

@@ -124,3 +124,106 @@ fn a_drag_needs_rows_and_a_type() {
     assert!(refused(Mateu::new().page::<Adrift>()).contains("drag_rows is of a list"));
     assert!(refused(Mateu::new().page::<Unnamed>()).contains("needs the type"));
 }
+
+#[model]
+#[derive(Default)]
+struct Item {
+    id: String,
+    #[field(group_by)]
+    zone: String,
+    #[field(link_to("zones/${state.zone}", title = "Zone"))]
+    name: String,
+}
+impl Page for Item {
+    fn link_of(&self, field: &str) -> Option<mateu::meta::LinkTo> {
+        (field == "zone").then(|| mateu::meta::LinkTo { href: "items/1".into(), ..Default::default() })
+    }
+}
+fn item(zone: &str) -> Item {
+    Item { id: "1".into(), zone: zone.into(), name: "a".into() }
+}
+
+#[ui("/items", split_crud)]
+#[derive(Default)]
+struct Items;
+impl Crud for Items {
+    type Row = Item;
+    async fn fetch(&self, _: &str) -> Result<Vec<Item>, ActionError> {
+        Ok(vec![item("north")])
+    }
+    async fn get(&self, _: &str) -> Result<Option<Item>, ActionError> {
+        Ok(Some(item("north")))
+    }
+    async fn save(&self, _: Item) -> Result<(), ActionError> {
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+#[ui("/zones")]
+#[derive(Default)]
+struct Zones;
+impl List for Zones {
+    type Row = Item;
+    type Filters = NoFilters;
+    async fn search(&self, _: Query<NoFilters>) -> Result<Found<Item>, ActionError> {
+        Ok(vec![item("north"), item("south")].into())
+    }
+}
+impl Page for Zones {
+    fn hides_on_group(&self, action: &str, group: &str) -> bool {
+        action == "close" && group == "south"
+    }
+}
+#[actions]
+impl Zones {
+    #[group_action("Close")]
+    fn close(&self, Parameters(said): Parameters) -> Message {
+        Message::new(format!("closed {}", said["_groupValue"]))
+    }
+    #[group_action("Purge")]
+    #[eyes_only(roles = ["boss"])]
+    fn purge(&self) {}
+}
+
+#[tokio::test]
+async fn a_crud_with_its_form_beside_it() {
+    let app = Mateu::new().page::<Items>().log(|_| {}).build().unwrap();
+    let opened = ask(&app, "Items", "new", json!({})).await.unwrap();
+    assert_eq!(find(&opened, "Drawer").unwrap()["modeless"], true);
+    let text = opened.to_string();
+    assert!(!text.contains(r#""actionId":"cancel-new""#) && text.contains(r#""actionId":"create""#));
+    assert!(text.contains(r#""link":{"href":"zones/${state.zone}","icon":"","title":"Zone","target":""}"#), "{text}");
+    assert!(text.contains(r#""link":{"href":"items/1","icon":"","title":"","target":""}"#));
+    let seen = ask(&app, "Items", "", json!({"route": "/items/1"})).await.unwrap();
+    assert!(!seen.to_string().contains("Back to list"));
+    let changed = ask(&app, "Items", "view", json!({"parameters": {"id": "1"}})).await.unwrap().to_string();
+    assert!(changed.contains(r#""actionId":"cancel-edit""#));
+}
+
+#[tokio::test]
+async fn a_group_has_buttons_and_only_those_for_it() {
+    let app = Mateu::new().page::<Zones>().log(|_| {}).build().unwrap();
+    let drawn = ask(&app, "Zones", "", json!({})).await.unwrap();
+    assert_eq!(find(&drawn, "Crud").unwrap()["groupActions"], json!([{"type": "Button", "label": "Close", "actionId": "close"}]));
+    let found = ask(&app, "Zones", "search", json!({})).await.unwrap();
+    let groups = json!([{"value": "north", "count": 1}, {"value": "south", "count": 1, "hiddenActions": ["close"]}]);
+    assert_eq!(found["fragments"][0]["data"]["crud"]["groups"], groups);
+    let on = |action: &'static str, group: &'static str| ask(&app, "Zones", action, json!({"parameters": {"_groupValue": group}}));
+    assert_eq!(on("action-on-row-close", "north").await.unwrap()["messages"][0]["text"], "closed \"north\"");
+    for (action, group) in [("action-on-row-close", "south"), ("action-on-row-purge", "north"), ("close", "north")] {
+        assert!(on(action, group).await.is_err(), "{action} {group}");
+    }
+}
+
+listing!(
+    #[ui("/split", split_crud)]
+    Split
+);
+
+#[test]
+fn a_split_is_of_a_crud() {
+    assert!(refused(Mateu::new().page::<Split>()).contains("split_crud is of a Crud"));
+}

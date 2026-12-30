@@ -425,13 +425,14 @@ impl<'a> Served<'a> {
         let refused = || Forbidden(format!("no such action '{}' on {}", id.chars().take(120).collect::<String>(), self.meta.name));
         let named = id.strip_prefix(BULK).unwrap_or(id);
         if let Some(action) = self.meta.actions.iter().find(|a| a.list_toolbar_button.is_some() && a.id == named) {
-            let stored = self.stored_selection(list, state).await?;
-            let effect = self.ex.run_of_list(&self.drawing(), list, action, &stored, None).await?;
-            // A button that says nothing, or only a message, changed the rows all the same.
-            let quiet = is_quiet(&effect);
-            let (rest, refresh) = without_refresh(effect);
-            let told = self.ex.answer(&self.drawing(), list, rest);
-            return Ok(if quiet || refresh { self.search(list, state).await?.and(told) } else { told });
+            return self.on_rows(list, action, state).await;
+        }
+        if let Some(action) = id.strip_prefix(BULK).and_then(|id| self.meta.actions.iter().find(|a| a.group_action.is_some() && a.id == id)) {
+            let group = self.ex.rq.parameters.get("_groupValue").map(text_of).unwrap_or_default();
+            if list.hooks().hides_on_group(action.id, &group) {
+                return Err(Forbidden(format!("'{}' is not for that group of {}", action.id, self.meta.name)).into());
+            }
+            return self.on_rows(list, action, state).await;
         }
         if let Some(named) = id.strip_prefix(ON_RECORD) {
             let action = self.meta.actions.iter().find(|a| a.view_toolbar_button.is_some() && a.id == named).ok_or_else(refused)?;
@@ -473,6 +474,17 @@ impl<'a> Served<'a> {
                 if refresh { self.search(list, state).await?.and(told) } else { told }
             }
         })
+    }
+
+    /// A button of the list, over the rows selected in it.
+    async fn on_rows(&self, list: &mut dyn Model, action: &'static crate::meta::ActionMeta, state: &Json) -> Result<Increment, ActionError> {
+        let stored = self.stored_selection(list, state).await?;
+        let effect = self.ex.run_of_list(&self.drawing(), list, action, &stored, None).await?;
+        // A button that says nothing, or only a message, changed the rows all the same.
+        let quiet = is_quiet(&effect);
+        let (rest, refresh) = without_refresh(effect);
+        let told = self.ex.answer(&self.drawing(), list, rest);
+        Ok(if quiet || refresh { self.search(list, state).await?.and(told) } else { told })
     }
 
     async fn on_record(

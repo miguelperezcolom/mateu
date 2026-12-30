@@ -217,6 +217,9 @@ impl Drawing<'_> {
             "autocomplete": purpose,
             "fieldActions": self.field_buttons(field),
             "optionsSource": field.rest_options.as_ref().map(|o| for_the_client(o.call().wire("GET"))),
+            "link": hooks.link_of(field.id).as_ref().or(field.link_to.as_ref()).map(|l| {
+                json!({"href": l.href, "icon": l.icon, "title": self.t(&l.title), "target": l.target})
+            }),
             "tones": is_status.then(|| tones(field)),
         });
         Some(Node::new("FormField", props).id(&id).set("style", style).done())

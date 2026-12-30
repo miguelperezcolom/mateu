@@ -186,7 +186,7 @@ fn group_text(field: &FieldMeta, value: Option<&Value>) -> String {
     }
 }
 
-fn groups(drawing: &Drawing, meta: &TypeMeta, rows: &[Json]) -> Option<Vec<Value>> {
+fn groups(drawing: &Drawing, list: &dyn Model, meta: &TypeMeta, rows: &[Json]) -> Option<Vec<Value>> {
     let by = group_of(drawing, meta)?;
     let mut out: Vec<(String, usize)> = vec![];
     for row in rows {
@@ -196,7 +196,12 @@ fn groups(drawing: &Drawing, meta: &TypeMeta, rows: &[Json]) -> Option<Vec<Value
             None => out.push((text, 1)),
         }
     }
-    (!out.is_empty()).then(|| out.into_iter().map(|(value, count)| json!({"value": value, "count": count})).collect())
+    let hidden = |group: &str| {
+        let offered = drawing.offered(list.meta(), |a| a.group_action.is_some());
+        Some(offered.filter(|a| list.hooks().hides_on_group(a.id, group)).map(|a| a.id).collect::<Vec<_>>()).filter(|ids| !ids.is_empty())
+    };
+    let one = |(value, count): (String, usize)| obj(json!({"value": value, "count": count, "hiddenActions": hidden(&value)})).into();
+    (!out.is_empty()).then(|| out.into_iter().map(one).collect())
 }
 
 /// The totals add up every row, so one the caller may not see all of is not theirs.
@@ -357,7 +362,7 @@ impl Served<'_> {
         let found = listing.search(query).await?;
         let all: Vec<Json> = found.rows.iter().map(|r| drawing.state_of(&**r)).collect();
         let summary = if may_see_totals(&drawing, row) { found.summary.or_else(|| totals(&drawing, row, &all)) } else { None };
-        let groups = groups(&drawing, row, &all);
+        let groups = groups(&drawing, list, row, &all);
         let (rows, size, total) = match found.total {
             Some(total) => (all, found.page_size.unwrap_or(asked.size), total),
             None => {

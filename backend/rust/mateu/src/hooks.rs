@@ -3,6 +3,7 @@
 use crate::component::Component;
 use crate::context::RequestContext;
 use crate::effect::{PageBanner, UiCommand};
+use crate::meta::LinkTo;
 use crate::rest::DeclaredCall;
 use crate::wire;
 use serde_json::Value;
@@ -103,6 +104,15 @@ pub trait Page: Send + Sync {
     }
     /// Of a field or an action.
     fn is_hidden(&self, _member: &str) -> bool {
+        false
+    }
+
+    /// The link beside a field, instead of the one it declares.
+    fn link_of(&self, _field: &str) -> Option<LinkTo> {
+        None
+    }
+    /// Of a list: whether a `#[group_action]` is not for this group. Its button is not drawn, and nobody can run it.
+    fn hides_on_group(&self, _action: &str, _group: &str) -> bool {
         false
     }
 

@@ -122,7 +122,7 @@ impl<'a> Served<'a> {
 
     /// Whether its records are created and changed over it.
     pub fn edits_in_drawer(&self) -> bool {
-        self.meta.edit_in_drawer || self.island.as_ref().is_some_and(|i| i.in_drawer)
+        self.meta.edit_in_drawer || self.meta.split_crud || self.island.as_ref().is_some_and(|i| i.in_drawer)
     }
 
     /// Whether the request comes from the form of a drawer.
@@ -255,7 +255,10 @@ impl<'a> Served<'a> {
                     buttons.push(shown);
                     actions.push(asking(&id, action, marker.confirmation_required, None));
                 }
-                buttons.push(button("Back to list", "cancel-view", Some("tertiary")));
+                // Beside the list there is no way back to it to offer.
+                if !self.meta.split_crud {
+                    buttons.push(button("Back to list", "cancel-view", Some("tertiary")));
+                }
                 actions.push(plain("cancel-view", false));
                 if Abilities::of(list).edit {
                     buttons.push(button("Edit", "edit", None));
@@ -266,7 +269,11 @@ impl<'a> Served<'a> {
             mode => {
                 let (cancel, save) = if mode == RecordMode::Edit { ("cancel-edit", "save") } else { ("cancel-new", "create") };
                 let label = if form.in_place { "Reload" } else { "Cancel" };
-                (vec![button(label, cancel, Some("tertiary")), button("Save", save, Some("primary"))], vec![plain(cancel, false), plain(save, true)])
+                let mut buttons = vec![button(label, cancel, Some("tertiary")), button("Save", save, Some("primary"))];
+                if self.meta.split_crud && mode == RecordMode::New {
+                    buttons.remove(0);
+                }
+                (buttons, vec![plain(cancel, false), plain(save, true)])
             }
         }
     }
@@ -306,7 +313,7 @@ impl<'a> Served<'a> {
             component.insert("data".into(), labels.clone().map_or(Value::Null, Value::from));
             component = obj(component.into());
             let header = drawing.t(if form.id.is_some() { "Edit" } else { "New" });
-            let props = json!({"id": DRAWER, "headerTitle": header, "width": "36rem", "initialData": component["initialData"], "content": component});
+            let props = json!({"id": DRAWER, "headerTitle": header, "width": "36rem", "modeless": on(self.meta.split_crud), "initialData": component["initialData"], "content": component});
             let drawer = Node::new("Drawer", props).id(DRAWER).done();
             // With the id of the one that is open, it takes its place.
             let fragment = json!({"targetComponentId": self.ex.rq.initiator, "component": drawer, "data": labels, "action": "Add"});
