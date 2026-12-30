@@ -434,7 +434,8 @@ impl Crud for Products {
 With `edit_in_drawer` (`#[ui("/products", edit_in_drawer)]`), **New** and a click on a row open the form in a drawer
 over the list, which searches again when the record is saved. What goes wrong is said in the drawer, with what the user
 wrote still in it. The addresses `/products/new` and `/products/1/edit` stay pages. In a list inside a page the option
-can go on the field: `#[field(subresource, edit_in_drawer)]`.
+can go on the field: `#[field(subresource, edit_in_drawer)]`. A `List` that is `Editable` and not `Navigable` has no page
+to see a record, and does it with no option.
 
 ## Listings with their own search
 

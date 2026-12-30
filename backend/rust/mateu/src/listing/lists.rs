@@ -52,6 +52,8 @@ pub struct Served<'a> {
     pub island: Option<Island>,
     /// The titles already on the screen.
     pub titles: Vec<String>,
+    /// Its records are changed, and there is no page to see them.
+    pub only_changed: bool,
 }
 
 /// What of a list a route names.
@@ -63,7 +65,10 @@ enum At {
 impl<'a> Served<'a> {
     pub fn new(ex: Exchange<'a>, meta: &'static TypeMeta, base: &str) -> Self {
         let base = format!("/{}", normalize_route(base));
-        Self { ex, meta, base, params: Json::new(), scope: Json::new(), island: None, titles: vec![] }
+        let list = (meta.create)();
+        let facets = list.facets();
+        let only_changed = facets.crud.is_none() && facets.editable.is_some() && facets.navigable.is_none();
+        Self { ex, meta, base, params: Json::new(), scope: Json::new(), island: None, titles: vec![], only_changed }
     }
 
     fn of(ex: Exchange<'a>) -> Result<Option<Self>, ActionError> {
@@ -96,6 +101,11 @@ impl<'a> Served<'a> {
         let mut drawing = self.ex.drawing();
         drawing.scope = self.params.clone();
         drawing
+    }
+
+    /// Whether its records are created and changed over it.
+    pub fn edits_in_drawer(&self) -> bool {
+        self.meta.edit_in_drawer || self.only_changed || self.island.as_ref().is_some_and(|i| i.in_drawer)
     }
 
     pub fn hides(&self, title: &str) -> bool {

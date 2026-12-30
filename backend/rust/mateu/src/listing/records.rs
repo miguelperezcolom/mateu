@@ -120,11 +120,6 @@ impl<'a> Served<'a> {
         Ok((record, unread))
     }
 
-    /// Whether its records are created and changed over it.
-    pub fn edits_in_drawer(&self) -> bool {
-        self.meta.edit_in_drawer || self.island.as_ref().is_some_and(|i| i.in_drawer)
-    }
-
     /// Whether the request comes from the form of a drawer.
     pub fn is_from_drawer(&self) -> bool {
         self.edits_in_drawer() && self.ex.rq.component_state.get(IN_DRAWER) == Some(&Value::Bool(true))

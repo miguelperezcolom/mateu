@@ -205,7 +205,7 @@ impl Served<'_> {
             records.into_iter().chain(forms).flatten().for_each(|record| kept.note(self, record, false, &mut vec![]));
             return self.search_listing(list, &Trail { audited, kept }, &self.ex.rq.component_state, None).await;
         }
-        let mut drawn = Self { meta: History::describe(), ..self.clone() }.draw(&History);
+        let mut drawn = Self { meta: History::describe(), only_changed: false, ..self.clone() }.draw(&History);
         let grid = drawn["children"][0]["children"].as_array_mut().and_then(Vec::pop);
         // It says the type of the audited list: every action of the dialog is asked of it.
         let content: Json = obj(json!({
