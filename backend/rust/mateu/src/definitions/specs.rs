@@ -4,6 +4,7 @@ use super::access::{DATA, check, gates_of, holds_all, passes, shows};
 use super::files::{SpecFile, read, without_extension};
 use super::routes::{Routes, norm};
 use super::sources::{Sources, call_of};
+use super::translations::{Translations, each_text, is_translations};
 use crate::BuildError;
 use crate::component::Json;
 use crate::context::Identity;
@@ -34,6 +35,7 @@ pub struct Page {
 pub struct Specs {
     pub routes: Routes,
     pub sources: Sources,
+    pub translations: Translations,
     pages: BTreeMap<String, Page>,
     actions: HashMap<String, Vec<Gate>>,
 }
@@ -57,6 +59,15 @@ pub struct Seen<'s> {
     /// What the caller cannot change, seen or not: the server says its value.
     pub locked: Vec<String>,
     pub calls: Vec<Declared>,
+}
+
+impl Seen<'_> {
+    /// Changes the texts that name one of a language, wherever they are.
+    pub fn each_text(&mut self, change: &mut dyn FnMut(&str) -> String) {
+        each_text(&mut self.layout, change);
+        self.actions.iter_mut().chain(&mut self.triggers).for_each(|n| each_text(n, change));
+        self.calls.iter_mut().flat_map(|c| c.call.values_mut()).for_each(|n| each_text(n, change));
+    }
 }
 
 /// The definition, or whether it is not for the caller.
@@ -278,11 +289,12 @@ fn closing_locks(node: &Value, of: Option<&str>) -> BTreeSet<&'static str> {
 }
 
 impl Specs {
-    pub fn load(folder: &Path, environment: Option<&str>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
+    pub fn load(folder: &Path, environment: Option<&str>, fallback: Option<String>, warn: &mut Vec<String>) -> Result<Self, BuildError> {
         let files = read(folder)?;
         let parts = Parts::read(&files);
         let routes = Routes::read(&files, warn);
-        let mut out = Self { sources: Sources::read(&files, environment, warn)?, ..Self::default() };
+        let translations = Translations::read(&files, fallback).map_err(|(file, why)| BuildError(format!("{file}: {why}")))?;
+        let mut out = Self { sources: Sources::read(&files, environment, warn)?, translations, ..Self::default() };
         for file in &files {
             check(&file.name, &file.data)?;
             let list = ["routes", "actions"].into_iter().find(|n| *n == file.stem() && file.data.is_array());
@@ -296,7 +308,8 @@ impl Specs {
             }
             let layout = if file.data["layout"].is_null() { &file.data } else { &file.data["layout"] };
             let view_model = said(file.data["viewModel"].as_str()).map(|v| v.trim().to_string());
-            let no_page = CATALOGUES.contains(&file.kind()) || file.name.starts_with("partials/") || file.name.starts_with("environments/");
+            let no_page =
+                CATALOGUES.contains(&file.kind()) || is_translations(file) || file.name.starts_with("partials/") || file.name.starts_with("environments/");
             if no_page || !(is_layout(layout) || view_model.is_some() || !file.data["layoutDelta"].is_null()) {
                 continue;
             }

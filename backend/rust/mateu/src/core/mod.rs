@@ -35,7 +35,8 @@ use request::{Exchange, Rq};
 use routes::{Route, Routes};
 use seals::Sealer;
 use serde_json::Value;
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, PoisonError};
 
 type SlotText = dyn Fn(&str, &RequestContext) -> Option<String> + Send + Sync;
 type Translate = dyn Fn(&str, &RequestContext) -> Option<String> + Send + Sync;
@@ -68,6 +69,8 @@ struct Parts {
     http: crate::http::HttpOptions,
     definitions: definitions::Definitions,
     renderer: Option<crate::http::Renderer>,
+    /// The texts already said to be missing.
+    missing: Mutex<HashSet<String>>,
 }
 
 impl std::fmt::Debug for Mateu {
@@ -100,7 +103,8 @@ impl MateuBuilder {
         self.routes.push(route);
         self
     }
-    /// The texts of the screens in the user's language; `None` leaves the text as it is.
+    /// The texts of the screens in the user's language; `None` leaves the text as it is. The `type: Translations` files
+    /// of the definitions need none: they are read before and after it.
     pub fn translator(mut self, translate: impl Fn(&str, &RequestContext) -> Option<String> + Send + Sync + 'static) -> Self {
         self.translate = Some(Box::new(translate));
         self
@@ -195,6 +199,7 @@ impl MateuBuilder {
             log,
             detailed_errors: self.detailed_errors.unwrap_or_else(|| env("MATEU_ERRORS_DETAILED").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
             http: self.http,
+            missing: Mutex::default(),
         })))
     }
 }
@@ -221,16 +226,16 @@ impl Mateu {
         self.0.renderer.as_ref()
     }
     /// The title of the application and the colours it opens in.
-    pub(crate) fn window(&self) -> (String, Option<String>) {
+    pub(crate) fn window(&self, request: &RequestContext) -> (String, Option<String>) {
         let scheme = |name: Option<&str>| app::one_of(name, &["light", "dark"]);
         if let Some(page) = self.registry().app() {
             let options = page.app.as_ref();
             let title = options.and_then(|a| a.title.clone()).unwrap_or_else(|| naming::humanize(page.name));
-            return (title, scheme(options.and_then(|a| a.default_color_scheme.as_deref())));
+            return (self.translate(&title, request), scheme(options.and_then(|a| a.default_color_scheme.as_deref())));
         }
         let shell = self.definitions().specs.page_of("").map(|p| &p.layout).filter(|l| l["type"] == "AppShell");
         let of = |name: &str| shell.and_then(|s| s[name].as_str());
-        (of("title").unwrap_or("Mateu").into(), scheme(of("defaultColorScheme")))
+        (self.translate(of("title").unwrap_or("Mateu"), request), scheme(of("defaultColorScheme")))
     }
     pub(crate) fn http_options(&self) -> &crate::http::HttpOptions {
         &self.0.http
@@ -243,7 +248,26 @@ impl Mateu {
         self.0.detailed_errors
     }
     pub(crate) fn translate(&self, text: &str, request: &RequestContext) -> String {
-        self.0.translate.as_ref().and_then(|t| t(text, request)).unwrap_or_else(|| text.into())
+        let mut text = self.interpolate(text, request);
+        if let Some(own) = self.0.translate.as_ref().and_then(|t| t(&text, request)) {
+            text = self.interpolate(&own, request);
+        }
+        self.definitions().specs.translations.message(&text, request.locale.as_deref()).map(String::from).unwrap_or(text)
+    }
+    /// `text` with its `${i18n.key}` in the user's language.
+    pub(crate) fn interpolate(&self, text: &str, request: &RequestContext) -> String {
+        // The browser says the language: what is remembered of it has an end.
+        const MOST: usize = 1000;
+        if !text.contains("i18n.") {
+            return text.into();
+        }
+        let locale = request.locale.as_deref();
+        self.definitions().specs.translations.interpolate(text, locale, &mut |key| {
+            let mut missing = self.0.missing.lock().unwrap_or_else(PoisonError::into_inner);
+            if missing.len() < MOST && missing.insert(format!("{}#{key}", locale.unwrap_or_default())) {
+                self.log(&format!("No translation of '{key}' for '{}': the key is shown", locale.unwrap_or_default()));
+            }
+        })
     }
     pub(crate) fn shows(&self, flag: Option<&str>) -> bool {
         let Some(flag) = build::said(flag).map(str::trim) else { return true };

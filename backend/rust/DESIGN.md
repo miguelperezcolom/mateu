@@ -38,6 +38,7 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu/src/matrix.rs` | The grid of cells: its builders and what an action reads of it (`MatrixChanges`). |
 | `mateu/src/definitions/{files,access,specs}.rs` | The YAML files, their access keys, and a page as one caller sees it. |
 | `mateu/src/definitions/{routes,sources,url,proxy}.rs` | The route table; the catalogue of sources and the calls the server makes. |
+| `mateu/src/definitions/translations.rs` | The texts by language, and `${i18n.key}`. Resolved after the access keys, in each answer. |
 | `mateu/src/definitions/{nodes,steps,header,templates,shell}.rs` | From a YAML node to the wire. |
 | `mateu/src/{editable,collection}.rs` | A view with its edition; a collection beside the detail of one of its rows. |
 | `mateu/src/http/`, `axum.rs` | The protocol over HTTP with no server, and the adapter. `http/{page,renderer}.rs`: the web page and its files. |

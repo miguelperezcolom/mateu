@@ -248,10 +248,55 @@ async fn a_call_of_the_browser_is_not_the_servers() {
     assert!(calls.lock().unwrap().is_empty());
 }
 
+#[ui("/orders", title = "${i18n.orders.title}")]
+#[derive(Default)]
+struct Orders {
+    #[field(label = "orders.customer")]
+    customer: String,
+    #[field(label = "Total")]
+    total: i64,
+}
+
+#[tokio::test]
+async fn a_text_is_the_one_of_the_language_of_the_request() {
+    let list = "{type: Form, title: '${i18n.orders.title}', eyesOnly: {roles: [staff]}, content: [{type: Text, text: 'Only: ${i18n.orders.only}, ${i18n.orders.nope} ${state.x}'}, {type: Text, text: '${i18n.orders.secret}', eyesOnly: {roles: [boss]}}]}";
+    let files = [
+        ("translations/en.yaml", "messages: {orders: {title: Orders, only: English, customer: Customer, secret: Margins}}"),
+        ("es.yaml", "{type: Translations, locale: es, messages: {orders: {title: Pedidos, customer: Cliente}}}"),
+        ("list.yaml", list),
+        (
+            "routes.yaml",
+            "routes:\n  - {route: 'all', layout: list.yaml, title: '${i18n.orders.title}', children: [{route: ':id', layout: list.yaml, title: 'N ${route.id}'}]}\n",
+        ),
+    ];
+    let folder = Folder::with("texts", &files);
+    let log = Arc::new(Mutex::new(vec![]));
+    let into = log.clone();
+    let server = folder.server().page::<Orders>().translator(|text, _| (text == "Total").then(|| "${i18n.orders.only}".into()));
+    let mateu = server.log(move |line| into.lock().unwrap().push(line.to_string())).build().unwrap();
+    let from = |locale: Option<&str>| RequestContext { locale: locale.map(Into::into), ..who(&["staff"]) };
+    for (locale, title, customer) in
+        [(Some("es-ES"), "Pedidos", "Cliente"), (Some("en"), "Orders", "Customer"), (Some("fr"), "Orders", "Customer"), (None, "Orders", "Customer")]
+    {
+        let code = ask(&mateu, &from(locale), json!({"route": "/orders"})).await.unwrap().to_string();
+        assert!(code.contains(&format!(r#""title":"{title}""#)) && code.contains(&format!(r#""label":"{customer}""#)), "{locale:?}: {code}");
+        assert!(code.contains(r#""label":"English""#) && !code.contains("i18n."), "{code}");
+        let yaml = ask(&mateu, &from(locale), json!({"route": "/all/7"})).await.unwrap();
+        assert_eq!(yaml["fragments"][0]["data"]["_trail"][0]["label"], title);
+        assert_eq!(yaml["commands"][0]["data"], title);
+        let yaml = yaml.to_string();
+        assert!(yaml.contains("Only: English, orders.nope ${state.x}") && !yaml.contains("i18n.") && !yaml.contains("Margins"), "{yaml}");
+    }
+    let said = log.lock().unwrap().iter().filter(|l| l.contains("orders.nope") && l.contains("'es-ES'")).count();
+    assert_eq!(said, 1, "a missing text is said once for each language");
+    assert!(ask(&mateu, &RequestContext::default(), json!({"route": "/all"})).await.is_err(), "a text does not open a page");
+}
+
 #[test]
 fn a_folder_with_a_mistake_does_not_start() {
     type Case<'c> = (&'c str, &'c [(&'c str, &'c str)], &'c str);
-    let cases: [Case; 11] = [
+    let cases: [Case; 12] = [
+        ("texts", &[("translations/es.yaml", "messages: {a: [b]}")], "translations/es.yaml: the message 'a' is a list"),
         ("yaml", &[("routes.yaml", "routes:\n  - {route: a, access: {roles: [x]}\n")], "routes.yaml: line"),
         ("gate", &[("a.yaml", "{type: Form, eyesOnly: {role: admin}}")], "a.yaml: 'eyesOnly' takes roles"),
         ("layout", &[("routes.yaml", "routes: [{route: a, layout: none.yaml}]")], "none.yaml"),

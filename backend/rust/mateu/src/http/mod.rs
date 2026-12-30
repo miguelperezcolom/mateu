@@ -189,7 +189,8 @@ impl Http {
             if !of_the_app || !html || path.starts_with("/mateu/") {
                 return Response::new(404);
             }
-            let (title, scheme) = self.mateu.window();
+            let context = RequestContext { locale: language(request.header("accept-language")), ..RequestContext::default() };
+            let (title, scheme) = self.mateu.window(&context);
             return match renderer.index() {
                 Ok(template) => Response::new(200)
                     .with("Cache-Control", page::REVALIDATE)

@@ -6,6 +6,7 @@ use super::increment::Increment;
 use super::naming::humanize_constant;
 use super::registry::{decoded, normalize_route};
 use super::request::Exchange;
+use super::routes::Route;
 use crate::component::Json;
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
@@ -155,13 +156,14 @@ impl Exchange<'_> {
             let screen = |e: &crate::definitions::Entry| registry.by_name(e.view_model.as_deref()?);
             let title = |e: &crate::definitions::Entry| {
                 let declared = said(e.title.as_deref()).map(String::from).or_else(|| specs.title_of(e.layout.as_deref()));
-                declared.or_else(|| own_title(screen(e)?).map(String::from))
+                declared.or_else(|| own_title(screen(e)?).map(String::from)).map(|t| self.mateu.interpolate(&t, self.request))
             };
             return Way::of(route, &levels, title, screen);
         }
         let levels = self.mateu.routes().chain(route);
         if !levels.is_empty() {
-            return Way::of(route, &levels, |r| said(r.said_title()).or(own_title(r.meta())).map(String::from), |r| Some(r.meta()));
+            let title = |r: &Route| said(r.said_title()).or(own_title(r.meta())).map(|t| self.mateu.interpolate(t, self.request));
+            return Way::of(route, &levels, title, |r| Some(r.meta()));
         }
         let under = registry.resolve_by_prefix(route).and_then(|(_, prefix)| registry.at(&prefix));
         Way { parameters: under.map(|(_, parameters)| parameters).unwrap_or_default(), ..Way::default() }

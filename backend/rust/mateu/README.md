@@ -73,6 +73,9 @@ let server = mateu::Mateu::new()
 
 `${secret.API_KEY}` that `secrets` does not know is read from `MATEU_SECRET_API_KEY`.
 
+The texts of each language are in `translations/<locale>.yaml` (or in any file with `type: Translations` and `locale:`),
+and a page or a screen in code names one as `${i18n.orders.title}`. The language is the one the browser asks for first.
+
 ## Settings
 
 | Environment | In the code | What |
@@ -83,6 +86,7 @@ let server = mateu::Mateu::new()
 | `MATEU_BUILD_ID` | `HttpOptions::build_id` | What tells one deployment from another. |
 | `MATEU_ERRORS_DETAILED` | `.detailed_errors(…)` | Shows unexpected errors to the user: for development only. |
 | `MATEU_SPECS_DIR` | `.definitions(…)` | The folder of the YAML definitions. |
+| `MATEU_I18N_FALLBACK` | | The language of the texts that another one does not have: `en`. |
 | `MATEU_ENVIRONMENT` | `.environment(…)` | The environment whose file says where the sources are. |
 | `MATEU_SELF_BASE_URL` | `.self_base_url(…)` | The address of this server, for the calls it makes to itself. |
 

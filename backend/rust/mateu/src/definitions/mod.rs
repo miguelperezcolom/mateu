@@ -15,6 +15,7 @@ mod sources;
 mod specs;
 mod steps;
 mod templates;
+mod translations;
 mod url;
 pub(crate) use url::encoded;
 
@@ -75,7 +76,7 @@ impl Definitions {
         let folder = options.folder.or_else(|| env("MATEU_SPECS_DIR").map(PathBuf::from));
         let environment = options.environment.or_else(|| env("MATEU_ENVIRONMENT"));
         let mut warnings = vec![];
-        let specs = folder.map(|f| Specs::load(&f, environment.as_deref(), &mut warnings)).transpose()?.unwrap_or_default();
+        let specs = folder.map(|f| Specs::load(&f, environment.as_deref(), env("MATEU_I18N_FALLBACK"), &mut warnings)).transpose()?.unwrap_or_default();
         const OVER_A_SCREEN: &str = "a definition over a screen in code (viewModel with a layout or a layoutDelta) is not supported in Rust yet: bind the screen with viewModel in routes.yaml, with no layout";
         for entry in specs.routes.entries.iter().filter(|e| e.layout.is_some()) {
             if entry.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some()) {
@@ -177,7 +178,11 @@ impl<'a> Exchange<'a> {
         match self.mateu.definitions().specs.seen(route, self.request.identity.as_ref()) {
             Asked::Nothing => Ok(None),
             Asked::Refused => Err(denied("the definition of the route is not for the caller")),
-            Asked::Page(page) => Ok(Some(page)),
+            Asked::Page(mut page) => {
+                // Who may see what is decided by now: a text of a language does not change it.
+                page.each_text(&mut |text| self.mateu.interpolate(text, self.request));
+                Ok(Some(page))
+            }
         }
     }
 
