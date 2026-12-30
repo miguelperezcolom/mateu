@@ -53,6 +53,8 @@ import { rowValidations } from "../validation.js";
 import { keyFigure, rowCell, toWire } from "../values.js";
 import { defaultGridLayout, offeredGridLayouts } from "../gridLayouts.js";
 
+import type { TranslationRegistry } from "../translations.js";
+
 export type Translator = (text: string) => string;
 
 const COMPACT_STYLE =
@@ -129,6 +131,8 @@ export function stateExpression(key: string): string {
 
 export class Mapper {
   translator?: Translator;
+  /** The translation catalogue (`${i18n.key}`), set by `createSyncHandler`. */
+  translations?: TranslationRegistry;
   /** The registered file stores and the upload-ticket secret. */
   uploads?: Uploads;
   /** The prefix the fields being mapped carry (`supplier-` inside an inline supplier). */
@@ -169,8 +173,16 @@ export class Mapper {
     this.translator = options.translator;
   }
 
+  /** A text as the request reads it: its `${i18n.…}` resolved, then the app's translator, then — a text that IS a key
+   *  of the catalogue — that key's message (Java's DefaultTranslator). */
   T(text: string): string {
-    return this.translator ? this.translator(text) : text;
+    const catalogue = typeof text === "string" ? this.translations : undefined;
+    let said = catalogue ? catalogue.interpolate(text) : text;
+    if (this.translator) {
+      said = this.translator(said);
+      if (catalogue && typeof said === "string") said = catalogue.interpolate(said);
+    }
+    return (catalogue?.hasTranslations() ? catalogue.message(said) : undefined) ?? said;
   }
 
   optT(text: string | null | undefined): string | undefined {

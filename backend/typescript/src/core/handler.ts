@@ -1,4 +1,5 @@
 // Builds the sync handler with every request kind wired in.
+import { TranslationRegistry } from "./translations.js";
 import { hide, lock, mayReadField } from "./fieldAccess.js";
 import { accessElsewhere, withLayoutAccess } from "./layoutAccess.js";
 import { refuseUnreadable } from "./unreadable.js";
@@ -43,6 +44,8 @@ import { PREVIEW_ACTION, previewResponse, VALIDATE_ACTION, validateResponse } fr
 
 export interface HandlerOptions {
   translator?: Translator;
+  /** The app's pinned language for `${i18n.…}` (env MATEU_LOCALE); default: the request's `Accept-Language`. */
+  locale?: string;
   logger?: Logger;
   /** The `specs/ui` directory (routes.yaml, sources.yaml, YAML pages); default MATEU_SPECS_DIR. */
   specsDirectory?: string | null;
@@ -239,7 +242,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const supplied = registry.classes().filter((c) => c.prototype instanceof RouteEntrySupplier).flatMap((c) => new (c as new () => RouteEntrySupplier)().routes() ?? []);
   handler.featureFlags = registry.classes().filter((c) => c.prototype instanceof FeatureFlags).map((c) => new (c as new () => FeatureFlags)());
   const routes = new RouteRegistry(specsDirectory, supplied);
-  const specs = new YamlSpecs(specsDirectory, routes);
+  const translations = new TranslationRegistry({ directory: specsDirectory, classes: registry.classes(), locale: options.locale ?? process.env["MATEU_LOCALE"], logger: handler.logger });
+  handler.mapper.translations = translations;
+  const specs = new YamlSpecs(specsDirectory, routes, translations);
   noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
   noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
   handler.routes = routes;

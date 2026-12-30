@@ -998,7 +998,7 @@ export class CrudHandler {
   /** What a field of the audited view may be called on a screen. */
   private labelsOf(f: FieldInfo): string[] {
     const own = f.marker<string>("label") ?? humanize(f.name);
-    return [own, this.mapper.T(own)];
+    return [own, this.mapper.T(own), ...(this.mapper.translations?.inEveryLanguage(own) ?? [])];
   }
 
   assembleFilters(filtersType: Function, state: Json): unknown {

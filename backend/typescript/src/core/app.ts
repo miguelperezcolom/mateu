@@ -262,7 +262,7 @@ export class AppMapper {
       style: options.style ?? classMarker<string>(cls, "style"),
       cssClasses: options.cssClasses ?? classMarker<string>(cls, "cssClasses"),
       noBreadcrumbs: Boolean(options.noBreadcrumbs || classMarker(cls, "noBreadcrumbs") || backLinkParent) || undefined,
-      locale: currentRequest().locale ?? undefined,
+      locale: this.mapper.translations?.locale() ?? currentRequest().locale ?? undefined,
       requiredCapabilities: [...caps].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
       // the app's REST source catalogue: the browser resolves a surface's `ref` against it
       restSources: this.restSources?.wire(),

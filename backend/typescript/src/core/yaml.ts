@@ -6,6 +6,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, posix, relative, resolve, sep } from "node:path";
 import { kindOfUnreadable, readSpec } from "./unreadable.js";
 import { client, meta, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
+import type { TranslationRegistry } from "./translations.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
@@ -516,6 +517,7 @@ export class YamlSpecs {
   constructor(
     readonly directory: string | null,
     readonly routes: RouteRegistry,
+    private readonly translations?: TranslationRegistry,
   ) {
     if (!directory) return;
     for (const file of yamlFiles(directory)) {
@@ -558,7 +560,12 @@ export class YamlSpecs {
    * applied for the caller.
    */
   prepareLayout(node: unknown, authorized: (g: AccessGate | undefined) => boolean): Json {
-    return this.guard(this.withFieldTypes(this.expand(node, [])), { authorized, mount: "", hidden: [], locked: [] }) as Json;
+    return this.translated(this.guard(this.withFieldTypes(this.expand(node, [])), { authorized, mount: "", hidden: [], locked: [] }) as Json);
+  }
+
+  /** `${i18n.…}` resolved for the request (after the access keys: a translation decides nothing). */
+  private translated<T>(node: T): T {
+    return this.translations ? this.translations.translateTree(node) : node;
   }
 
   /** The file of the definition a route renders. */
@@ -669,11 +676,11 @@ export class YamlSpecs {
     }
     disableButtonsFor(layout, refused);
     return {
-      layout,
+      layout: this.translated(layout),
       viewModel,
-      actions,
+      actions: this.translated(actions),
       refusedActions: refused,
-      triggers: triggers.map(triggerDto),
+      triggers: this.translated(triggers).map(triggerDto),
       pageType: data["pageType"] as string | undefined,
       confirmOnNavigationIfDirty: Boolean(layoutNode["confirmOnNavigationIfDirty"] ?? data["confirmOnNavigationIfDirty"]),
       hiddenFields: hidden,
