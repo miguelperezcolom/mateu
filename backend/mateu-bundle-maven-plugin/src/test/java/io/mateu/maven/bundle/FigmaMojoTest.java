@@ -88,7 +88,9 @@ public class FigmaMojoTest {
 
     assertThat(specs.resolve("species.yaml")).exists();
     assertThat(specs.resolve("partials/species-list.yaml")).exists();
-    assertThat(Files.readString(specs.resolve("species.yaml")))
+    assertThat(
+            Files.readString(specs.resolve("species.yaml"))
+                .replaceFirst("(?m)^# Imported as .*\\n", ""))
         .isEqualTo(
             Files.readString(Path.of("../../design/figma/to-yaml/test/golden/species.yaml")));
     var routes = Files.readString(specs.resolve("routes.yaml"));

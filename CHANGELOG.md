@@ -27,6 +27,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- Import from Figma: importing again keeps the pages changed by hand, and says which. It replaced them with no notice.
 - Visual editor: it opens the page in VS Code again. It said "No page loaded" there, because VS Code's messages were taken
   for a stranger's.
 - Visual editor: undo, delete and the arrow keys answer after changing a property and clicking the canvas. The click left the

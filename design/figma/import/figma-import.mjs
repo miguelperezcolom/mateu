@@ -23,7 +23,9 @@
 // The report (--report json, on stdout) is the contract with the front doors:
 //   { files: [{path, frame, type, partial, status}], warnings: [..], frames: [..available..] }
 // status: created | updated | unchanged | skipped (an existing file the converter did not write —
-// it has no "Generated from the Figma" header — is left alone unless --force).
+// it has no "Generated from the Figma" header — or one changed by hand since it was imported is left alone
+// unless --force).
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,6 +39,26 @@ export const TOKEN_HELP =
   '"File content: Read only", then put it in the FIGMA_TOKEN environment variable or in ~/.mateu-secrets/figma-token.'
 
 export class ImportError extends Error {}
+
+const FINGERPRINT = /^# Imported as ([0-9a-f]{16}): .*\r?\n/m
+
+/** The page with a fingerprint of itself under its header: how the next import knows whether somebody has touched it. */
+export function stamped(text) {
+  const mark = createHash('sha256').update(plain(text)).digest('hex').slice(0, 16)
+  const lines = text.split('\n')
+  const at = lines.findIndex((l) => !l.startsWith('#'))
+  lines.splice(at < 0 ? lines.length : at, 0, `# Imported as ${mark}: the next import leaves this file alone if you change it.`)
+  return lines.join('\n')
+}
+
+/** The text without its fingerprint; a checkout that turned the line ends into CRLF changed nothing. */
+const plain = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(FINGERPRINT, '')
+
+/** Whether a page is as an import left it. One from before the fingerprints cannot tell, so it counts as changed. */
+export function untouched(text) {
+  const mark = FINGERPRINT.exec(text)?.[1]
+  return !!mark && createHash('sha256').update(plain(text)).digest('hex').slice(0, 16) === mark
+}
 
 /** The first existing path among [candidates] (resolved against this file), or the first one. */
 function firstExisting(...candidates) {
@@ -118,15 +140,18 @@ export function importFile(file, { out, frames, dryRun = false, force = false, c
     if (!existsSync(target)) status = 'created'
     else {
       const before = readFileSync(target, 'utf8')
-      if (before === f.text) status = 'unchanged'
+      if (plain(before) === plain(f.text)) status = 'unchanged'
       else if (!force && !wasGenerated(before)) {
         status = 'skipped'
         report.warnings.push(`${f.path}: exists and was not generated from Figma — left as it is (force to overwrite)`)
+      } else if (!force && !untouched(before)) {
+        status = 'skipped'
+        report.warnings.push(`${f.path}: changed by hand since it was imported — left as it is (force to overwrite)`)
       } else status = 'updated'
     }
     if (!dryRun && (status === 'created' || status === 'updated')) {
       mkdirSync(dirname(target), { recursive: true })
-      writeFileSync(target, f.text)
+      writeFileSync(target, stamped(f.text))
     }
     report.files.push({ path: f.path, frame: f.frame, type: f.value?.type ?? null, partial: !!f.partial, status })
   }

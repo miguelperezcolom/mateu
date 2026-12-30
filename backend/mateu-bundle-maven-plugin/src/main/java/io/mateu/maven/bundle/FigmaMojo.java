@@ -68,7 +68,7 @@ public class FigmaMojo extends AbstractMojo {
   @Parameter(property = "figma.dryRun", defaultValue = "false")
   boolean dryRun;
 
-  /** Overwrite existing files that were not generated from Figma (they are skipped otherwise). */
+  /** Overwrite the pages written or changed by hand too (they are skipped otherwise). */
   @Parameter(property = "figma.force", defaultValue = "false")
   boolean force;
 

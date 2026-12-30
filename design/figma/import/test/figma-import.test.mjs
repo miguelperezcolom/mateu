@@ -26,7 +26,7 @@ test('selecting frames by name or slug keeps only those (and their partials)', (
   const dir = out()
   const report = importFile(fixture, { out: dir, frames: ['SPECIES'] })
   assert.deepEqual(report.files.map((f) => f.path), ['species.yaml', 'partials/species-list.yaml'])
-  assert.equal(readFileSync(join(dir, 'species.yaml'), 'utf8'), readFileSync(join(golden, 'species.yaml'), 'utf8'))
+  assert.equal(readFileSync(join(dir, 'species.yaml'), 'utf8').replace(/^# Imported as .*\n/m, ''), readFileSync(join(golden, 'species.yaml'), 'utf8'))
   const bySlug = importFile(fixture, { out: out(), frames: ['about-this-demo'] })
   assert.deepEqual(bySlug.files.map((f) => f.path), ['about-this-demo.yaml'])
 })
@@ -44,8 +44,22 @@ test('statuses: created, unchanged, updated, skipped (hand-written) unless force
   assert.deepEqual(importFile(fixture, { out: dir, frames: ['species'] }).files.map((f) => f.status), ['created', 'created'])
   assert.deepEqual(importFile(fixture, { out: dir, frames: ['species'] }).files.map((f) => f.status), ['unchanged', 'unchanged'])
 
-  writeFileSync(join(dir, 'species.yaml'), readFileSync(join(dir, 'species.yaml'), 'utf8') + '# touched\n')
-  assert.equal(importFile(fixture, { out: dir, frames: ['species'] }).files[0].status, 'updated')
+  // the design changed and nobody has touched the page: it follows the design (also from a CRLF checkout)
+  const changed = JSON.parse(JSON.stringify(fixture).replaceAll('"characters":"', '"characters":"New '))
+  writeFileSync(join(dir, 'species.yaml'), readFileSync(join(dir, 'species.yaml'), 'utf8').replaceAll('\n', '\r\n'))
+  assert.equal(importFile(changed, { out: dir, frames: ['species'] }).files[0].status, 'updated')
+
+  // somebody added something to it: it is theirs
+  const mine = readFileSync(join(dir, 'species.yaml'), 'utf8') + 'viewModel: com.acme.Species\n'
+  writeFileSync(join(dir, 'species.yaml'), mine)
+  const kept = importFile(fixture, { out: dir, frames: ['species'] })
+  assert.equal(kept.files[0].status, 'skipped')
+  assert.match(kept.warnings.at(-1), /changed by hand since it was imported/)
+  assert.equal(readFileSync(join(dir, 'species.yaml'), 'utf8'), mine)
+
+  // a page imported before the fingerprints: nobody can tell, so it is kept too
+  writeFileSync(join(dir, 'species.yaml'), mine.replace(/^# Imported as .*\n/m, ''))
+  assert.equal(importFile(fixture, { out: dir, frames: ['species'] }).files[0].status, 'skipped')
 
   writeFileSync(join(dir, 'species.yaml'), 'type: Form\ntitle: mine\n')
   const skipped = importFile(fixture, { out: dir, frames: ['species'] })

@@ -190,7 +190,7 @@ class ImportFromFigmaAction : AnAction("Import from Figma…", "Write specs/ui Y
 class ImportFromFigmaDialog(project: Project, private val out: String) : DialogWrapper(project) {
     private val url = JBTextField().apply { emptyText.text = "https://www.figma.com/design/<key>/…" }
     private val framesField = JBTextField().apply { emptyText.text = "every screen frame" }
-    private val forceBox = JBCheckBox("Overwrite pages that were not generated from Figma")
+    private val forceBox = JBCheckBox("Overwrite pages written or changed by hand")
 
     val input: String get() = url.text.trim()
     val frames: String get() = framesField.text

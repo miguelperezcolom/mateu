@@ -63,7 +63,7 @@ class FigmaImportTest : TestCase() {
             val fixture = repoFile("design/figma/to-yaml/test/fixtures/starwars.figma.json")
             val report = FigmaImportRunner().run(node, listOf("--json", fixture.path, "--out", out.path, "--frames", "species"), token = "figd_unused")
             assertEquals(listOf("species.yaml", "partials/species-list.yaml"), report.files.map { it.path })
-            assertEquals(repoFile("design/figma/to-yaml/test/golden/species.yaml").readText(), File(out, "species.yaml").readText())
+            assertEquals(repoFile("design/figma/to-yaml/test/golden/species.yaml").readText(), File(out, "species.yaml").readText().replace(Regex("(?m)^# Imported as .*\n"), ""))
 
             val failure = runCatching {
                 FigmaImportRunner().run(node, listOf("--json", fixture.path, "--out", out.path, "--frames", "nope"), token = null)
