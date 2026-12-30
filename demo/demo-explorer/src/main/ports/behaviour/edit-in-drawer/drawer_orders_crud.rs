@@ -14,7 +14,7 @@ static ROWS: LazyLock<Mutex<Vec<Order>>> = LazyLock::new(|| Mutex::new((0..50).m
     id: format!("ORD-{}", 1001 + i), customer: format!("Customer {i}"), amount: 25.0 + f64::from(i * 37 % 480),
 }).collect()));
 
-#[ui("/orders", title = "Orders — edit in a drawer")]
+#[ui("/orders", title = "Orders — edit in a drawer", edit_in_drawer)]
 #[derive(Default)]
 pub struct DrawerOrdersCrud;
 

@@ -52,6 +52,7 @@ pub const PAGE: Table = &[
     ("confirm_on_navigation_if_dirty", Flag),
     ("no_breadcrumbs", Flag),
     ("drawer_closed", Flag),
+    ("edit_in_drawer", Flag),
     ("read_only", Flag),
     ("plain_text", Flag),
     ("app", Struct("App", &["title"])),

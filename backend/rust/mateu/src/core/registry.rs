@@ -82,7 +82,16 @@ impl Registry {
                 page.name, there.path, page.path
             )));
         }
+        if page.edit_in_drawer && !page.is_list() {
+            return Err(BuildError(format!("{}: edit_in_drawer is of a list, and it is neither a Crud nor a List", page.name)));
+        }
         for field in &page.fields {
+            if field.edit_in_drawer && (field.embedded_list().is_none() || field.subresource.is_none()) {
+                return Err(BuildError(format!(
+                    "{}.{}: edit_in_drawer is of a list, or of a field that has one with #[field(subresource)]",
+                    page.name, field.id
+                )));
+            }
             if let Some(list) = field.embedded_list() {
                 let context = field.subresource.iter().flat_map(|s| &s.context);
                 if let Some(wrong) = context.into_iter().find(|c| c.split_once('=').is_none_or(|(to, _)| list.field(to.trim()).is_none())) {

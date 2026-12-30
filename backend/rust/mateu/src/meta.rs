@@ -71,6 +71,8 @@ pub struct TypeMeta {
     pub confirm_on_navigation_if_dirty: bool,
     pub no_breadcrumbs: bool,
     pub drawer_closed: bool,
+    /// Of a list: its records are created and changed in a drawer over it, not in a page.
+    pub edit_in_drawer: bool,
     pub read_only: bool,
     pub plain_text: bool,
     pub app: Option<App>,
@@ -128,6 +130,7 @@ impl TypeMeta {
             confirm_on_navigation_if_dirty: false,
             no_breadcrumbs: false,
             drawer_closed: false,
+            edit_in_drawer: false,
             read_only: false,
             plain_text: false,
             app: None,
@@ -238,6 +241,7 @@ pub struct FieldMeta {
     pub hidden_in_create: bool,
     pub generated_value: bool,
     pub editable_only_when_creating: bool,
+    /// Of a list in a page: as the option of the same name of the list, only there.
     pub edit_in_drawer: bool,
     pub range_filter: bool,
     pub widget: bool,

@@ -35,6 +35,8 @@ pub struct Island {
     pub inner: String,
     /// What there is to say instead of an answer, when the page has no record for the list to be about.
     pub without: Option<String>,
+    /// The page wants its records in a drawer.
+    pub in_drawer: bool,
 }
 
 fn now() -> u64 {
@@ -108,7 +110,8 @@ impl<'a> Served<'a> {
         let mut out = Self::new(ex, list, &base);
         out.scope = sealed.get("scope").and_then(Value::as_object).cloned().unwrap_or_default();
         let without = sealed.get("without").and_then(Value::as_str).map(String::from);
-        out.island = Some(Island { seal: seal.into(), hides_title: marked(rq, HIDE_TITLE), inner, without });
+        let in_drawer = sealed.get("drawer") == Some(&Value::Bool(true));
+        out.island = Some(Island { seal: seal.into(), hides_title: marked(rq, HIDE_TITLE), inner, without, in_drawer });
         Ok(Some(out))
     }
 
@@ -159,8 +162,16 @@ impl<'a> Served<'a> {
                 carried[name] = Value::Null;
             }
         }
-        for fragment in answer.fragments.iter_mut().filter(|f| f["component"]["serverSideType"] == self.meta.name) {
-            for at in ["/component/initialData", "/state"] {
+        for fragment in &mut answer.fragments {
+            let is_mine = |component: &Value| component["serverSideType"] == self.meta.name;
+            let places: &[&str] = if is_mine(&fragment["component"]) {
+                &["/component/initialData", "/state"]
+            } else if is_mine(&fragment["component"]["metadata"]["content"]) {
+                &["/component/metadata/content/initialData", "/component/metadata/initialData"]
+            } else {
+                continue;
+            };
+            for at in places {
                 let (parent, name) = at.rsplit_once('/').unwrap_or_default();
                 let Some(holder) = fragment.pointer_mut(parent).and_then(Value::as_object_mut) else { continue };
                 let had = holder.get(name).and_then(Value::as_object).filter(|s| !s.is_empty()).cloned();
@@ -193,6 +204,7 @@ fn names_nobody(value: &Value) -> bool {
 struct Scope {
     values: Json,
     without: Option<&'static str>,
+    in_drawer: bool,
 }
 
 impl Drawing<'_> {
@@ -227,7 +239,7 @@ impl Drawing<'_> {
         let is_new = self.mode == Some(RecordMode::New);
         let held = page.field(field.id).and_then(|f| f.model());
         let fresh = (list.create)();
-        let mut out = Scope { values: Json::new(), without: None };
+        let mut out = Scope { values: Json::new(), without: None, in_drawer: field.edit_in_drawer };
         let (mut parents, mut fixed, mut empty) = (0, false, 0);
         for to in list.fields.iter().filter(|f| !f.has_no_value()).map(|f| f.id) {
             let explicit = declared.iter().find(|(name, _)| *name == to).map(|(_, from)| *from);
@@ -293,7 +305,7 @@ impl Drawing<'_> {
         if !access::may_open(self.who(), list) {
             return nothing();
         }
-        let mut scope = Scope { values: Json::new(), without: None };
+        let mut scope = Scope { values: Json::new(), without: None, in_drawer: false };
         for field in list.fields.iter().filter(|f| !f.has_no_value()) {
             scope.values.extend(view.field(field.id).map(|v| (field.id.to_string(), v.to_wire())));
         }
@@ -318,7 +330,7 @@ impl Drawing<'_> {
         }
         let mut held = obj(json!({EMBEDDED: true, HIDE_TITLE: true}));
         if let Some(from) = from {
-            let sealed = json!({"from": from, "until": now() + EIGHT_HOURS, "scope": scope.values, "without": scope.without});
+            let sealed = json!({"from": from, "until": now() + EIGHT_HOURS, "scope": scope.values, "without": scope.without, "drawer": on(scope.in_drawer)});
             held.insert(SEAL.into(), self.mateu.sealer().seal(&about(list, self.who().identity), &obj(sealed)).into());
         }
         let mut initial = scope.values;

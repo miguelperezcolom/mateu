@@ -4,7 +4,7 @@ pub(crate) mod access;
 pub(crate) mod app;
 pub(crate) mod build;
 pub(crate) mod drawing;
-mod errors;
+pub(crate) mod errors;
 pub(crate) mod expression;
 pub(crate) mod fields;
 pub(crate) mod forms;

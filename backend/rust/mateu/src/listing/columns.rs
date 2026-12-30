@@ -2,6 +2,7 @@
 
 use super::erased::Abilities;
 use super::lists::{BULK, Served};
+use super::records::SAVED_IN_DRAWER;
 use super::{ListLook, Offer};
 use crate::Model;
 use crate::component::Json;
@@ -266,6 +267,10 @@ impl Served<'_> {
             }
         };
         let mut triggers = if hero.is_none() { vec![json!({"type": "OnLoad", "actionId": "search", "times": 1})] } else { vec![] };
+        if self.edits_in_drawer() {
+            // The drawer closes saying it: only then the list has it to search again.
+            triggers.push(json!({"type": "OnCustomEvent", "eventName": SAVED_IN_DRAWER, "actionId": "search", "source": "DOCUMENT"}));
+        }
         triggers.extend(drawing.triggers(meta));
         obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": meta.name, "route": self.shown_at(records), "children": [page], "initialData": {},

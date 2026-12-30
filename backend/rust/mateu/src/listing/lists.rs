@@ -3,7 +3,7 @@
 use super::columns::HISTORY;
 use super::erased::Abilities;
 use super::islands::Island;
-use super::records::Form;
+use super::records::{Form, RECORD_ID};
 use super::search::wire_row;
 use super::{Offer, id_in, text_of};
 use crate::Model;
@@ -168,6 +168,12 @@ impl<'a> Served<'a> {
     fn which(&self, at: &At) -> (Option<String>, bool) {
         match at {
             At::Record(form) => (form.id.clone(), form.id.is_none()),
+            // The user writes the id of a new record in its form: that is not the record it is of.
+            At::List if self.is_from_drawer() => {
+                let id = self.ex.rq.component_state.get(RECORD_ID).map(text_of).filter(|id| !id.is_empty());
+                let is_new = id.is_none();
+                (id, is_new)
+            }
             At::List => (self.named().into_iter().next(), false),
         }
     }
@@ -259,9 +265,16 @@ impl<'a> Served<'a> {
         }
         let abilities = Abilities::of(&*list);
         let allowed = |may: bool| if may { Ok(()) } else { Err(ActionError::from(Forbidden(format!("'{id}' on {}", self.meta.name)))) };
+        let in_drawer = self.edits_in_drawer() && (matches!(at, At::List) || self.is_from_drawer());
         match (id, at) {
             ("", at) => self.page(&*list, abilities, at).await,
             ("search", _) => self.search(&*list, &state).await,
+            ("view" | "edit", _) if in_drawer && abilities.edit => {
+                let record = id_in(&self.ex.rq.parameters).or_else(|| id_in(&state)).ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                self.ensure_reachable(&*list, &record, true).await?;
+                let stored = self.find(&*list, &record, true).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                self.draw_form(&*list, &*stored, &Form { in_drawer, ..Form::of(RecordMode::Edit, &record) }).await
+            }
             ("view", _) if abilities.view || abilities.edit => {
                 let record = id_in(&self.ex.rq.parameters).or_else(|| id_in(&state)).ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
                 Ok(self.go(&if abilities.view { self.at(&record) } else { format!("{}/edit", self.at(&record)) }))
@@ -269,18 +282,27 @@ impl<'a> Served<'a> {
             ("new", _) => {
                 allowed(abilities.create == Offer::On)?;
                 self.ensure_may_create()?;
+                if in_drawer {
+                    return self.draw_form(&*list, &*self.blank(&*list).await?, &Form { in_drawer, ..Form::new() }).await;
+                }
                 Ok(self.go(&self.at("new")))
             }
             ("edit", At::Record(Form { id: Some(record), .. })) => {
                 allowed(abilities.edit)?;
                 Ok(self.go(&format!("{}/edit", self.at(&record))))
             }
+            ("cancel-new" | "cancel-view" | "cancel-edit", _) if in_drawer => Ok(self.close_drawer()),
             ("cancel-new" | "cancel-view", _) => Ok(self.go(&self.base)),
             ("cancel-edit", At::Record(Form { id: Some(record), .. })) if abilities.view => Ok(self.go(&self.at(&record))),
             ("cancel-edit", _) => Ok(self.go(&self.base)),
             ("save" | "create", at) => {
                 let record = match at {
                     At::Record(form) => form.id,
+                    // The address of a drawer is the list's. A change with no record in it is not a new one.
+                    At::List if id == "save" && in_drawer => {
+                        let named = state.get(RECORD_ID).map(text_of).filter(|id| !id.is_empty()).or_else(|| id_in(&state));
+                        Some(named.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?)
+                    }
                     // A listing's form can be over the list: then only its state says which record it is.
                     At::List if id == "save" && list.facets().crud.is_none() => id_in(&state),
                     At::List => None,
@@ -290,7 +312,7 @@ impl<'a> Served<'a> {
                     Some(id) => self.ensure_reachable(&*list, id, true).await?,
                     None => self.ensure_may_create()?,
                 }
-                let form = record.map_or_else(Form::new, |r| Form::of(RecordMode::Edit, &r));
+                let form = Form { in_drawer, ..record.map_or_else(Form::new, |r| Form::of(RecordMode::Edit, &r)) };
                 self.save(&*list, &form, &state).await
             }
             ("delete", at) => {
@@ -300,7 +322,7 @@ impl<'a> Served<'a> {
             (REST_FETCH, at) => {
                 let field = self.ex.rq.parameter("_sourceId").unwrap_or_default();
                 let has = |t: &&TypeMeta| t.field(field).is_some_and(|f| f.rest_options.is_some());
-                let filters = list.facets().listing.map(|l| l.filters()).filter(has).filter(|_| matches!(at, At::List));
+                let filters = list.facets().listing.map(|l| l.filters()).filter(has).filter(|_| matches!(at, At::List) && !self.is_from_drawer());
                 if filters.is_none() {
                     let (id, is_new) = self.which(&at);
                     self.ensure_page_reachable(&*list, id.as_deref(), is_new).await?;
@@ -309,7 +331,7 @@ impl<'a> Served<'a> {
                 let said = self.params.iter().chain(&self.scope).map(|(k, v)| (k.clone(), v.clone())).collect();
                 let form = match at {
                     At::Record(form) => Some(form),
-                    At::List => self.named().first().map(|id| Form::of(RecordMode::Edit, id)),
+                    At::List => self.which(&At::List).0.map(|id| Form::of(RecordMode::Edit, &id)),
                 };
                 let on_screen = match &form {
                     Some(form) if filters.is_none() => Some((self.drawing_of(form), self.on_screen(&*list, form, &state).await?.0)),
@@ -333,7 +355,7 @@ impl<'a> Served<'a> {
             }
             return self.draw_form(list, &*self.blank(list).await?, &form).await;
         };
-        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit;
+        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit && !self.edits_in_drawer();
         if form.mode == RecordMode::View && (in_place || !abilities.view) {
             form = Form { mode: RecordMode::Edit, in_place, ..form };
         }
@@ -406,6 +428,7 @@ impl<'a> Served<'a> {
                 _ if abilities.create == Offer::On => Form::new(),
                 _ => return Err(refused().into()),
             };
+            let form = Form { in_drawer: self.is_from_drawer(), ..form };
             let (mut record, unread) = self.on_screen(list, &form, state).await?;
             let mut drawing = self.drawing_of(&form);
             return Ok(match self.ex.act(&mut drawing, &mut *record, state, &unread).await? {
@@ -436,14 +459,14 @@ impl<'a> Served<'a> {
         at: At,
         state: &Json,
     ) -> Result<Increment, ActionError> {
-        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit;
+        let in_place = self.meta.record_page.as_ref().is_some_and(|p| p.edit_in_place) && abilities.edit && !self.edits_in_drawer();
         let id = match at {
             At::Record(form) => form.id,
             At::List => id_in(state),
         };
         self.ensure_page_reachable(list, id.as_deref(), false).await?;
         let mode = if in_place { RecordMode::Edit } else { RecordMode::View };
-        let form = Form { mode, id: id.clone(), in_place, touched: false };
+        let form = Form { mode, id: id.clone(), in_place, touched: false, in_drawer: false };
         let mut record = None;
         if let Some(id) = &id
             && self.find(list, id, in_place).await?.is_some()

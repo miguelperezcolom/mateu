@@ -116,6 +116,8 @@ works in its own folder and reads the core; it changes the core only to fix it.
 - **The work of a request is in proportion to its size.** The stored rows are indexed to tell which one each posted row
   is (`same_rows.rs`), with a limit after which the save is refused. The state is written flat from what it holds and
   never from what is flat already, down to 16 levels.
+- **A drawer over a list says which record it is of, and is checked as its page is.** `_recordId` in the state of its form
+  is only an address: the same rules open it. The id the user wrote in the form never says it.
 - **A type is named on the wire by its name, with no module.** Two lists, or two types with a list inside, with one
   name stop `build()`. Two plain forms can share it: no request says it.
 - **The build id is a digest of the metadata of every type and of the pages in YAML**, with no address in it: it is the

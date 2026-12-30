@@ -347,7 +347,7 @@ impl UiCommand {
         Self { kind: "CloseModal", data: Value::Null }
     }
     pub fn close_modal_with(event: impl Into<String>, detail: Value) -> Self {
-        Self { kind: "CloseModal", data: json!({"event": event.into(), "detail": detail}) }
+        Self { kind: "CloseModal", data: json!({"eventName": event.into(), "detail": detail}) }
     }
     pub fn dispatch_event(name: impl Into<String>, detail: Value) -> Self {
         Self { kind: "DispatchEvent", data: json!({"eventName": name.into(), "detail": detail}) }
