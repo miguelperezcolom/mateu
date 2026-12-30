@@ -2,6 +2,7 @@
 
 use super::erased::Abilities;
 use super::lists::{BULK, Served};
+use super::records::SAVED_IN_DRAWER;
 use super::{ListLook, Offer};
 use crate::Model;
 use crate::component::Json;
@@ -12,7 +13,8 @@ use crate::core::fields::{choices, column_data_type, column_icons, column_stereo
 use crate::core::header::add_look;
 use crate::core::naming::{humanize, humanize_type};
 use crate::core::parts::offered_layouts;
-use crate::core::view::{title_of, wire_action};
+use crate::core::view::wire_action;
+use crate::definitions::{REST_FETCH, for_the_client};
 use crate::meta::{ActionMeta, FieldMeta, Kind, ToneWhen, TypeMeta};
 use serde_json::{Value, json};
 
@@ -82,13 +84,17 @@ fn filters_layout(filters: &[Value]) -> &'static str {
 }
 
 impl Served<'_> {
-    fn columns(&self, drawing: &Drawing, row: &TypeMeta, opens: bool) -> Vec<Value> {
-        let grouped = group_of(drawing, row).is_some();
-        let shown = |f: &&FieldMeta| {
+    /// The fields of a row the caller sees in the list.
+    pub fn shown_columns<'t>(&self, drawing: &Drawing, row: &'t TypeMeta) -> impl Iterator<Item = &'t FieldMeta> {
+        row.fields.iter().filter(|f| {
             let whole = f.nested().is_some() || f.row().is_some() || f.has_no_value();
             drawing.visible(f) && !f.hidden_in_list && !f.always_hidden() && !whole
-        };
-        let mut fields: Vec<&FieldMeta> = row.fields.iter().filter(shown).collect();
+        })
+    }
+
+    fn columns(&self, drawing: &Drawing, row: &TypeMeta, opens: bool) -> Vec<Value> {
+        let grouped = group_of(drawing, row).is_some();
+        let mut fields: Vec<&FieldMeta> = self.shown_columns(drawing, row).collect();
         // The id is already in the address of the record each row opens.
         if opens && fields.len() >= 2 {
             fields.retain(|f| f.id != "id" || f.label.is_some());
@@ -188,7 +194,7 @@ impl Served<'_> {
             let mut button = obj(json!({
                 "type": "Button", "label": label, "actionId": id, "buttonStyle": set(&look.button_style), "color": set(&look.color),
                 "size": set(&look.size), "separatorBefore": on(look.separator_before), "rowsSelectedRequired": needs_rows,
-                "disabled": on(!access::holds(drawing.who(), action.disabled_unless.as_ref())),
+                "disabled": on(!access::may_run(drawing.who(), action)),
             }))
             .into();
             add_look(&mut button, action);
@@ -202,7 +208,7 @@ impl Served<'_> {
         let drawing = self.drawing();
         let (meta, facets) = (self.meta, list.facets());
         let abilities = Abilities::of(list);
-        let title = drawing.t(&title_of(list));
+        let title = drawing.title_of(list);
         let compact = on(meta.compact);
         let (row, look, own_filters, searchable, hero) = match (facets.crud, facets.listing) {
             (Some(crud), _) => (crud.row(), crud.look(), None, true, None),
@@ -215,7 +221,8 @@ impl Served<'_> {
         let opens = abilities.view || abilities.edit;
         let (bulk, bulk_actions) = self.bulk(&drawing, if records { BULK } else { "" });
         let history = facets.audited.map(|a| json!({"type": "Button", "label": drawing.t(&a.history_label()), "actionId": HISTORY}));
-        let mut toolbar = bulk.clone();
+        let exports = self.export_buttons(list);
+        let mut toolbar: Vec<_> = bulk.iter().chain(&exports).cloned().collect();
         let button = |offer: Offer, label: &str, id: &str, color: Option<&str>| {
             let props = json!({"type": "Button", "label": drawing.t(label), "actionId": id, "color": color, "disabled": on(offer == Offer::Disabled)});
             (offer != Offer::Off).then(|| Value::from(obj(props)))
@@ -238,7 +245,11 @@ impl Served<'_> {
         let props = json!({
             "title": (records && !self.hides(&title)).then_some(&title), "columns": self.columns(&drawing, row, opens), "toolbar": toolbar,
             "filters": filters, "filtersLayout": filters_layout, "searchable": searchable, "crudlType": "table",
-            "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off),
+            "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off || meta.drag_rows.is_some()),
+            "dragType": meta.drag_rows,
+            "groupActions": said_by_groups(&drawing, meta),
+            "rowsSource": meta.rest_listing.as_ref().map(|r| for_the_client(r.call().wire("GET"))),
+            "rowRoute": meta.rest_listing.as_ref().and_then(|r| said(r.row_route.as_deref())),
             "bulkBar": on(look.bulk_bar), "gridLayout": layout, "gridLayouts": layouts, "groupBy": group.map(|g| g.id),
             "groupDisplay": span.map(|_| "span"), "groupColumns": span_columns,
             "rowStatusField": row.fields.iter().find(|f| f.row_status && access::may_read(drawing.who(), f)).map(|f| f.id),
@@ -259,26 +270,36 @@ impl Served<'_> {
                 if compact.is_some() { page.done() } else { page.style(FULL_WIDTH).done() }
             }
             None => {
-                let buttons: Vec<_> = bulk.into_iter().chain(history.clone()).collect();
+                let buttons: Vec<_> = bulk.into_iter().chain(exports).chain(history.clone()).collect();
                 let shown = (!self.hides(&title)).then_some(&title);
                 let props = json!({"title": shown, "pageTitle": drawing.t(&humanize_type(meta.name)), "pageType": page_type, "toolbar": buttons});
                 Node::new("Page", props).children(vec![grid]).done()
             }
         };
-        let mut triggers = if hero.is_none() { vec![json!({"type": "OnLoad", "actionId": "search", "times": 1})] } else { vec![] };
+        // The browser reads the rows of another server by itself: a search here would put none in their place.
+        let mut triggers =
+            if hero.is_none() && meta.rest_listing.is_none() { vec![json!({"type": "OnLoad", "actionId": "search", "times": 1})] } else { vec![] };
+        if self.edits_in_drawer() {
+            // The drawer closes saying it: only then the list has it to search again.
+            triggers.push(json!({"type": "OnCustomEvent", "eventName": SAVED_IN_DRAWER, "actionId": "search", "source": "DOCUMENT"}));
+        }
         triggers.extend(drawing.triggers(meta));
         obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": meta.name, "route": self.shown_at(records), "children": [page], "initialData": {},
-            "actions": self.list_actions(list, abilities, bulk_actions), "triggers": triggers, "pageWidth": meta.page_width,
+            "actions": self.list_actions(&drawing, list, abilities, bulk_actions), "triggers": triggers, "pageWidth": meta.page_width,
             "pageType": meta.page_template.as_deref().unwrap_or(page_type), "style": records.then_some(FULL_WIDTH),
         }))
         .into()
     }
 
-    fn list_actions(&self, list: &dyn Model, abilities: Abilities, bulk: Vec<Value>) -> Vec<Value> {
+    fn list_actions(&self, drawing: &Drawing, list: &dyn Model, abilities: Abilities, bulk: Vec<Value>) -> Vec<Value> {
         let plain = |id: &str| json!({"id": id, "validationRequired": false});
         let mut out = vec![plain("search")];
         out.extend(bulk);
+        if abilities.any() {
+            out.extend(on_groups(drawing, self.meta).map(|a| asking(&format!("{BULK}{}", a.id), a, false, None)));
+        }
+        out.extend(super::export::actions(list));
         if !abilities.any() {
             out.extend([plain("action-on-row-*"), plain("action-on-view-*")]);
         }
@@ -294,6 +315,12 @@ impl Served<'_> {
         if list.facets().audited.is_some() {
             out.push(plain(HISTORY));
         }
+        // The filters are fields of a type of their own, or of the records.
+        let filters = list.facets().listing.map(|l| l.filters());
+        let of_the_filters = filters.into_iter().chain(self.meta.records()).any(|t| drawing.asks_the_server(&*(t.create)()));
+        if of_the_filters || drawing.asks_the_server(list) {
+            out.push(plain(REST_FETCH));
+        }
         out
     }
 
@@ -301,6 +328,17 @@ impl Served<'_> {
     pub fn page_size(&self, look: &ListLook) -> Option<u32> {
         look.page_size.filter(|s| *s > 0).or(self.meta.page_size.filter(|s| *s > 0))
     }
+}
+
+/// The buttons of the groups the caller sees.
+fn on_groups<'a>(drawing: &'a Drawing<'a>, meta: &'static TypeMeta) -> impl Iterator<Item = &'static ActionMeta> + 'a {
+    drawing.offered(meta, |a| a.group_action.is_some())
+}
+
+fn said_by_groups(drawing: &Drawing, meta: &'static TypeMeta) -> Option<Vec<Value>> {
+    let label = |a: &ActionMeta| drawing.t(said(a.group_action.as_deref()).map_or_else(|| humanize(a.id), String::from).as_str());
+    let buttons: Vec<_> = on_groups(drawing, meta).map(|a| json!({"type": "Button", "label": label(a), "actionId": a.id})).collect();
+    (!buttons.is_empty()).then_some(buttons)
 }
 
 /// The action of a button that may ask before it runs: its own flag, or a question written in `#[action]`.

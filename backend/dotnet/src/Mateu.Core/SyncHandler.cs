@@ -85,7 +85,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     public async Task<UIIncrementDto> HandleAsync(
         RunActionRqDto rq, string? requestBaseUrl = null, CancellationToken cancellationToken = default)
     {
-        rq = MountRelativeLoad(LoadActionNormalised(Addressed(rq)));
+        rq = WithDeclaredPathParams(MountRelativeLoad(LoadActionNormalised(Addressed(rq))));
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         if (rq.ActionId is "__restfetch__" or AppSourceAction)
         {
@@ -139,9 +139,26 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private RunActionRqDto MountRelativeLoad(RunActionRqDto rq) =>
         _routes.MountRelativeRoute(rq.Route, rq.ConsumedRoute) is { } absolute ? rq with { Route = absolute } : rq;
 
+    /// <summary>The parameters of a [UI] route (<c>[UI("/things/:thingId")]</c>) are the view's state;
+    /// what the client already holds wins (the order of <see cref="RouteMatch.Params"/>). Only of the view the
+    /// request is for: not of an island in it, nor of a list, which takes them from the address (in its state
+    /// they would be fields of the record its form saves).</summary>
+    private RunActionRqDto WithDeclaredPathParams(RunActionRqDto rq)
+    {
+        var declared = registry.PathParams(rq.Route);
+        if (declared.Count == 0 || registry.ResolveByPrefix(rq.Route)?.Type is not { } view
+            || ReflectionMapper.CrudElementType(view) is not null || ReflectionMapper.ListingTypes(view) is not null
+            || CapabilityProfile.Of(view) is not null) return rq;
+        if (registry.TypeByName(rq.ServerSideType) is { } named && named != view && named.GetCustomAttribute<AppAttribute>() is null) return rq;
+        var state = new Dictionary<string, object?>(rq.ComponentState ?? []);
+        foreach (var (key, value) in declared)
+            if (state.GetValueOrDefault(key) is null or JsonElement { ValueKind: JsonValueKind.Null }) state[key] = value;
+        return rq with { ComponentState = state };
+    }
+
     public UIIncrementDto Handle(RunActionRqDto rq, string? requestBaseUrl = null)
     {
-        rq = MountRelativeLoad(Addressed(rq));
+        rq = WithDeclaredPathParams(MountRelativeLoad(Addressed(rq)));
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = StoreInbox(WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl)), Principal?.Invoke());
@@ -362,6 +379,24 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             rq = recordRoute;
         }
 
+        // 0h. A page authored over a crud's sub-screen (base/:id, /:id/edit, /new) answers instead of the
+        // crud: explicit beats derived (Java's authored registry); over a crud it gets its navigation.
+        var subPage = CrudSubPage.Of(registry, _routes, rq.Route, rq.ActionId, rq.ServerSideType);
+        ReflectionMapper.SubPage.Value = subPage;
+        if (subPage is not null)
+        {
+            if (!string.IsNullOrEmpty(rq.ServerSideType) && registry.TypeByName(rq.ServerSideType) != subPage.ViewType)
+                rq = rq with { ServerSideType = null };
+            // the record (or the new one) has to be open to the caller as the crud's own screen is
+            if (subPage.RecordId is { } record) EnsureRecordReachable(subPage.Owner, subPage.BaseRoute, [record], RecordsOfOwner(subPage.Owner), edits: subPage.Edits);
+            else EnsureMayCreate(subPage.Owner, subPage.BaseRoute);
+            if (rq.ActionId is { } wanted && subPage.Targets.TryGetValue(wanted, out var target) && !CrudSubPage.Owns(subPage.ViewType, wanted))
+            {
+                ActionGuard.EnsureViewVisible(subPage.ViewType);
+                return UIIncrementDto.Of(commands: [new UICommandDto(Target(rq), "NavigateTo", target)]);
+            }
+        }
+
         // 1. App shell at the root route. NOT for the shell's content slot loading the home of an
         // app that declares none ("_no_home_route" / "_page"): Java renders the app class as a plain
         // page there (ActionInstanceCreator.isTerminalRoute) — answering the shell again nested it
@@ -382,19 +417,19 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return HandleAudit(audited, rq);
 
         // 2. A Crud (resolved by serverSideType or by route prefix) — list / detail / new / edit + actions.
-        if (ResolveCrud(rq) is { } c)
+        if (subPage is null && ResolveCrud(rq) is { } c)
             return HandleCrud(c.Type, c.Element, c.BaseRoute, rq);
 
         // 2a. A capability listing (IListing + whatever capabilities it declares) — the page
         // serves ONLY the routes/buttons of the declared capabilities (the capability crud
         // bridge; mirrors Java's CapabilityCrud). Declarative Listing<TFilters,TRow> subclasses
         // without interaction capabilities fall through to their own path below.
-        if (ResolveCapability(rq) is { } cap)
+        if (subPage is null && ResolveCapability(rq) is { } cap)
             return HandleCapabilityListing(cap.Profile, cap.BaseRoute, rq);
 
         // 2a'. An editable view (EditableView / AutoEditableView: view ⇄ /edit) or a master-detail
         // view (button bar of detail parts) — Java's MultiView orchestrators of the same names.
-        if (ResolveOrchestratedView(rq) is { } orchestrated)
+        if (subPage is null && ResolveOrchestratedView(rq) is { } orchestrated)
             return HandleOrchestratedView(orchestrated.Type, orchestrated.BaseRoute, rq);
 
         // The AUTHORED registry answers before the attribute-declared views — explicit beats
@@ -468,6 +503,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // [AppContext] selector named audience), so it only filters [Audience]-marked members out of
         // what is rendered. Access control is [EyesOnly]/[DisabledUnless] against the identity.
         ReflectionMapper.SetCurrentRegistry(registry);
+        ReflectionMapper.SubPage.Value = null;
         ReflectionMapper.SetCurrentAudience(
             rq.AppState.TryGetValue("audience", out var audience) ? StateString(audience) : null);
     }
@@ -878,15 +914,18 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             {
                 rq = NarrowListingQuery(rq, listing.Row, listing.Filters);
                 var all = new SearchRequest(SearchText(rq), AssembleFilters(listing.Filters, rq.ComponentState),
-                    null, new Pageable(0, int.MaxValue, PageableOf(rq).Sort)) with { FilterState = rq.ComponentState };
+                    null, new Pageable(0, int.MaxValue, PageableOf(rq).Sort)) with { FilterState = rq.ComponentState, Ids = IdSetFilter.Of(rq.ComponentState) };
                 return ExportRows(listingExport,
                     type.GetMethod("Search", [typeof(SearchRequest)])!.Invoke(view, [all]), listing.Row, type, rq);
             }
             return rq.ActionId switch
             {
                 "search" => ListingSearch(view, listing.Filters, listing.Row, rq),
+                UploadImport.Action when view is IUploadEnabled => RunImport(view, rq),
                 // A selector dialog's row pick: write (id, label) back into the host field.
                 "action-on-row-select" => SelectorRowSelected(view, listing.Row, rq),
+                SearchableSelection.AddSelected when view.GetType().GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ISelector<>)) =>
+                    SelectorRowsAdded(view, listing.Row, rq),
                 // A [GroupAction] button on a group header row (the group value in _groupValue).
                 { } groupAction when groupAction.StartsWith("action-on-row-") =>
                     GroupActionResult(type, view, groupAction["action-on-row-".Length..], rq),
@@ -1423,8 +1462,20 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary>Runs a view action. The actionId comes from the wire, so it only reaches a method
     /// DECLARED as an action (see <see cref="ActionGuard.ResolveAction"/>) and only when the caller
     /// passes its access gates; anything else is "Action not found" / 403.</summary>
+    /// <summary><c>process-import</c>: the view's ProcessUpload, checked as any other action of it.</summary>
+    private UIIncrementDto RunImport(object view, RunActionRqDto rq)
+    {
+        var type = view.GetType();
+        ActionGuard.EnsureViewVisible(type);
+        ActionGuard.EnsureMayInvoke(type, UploadImport.Method(type)!, UploadImport.Action, view, rq);
+        var fileId = GetState(rq.Parameters, "fileId");
+        var result = ((IUploadEnabled)view).ProcessUpload(fileId is null ? null : StateString(fileId));
+        return result is null ? UIIncrementDto.Of() : ActionResult(result, rq);
+    }
+
     private UIIncrementDto RunAction(Type type, object instance, RunActionRqDto rq, IComponent? layoutOverride)
     {
+        if (rq.ActionId == UploadImport.Action && instance is IUploadEnabled) return RunImport(instance, rq);
         var method = ActionGuard.ResolveAction(type, instance, rq.ActionId!, layoutOverride);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
         ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, instance, rq);
@@ -1871,8 +1922,19 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             // what the caller may not read has neither a value nor a label here, as in the state
             if (!ReadableValues.MayRead(p)) continue;
-            if (p.GetValue(instance)?.ToString() is not { Length: > 0 } id) continue;
             var fieldId = Naming.CamelCase(p.Name);
+            if (SearchableSelection.IsMultiValued(p))
+            {
+                // the chips and the joined text of a multi-valued field, empty too
+                var ids = (p.GetValue(instance) as System.Collections.IEnumerable)?.Cast<object?>().OfType<object>().ToList() ?? [];
+                var selector = ids.Count > 0 ? Activator.CreateInstance(p.Find<SearchableAttribute>()!.Selector) : null;
+                var labels = SearchableSelection.LabelsOf(fieldId, ids, supplierHost, selector);
+                data ??= new Dictionary<string, object?>();
+                data[fieldId + "-labels"] = labels;
+                data[fieldId + "-label"] = string.Join(", ", labels.Values);
+                continue;
+            }
+            if (p.GetValue(instance)?.ToString() is not { Length: > 0 } id) continue;
             string? label = null;
             if (p.Find<SearchableAttribute>() is { } searchable)
             {

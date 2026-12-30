@@ -55,6 +55,11 @@ impl AppPage for ExtrasApp {
         true
     }
 }
+impl GlobalSearch for ExtrasApp {
+    async fn global_search(&self, _: &str, _: &RequestContext) -> Result<Vec<SearchHit>, ActionError> {
+        Ok(vec![])
+    }
+}
 
 #[derive(Choices, Clone, Debug)]
 enum Hotel {

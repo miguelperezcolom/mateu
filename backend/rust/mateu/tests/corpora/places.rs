@@ -1,9 +1,9 @@
 //! `who-sees-what/places.json`, as `whoSeesWhat.test.ts`, `untouchedSaves.test.ts`, `lockedFromTheAddress.test.ts` and
 //! `wizardKeepsWhatIsHidden.test.ts`.
 //!
-//! A definition over a screen in code (a `viewModel` with a layout, or a file called as the route of the screen) is not
-//! supported: the application does not start, so nothing such a file closes is ever open. Those places and guards are
-//! asserted to be refused; the ones that remain, and the roles in the code, are walked. `subclasses` and `inherited`
+//! A `layoutDelta`, and a file called as the route of a screen that does not say it is of it, are not supported: the
+//! application does not start, so nothing such a file closes is ever open. Those places and guards are asserted to be
+//! refused; the ones that remain, and the roles in the code, are walked. `subclasses` and `inherited`
 //! say nothing here: a struct has no subclasses. Nor does `byKey`: there
 //! are no forms by key. A list of lists of structs (`table`) is drawn by nobody: it is not sent, and stays as it was.
 
@@ -72,6 +72,39 @@ impl PlacesHostPage {
     }
 }
 
+/// Pages that have the screen inside.
+macro_rules! holds {
+    ($holder:ident, $mid:ident, $page:ident) => {
+        #[model]
+        #[derive(Default)]
+        struct $mid {
+            held: $page,
+        }
+        #[model]
+        struct $holder {
+            held: $page,
+            many: Vec<$page>,
+            mid: $mid,
+        }
+        impl Default for $holder {
+            fn default() -> Self {
+                Self { held: $page::default(), many: vec![$page::default()], mid: $mid::default() }
+            }
+        }
+        #[actions]
+        impl $holder {
+            #[button("Kept")]
+            fn kept(&self) -> Message {
+                let all = [&self.held, &self.mid.held].into_iter().chain(&self.many);
+                let kept = all.into_iter().all(|one| one.own == "HUSH-own" && one.fixed == "server");
+                Message::info(if kept { "is-kept" } else { "is-changed" })
+            }
+        }
+    };
+}
+holds!(HoldsPage, MidPage, PlacesPage);
+holds!(HoldsOwn, MidOwn, PlacesOwnPage);
+
 fn files_of(place: &Value, with: &[(&str, &str)]) -> Vec<(String, String)> {
     let files = place["files"].as_object().unwrap();
     files.iter().map(|(name, text)| (name.clone(), with.iter().fold(text.as_str().unwrap().to_string(), |t, (mark, by)| t.replace(mark, by)))).collect()
@@ -85,10 +118,9 @@ async fn every_place_of_a_definition_closes_what_it_is_on() {
         for key in list(&table["keys"][place["keys"].as_str().unwrap()]) {
             let key = key.as_str().unwrap();
             let files = files_of(place, &[("<key>", key), ("{page}", "PlacesPage")]);
-            let over_a_screen = files.iter().any(|(_, text)| text.contains("viewModel") && (text.contains("layout:") || text.contains("layoutDelta")));
-            let over_a_screen = over_a_screen || files.iter().any(|(name, text)| name != "routes.yaml" && text.contains("viewModel"));
+            let with_a_delta = files.iter().any(|(_, text)| text.contains("layoutDelta"));
             let built = with_files(Mateu::new().page::<PlacesPage>(), files);
-            if over_a_screen {
+            if with_a_delta {
                 unsupported += 1;
                 if built.is_ok() {
                     wrong.push(format!("{} | {key}: starts", place["place"]));
@@ -109,7 +141,7 @@ async fn every_place_of_a_definition_closes_what_it_is_on() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    assert_eq!((walked, unsupported), (134, 144));
+    assert_eq!((walked, unsupported), (263, 15));
 }
 
 #[tokio::test]
@@ -119,14 +151,17 @@ async fn what_closes_a_class_closes_it_whatever_the_request_names() {
     let (mut walked, mut unsupported) = (vec![], 0);
     for guard in list(&any["guards"]).iter().filter(|g| g["only"].is_null()) {
         let class = if guard["class"] == "page" { "PlacesPage" } else { "PlacesOwnPage" };
-        let app = Mateu::new().page::<PlacesPage>().page::<PlacesOwnPage>().page::<PlacesOtherPage>().page::<PlacesHostPage>();
-        let built = with_files(app, files_of(guard, &[("{page}", "PlacesPage"), ("{class}", class)]));
-        if guard["files"].as_object().unwrap().len() > 1 || guard["files"]["routes.yaml"].is_null() {
-            assert!(built.is_err(), "{} starts", guard["guard"]);
+        let app = || {
+            Mateu::new().page::<PlacesPage>().page::<PlacesOwnPage>().page::<PlacesOtherPage>().page::<PlacesHostPage>().page::<HoldsPage>().page::<HoldsOwn>()
+        };
+        let mut files = files_of(guard, &[("{page}", "PlacesPage"), ("{class}", class)]);
+        if let Some((_, text)) = files.iter_mut().find(|(name, _)| name == "own-page.yaml") {
+            // One that does not say it is of the screen would be a drawing nobody sees.
+            assert!(with_files(app(), files_of(guard, &[("{class}", class)])).is_err(), "{} starts", guard["guard"]);
             unsupported += 1;
-            continue;
+            text.insert_str(0, "viewModel: PlacesOwnPage\n");
         }
-        let mateu = built.unwrap();
+        let mateu = with_files(app(), files).unwrap_or_else(|e| panic!("{}: {e}", guard["guard"]));
         let name = |mark: &Value| {
             if mark == "{class}" {
                 class
@@ -136,7 +171,9 @@ async fn what_closes_a_class_closes_it_whatever_the_request_names() {
                 ""
             }
         };
-        let body = |route: &Value, consumed: &Value, class: &str, action: &str| json!({"route": route, "consumedRoute": consumed, "serverSideType": class, "actionId": action});
+        let body = |route: &Value, consumed: &Value, class: &str, action: &str| json!({"route": route, "consumedRoute": consumed, "serverSideType": class, "actionId": action, "componentState": {"fixed": "forged"}});
+        // `tell` is closed with the page; when only parts of it are, it says what the server has.
+        let leaks = if guard["hosted"] == false { "fixed=" } else { "fixed=forged" };
         let mut seen = vec![];
         let empty = vec![];
         let routes = list(&any["routes"]).iter().chain(guard["routes"].as_array().unwrap_or(&empty));
@@ -145,7 +182,7 @@ async fn what_closes_a_class_closes_it_whatever_the_request_names() {
                 for of in list(&any["types"]) {
                     for action in ["", "act", "tell"] {
                         let answer = ask(&mateu, "staff", body(route, consumed, name(of), action)).await;
-                        if answer.is_some_and(|a| a.to_string().contains("HUSH") || a.to_string().contains("fixed=")) {
+                        if answer.is_some_and(|a| a.to_string().contains("HUSH") || a.to_string().contains(leaks)) {
                             seen.push(format!("{action} at {route}, consumed {consumed}, {of}"));
                         }
                     }
@@ -159,9 +196,34 @@ async fn what_closes_a_class_closes_it_whatever_the_request_names() {
         let dialog = if class == "PlacesPage" { "dialog" } else { "ownDialog" };
         let shown = ask(&mateu, "boss", body(&json!("/host-page"), &json!(""), "PlacesHostPage", dialog)).await;
         assert!(shown.as_ref().is_some_and(|a| a.to_string().contains("HUSH-own")), "{}: {}", guard["guard"], brief(&shown));
+        let hosted = |who: &'static str| ask(&mateu, who, body(&json!("/host-page"), &json!(""), class, "tell"));
+        let told = |a: Option<Value>| a.map(|a| a.to_string()).unwrap_or_default();
+        assert_eq!(told(hosted("staff").await).contains("fixed=server"), guard["hosted"] != false, "{}", guard["guard"]);
+        assert!(told(hosted("boss").await).contains("fixed=forged"), "{}", guard["guard"]);
+        if guard["hosted"] != false {
+            let holder = if class == "PlacesPage" { "HoldsPage" } else { "HoldsOwn" };
+            for (state, posts) in [
+                (json!({"held": "<it>"}), &any["posts"]),
+                (json!({"many": ["<it>"]}), &any["posts"]),
+                (json!({"many": [{"open": "x"}, "<it>"]}), &any["posts"]),
+                (json!({"mid": {"held": "<it>"}}), &any["posts"]),
+            ] {
+                let with = |it: &Value| serde_json::from_str::<Value>(&state.to_string().replace("\"<it>\"", &it.to_string())).unwrap();
+                let kept = |who: &'static str, it: &Value| {
+                    ask(&mateu, who, json!({"route": "", "serverSideType": holder, "actionId": "kept", "componentState": with(it)}))
+                };
+                for it in list(posts) {
+                    let said = told(kept("staff", it).await);
+                    assert!(said.contains("is-kept"), "{}: {state} with {it}: {said}", guard["guard"]);
+                }
+                assert!(told(kept("boss", &any["changes"]).await).contains("is-changed"), "{}: {state}", guard["guard"]);
+            }
+            let shown = |who: &'static str| ask(&mateu, who, json!({"route": "", "serverSideType": holder}));
+            assert!(!told(shown("staff").await).contains("HUSH") && told(shown("boss").await).contains("HUSH-own"), "{}", guard["guard"]);
+        }
         walked.push(guard["guard"].as_str().unwrap().to_string());
     }
-    assert_eq!((walked.len(), unsupported), (4, 12), "{walked:?}");
+    assert_eq!((walked.len(), unsupported), (16, 5), "{walked:?}");
 }
 
 #[test]
@@ -480,6 +542,26 @@ impl LocatedPage {
     }
 }
 
+#[model]
+struct OpenPage {
+    open: String,
+    parent: String,
+    fixed: String,
+    memo: String,
+}
+impl Default for OpenPage {
+    fn default() -> Self {
+        Self { open: String::new(), parent: String::new(), fixed: "server".into(), memo: String::new() }
+    }
+}
+#[actions]
+impl OpenPage {
+    #[button("Store")]
+    fn store(&self) -> Message {
+        Message::info(format!("stored parent={}; fixed={}; memo={}.", self.parent, self.fixed, self.memo))
+    }
+}
+
 macro_rules! numbered {
     ($list:ident, $page:ident, $kind:ty, $declared:expr) => {
         #[ui("/located-orders-of")]
@@ -539,11 +621,15 @@ async fn a_locked_field_does_not_take_its_value_from_the_address() {
     let table = table("who-sees-what/places");
     let address = &table["address"];
     let mateu = with_files(Mateu::new().page::<LocatedPage>(), files_of(&json!({"files": address["code"]}), &[("{page}", "LocatedPage")])).unwrap();
-    assert!(with_files(Mateu::new().page::<LocatedPage>(), files_of(address, &[("{page}", "LocatedPage")])).is_err());
+    let in_a_file = with_files(Mateu::new().page::<LocatedPage>(), files_of(address, &[("{page}", "LocatedPage")])).unwrap();
+    // Locked in the code only for whoever is no boss, as in the file: `OpenPage` has no gate of its own.
+    let open = with_files(Mateu::new().page::<OpenPage>(), files_of(address, &[("{page}", "OpenPage")])).unwrap();
     for route in list(&address["asks"]) {
         for (role, says) in [("staff", &address["stored"]), ("boss", &address["changed"])] {
-            let answer = sent(&mateu, role, route.as_str().unwrap(), "store", &address["state"]).await;
-            assert!(answer.as_ref().is_some_and(|a| a.to_string().contains(says.as_str().unwrap())), "{route} by {role}: {}", brief(&answer));
+            for mateu in [&mateu, &in_a_file, &open] {
+                let answer = sent(mateu, role, route.as_str().unwrap(), "store", &address["state"]).await;
+                assert!(answer.as_ref().is_some_and(|a| a.to_string().contains(says.as_str().unwrap())), "{route} by {role}: {}", brief(&answer));
+            }
         }
     }
     let lists = &address["lists"];

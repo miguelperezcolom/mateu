@@ -22,11 +22,11 @@ from mateu_ui.uidl import (
     Wizard,
 )
 
-from .. import action_guard, capabilities
+from .. import action_guard, capabilities, crud_navigation
 from ..agent_push import ACTIONS as AGENT_PUSH_ACTIONS
 from ..push import PUSH_ACTIONS
 from ..mapper import set_current_audience, set_current_translate
-from ..mapper._common import busy_label_of
+from ..mapper._common import busy_label_of, crud_element_type, listing_types
 from ..registry import normalize, type_name
 from .. import layout_delta
 from ._base import MixinBase
@@ -34,6 +34,9 @@ from ._common import (
     _route_seed,
     RunActionRq,
 )
+from .. import uploaded_import
+from mateu_ui.dtos import UICommand
+from mateu_ui.uidl import UploadEnabled
 
 
 class DispatchMixin(MixinBase):
@@ -134,11 +137,37 @@ class DispatchMixin(MixinBase):
         return inc
 
     def _handle_inner(self, rq: RunActionRq, request_base_url: str | None = None) -> UIIncrement:
+        token = crud_navigation.current.set(None)
+        try:
+            return self._handle_resolved(rq, request_base_url)
+        finally:
+            crud_navigation.current.reset(token)
+
+    def _declared_for_the_view(self, rq: RunActionRq) -> dict[str, str]:
+        """The parameters of the @ui route answering the request, when they are the state of the view it is for:
+        not a list's, nor those of the page around an island."""
+        declared = self.registry.path_params(rq.route)
+        found = self.registry.resolve_by_prefix(rq.route) if declared else None
+        if found is None or crud_element_type(found[0]) is not None or listing_types(found[0]) is not None:
+            return {}
+        named = self.registry.known_type(rq.server_side_type)
+        return declared if named is None or named is found[0] or "__mateu_app__" in named.__dict__ else {}
+
+    def _handle_resolved(self, rq: RunActionRq, request_base_url: str | None = None) -> UIIncrement:
         # 0. Audience projection: the appState value under "audience" (the @app_context selector
         # named audience) filters Audience()-marked members for the whole request.
         set_current_audience(rq.app_state.get("audience"))
         # busy labels are translated like the button labels, through the request's translator
         set_current_translate(self.mapper.T)
+
+        # the parameters of a @ui route (@ui("/things/:thing_id")) are the view's state; what the
+        # client already holds wins (the order of RouteMatch.params). A list takes them from the address
+        # (page_scope.bind_list): in its state they would be fields of the record its form saves
+        declared = self._declared_for_the_view(rq)
+        if declared:
+            state = rq.component_state or {}
+            missing = {k: v for k, v in declared.items() if state.get(k) is None}
+            rq = rq.model_copy(update={"component_state": {**state, **missing}})
 
         # 0b. Visual-builder contract: the ModelView's bindable fields + actions instead of a render
         # (the tooling POSTs a sync request with the ModelView as serverSideType and this action;
@@ -273,21 +302,30 @@ class DispatchMixin(MixinBase):
         if audited is not None:
             return self.audit_action(audited, rq)
 
+        # A page authored over a crud's sub-screen (<base>/:id, /:id/edit, /new) answers instead of
+        # the crud: explicit beats derived (Java's authored registry); over a Crud it gets the crud's
+        # navigation (crud_navigation).
+        sub_page = crud_navigation.sub_page(self, rq)
+        if sub_page is not None:
+            crud_navigation.current.set(sub_page)
+            if rq.server_side_type and self.registry.known_type(rq.server_side_type) is not sub_page.view_type:
+                rq = rq.model_copy(update={"server_side_type": None})
+
         # 2. A Crud (by serverSideType or route prefix) — list / detail / new / edit + actions.
-        c = self.resolve_crud(rq)
+        c = self.resolve_crud(rq) if sub_page is None else None
         if c is not None:
             return self.handle_crud(*c, rq)
 
         # 2a. A capability Listing (by serverSideType or route prefix) — the listing plus ONLY
         # the routes/actions of the capabilities the class declares (mirrors Java's
         # CapabilityCrud bridging).
-        lst = self.resolve_listing(rq)
+        lst = self.resolve_listing(rq) if sub_page is None else None
         if lst is not None:
             return self.handle_listing(*lst, rq)
 
         # 2a'. An EditableView / MasterDetailView (by serverSideType or route prefix, so its
         # /edit · /view · /__md/<key> sub-routes resolve) — Java's MultiView orchestrators.
-        orchestrated = self.resolve_orchestrated_view(rq)
+        orchestrated = self.resolve_orchestrated_view(rq) if sub_page is None else None
         if orchestrated is not None:
             return self.handle_orchestrated_view(*orchestrated, rq)
 
@@ -647,6 +685,11 @@ class DispatchMixin(MixinBase):
             return self.field_code_search(type_, rq, instance)
         if not rq.action_id:
             return self.render(type_, instance, rq, layout_override)
+        sub_page = crud_navigation.current.get()
+        if (sub_page is not None and sub_page.view_type is type_ and rq.action_id in sub_page.targets
+                and not crud_navigation.owns(type_, rq.action_id)):
+            return UIIncrement(commands=[UICommand(
+                target_component_id=self.target(rq), type="NavigateTo", data=sub_page.targets[rq.action_id])])
         # 4a'. The header record switcher's pick (_switchRecord, the picked value in _record):
         # runs the page's switch_to; None (or the page itself) re-renders in place (mirrors
         # Java's RecordSwitcherActionRunner).
@@ -776,6 +819,8 @@ class DispatchMixin(MixinBase):
         if isinstance(instance, DataManagement) and rq.action_id == "toggleBottomPanel":
             instance.toggle_bottom_panel()
             return self.render(type_, instance, rq)
+        if rq.action_id == uploaded_import.ACTION and isinstance(instance, UploadEnabled):
+            return self.map_result(uploaded_import.run(self._invoke, self.mapper, type_, instance, rq), rq)
         return self.run_action(type_, instance, rq, layout_override)
 
     def _definition_page_actions(self, spec) -> list:

@@ -28,7 +28,7 @@ internal sealed partial class SyncHandler
             return (island.Type, islandElement, island.BaseRoute);
         if (!string.IsNullOrEmpty(rq.ServerSideType) && registry.Resolve(rq.ServerSideType, null) is { } byName
             && ReflectionMapper.CrudElementType(byName) is { } el1)
-            return (byName, el1, "/" + (byName.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? ""));
+            return (byName, el1, registry.BaseOf(byName, rq.Route));
 
         if (registry.ResolveByPrefix(rq.Route) is { } pref
             && ReflectionMapper.CrudElementType(pref.Type) is { } el2)
@@ -157,6 +157,7 @@ internal sealed partial class SyncHandler
         return rq.ActionId switch
         {
             "search" => CrudSearch(crud, element, rq),
+            UploadImport.Action when crud is IUploadEnabled => RunImport(crud, rq),
             "create" or "save" => CrudSave(crud, crudType, element, id, rq, baseRoute),
             // the edit drawer's "Save and next" (CrudDisplay.SaveAndNext): the id rides the route
             // of the drawer's form, or its state
@@ -506,6 +507,12 @@ internal sealed partial class SyncHandler
         if (!(own.Count > 0 ? own.Any(Opens) : !closed.Any(e => IsOf(e, listType, "new"))))
             ActionGuard.Deny($"creating in {listType.FullName} denied by access: of its route");
     }
+
+    /// <summary>How the list finds a record by its id; null when it shows none.</summary>
+    private static Func<string, object?>? RecordsOfOwner(Type list) =>
+        ReflectionMapper.CrudElementType(list) is not null ? id => FindIn(Activator.CreateInstance(list)!)(id)
+        : CapabilityProfile.Of(list) is { } profile ? id => FindIn(profile, Activator.CreateInstance(list)!)(id)
+        : null;
 
     private static Func<string, object?> FindIn(object crud) => id => crud.GetType().GetMethod("Get")!.Invoke(crud, [id]);
 
@@ -1099,7 +1106,8 @@ internal sealed partial class SyncHandler
     }
 
     private static List<string> RequiredMissing(object entity, Type element, bool? creating = null) =>
-        ReflectionMapper.EditableProperties(element)
+        // a supplier's rules replace the annotated ones, as on the client
+        entity is IValidationSupplier ? [] : ReflectionMapper.EditableProperties(element)
             // a field the form did not render cannot be asked for (Java's ServerConstraintCheck)
             .Where(p => creating is null || !ReflectionMapper.HiddenInForm(p, creating.Value ? "new" : "edit"))
             // nor one the user cannot edit: a locked field carries no constraint

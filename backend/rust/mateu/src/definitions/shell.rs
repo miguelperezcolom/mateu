@@ -87,7 +87,7 @@ impl Drawing<'_> {
         list(menu).map(|item| self.shell_entry(item, mount, prefix)).collect()
     }
 
-    fn shell_entry(&self, item: &Value, mount: &str, prefix: &str) -> Value {
+    pub fn shell_entry(&self, item: &Value, mount: &str, prefix: &str) -> Value {
         let kind = item["type"].as_str().unwrap_or_default();
         let remote = kind == "RemoteMenu";
         let path = path_of(mount, prefix, item);
@@ -132,7 +132,7 @@ impl Drawing<'_> {
         .into()
     }
 
-    fn shell_selector(&self, selector: &Value) -> Value {
+    pub(crate) fn shell_selector(&self, selector: &Value) -> Value {
         let name = text_of(&selector["fieldName"]);
         let option = |o: &Value| json!({"value": text_of(&o["value"]), "label": self.t(&text(&o["label"]).unwrap_or_else(|| text_of(&o["value"])))});
         let label = said(selector["label"].as_str()).map_or_else(|| humanize(&name), |l| self.t(l));
@@ -183,8 +183,8 @@ impl Drawing<'_> {
             "globalSearchEnabled": on(search.is_object()), "globalSearchSource": source(&search["source"]),
             "actions": list(&shell["actions"]).filter_map(flow).collect::<Vec<_>>(), "restSources": sources.wire(None),
             "shortcuts": list(&shell["shortcuts"]).filter_map(|s| shortcut(s, &at)).collect::<Vec<_>>(),
-            "headerValues": list(&shell["headerValues"]).filter(|v| !v["id"].is_null()).map(header_value).collect::<Vec<_>>(),
-            "liveUpdates": flag("liveUpdates"), "presence": flag("presence"),
+            "headerValues": self.header_values(list(&shell["headerValues"]).filter(|v| !v["id"].is_null()).map(header_value).collect(), flag("liveUpdates").is_some()),
+            "liveUpdates": flag("liveUpdates"), "presence": flag("presence"), "savedViewsOnServer": on(self.keeps_views()),
             "idleSession": idle_session(shell["idleTimeoutMinutes"].as_f64(), warning, shell["idleSignOutUrl"].as_str(), &at),
             "requiredCapabilities": needed.iter().filter(|(_, needed)| *needed).map(|(name, _)| *name).collect::<Vec<_>>(),
         });

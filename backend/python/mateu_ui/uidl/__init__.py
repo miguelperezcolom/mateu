@@ -22,6 +22,9 @@ from __future__ import annotations
 
 from .documents import (  # noqa: F401
     Document,
+    DocumentRenderer,
+    PageSetup,
+    Paper,
     DocumentDisposition,
 )
 from .messages import (  # noqa: F401
@@ -277,6 +280,8 @@ from .class_decorators import (  # noqa: F401
     trigger,
     subtitle,
     title,
+    meta,
+    no_crud_navigation,
     page_title,
     title_placeholder,
     toc,
@@ -321,6 +326,7 @@ from .audit_history import (  # noqa: F401
 )
 from .listing import (  # noqa: F401
     Bar,
+    UploadEnabled,
     C,
     Creatable,
     Crud,
@@ -574,12 +580,13 @@ __all__ = [
     "Message", "MessageVariant", "BannerTheme", "PageBanner", "PageBanners", "PageWidth", "PageType",
     "Required", "Label", "Section", "PanelWidth", "foldout_detail", "split_crud", "Tab", "Subresource", "Stereotype", "Multiline", "Password",
     "Money", "PlainText", "ReadOnly", "Version", "Lookup", "RestOptions", "Hidden", "HiddenInList", "HiddenInView", "HiddenInEditor", "HiddenInCreate", "MainFilter", "Disabled", "OnRowSelected", "Tooltip", "InlineEditing", "EyesOnly", "ReadOnlyUnless", "DisabledUnless", "Identity", "SignInProvider", "disabled_unless", "read_only_unless", "Audience", "audience", "LookupLabelSupplier", "Rule", "RuleSupplier", "AppHeaderAction", "AppActionsSupplier", "PeerNav", "PeerNavigationSupplier", "AppNotification", "NotificationsSupplier", "BulletedList", "SeparatorBefore", "Signature", "PhotoCapture", "FileUpload", "RangeFilter", "Aggregate", "AggregateFunction", "GroupBy", "RowStatus", "TreeSelect", "UseRadioButtons", "HeaderBadge", "Timestamp", "Step", "Panel", "SizeMode", "size", "FlowStep", "Navigate", "Emit", "CloseOverlay", "RunAction", "MarkClean", "MarkDirty",
-    "ai", "remote_menu", "ui", "title", "page_title", "subtitle", "app", "mobile_app", "auto_layout", "read_only", "compact",
+    "ai", "remote_menu", "ui", "title", "meta", "no_crud_navigation", "page_title", "DocumentRenderer", "PageSetup", "Paper", "subtitle", "app", "mobile_app", "auto_layout", "read_only", "compact",
     "static_view",
     "auto_save", "confirm_on_navigation_if_dirty", "inline_editing", "toc", "zones", "folded_layout", "form_layout", "LabelsAsideMode", "wizard_progress", "wizard_layout", "page_width", "page_template", "level", "LevelKind",
     "plain_text", "emits", "subscribe_to", "SubscriptionSource", "TriggerType", "TriggerSpec", "trigger", "welcome_banner", "rest_listing", "drag_rows", "rest_action", "rest_data",
     "button", "toolbar", "action", "menu_item", "kpi", "fab", "banner", "shortcut", "list_toolbar_button", "view_toolbar_button",
-    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "Auditable", "AuditEntry", "AuditFilters", "SmartSearchPage", "Bar", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
+    "Crud", "HeroSearch", "HeroSearchListing", "Listing", "SearchRequest",
+    "UploadEnabled", "ListingData", "Filterable", "Navigable", "Editable", "Creatable", "Deletable", "Restorable", "Auditable", "AuditEntry", "AuditFilters", "SmartSearchPage", "Bar", "DateRange", "NumberRange", "Pageable", "PageResult", "SortSpec", "Searchable", "SelectedItem", "Selector", "Wizard", "Translator",
     "ComponentTreeSupplier", "Dashboard", "DataManagement", "Foldout", "GanttPage", "ItemOverview", "Welcome", "TodoList",
     "CalendarPage",
     "AppShell", "AppSupplier", "MenuSupplier", "HomeRouteSupplier",

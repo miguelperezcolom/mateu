@@ -535,7 +535,7 @@ test("every kind of page the framework has is covered", () => {
   expect([...Object.keys(KINDS), ...Object.keys(NOT_HERE)].sort()).toEqual(Object.keys(SPEC).sort());
   const abstract = source("uidl").flatMap(([, text]) => [...text.matchAll(/export abstract class (\w+)/g)].map((m) => m[1]!));
   // what the framework asks an application for, and draws no page of
-  const notPages = new Set(["Component"]);
+  const notPages = new Set(["Component", "ListingExporter"]);
   const missing = abstract.filter((name) => !(name in BASES) && !notPages.has(name) && !/(Supplier|Provider|Storage|Handler|Flags|Translator|Store|Strategy|Listener|Registry|Source)$/.test(name));
   expect(missing, "a new kind of page: add it to BASES and, with a page of its own, to page-kinds.json").toEqual([]);
 });

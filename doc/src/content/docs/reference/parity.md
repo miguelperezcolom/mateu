@@ -454,7 +454,12 @@ their keys checked at registration, embedded chrome). The mobile UI manifest
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu-io/server/testing`). It matches the whole conformance corpus. Not yet: the
+the public test harness (`@mateu-io/server/testing`); CSV / Excel / PDF export of lists (PDF and Excel through a
+`ListingExporter`), documents and single-use downloads (`Document`, the `DocumentRenderer` contract), `@dragRows`
+and `DropZone`, wizard drafts, saved views kept on the server, REST sources declared in code, `@splitCrud`,
+`@linkTo`, `@groupAction`, remote menus in code, remote push to phones and live inbox delivery, step-up
+authentication (`@stepUp`, sources with `stepUp`), the context selector search and development live reload
+(`liveReload` / `MATEU_DEV`, off by default). It matches the whole conformance corpus. Not yet: the
 offline sync protocol (the bundle exporter is Java-only).
 
 Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the
@@ -477,10 +482,14 @@ listings, lists inside a page, routed tabs and the audit trail; the date matrix;
 wizards, editable views, foldouts, collections with their detail and dashboards; pages, routes, menus
 and data sources written in YAML, with the REST proxy (the application gives the HTTP client); the
 security defaults (CORS off, only declared actions run, `eyes_only` / `read_only_unless` /
-`disabled_unless` against the identity the host authenticated); an axum adapter. Not yet: MCP, micro
-frontends, the static bundle exporter, server-side sign-in, offline use, the test harness, parts that
-load later, large-file uploads, long-running tasks with progress, the PWA / mobile manifest and
-observability. YAML definitions are read once, at start-up.
+`disabled_unless` against the identity the host authenticated); the inbox and the global search of an
+app; file uploads to a storage; `Idempotency-Key`; live updates and record presence; list exports,
+documents answered by actions, drop zones, wizard drafts, saved views on the server, REST sources
+declared in code, split CRUDs, group actions, remote menus the browser resolves, push to phones and
+step-up authentication; an axum adapter.
+Not yet: MCP, micro frontends, the static bundle exporter, server-side sign-in, offline data and
+screens, the test harness, parts that load later, long-running tasks with progress, the PWA / mobile
+manifest and observability. YAML definitions are read once, at start-up, unless live reload is on.
 
 Port idiom (Rust): a screen is a struct read by macros at compile time; what it decides while it runs
 is a trait it implements (`Page`, `Crud`, `List`, `Wizard`, `EditableView`, `CollectionDetail`), and

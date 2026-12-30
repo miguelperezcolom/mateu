@@ -73,7 +73,7 @@ interface ValidationSupplier {
 export function clientValidations(mapper: Mapper, cls: Function, instance: object, readOnly = false, fields?: FieldInfo[]): Json[] {
   const supplier = instance as Partial<ValidationSupplier>;
   if (typeof supplier.validations === "function") {
-    return supplier.validations().map((v) => ({ condition: v.condition, fieldId: v.fieldId, message: v.message }));
+    return supplier.validations().map((v) => ({ condition: v.condition, fieldId: v.fieldId, message: mapper.T(v.message) }));
   }
   const out: Json[] = [];
   add(mapper, cls, instance, readOnly, fields, "", out, 0);

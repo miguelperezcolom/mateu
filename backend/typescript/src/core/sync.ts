@@ -1,6 +1,11 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { aboutToRun, COMMAND, REQUIRED_TEXT, REQUIRED_TITLE, StepUpRequired, VERIFY_ACTION, verifyStepUp, withStepUp, type StepUpSettings } from "./stepUp.js";
+import { deliverPush, PUSH_ACTIONS, pushAction, pushOwner } from "./push.js";
+import { InMemoryPushTokenStore, PushNotifications, type PushMessage, type PushSender, type PushTokenStore } from "../uidl/push.js";
+import { toFileDownload } from "./documents.js";
+import { Document } from "../uidl/documents.js";
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
 import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, refusePart, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
@@ -30,12 +35,13 @@ import { methodMarkers, methodsWith, viewFields, type FieldInfo, type FieldType 
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { levelIsland, mergeLevels } from "./recordEditing.js";
-import { saveHostSaveIslands } from "./editableView.js";
+import { holdIslands, hostSaveIslands, saveHostSaveIslands } from "./editableView.js";
 import { CONTENT_SLOTS_ACTION, CONTENT_SLOTS_KEY, contentSlotDescriptor, MicroFrontendServerResolver, stampFragmentCache, withoutWindowCommands } from "./microfrontends.js";
 import * as progress from "./progress.js";
 import * as observability from "./observability.js";
-import * as idempotency from "./idempotency.js";
 import * as presence from "./presence.js";
+import { keepInboxMessages } from "./appLevel.js";
+import { InMemoryInboxStore, type InboxStore } from "../uidl/inbox.js";
 import type { PresenceStore } from "../uidl/presenceStore.js";
 import { LongTaskRun } from "../uidl/progress.js";
 import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
@@ -282,7 +288,30 @@ export class SyncHandler {
   /** Whether the reserved `__content_slots__` action answers the content slot descriptor. */
   contentSlotsDescriptorEnabled = false;
 
+  /** Development mode: reads again what was read from `specsDirectory`. */
+  reloadSpecs: () => void = () => {};
+  specsDirectory: string | null = null;
+  /** Step-up authentication (`stepUpProviders`, `totpSecrets`, `stepUpSecret`). */
+  stepUp: StepUpSettings = { providers: [] };
+
   async handle(rq: RunActionRq): Promise<Increment> {
+    if (rq.actionId === VERIFY_ACTION) {
+      const data = { _stepUp: await verifyStepUp(rq, this.stepUp) };
+      return increment({ fragments: [{ targetComponentId: rq.initiatorComponentId ?? "", data, action: "Replace" }] });
+    }
+    try {
+      return await withStepUp(rq, this.stepUp, () => this.answer(rq));
+    } catch (held) {
+      if (!(held instanceof StepUpRequired)) throw held;
+      // a held action did not run: the renderer asks the user (the message is for one that cannot)
+      return increment({
+        commands: [{ targetComponentId: rq.initiatorComponentId ?? "", type: COMMAND, data: held.challenge }],
+        messages: [wireMessage({ variant: "warning", position: "middle", title: REQUIRED_TITLE, text: REQUIRED_TEXT, duration: 0 })],
+      });
+    }
+  }
+
+  private async answer(rq: RunActionRq): Promise<Increment> {
     if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
     // the addresses in their final form, before anything reads them
     rq = { ...rq, route: finalAddress(rq.route), consumedRoute: finalAddress(rq.consumedRoute), serverSideComponentRoute: finalAddress(rq.serverSideComponentRoute) };
@@ -318,8 +347,8 @@ export class SyncHandler {
       const parent = Object.getPrototypeOf(cls) as Function | null;
       if (parent && parent !== Function.prototype && parent.name) inherit(cls, parent);
     };
-    let answer = await withOverride({ routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
-      const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
+    let answer = await withOverride({ restSources: this.restSources, routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
+      const inc = withBackLinkBreadcrumbs(await keepInboxMessages(this.inboxStore, await this.handleInner(rq), this.push), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
     const messages = answer["messages"] as Json[] | undefined;
@@ -376,6 +405,13 @@ export class SyncHandler {
       return increment();
     }
     if (rq.actionId === presence.ACTION_ID) return this.presenceAction(rq);
+    // remote push: the phone registers or forgets its token, whatever the type and route
+    if (rq.actionId && PUSH_ACTIONS.includes(rq.actionId)) {
+      const headers = Object.entries(currentRequest().headers ?? {});
+      const session = headers.find(([name]) => name.toLowerCase() === "x-session-id")?.[1];
+      const owner = pushOwner(currentRequest().identity?.name, session);
+      return pushAction(rq.actionId, rq.parameters ?? {}, this.target(rq), this.pushSender !== undefined, this.pushTokenStore, owner);
+    }
     if (rq.actionId === "_live-updates") {
       return increment({ commands: Object.entries(LiveHeaderValues.current()).map(([id, value]) => ({ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } })) });
     }
@@ -976,15 +1012,16 @@ export class SyncHandler {
     this.ensureMayInvoke(markers, actionId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(instance, markers, actionId, rq, grid);
-    // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
-    // answered from memory (a refused request never is)
-    idempotency.checkpoint();
+    const islands = validates(markers) ? hostSaveIslands(type, rq) : [];
+    holdIslands(islands);
+    // the action passed every check it is subject to
+    aboutToRun(type, markers, actionId);
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
       // the islands taking part in the host's save save first, each with the state it posted; a
       // refusal stops the host's action here
-      await saveHostSaveIslands(this, type, rq);
+      await saveHostSaveIslands(this, islands, rq);
     }
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
@@ -1048,7 +1085,7 @@ export class SyncHandler {
     // through ActionMethods.resolve like any other action)
     this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
     ensureEnabled(target, methodMarkers(targetType, method!), actionId, rq);
-    idempotency.checkpoint();
+    aboutToRun(targetType, methodMarkers(targetType, method!), actionId, camelCase(method!));
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
     return this.mapResult(result, rq);
@@ -1099,11 +1136,13 @@ export class SyncHandler {
     this.ensureMayInvoke(markers, rq.actionId ?? methodId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(nested, markers, methodId, rq, grid ? nestedPath + grid : undefined);
-    idempotency.checkpoint();
+    const islands = validates(markers) ? hostSaveIslands(type, rq) : [];
+    holdIslands(islands);
+    aboutToRun(nestedType, markers, rq.actionId ?? methodId, methodId);
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
-      await saveHostSaveIslands(this, type, rq);
+      await saveHostSaveIslands(this, islands, rq);
     }
     // the overlays it answers are bound relative to this level (Java's NESTED_FORM_PATH)
     return withOverride({ nestedFormPath: nestedPath }, () => this.afterNestedAction(fn, type, instance, nested, rq, nestedPath, options, grid));
@@ -1154,7 +1193,7 @@ export class SyncHandler {
       (error) => describeError(error, rq?.actionId ?? null, undefined, undefined, this.logger),
     );
     if (thenAnswer) increments = progress.followedBy(increments, later(thenAnswer));
-    const finish = (inc: Increment) => this.finishIncrement(inc, rq);
+    const finish = async (inc: Increment) => this.finishIncrement(await keepInboxMessages(this.inboxStore, inc, this.push), rq);
     const holder = ctx.pendingStreams;
     if (!holder) return finish(await progress.drain(increments));
     const first = await increments.next();
@@ -1164,7 +1203,7 @@ export class SyncHandler {
           for (;;) {
             const n = await increments.next();
             if (n.done) return;
-            yield finish(n.value);
+            yield await finish(n.value);
           }
         } finally {
           await increments.return(undefined);
@@ -1193,6 +1232,23 @@ export class SyncHandler {
   liveHeartbeat?: () => void = () => presence.sweep(this.presenceStore);
   /** Where record presence is kept (`presenceStore`; default: the bounded in-memory store). */
   presenceStore: PresenceStore = presence.DEFAULT_STORE;
+  savedViews: import("./savedViews.js").SavedViewsSettings = { server: true };
+  /** Remote push: on with a sender (`pushSender`, `expoPush`); `PushNotifications.send` then reaches it. */
+  pushSender?: PushSender;
+  pushTokenStore: PushTokenStore = new InMemoryPushTokenStore();
+  private push?: (principal: string, message: PushMessage) => void;
+
+  enablePush(sender: PushSender): void {
+    if (this.pushTokenStore instanceof InMemoryPushTokenStore)
+      this.logger.warn("Push tokens are kept in memory (no pushTokenStore): they are lost on restart and not shared across processes.");
+    this.pushSender = sender;
+    this.mapper.pushEnabled = true;
+    this.push = (principal, message) => void deliverPush(principal, message, sender, this.pushTokenStore, this.logger);
+    PushNotifications.subscribe(this.push);
+  }
+
+  /** Where `inbox` messages are kept (`inboxStore`). */
+  inboxStore: InboxStore = new InMemoryInboxStore();
 
   /** Whether presence is on for `type`: an `@app` class must say so; a data-authored shell decides on the client. */
   presenceEnabledFor(type: Function | undefined): boolean {
@@ -1283,6 +1339,10 @@ export class SyncHandler {
       return this.mapResult(new Message(result), rq);
     }
     if (result instanceof UICommand) return increment({ commands: [result.toWire(target)] });
+    if (result instanceof Document) {
+      const context = currentRequest();
+      return increment({ commands: [{ targetComponentId: target, type: "DownloadFile", data: toFileDownload(result, context.publicBaseUrl ?? context.baseUrl ?? "") }] });
+    }
     if (result instanceof Component) {
       // an ActionPanel opens at once as an overlay, bound to the clicked row when a row action asked for it
       if (result.wireType === "ActionPanel") {

@@ -145,7 +145,7 @@ function scopedOf(caller: string, actionId: string | null | undefined, key: stri
 
 /** Whether an answer refused the request: nothing to remember. */
 export function refused(increment: Json | undefined): boolean {
-  return (((increment?.["messages"] as Json[] | undefined) ?? []) as Json[]).some((m) => m?.["variant"] === "error");
+  return (((increment?.["messages"] as Json[] | undefined) ?? []) as Json[]).some((m) => m?.["variant"] === "error") || (((increment?.["commands"] as Json[] | undefined) ?? []) as Json[]).some((c) => c?.["type"] === "StepUpRequired");
 }
 
 function refuseAnotherRequest(entry: Entry, fingerprint: string | undefined): void {
@@ -297,7 +297,7 @@ export async function guarded(caller: string, actionId: string | null | undefine
 /**
  * The request passed its checks and its action is about to run: claim the pending key. Throws an
  * `IdempotencyReplay` when the key is known, the admission refusal when too many keyed runs are in
- * flight. A no-op without a pending key, or once claimed.
+ * flight. A no-op without a pending key, or once claimed. Called by `aboutToRun` (core/stepUp.ts) alone.
  */
 export function checkpoint(): void {
   const pending = pendingStore.getStore();

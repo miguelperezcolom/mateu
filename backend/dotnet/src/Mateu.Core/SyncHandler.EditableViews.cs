@@ -18,7 +18,7 @@ internal sealed partial class SyncHandler
             ReflectionMapper.IsEditableView(t) || (typeof(IMasterDetailView).IsAssignableFrom(t) && !t.IsAbstract);
         if (!string.IsNullOrEmpty(rq.ServerSideType) && registry.Resolve(rq.ServerSideType, null) is { } byName
             && Orchestrated(byName))
-            return (byName, "/" + (byName.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? ""));
+            return (byName, registry.BaseOf(byName, rq.Route));
         if (registry.ResolveByPrefix(rq.Route) is { } pref && Orchestrated(pref.Type))
             return (pref.Type, "/" + pref.BaseRoute);
         return null;
@@ -84,8 +84,9 @@ internal sealed partial class SyncHandler
                 // create-only, generated) property keeps the loaded value — the crud editor's rule
                 BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), rq.ComponentState, creating: false), record: true, creating: false);
                 // save is advertised validationRequired: re-check on the server what the client was
-                // told to check (Java's AutoEditableView.save → ServerConstraintCheck)
-                if (_mapper.Violations(editor.GetType(), editor) is { Count: > 0 } broken)
+                // told to check (Java's AutoEditableView.save → ServerConstraintCheck); a view that supplies its
+                // own rules told it those only
+                if (view is not IValidationSupplier && _mapper.Violations(editor.GetType(), editor) is { Count: > 0 } broken)
                     throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
                 view.SaveEditor(editor);
                 return embedded

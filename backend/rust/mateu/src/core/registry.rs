@@ -1,10 +1,13 @@
 //! The screens, by type name and by route.
 
 use super::BuildError;
+use super::header::triggered;
+use super::naming::action_id;
 use super::validation::unreadable_pattern;
 use super::way::parameters;
+use crate::Model;
 use crate::component::Json;
-use crate::meta::TypeMeta;
+use crate::meta::{ActionMeta, StepUp, TypeMeta};
 use std::collections::{BTreeMap, HashSet};
 
 /// A route with no slashes around it; the names that stand for "none" are none.
@@ -33,6 +36,66 @@ pub struct Registry {
 /// Whether a request can name it: a list, or what has one inside.
 fn is_named(page: Page) -> bool {
     page.is_list() || page.fields.iter().any(|f| f.embedded_list().is_some())
+}
+
+/// What a type can name in `step_up(actions = …)` besides its own methods.
+fn built_in(page: &TypeMeta, made: &dyn Model) -> Vec<String> {
+    let facets = made.facets();
+    let mut out = vec![];
+    let (create, save, delete) = (facets.creatable.is_some(), facets.editable.is_some() || facets.editable_view.is_some(), facets.deletable.is_some());
+    let all = [("create", create), ("save", save), ("delete", delete)];
+    out.extend(all.into_iter().filter(|(_, has)| *has || facets.crud.is_some()).map(|(name, _)| name.to_string()));
+    out.extend(facets.wizard.map(|_| "finish".into()));
+    out.extend(facets.draftable.map(|_| "saveDraft".into()));
+    if page.is_list() {
+        out.extend(crate::export::ExportFormat::ALL.map(|f| f.action_id().into()));
+    }
+    out.extend(crate::core::view::calls_of(made).into_iter().filter(|(kind, _, _)| *kind == "action").map(|(_, id, _)| id.to_string()));
+    out
+}
+
+/// Something that would wait until the user confirms who they are, and that nobody runs.
+fn unusable_step_up(page: &TypeMeta, made: &dyn Model) -> Option<String> {
+    let wrong_age = |policy: &StepUp| policy.max_age_seconds.is_some_and(|s| s < 1).then(|| "step_up: max_age_seconds is at least 1".to_string());
+    let runs = |a: &ActionMeta| a.is_offered() || triggered(page).iter().any(|t| t == a.id);
+    if let Some(all) = &page.step_up {
+        if all.actions.is_empty() {
+            return Some("step_up of a type needs the actions that wait: actions = [\"save\"]".into());
+        }
+        // The actions of an inbox are data.
+        let known = |name: &String| page.app.is_some() || page.action(name).is_some_and(runs) || built_in(page, made).contains(name);
+        let unknown = all.actions.iter().find(|name| !known(&action_id(name)));
+        if let Some(why) = unknown.map(|name| format!("step_up names '{name}', which is no action of it")).or_else(|| wrong_age(all)) {
+            return Some(why);
+        }
+    }
+    page.actions.iter().find_map(|a| {
+        let policy = a.step_up.as_ref()?;
+        let named = (!policy.actions.is_empty()).then(|| "step_up of a method is of that method: `actions` is of a type".to_string());
+        let idle = (!runs(a)).then(|| "step_up is of a method that something of the screen runs".to_string());
+        named.or(idle).or_else(|| wrong_age(policy)).map(|why| format!("{}: {why}", a.id))
+    })
+}
+
+/// A call to another server where nothing would make it, or that goes nowhere.
+fn unusable_call(page: &TypeMeta, facets: &crate::model::Facets) -> Option<String> {
+    let nowhere = |name: &str, call: crate::rest::RestCall| (!call.goes_somewhere()).then(|| format!("{name} needs a source or a url"));
+    if let Some(rows) = &page.rest_listing {
+        let wrong = facets.listing.is_none().then(|| "rest_listing is of a List: a Crud reads its rows with its own code, and the rest have none".into());
+        return wrong.or_else(|| nowhere("rest_listing", rows.call()));
+    }
+    if let Some(data) = &page.rest_data {
+        let wrong = (page.is_list() || facets.wizard.is_some() || page.app.is_some()).then(|| "rest_data is of a form".into());
+        return wrong.or_else(|| nowhere("rest_data", data.call()));
+    }
+    page.fields.iter().find_map(|f| nowhere(&format!("{}: rest_options", f.id), f.rest_options.as_ref()?.call())).or_else(|| {
+        page.actions.iter().find_map(|a| {
+            let call = a.rest_action.as_ref()?.call();
+            let has_a_button = a.button.is_some() || a.toolbar.is_some() || a.action.is_some() || a.fab.is_some() || a.list_toolbar_button.is_some();
+            let wrong = "rest_action goes with #[button], #[toolbar], #[action], #[fab] or #[list_toolbar_button]";
+            if has_a_button { nowhere(&format!("{}: rest_action", a.id), call) } else { Some(format!("{}: {wrong}", a.id)) }
+        })
+    })
 }
 
 impl Registry {
@@ -82,7 +145,53 @@ impl Registry {
                 page.name, there.path, page.path
             )));
         }
+        if page.edit_in_drawer && !page.is_list() {
+            return Err(BuildError(format!("{}: edit_in_drawer is of a list, and it is neither a Crud nor a List", page.name)));
+        }
+        if page.split_crud && (page.create)().facets().crud.is_none() {
+            return Err(BuildError(format!("{}: split_crud is of a Crud", page.name)));
+        }
+        if let Some(action) = page.actions.iter().find(|a| a.group_action.is_some() && !page.is_list()) {
+            return Err(BuildError(format!("{}.{}: group_action is of a list", page.name, action.id)));
+        }
+        for (action, item) in page.actions.iter().filter_map(|a| Some((a, a.menu_item.as_ref()?))) {
+            let of_a_remote = item.path.is_some() || item.consumed_route.is_some() || item.server_side_type.is_some() || item.explode || item.hidden;
+            let problem = match item.remote.as_deref() {
+                None if of_a_remote => "path, consumed_route, server_side_type, explode and hidden are of a menu_item with `remote`",
+                Some(url) if url.trim().is_empty() => "remote needs the address of the other application",
+                Some(_) if item.view.is_some() => "a menu_item goes to a view or is remote, not both",
+                _ => continue,
+            };
+            return Err(BuildError(format!("{}.{}: {problem}", page.name, action.id)));
+        }
+        if let Some(kind) = &page.drag_rows {
+            let of_a_list = "drag_rows is of a list, and it is neither a Crud nor a List";
+            let unnamed = "drag_rows needs the type a DropZone accepts";
+            let problem = [(!page.is_list(), of_a_list), (kind.trim().is_empty(), unnamed)].into_iter().find(|(is, _)| *is);
+            if let Some((_, problem)) = problem {
+                return Err(BuildError(format!("{}: {problem}", page.name)));
+            }
+        }
+        let made = (page.create)();
+        let facets = made.facets();
+        unusable_call(page, &facets).map_or(Ok(()), |why| Err(BuildError(format!("{}: {why}", page.name))))?;
+        unusable_step_up(page, &*made).map_or(Ok(()), |why| Err(BuildError(format!("{}: {why}", page.name))))?;
+        if facets.app.is_some_and(|a| a.has_global_search()) && facets.global_search.is_none() {
+            return Err(BuildError(format!("{} has a global search and nothing to answer it: implement GlobalSearch", page.name)));
+        }
+        if page.app.is_none() && (facets.notifications.is_some() || facets.global_search.is_some()) {
+            return Err(BuildError(format!("{}: Notifications and GlobalSearch are of the struct with `app`: nobody asks another one", page.name)));
+        }
         for field in &page.fields {
+            if field.link_to.is_some() && (field.nested().is_some() || field.row().is_some() || field.has_no_value()) {
+                return Err(BuildError(format!("{}.{}: link_to is of a field with a value of its own", page.name, field.id)));
+            }
+            if field.edit_in_drawer && (field.embedded_list().is_none() || field.subresource.is_none()) {
+                return Err(BuildError(format!(
+                    "{}.{}: edit_in_drawer is of a list, or of a field that has one with #[field(subresource)]",
+                    page.name, field.id
+                )));
+            }
             if let Some(list) = field.embedded_list() {
                 let context = field.subresource.iter().flat_map(|s| &s.context);
                 if let Some(wrong) = context.into_iter().find(|c| c.split_once('=').is_none_or(|(to, _)| list.field(to.trim()).is_none())) {
@@ -90,6 +199,9 @@ impl Registry {
                     return Err(BuildError(text));
                 }
                 self.learn(list)?;
+            }
+            if field.nested().or(field.row()).is_some_and(|inside| inside.rest_data.is_some()) {
+                return Err(BuildError(format!("{}.{}: rest_data is of a page, and this is a part of one", page.name, field.id)));
             }
             field.nested().or(field.row()).map_or(Ok(()), |inside| self.learn(inside))?;
         }

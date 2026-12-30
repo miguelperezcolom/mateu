@@ -1,4 +1,17 @@
 // Builds the sync handler with every request kind wired in.
+import { aboutToRun, totpProvider } from "./stepUp.js";
+import type { StepUpProvider, TotpSecrets } from "../uidl/stepUp.js";
+import { ExpoPushSender } from "./push.js";
+import type { PushSender, PushTokenStore } from "../uidl/push.js";
+import { declaredSource, declaredSources } from "./declaredSources.js";
+import { RestSourceCatalogSupplier } from "../uidl/restSources.js";
+import { SAVED_VIEWS_PREFIX, savedViewsAction, savedViewsOwner } from "./savedViews.js";
+import type { SavedViewStore } from "../uidl/savedViews.js";
+import { Exporters } from "./export.js";
+import { ListingExporter } from "../uidl/export.js";
+import { appLevelAction, isAppLevel } from "./appLevel.js";
+import type { InboxStore } from "../uidl/inbox.js";
+import { TranslationRegistry } from "./translations.js";
 import { hide, lock, mayReadField } from "./fieldAccess.js";
 import { accessElsewhere, withLayoutAccess } from "./layoutAccess.js";
 import { refuseUnreadable } from "./unreadable.js";
@@ -19,7 +32,9 @@ import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { AUDIT_ISLAND_MARKER, HISTORY_ACTION, isAuditable } from "../uidl/auditTrail.js";
-import { classMarker } from "../uidl/meta.js";
+import { classMarker, metaOf } from "../uidl/meta.js";
+import { camelCase } from "./naming.js";
+import { ensureEnabled } from "./actionEnablement.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
 import type { Logger } from "./errors.js";
 import type { Translator } from "./mapper/mapper.js";
@@ -37,12 +52,14 @@ import { RestSourceRegistry, type RestDataSource, type RestSourceEntry } from ".
 import { callState, RestProxy } from "./proxy.js";
 import { appSourceAnswer, backLinkParent, YamlAppShell } from "./yamlAppShell.js";
 import { increment, type Increment } from "./sync.js";
-import { viewFields } from "./reflection.js";
+import { methodsWith, viewFields } from "./reflection.js";
 import { AGENT_PUSH_ACTIONS, agentPushCommand, BIND_ACTION, CHANNEL_ACTION, channelAction, PAIRING_KEY, SCREEN_ACTION } from "./agentPush.js";
 import { PREVIEW_ACTION, previewResponse, VALIDATE_ACTION, validateResponse } from "./authoring/service.js";
 
 export interface HandlerOptions {
   translator?: Translator;
+  /** The app's pinned language for `${i18n.…}` (env MATEU_LOCALE); default: the request's `Accept-Language`. */
+  locale?: string;
   logger?: Logger;
   /** The `specs/ui` directory (routes.yaml, sources.yaml, YAML pages); default MATEU_SPECS_DIR. */
   specsDirectory?: string | null;
@@ -62,6 +79,29 @@ export interface HandlerOptions {
   uploadsSecret?: string;
   /** Where record presence is kept (`@app({ presence: true })`; default: in memory, bounded). */
   presenceStore?: PresenceStore;
+  /** Where the `inbox` messages of signed-in callers are kept; default: the bounded in-memory store. */
+  inboxStore?: InboxStore;
+  /** Remote push: what sends to the phones (none = push is off, unless `expoPush`). */
+  pushSender?: PushSender;
+  /** Where the phones' push tokens are kept; default: in memory, lost on restart. */
+  pushTokenStore?: PushTokenStore;
+  /** Mateu's Expo sender when no `pushSender` is given (env MATEU_PUSH_EXPO_ENABLED; token in
+   *  MATEU_PUSH_EXPO_ACCESS_TOKEN). */
+  expoPush?: boolean;
+  /** Step-up authentication (`@stepUp`, a source's `stepUp:`): how the user confirms who they are. */
+  stepUpProviders?: StepUpProvider[];
+  /** With these, Mateu's TOTP provider is on. */
+  totpSecrets?: TotpSecrets;
+  /** Signs challenges and proofs (else MATEU_STEP_UP_SECRET, else a random key of this process). */
+  stepUpSecret?: string;
+  /** Seconds since the epoch, for step-up (tests). */
+  stepUpClock?: () => number;
+  /** Where signed-in users' saved listing views are kept. Default: this process's memory, lost on restart. */
+  savedViewStore?: SavedViewStore;
+  /** "browser" keeps saved views in the browser (default "server"; env MATEU_SAVED_VIEWS_STORAGE). */
+  savedViews?: "server" | "browser";
+  /** Writers of list exports (Excel, PDF, or a CSV of your own), besides the registered ListingExporter classes. */
+  exporters?: ListingExporter[];
   // ── micro frontends resolved in the server and content slots (EXPERIMENTAL) ──
   /** The remotes the host may call (win over MATEU_REMOTES / RemoteCatalogSupplier classes on the same id). */
   remotes?: RemoteDescriptor[];
@@ -89,6 +129,15 @@ export interface HandlerOptions {
 /** The registered classes that extend `base`, built with no arguments. */
 function discovered<T>(registry: MateuRegistry, base: abstract new () => T): T[] {
   return registry.classes().filter((c) => c.prototype instanceof base).map((c) => new (c as new () => T)());
+}
+
+/** The catalogue entries declared in code: `@restSource` classes, then the suppliers (they win over them). */
+function declaredCatalog(registry: MateuRegistry): RestSourceEntry[] {
+  const decorated = registry.classes().flatMap((c) => Object.entries(metaOf(c).markers).filter(([k]) => k.startsWith("restSource:")).map(([, v]) => v as RestSourceEntry)
+    // decorators apply bottom-up: back to the order they are written in
+    .reverse());
+  const contributed = discovered(registry, RestSourceCatalogSupplier as unknown as abstract new () => RestSourceCatalogSupplier).flatMap((s) => s.restSources() ?? []);
+  return [...decorated, ...contributed];
 }
 
 /** The server-side micro frontend resolver: the options win over the discovered classes, which win over Mateu's defaults. */
@@ -129,6 +178,17 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.microFrontends = microFrontendResolver(registry, options, handler.logger);
   handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
+  if (options.inboxStore) handler.inboxStore = options.inboxStore;
+  const providers = [...(options.stepUpProviders ?? [])];
+  if (options.totpSecrets && !providers.some((p) => p.method === "totp")) providers.push(totpProvider(options.totpSecrets, options.stepUpClock));
+  handler.stepUp = { providers, secret: options.stepUpSecret, clock: options.stepUpClock };
+  if (options.pushTokenStore) handler.pushTokenStore = options.pushTokenStore;
+  const expo = options.expoPush ?? /^(true|1|yes)$/i.test(process.env["MATEU_PUSH_EXPO_ENABLED"] ?? "");
+  const pushSender = options.pushSender ?? (expo ? new ExpoPushSender({ url: process.env["MATEU_PUSH_EXPO_URL"], accessToken: process.env["MATEU_PUSH_EXPO_ACCESS_TOKEN"] }) : undefined);
+  if (pushSender) handler.enablePush(pushSender);
+  handler.savedViews = { server: (options.savedViews ?? process.env["MATEU_SAVED_VIEWS_STORAGE"] ?? "server").trim().toLowerCase() !== "browser", store: options.savedViewStore };
+  handler.mapper.savedViewsOnServer = () => handler.savedViews.server && savedViewsOwner() !== undefined;
+  handler.mapper.exporters = new Exporters([...(options.exporters ?? []), ...discovered(registry, ListingExporter as unknown as abstract new () => ListingExporter)]);
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
   /** The classes a request names: by its server-side type, by its route, or by a sub-route of theirs. */
@@ -143,6 +203,10 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       // an app for others is refused whichever way the request names it, whatever it asks of it (Java,
       // .NET and Python; every other class is checked where it is drawn)
       for (const named of namedBy(rq)) if (isApp(named)) handler.ensureClassAccess(named);
+      // the inbox and the global search belong to the app: its type, whatever the route
+      if (isAppLevel(rq.actionId)) return appLevelAction(handler, rq, apps);
+      // saved listing views: app-level too, the caller's own
+      if (rq.actionId?.startsWith(SAVED_VIEWS_PREFIX)) return savedViewsAction(handler, rq);
       // live UI push: the UI side of the agent channel — app-level, whatever the type and route
       if (rq.actionId && AGENT_PUSH_ACTIONS.has(rq.actionId)) return agentPushAction(handler, rq);
       // the authoring plane's reserved actions: a YAML page rendered from text, and its validator
@@ -238,55 +302,67 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
   const supplied = registry.classes().filter((c) => c.prototype instanceof RouteEntrySupplier).flatMap((c) => new (c as new () => RouteEntrySupplier)().routes() ?? []);
   handler.featureFlags = registry.classes().filter((c) => c.prototype instanceof FeatureFlags).map((c) => new (c as new () => FeatureFlags)());
-  const routes = new RouteRegistry(specsDirectory, supplied);
-  const specs = new YamlSpecs(specsDirectory, routes);
-  noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
-  noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
-  handler.routes = routes;
-  handler.hasDefinition = (route) => specs.deepest(route) === route;
-  const extendedBy = (type: Function): Function[] => {
-    const above = Object.getPrototypeOf(type) as Function | null;
-    return above && above !== Function.prototype && above.name ? [above, ...extendedBy(above)] : [];
-  };
-  handler.layoutAccess = (rq, types) => {
-    const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), above: extendedBy(type).map((above) => ({ type: above, routes: registry.routesOf(above) })), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
-    return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
-  };
-  const said = new Set<Function>();
-  const keptByFiles = (cls: Function, route: string | null | undefined) =>
-    accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
-  handler.keptFromTheCaller = (page, route) => [page, ...extendedBy(page)].flatMap((cls) => {
-    const kept = keptByFiles(cls, route);
-    return kept ? [...kept.hidden, ...kept.refused] : [];
-  });
-  handler.openedElsewhere = (cls, route) => {
-    const kept = keptByFiles(cls, route);
-    if (!kept) return;
-    hide(cls, kept.hidden);
-    lock(cls, kept.locked);
-    if (!kept.hidden.length || said.has(cls)) return;
-    said.add(cls);
-    handler.logger.warn(`${typeName(cls)}: another page shows it, without ${kept.hidden.join(", ")}: the file of ${kept.routes.map((at) => `'${at}'`).join(", ")} hides it from this caller. (Said once per class.)`);
-  };
-  handler.mountShell = (baseUrl) => {
-    for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {
-      try {
-        const spec = specs.specFor(route, () => true);
-        if (spec && spec.layout["type"] === "AppShell") return spec.layout;
-      } catch {
-        // an unreadable definition never fails the page; it just presents nothing
-        return undefined;
+  // everything read from the specs directory: read again on a change in development mode
+  let routes!: RouteRegistry;
+  let specs!: YamlSpecs;
+  let restSources!: RestSourceRegistry;
+  let shells!: YamlAppShell;
+  const readSpecs = () => {
+    routes = new RouteRegistry(specsDirectory, supplied);
+    const translations = new TranslationRegistry({ directory: specsDirectory, classes: registry.classes(), locale: options.locale ?? process.env["MATEU_LOCALE"], logger: handler.logger });
+    handler.mapper.translations = translations;
+    specs = new YamlSpecs(specsDirectory, routes, translations);
+    noteClosingLocks(specsDirectory, (text) => handler.logger.warn(text));
+    noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
+    handler.routes = routes;
+    handler.hasDefinition = (route) => specs.deepest(route) === route;
+    const extendedBy = (type: Function): Function[] => {
+      const above = Object.getPrototypeOf(type) as Function | null;
+      return above && above !== Function.prototype && above.name ? [above, ...extendedBy(above)] : [];
+    };
+    handler.layoutAccess = (rq, types) => {
+      const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), above: extendedBy(type).map((above) => ({ type: above, routes: registry.routesOf(above) })), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
+      return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+    };
+    const said = new Set<Function>();
+    const keptByFiles = (cls: Function, route: string | null | undefined) =>
+      accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+    handler.keptFromTheCaller = (page, route) => [page, ...extendedBy(page)].flatMap((cls) => {
+      const kept = keptByFiles(cls, route);
+      return kept ? [...kept.hidden, ...kept.refused] : [];
+    });
+    handler.openedElsewhere = (cls, route) => {
+      const kept = keptByFiles(cls, route);
+      if (!kept) return;
+      hide(cls, kept.hidden);
+      lock(cls, kept.locked);
+      if (!kept.hidden.length || said.has(cls)) return;
+      said.add(cls);
+      handler.logger.warn(`${typeName(cls)}: another page shows it, without ${kept.hidden.join(", ")}: the file of ${kept.routes.map((at) => `'${at}'`).join(", ")} hides it from this caller. (Said once per class.)`);
+    };
+    handler.mountShell = (baseUrl) => {
+      for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {
+        try {
+          const spec = specs.specFor(route, () => true);
+          if (spec && spec.layout["type"] === "AppShell") return spec.layout;
+        } catch {
+          // an unreadable definition never fails the page; it just presents nothing
+          return undefined;
+        }
       }
-    }
-    return undefined;
+      return undefined;
+    };
+    restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, [...declaredCatalog(registry), ...(options.restSources ?? [])]);
+    handler.restSources = restSources;
+    handler.authoring = { specs, restSources };
+    apps.restSources = restSources;
+    shells = new YamlAppShell(handler.mapper, restSources, (n) => mapYamlNode(handler.mapper, n));
   };
-  const restSources = new RestSourceRegistry(specsDirectory, options.environment ?? currentRequest().environment ?? null, options.restSources ?? []);
-  handler.restSources = restSources;
-  handler.authoring = { specs, restSources };
-  apps.restSources = restSources;
+  readSpecs();
+  handler.reloadSpecs = readSpecs;
+  handler.specsDirectory = specsDirectory;
   const proxyFor = (rq: import("./request.js").RunActionRq) =>
     new RestProxy({ selfBaseUrl: options.selfBaseUrl, secrets: options.secrets, timeoutMillis: options.proxyTimeoutMillis, route: routes.match(rq.route)?.pathParams ?? {} });
-  const shells = new YamlAppShell(handler.mapper, restSources, (n) => mapYamlNode(handler.mapper, n));
   /** A `type: AppShell` answer: no window title of its own, as an @app class emits none; its "← Parent" link when it asks. */
   const shellResponse = (shell: Json, mount: { basePath: string; home?: string }, rq: import("./request.js").RunActionRq, homeRoute?: string) => {
     const component = shells.component(shell, mount.basePath, mount.home, homeRoute);
@@ -294,7 +370,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     if (backLinkParent(shell)) {
       const [route, label] = parentLink(registry, md["rootRoute"] as string);
       md["backRoute"] = route;
-      md["backLabel"] = label;
+      md["backLabel"] = handler.mapper.optT(label);
     }
     return handler.fragmentResponse("", component, rq, undefined, false);
   };
@@ -306,10 +382,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
     if (!f) return undefined;
     if (!mayReadField(f)) throw new MateuForbiddenException(`field ${id} denied`);
-    const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
-    const spec = f.marker<Json>("restOptions") ?? {};
-    const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);
-    return restSources.resolve(full);
+    return restSources.resolve(declaredSource(f.marker<Json>("restOptions")!, "GET"));
   };
   /**
    * `__restfetch__`: the server makes a call the page declares with `proxy: true` — a definition-only
@@ -366,6 +439,28 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
           const source = optionsOf(element, id);
           return source ? answer(source) : increment({ appData: { _restfetch: {} } });
         });
+      }
+    }
+    // what a view declares in code: `@restListing`, `@restData`, `@restAction`, a RestSourceSupplier
+    if (cls) {
+      handler.ensureClassAccess(cls);
+      const instance = new (cls as new () => object)();
+      if (!isOrchestrator(cls)) handler.bindState(instance, rq.componentState);
+      const declared = declaredSources(cls, instance).filter((d) => d.kind === kind);
+      // the one named first; a page has one source of rows and one of data, whatever the id
+      const found = declared.find((d) => d.id === id) ?? (kind === "rows" || kind === "data" ? declared[0] : undefined);
+      if (found) {
+        if (kind === "action") {
+          const method = methodsWith(cls, "restAction").find((m) => camelCase(m.name) === id);
+          if (method) {
+            handler.ensureMayInvoke(method.markers, id);
+            ensureEnabled(instance, method.markers, id, rq);
+            rowIds = (method.markers["restAction"] as Json)["forEachSelectedRow"] === true;
+          }
+          aboutToRun(cls, method?.markers, id);
+        }
+        const resolved = restSources.resolve(found.source);
+        if (resolved) return answer(resolved);
       }
     }
     if (kind === "data" && match?.entry.data !== undefined) {

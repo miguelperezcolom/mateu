@@ -6,7 +6,6 @@ use super::drawing::Drawing;
 use super::fields::{NESTED_ACTION, stereotype};
 use super::naming::{action_id, humanize};
 use super::validation::is_blank;
-use super::view::title_of;
 use crate::Model;
 use crate::meta::{FieldMeta, FoldoutDetail, Kind, Section, Tab, TypeMeta};
 use serde_json::{Value, json};
@@ -241,7 +240,7 @@ impl Drawing<'_> {
             if !now.is_empty() || levels.is_empty() {
                 let mapped = self.within_tab(key.as_deref()).map_fields(&now, page, read_only);
                 let mut mapped = without_repeated_label(mapped, &label);
-                let title = self.t(&title_of(page));
+                let title = self.title_of(page);
                 let around: &[&str] = if g.lists.len() == 1 && g.fields.is_empty() { &[&label, &title] } else { &[&title] };
                 mapped.extend(g.lists.iter().filter_map(|f| self.island_of_list(f, page, around)));
                 content.push(self.form_layout(mapped, columns));
@@ -522,7 +521,7 @@ impl Drawing<'_> {
                 let mut props = json!({
                     "label": self.t(&label.map_or_else(|| humanize(action.id), String::from)), "actionId": format!("{prefix}{}", action.id),
                     "color": "normal", "size": "small", "shortcut": action.shortcut(), "buttonStyle": style.filter(|s| *s != "none"),
-                    "disabled": on(!access::holds(self.who(), action.disabled_unless.as_ref())),
+                    "disabled": on(!access::may_run(self.who(), action)),
                 });
                 super::header::add_look(&mut props, action);
                 Node::new("Button", props).done()

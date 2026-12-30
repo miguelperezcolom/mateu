@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
+from .. import action_guard, id_set_filter, searchable_selection, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -46,6 +46,8 @@ from ._common import (
     RunActionRq,
     SAVED_IN_DRAWER_EVENT,
 )
+from .. import uploaded_import
+from mateu_ui.uidl import UploadEnabled
 
 
 class ListingHandlerMixin(MixinBase):
@@ -70,7 +72,7 @@ class ListingHandlerMixin(MixinBase):
                 return island[0], crud_element_type(island[0]), island[1]
             by_name = self.registry.resolve(rq.server_side_type, None)
             if by_name is not None and crud_element_type(by_name) is not None:
-                base = "/" + normalize(getattr(by_name, "__mateu_ui__", ""))
+                base = self.registry.base_of(by_name, rq.route)
                 return by_name, crud_element_type(by_name), base
         pref = self.registry.resolve_by_prefix(rq.route)
         if pref is not None:
@@ -94,7 +96,7 @@ class ListingHandlerMixin(MixinBase):
             if island is not None and listing_types(island[0]) is not None:
                 return island
             if by_name is not None and listing_types(by_name) is not None:
-                return by_name, "/" + normalize(getattr(by_name, "__mateu_ui__", ""))
+                return by_name, self.registry.base_of(by_name, rq.route)
         pref = self.registry.resolve_by_prefix(rq.route)
         if pref is not None:
             t, base = pref
@@ -216,9 +218,13 @@ class ListingHandlerMixin(MixinBase):
             return self.field_code_search(cls, rq, form_shown() if nested_lookups.is_one(aid) else None)
         if aid == "search":
             return self.listing_search(view, rq)
+        if aid == uploaded_import.ACTION and isinstance(view, UploadEnabled):
+            return self.map_result(uploaded_import.run(self._invoke, self.mapper, cls, view, rq), rq)
         # A selector dialog's row pick: write (id, label) back into the host field.
         if aid == "action-on-row-select" and issubclass(cls, Selector):
             return self.selector_row_selected(view, row_type, rq)
+        if aid == "action-on-row-" + searchable_selection.ADD_SELECTED and issubclass(cls, Selector):
+            return self.selector_rows_added(view, row_type, rq)
         # A @list_toolbar_button bulk method declared on the listing itself: a plain listing
         # dispatches it by the method's own name (Java's Listing.actions), a bridged one — and
         # any listing, through the open wildcard — as action-on-row-<method>.
@@ -461,4 +467,5 @@ class ListingHandlerMixin(MixinBase):
                 size=_whole(state.get("size"), 10),
                 sort=sort,
             ),
+            ids=id_set_filter.ids_of(state),
         )

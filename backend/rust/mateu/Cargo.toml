@@ -16,7 +16,7 @@ categories = ["web-programming", "gui"]
 
 [features]
 default = ["axum"]
-axum = ["dep:axum", "dep:tokio"]
+axum = ["dep:axum", "dep:futures-core", "dep:tokio"]
 # `NaiveDate`, `NaiveDateTime` and `NaiveTime` as fields.
 chrono = ["dep:chrono"]
 
@@ -24,6 +24,7 @@ chrono = ["dep:chrono"]
 axum = { version = "0.8", optional = true, default-features = false, features = ["tokio", "http1"] }
 base64 = "0.22"
 chrono = { version = "0.4", optional = true, default-features = false, features = ["std"] }
+futures-core = { version = "0.3", optional = true, default-features = false }
 getrandom = "0.3"
 hmac = "0.12"
 mateu-macros.workspace = true
@@ -31,12 +32,13 @@ miniz_oxide = { version = "0.8", default-features = false, features = ["with-all
 regex-lite = "0.1"
 serde.workspace = true
 serde_json.workspace = true
+sha1 = "0.10"
 sha2 = "0.10"
 tokio = { version = "1", optional = true, features = ["net", "rt"] }
 yaml-rust2 = { version = "0.13", default-features = false }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "process"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "process", "time"] }
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1"] }
 trybuild = "1"
 anyhow = "1"

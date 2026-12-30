@@ -107,7 +107,7 @@ export async function insideIsland(
   // would be read as the list's filters
   if (cameFrom && !innerRoute) Object.assign(carried, forgotten(state, recordTypes, scope));
   carried[INNER_ROUTE_KEY] = innerRoute;
-  return keptInside(cls, answer, carried, shown);
+  return keptInside(cls, answer, carried, shown, `${base}?${markers}`);
 }
 
 /** The answer of a list with no parent (its seal says so, whatever else the request carries: a record still
@@ -139,10 +139,16 @@ function forgotten(state: Json, recordTypes: (Function | undefined)[], scope: Js
   );
 }
 
-function keptInside(cls: Function, answer: Increment, carried: Json, scope: Json): Increment {
+function keptInside(cls: Function, answer: Increment, carried: Json, scope: Json, island: string): Increment {
   const own = typeName(cls);
   const fragments = ((answer["fragments"] as Json[] | undefined) ?? []).map((fragment) => {
     const page = fragment["component"] as Json | undefined;
+    // the form in a create/edit drawer is this list's too: its Save comes back inside the island, as the list's own
+    const drawn = (page?.["metadata"] as Json | undefined)?.["content"] as Json | undefined;
+    if (drawn?.["type"] === "ServerSide" && drawn["serverSideType"] === own) {
+      const form = { ...drawn, route: island, initialData: { ...(drawn["initialData"] as Json), ...carried } };
+      return { ...fragment, component: { ...page, metadata: { ...(page!["metadata"] as Json), content: form } } };
+    }
     if (page?.["type"] !== "ServerSide" || page["serverSideType"] !== own) return fragment;
     // the list's own state names its scope as the crud's fields; a form's fields are its record's
     const initial = page["initialData"] as Json | undefined;

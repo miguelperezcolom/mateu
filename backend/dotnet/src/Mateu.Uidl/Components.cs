@@ -2023,6 +2023,11 @@ public sealed record Dialog : ComponentBase
 /// drawer. (C# analogue of io.mateu.uidl.data.EmbeddedView.)</summary>
 public sealed record EmbeddedView(object View) : ComponentBase;
 
+/// <summary>A view model drawn as part of the component around it: its actions bubble to the host. A model that
+/// is a component is drawn as it is; in a dialog or a drawer it is a component of its own, as an
+/// <see cref="EmbeddedView"/>. (C# analogue of io.mateu.uidl.data.ModelViewComponent.)</summary>
+public sealed record ModelViewComponent(object ModelView) : ComponentBase;
+
 // ── [Panel] — archetype tile marker ────────────────────────────────────────────
 
 /// <summary>Marks a component property of an archetype (Dashboard, Foldout, Welcome, ItemOverview)

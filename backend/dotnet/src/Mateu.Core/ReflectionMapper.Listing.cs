@@ -147,6 +147,30 @@ internal sealed partial class ReflectionMapper
         return viewType.Find<PageSizeAttribute>() is { Value: > 0 } declared ? declared.Value : 0;
     }
 
+    /// <summary>A multi-valued field's selector (Java's PageListingBuilder): its rows can be checked, and «Add
+    /// selected» writes them all.</summary>
+    internal static ServerSideComponentDto WithAddSelected(ServerSideComponentDto component)
+    {
+        ComponentDto WithButton(ComponentDto node) => node is not ClientSideComponentDto client
+            ? node
+            : client.Metadata is CrudMetadataDto crud
+                ? client with
+                {
+                    Metadata = crud with
+                    {
+                        RowsSelectionEnabled = true,
+                        Toolbar = [.. crud.Toolbar, new ButtonDto("Add selected", SearchableSelection.AddSelected) { ButtonStyle = "primary" }],
+                    },
+                }
+                : client with { Children = client.Children.Select(WithButton).ToList() };
+
+        return component with
+        {
+            Children = component.Children.Select(WithButton).ToList(),
+            Actions = [.. component.Actions, new ActionDto(SearchableSelection.AddSelected, ValidationRequired: false, RowsSelectedRequired: true)],
+        };
+    }
+
     internal ServerSideComponentDto MapListing(Type viewType, Type filters, Type row, string route)
     {
         var title = viewType.Find<TitleAttribute>()?.Value ?? Naming.Humanize(viewType.Name);
@@ -192,6 +216,7 @@ internal sealed partial class ReflectionMapper
             ];
         var toolbar = new List<ButtonDto>();
         AddExportButtons(instance, toolbar, actions);
+        UploadImport.AddTo(viewType, toolbar, actions, 0, T);
         if (IsSelector(viewType))
         {
             // The rows of a selector dialog show a Select button (the frontend keys on the
@@ -429,6 +454,8 @@ internal sealed partial class ReflectionMapper
             toolbar.Insert(0, crudHistory);
             actions.Add(new ActionDto(IAuditable.HistoryAction, ValidationRequired: false));
         }
+        // IUploadEnabled: Import, ahead of History (Java's ListRouteResolver)
+        UploadImport.AddTo(viewType, toolbar, actions, 0, T);
         if (canDelete && display.Delete.Shown())
         {
             toolbar.Add(new ButtonDto("Delete", "delete") { Disabled = !display.Delete.Enabled(), Color = "error" });
@@ -576,6 +603,8 @@ internal sealed partial class ReflectionMapper
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
         // listing's toolbar and, on a plain listing, beside the title
         var pageToolbar = bulkButtons.ToList();
+        // IUploadEnabled: Import (Java's PageListingBuilder), ahead of History
+        if (UploadImport.AddTo(viewType, toolbar, actions, toolbar.Count, T) is { } upload) pageToolbar.Add(upload);
         if (HistoryButton(viewType, instance) is { } history)
         {
             toolbar.Add(history);
@@ -653,7 +682,7 @@ internal sealed partial class ReflectionMapper
             [], null, null, null)
         {
             Rules = MapRules(formType, entity),
-            Validations = readOnly ? [] : MapValidations(formType),
+            Validations = readOnly ? [] : MapValidations(formType, instance: entity),
             PageType = PageTypeOf(listingType),
             // an editable/creation form guards its unsaved changes, routed or in the editable
             // listing's drawer (Java's MultiView edit/new + CrudDrawerBuilder): closing it asks first
@@ -1121,7 +1150,8 @@ internal sealed partial class ReflectionMapper
     private static List<object> ListingTriggers(Type viewType, bool preload)
     {
         var triggers = new List<object>();
-        if (preload) triggers.Add(PreloadSearch());
+        // The browser reads a [RestListing]'s rows by itself: a search would put none in their place (Java's TriggerMapper).
+        if (preload && RestListingOf(viewType) is null) triggers.Add(PreloadSearch());
         triggers.AddRange(EventsOf(viewType).Triggers);
         return triggers;
     }

@@ -186,7 +186,7 @@ fn group_text(field: &FieldMeta, value: Option<&Value>) -> String {
     }
 }
 
-fn groups(drawing: &Drawing, meta: &TypeMeta, rows: &[Json]) -> Option<Vec<Value>> {
+fn groups(drawing: &Drawing, list: &dyn Model, meta: &TypeMeta, rows: &[Json]) -> Option<Vec<Value>> {
     let by = group_of(drawing, meta)?;
     let mut out: Vec<(String, usize)> = vec![];
     for row in rows {
@@ -196,7 +196,12 @@ fn groups(drawing: &Drawing, meta: &TypeMeta, rows: &[Json]) -> Option<Vec<Value
             None => out.push((text, 1)),
         }
     }
-    (!out.is_empty()).then(|| out.into_iter().map(|(value, count)| json!({"value": value, "count": count})).collect())
+    let hidden = |group: &str| {
+        let offered = drawing.offered(list.meta(), |a| a.group_action.is_some());
+        Some(offered.filter(|a| list.hooks().hides_on_group(a.id, group)).map(|a| a.id).collect::<Vec<_>>()).filter(|ids| !ids.is_empty())
+    };
+    let one = |(value, count): (String, usize)| obj(json!({"value": value, "count": count, "hiddenActions": hidden(&value)})).into();
+    (!out.is_empty()).then(|| out.into_iter().map(one).collect())
 }
 
 /// The totals add up every row, so one the caller may not see all of is not theirs.
@@ -296,9 +301,7 @@ impl Served<'_> {
                     asked.sort.retain(|s| s.field != group.id);
                     asked.sort.insert(0, Sort { field: group.id.into(), descending: false });
                 }
-                let fields: Vec<_> = row.fields.iter().filter(|f| access::may_read(drawing.who(), f)).collect();
-                let found = crud.fetch(&text).await?.into_iter().map(|r| drawing.state_of(&*r));
-                let found: Vec<Json> = found.filter(|r| says(r, &text) && fields.iter().all(|f| meets(r, f, &asked.state))).collect();
+                let found = Self::found_in(&drawing, crud, &text, &asked).await?;
                 let (total, summary) = (found.len(), totals(&drawing, row, &found));
                 let rows = Self::paged(found, &asked);
                 Ok(self.answer(list, row, Shown { rows, page: asked.page, size: asked.size, total, summary, groups: None }))
@@ -306,6 +309,41 @@ impl Served<'_> {
             (None, Some(listing)) => self.search_listing(list, listing, state, self.page_size(&listing.look())).await,
             (None, None) => Ok(Increment::default()),
         }
+    }
+
+    async fn found_in(drawing: &Drawing<'_>, crud: &dyn super::AnyCrud, text: &str, asked: &Asked) -> Result<Vec<Json>, ActionError> {
+        let fields: Vec<_> = crud.row().fields.iter().filter(|f| access::may_read(drawing.who(), f)).collect();
+        let found = crud.fetch(text).await?.into_iter().map(|r| drawing.state_of(&*r));
+        Ok(found.filter(|r| says(r, text) && fields.iter().all(|f| meets(r, f, &asked.state))).collect())
+    }
+
+    /// Every row the search of the request finds, in the order the list gives them, with the text it was for.
+    pub async fn found(&self, list: &dyn Model, state: &Json, most: usize) -> Result<Option<(&'static TypeMeta, String, Vec<Json>)>, ActionError> {
+        let (facets, drawing) = (list.facets(), self.drawing());
+        Ok(match (facets.crud, facets.listing) {
+            (Some(crud), _) => {
+                let asked = asked(&drawing, state, crud.row(), None);
+                let text = asked.state.get("searchText").and_then(Value::as_str).unwrap_or_default().to_string();
+                let rows = Self::found_in(&drawing, crud, &text, &asked).await?;
+                Some((crud.row(), text, rows))
+            }
+            (None, Some(listing)) => {
+                let (text, filters) = self.wanted(&drawing, listing, state);
+                let query = Query { text: text.clone(), filters, page: 0, size: most, sort: vec![] };
+                let found = listing.search(query).await?;
+                Some((listing.row(), text, found.rows.iter().map(|r| drawing.state_of(&**r)).collect()))
+            }
+            (None, None) => None,
+        })
+    }
+
+    /// The text and the filters a listing is asked with.
+    fn wanted(&self, drawing: &Drawing, listing: &dyn super::AnyListing, state: &Json) -> (String, super::erased::Record) {
+        let mut filters = (listing.filters().create)();
+        drawing.bind(&mut *filters, state);
+        let searches = listing.searchable() || listing.hero().is_some();
+        let text = state.get("searchText").and_then(Value::as_str).filter(|_| searches).unwrap_or_default();
+        (text.into(), filters)
     }
 
     /// `list` gives the texts of the lookups: the listing itself, or the one whose history is searched.
@@ -319,15 +357,12 @@ impl Served<'_> {
         let drawing = self.drawing();
         let row = listing.row();
         let asked = asked(&drawing, state, row, declared);
-        let mut filters = (listing.filters().create)();
-        drawing.bind(&mut *filters, state);
-        let searches = listing.searchable() || listing.hero().is_some();
-        let text = asked.state.get("searchText").and_then(Value::as_str).filter(|_| searches).unwrap_or_default().to_string();
+        let (text, filters) = self.wanted(&drawing, listing, state);
         let query = Query { text, filters, page: asked.page, size: asked.size, sort: asked.sort.clone() };
         let found = listing.search(query).await?;
         let all: Vec<Json> = found.rows.iter().map(|r| drawing.state_of(&**r)).collect();
         let summary = if may_see_totals(&drawing, row) { found.summary.or_else(|| totals(&drawing, row, &all)) } else { None };
-        let groups = groups(&drawing, row, &all);
+        let groups = groups(&drawing, list, row, &all);
         let (rows, size, total) = match found.total {
             Some(total) => (all, found.page_size.unwrap_or(asked.size), total),
             None => {

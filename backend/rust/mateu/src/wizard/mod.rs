@@ -6,8 +6,9 @@ use crate::core::drawing::Drawing;
 use crate::core::increment::Increment;
 use crate::core::request::{Answer, Exchange};
 use crate::core::sync::{Made, Outcome};
-use crate::core::validation::{TITLE, described, is_blank};
-use crate::effect::{ActionError, Effect, UserError};
+use crate::core::validation::{NOT_READ, TITLE, described, is_blank};
+use crate::effect::{ActionError, Effect, Message, Pending, UiCommand, UserError};
+use crate::listing::Offer;
 use crate::meta::TypeMeta;
 use drawn::Steps;
 
@@ -40,6 +41,53 @@ pub trait Wizard: Send + Sync {
     }
 }
 
+/// A wizard that is left half-way and taken up again: each step has the buttons Save, and Save and close. What is in it is
+/// not checked, since it is not finished. Whose the draft is, is for its code to say: it has the caller in `Page::opened`.
+pub trait Draftable: Wizard {
+    /// Keeps what there is. `Effect::None` tells the user that the draft is saved; any other is what they get.
+    fn save_draft(&self) -> impl Future<Output = Result<Effect, ActionError>> + Send;
+    /// Where Save and close goes. With `Effect::None`, to `/`; a message takes the place of the one that says the draft is
+    /// saved; any other is what happens.
+    fn close_draft(&self) -> Effect {
+        Effect::None
+    }
+    /// The step the wizard opens on: the one the user left. `None` for the first.
+    fn resume_step(&self) -> impl Future<Output = Result<Option<i64>, ActionError>> + Send {
+        async { Ok(None) }
+    }
+    fn save_draft_button(&self) -> Offer {
+        Offer::On
+    }
+    fn save_and_close_button(&self) -> Offer {
+        Offer::On
+    }
+}
+
+/// A `Draftable`, as the core asks it.
+pub trait AnyDraftable: Send + Sync {
+    fn save_draft(&self) -> Pending<'_, Effect>;
+    fn close_draft(&self) -> Effect;
+    fn resume_step(&self) -> Pending<'_, Option<i64>>;
+    fn button(&self, action_id: &str) -> Offer;
+}
+impl<T: Draftable> AnyDraftable for T {
+    fn save_draft(&self) -> Pending<'_, Effect> {
+        Box::pin(Draftable::save_draft(self))
+    }
+    fn close_draft(&self) -> Effect {
+        Draftable::close_draft(self)
+    }
+    fn resume_step(&self) -> Pending<'_, Option<i64>> {
+        Box::pin(Draftable::resume_step(self))
+    }
+    fn button(&self, action_id: &str) -> Offer {
+        if action_id == SAVE_DRAFT { self.save_draft_button() } else { self.save_and_close_button() }
+    }
+}
+
+const SAVE_DRAFT: &str = "saveDraft";
+const SAVE_AND_CLOSE: &str = "saveAndClose";
+
 /// The button to skip a step that can be skipped.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum SkipButton {
@@ -61,11 +109,23 @@ pub(crate) async fn for_type(exchange: Exchange<'_>, page: &'static TypeMeta) ->
     let mut made = exchange.made(page, &mut drawing)?;
     exchange.with_lists(&mut drawing, &*made.page).await?;
     let steps = Steps::of(page);
-    let step = made.state.get(STEP).and_then(serde_json::Value::as_f64).map_or(1, |n| n as i64).clamp(1, steps.total);
+    let mut step = made.state.get(STEP).and_then(serde_json::Value::as_f64).map_or(1, |n| n as i64).clamp(1, steps.total);
+    let facets = made.page.facets();
+    // Only when it opens: who is in it already is where they are.
+    if let (Some(wizard), Some(drafts)) = (facets.wizard, facets.draftable)
+        && exchange.rq.is_load()
+        && !exchange.rq.component_state.contains_key(STEP)
+        && let Some(left) = drafts.resume_step().await?.filter(|left| steps.applicable(wizard).contains(left))
+    {
+        step = left;
+    }
     drawing.step = Some(step);
     let id = exchange.rq.action_id.as_str();
     if id.is_empty() {
         return Ok(Some(at(exchange, &drawing, &made, step)));
+    }
+    if id == SAVE_DRAFT || id == SAVE_AND_CLOSE {
+        return draft(exchange, &drawing, &made, step).await.map(Some);
     }
     let completes = steps.completion.is_some_and(|c| c.id == id);
     if !completes && !MOVES.contains(&id) {
@@ -74,7 +134,7 @@ pub(crate) async fn for_type(exchange: Exchange<'_>, page: &'static TypeMeta) ->
             Outcome::Effect(effect) => after(exchange, &drawing, &made, effect, step),
         }));
     }
-    if completes { complete(exchange, &drawing, made, step).await } else { travel(exchange, &drawing, made, step) }.map(Some)
+    if completes { complete(exchange, &drawing, made, step).await } else { travel(exchange, &drawing, made, step).await }.map(Some)
 }
 
 /// The page at a step.
@@ -119,10 +179,11 @@ async fn complete(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made,
         return Err(UserError::new("The wizard cannot complete from this step").into());
     };
     ensure_filled(drawing, &made, steps.applicable_until(&*made.page, step))?;
+    exchange.ensure_own(drawing, &made, action).await?;
     if let Some(veto) = made.page.steps().and_then(|w| w.before_step(step, steps.total)) {
         return Ok(after(exchange, drawing, &made, veto, step));
     }
-    let outcome = exchange.run_own(drawing, &mut made, action).await?;
+    let outcome = exchange.run_own(&mut made, action).await?;
     Ok(match outcome {
         Effect::Message(message) if message.is_error() => after(exchange, drawing, &made, Effect::Message(message), step),
         Effect::None | Effect::Refresh | Effect::Message(_) => {
@@ -133,8 +194,35 @@ async fn complete(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made,
     })
 }
 
+/// Keeps what there is, and leaves if that is what was asked.
+async fn draft(exchange: Exchange<'_>, drawing: &Drawing<'_>, made: &Made, step: i64) -> Result<Increment, ActionError> {
+    let id = exchange.rq.action_id.as_str();
+    let has_form = !Steps::of(made.page.meta()).is_result(step);
+    let Some(drafts) = made.page.facets().draftable.filter(|d| has_form && d.button(id) == Offer::On) else {
+        return Ok(at(exchange, drawing, made, step));
+    };
+    // It would be saved as another value, and the user would not know.
+    if let Some(lost) = made.unread.iter().find(|u| !u.blank) {
+        return Err(UserError::titled(TITLE, format!("{}: {NOT_READ}", lost.key)).into());
+    }
+    exchange.about_to_run(Some(made.page.meta()), &[SAVE_DRAFT, id]).await?;
+    let saved = drafts.save_draft().await?;
+    let is_wrong = matches!(&saved, Effect::Message(message) if message.is_error());
+    let told = || Effect::from(Message::success(drawing.t("Draft saved")));
+    if id == SAVE_DRAFT || is_wrong {
+        return Ok(after(exchange, drawing, made, if matches!(saved, Effect::None) { told() } else { saved }, step));
+    }
+    let (told, there) = match (drafts.close_draft(), saved) {
+        (Effect::Message(own), _) => (own.into(), Effect::navigate("/")),
+        (close, saved) => {
+            (if matches!(saved, Effect::Message(_)) { saved } else { told() }, if matches!(close, Effect::None) { Effect::navigate("/") } else { close })
+        }
+    };
+    Ok(after(exchange, drawing, made, Effect::Many(vec![told, UiCommand::mark_as_clean().into(), there]), step))
+}
+
 /// Back, on, over a step, or to one that is already done.
-fn travel(exchange: Exchange, drawing: &Drawing, mut made: Made, step: i64) -> Result<Increment, ActionError> {
+async fn travel(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made, step: i64) -> Result<Increment, ActionError> {
     let steps = Steps::of(made.page.meta());
     let Some(wizard) = made.page.facets().wizard else { return Ok(Increment::default()) };
     let mut forward = false;
@@ -147,6 +235,7 @@ fn travel(exchange: Exchange, drawing: &Drawing, mut made: Made, step: i64) -> R
                 let next = steps.next(wizard, step);
                 if next.is_none() {
                     ensure_filled(drawing, &made, steps.applicable_until(&*made.page, step))?;
+                    exchange.about_to_run(Some(made.page.meta()), &["finish", "next"]).await?;
                     let effect = made.page.steps().map_or(Ok(Effect::None), |w| w.finish())?;
                     return Ok(after(exchange, drawing, &made, effect, step));
                 }

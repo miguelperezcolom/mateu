@@ -11,6 +11,7 @@ from datetime import (
 )
 from decimal import Decimal
 from enum import Enum
+from uuid import UUID
 import hashlib
 import json
 import re
@@ -29,10 +30,11 @@ from mateu_ui.uidl import (
     Searchable,
 )
 
-from .. import row_editing
+from .. import searchable_selection, row_editing
 
 from .. import action_guard, held_values, multilingual, nested_forms, nested_lookups, validation
 from ..mapper import ReflectionMapper
+from ..mapper.crud_modes import record_id_field
 from ..naming import (
     camel_case,
     humanize,
@@ -87,10 +89,11 @@ class ResponseHelpersMixin(MixinBase):
         from .. import routed_tabs
 
         routes = getattr(self, "routes", None)
+        declared = self.registry.path_params(route)
         if routes is None:
-            return {}
+            return declared
         match = routed_tabs.entry_of(routes, route, server_side_type, self.registry.known_type(server_side_type))
-        return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else {}
+        return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else declared
 
     def _with_page_seal(self, component, rq: RunActionRq | None):
         """A page with the seal of what the server says its lists are about (``page_scope``)."""
@@ -180,11 +183,20 @@ class ResponseHelpersMixin(MixinBase):
             if not self.mapper._permitted(f) or camel_case(f.name) in yaml_hidden.get():
                 continue
             value = getattr(instance, f.name, None)
+            searchable = f.marker(Searchable)
+            field_id = camel_case(f.name)
+            if searchable is not None and searchable_selection.is_multi_valued(f.type):
+                # the chips and the joined text of a multi-valued field, empty too
+                ids = [v for v in value if v is not None] if isinstance(value, (list, tuple, set, frozenset)) else []
+                selector = searchable.selector() if ids else None
+                labels = searchable_selection.labels_of(field_id, ids, supplier_host, selector)
+                data = data or {}
+                data[field_id + searchable_selection.LABELS_SUFFIX] = labels
+                data[field_id + searchable_selection.LABEL_SUFFIX] = ", ".join(labels.values())
+                continue
             if value is None or held_values.said(self.mapper, value) in (None, ""):
                 continue
-            field_id = camel_case(f.name)
             label = None
-            searchable = f.marker(Searchable)
             if searchable is not None:
                 selector = searchable.selector()
                 if isinstance(selector, LookupLabelSupplier):
@@ -338,6 +350,8 @@ class ResponseHelpersMixin(MixinBase):
         parent = {name: value for name, value in page_scope.address().items() if name in own}
         parent.update({camel_case(name): value for name, value in routed_tabs.scope_values_for(type(crud)).items()})
         parent.update(scope_seals.sealed(scope_seals.fixed_scope(self.mapper, type(crud), rq)))
+        # the parent's id (``cust/:id/orders``) is never the record's own
+        parent.pop(camel_case(record_id_field(type(record)) or ""), None)
         if parent:
             # the parent of one that has it already is not to be changed by opening it under another; a zero or
             # an empty text is one too, but in a record that is new
@@ -572,6 +586,8 @@ class ResponseHelpersMixin(MixinBase):
                 return float(raw)
             if target is Decimal:
                 return Decimal(str(raw))
+            if target is UUID:
+                return raw if isinstance(raw, UUID) else UUID(str(raw))
             if target is date:
                 return date.fromisoformat(raw)
             if target is datetime:

@@ -1075,6 +1075,8 @@ def add_mateu(
             debug=show_details,
             oracle_cdn=oracle_cdn,
             app_type=presented_by(),
+            # @meta: the class routed at this mount, else the @app class
+            meta_type=registry.resolve(None, prefix) or registry.app_type,
             build_id=lambda: skew.build_id,
             forwarded_prefix_trusted=(
                 ui_page.forwarded_prefix_trusted_from_env()
@@ -1245,6 +1247,7 @@ class MateuUiMiddleware:
         debug: bool = False,
         oracle_cdn: str | None = None,
         app_type: type | None = None,
+        meta_type: type | None = None,
         build_id: Callable[[], str] | None = None,
         forwarded_prefix_trusted: bool = False,
         public_base_path: str | None = None,
@@ -1254,6 +1257,7 @@ class MateuUiMiddleware:
         self.public_base_path = public_base_path
         self.oracle_cdn = oracle_cdn
         self.app_type = app_type
+        self.meta_type = meta_type
         self.build_id = build_id
         self.renderer = renderer
         # the mount as a path ("" for the root, "/shop" otherwise), whatever spelling it was given in
@@ -1289,6 +1293,7 @@ class MateuUiMiddleware:
             # under a root_path / MATEU_PUBLIC_BASE_PATH / a trusted X-Forwarded-Prefix the page is
             # written for the PUBLIC path
             public_base.of(root_path, self.public_base_path or forwarded_prefix),
+            self.meta_type,
         )
         return "text/html; charset=utf-8", html.encode("utf-8"), ui_page.REVALIDATE_CACHE_CONTROL
 

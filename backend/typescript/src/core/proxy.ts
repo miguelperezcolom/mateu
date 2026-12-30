@@ -3,9 +3,9 @@
 // RestProxy, Python sync_handler/proxy). A failed call answers `_restfetchError {status, message}`
 // — an empty `_restfetch` would read as success, and the renderer toasted "Saved" over a write that
 // never happened.
+import { requireStepUp } from "./stepUp.js";
 import type { Json } from "../dtos/build.js";
 import { increment } from "./sync.js";
-import { MateuForbiddenException } from "../uidl/messages.js";
 import { trimTrailingSlashes } from "./paths.js";
 import type { RestDataSource } from "./restSources.js";
 import { refuseUnreadable } from "./unreadable.js";
@@ -169,9 +169,7 @@ export class RestProxy {
   /** Calls `source` with `state`; its JSON answer (an empty body is `{}`), or a ProxyError. */
   async fetch(source: RestDataSource, state: Json): Promise<unknown> {
     if (source.unreadable) refuseUnreadable(source.unreadable, console);
-    if (source.stepUp) {
-      throw new MateuForbiddenException(`Forbidden: the source '${source.ref}' declares stepUp, and the TypeScript backend cannot ask the user for that confirmation yet. Take stepUp out of its entry, or serve the page from another backend`);
-    }
+    if (source.stepUp) requireStepUp(source.stepUp);
     const template = source.url || "?";
     let url: string;
     try {

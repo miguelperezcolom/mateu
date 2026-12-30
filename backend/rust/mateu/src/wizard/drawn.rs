@@ -1,12 +1,14 @@
 //! A wizard on the wire: where the user is, the fields of the step and the buttons to leave it.
 
-use super::{STEP, SkipButton, Wizard};
+use super::{AnyDraftable, SAVE_AND_CLOSE, SAVE_DRAFT, STEP, SkipButton, Wizard};
 use crate::Model;
 use crate::core::build::{Node, new_id, obj, on, said};
 use crate::core::drawing::Drawing;
 use crate::core::request::Rq;
 use crate::core::state::SEAL;
-use crate::core::view::{title_of, wire_action};
+use crate::core::view::wire_action;
+use crate::definitions::REST_FETCH;
+use crate::listing::Offer;
 use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
 use serde_json::{Value, json};
 
@@ -35,7 +37,11 @@ impl Steps {
     pub fn applies(&self, wizard: &dyn Wizard, step: i64) -> bool {
         step > self.last() || wizard.step_applies(step)
     }
-    fn applicable(&self, wizard: &dyn Wizard) -> Vec<i64> {
+    /// The one with nothing to fill in.
+    pub fn is_result(&self, step: i64) -> bool {
+        self.completion.is_some() && self.total > 1 && step == self.total
+    }
+    pub fn applicable(&self, wizard: &dyn Wizard) -> Vec<i64> {
         (1..=self.last()).filter(|s| self.applies(wizard, *s)).collect()
     }
     pub fn applicable_until(&self, page: &dyn Model, step: i64) -> Vec<i64> {
@@ -59,12 +65,12 @@ impl Steps {
     }
 }
 
-/// `label` or `Step 2`.
-fn named(wizard: &dyn Wizard, step: i64) -> String {
-    wizard.step_title(step).unwrap_or_else(|| format!("Step {step}"))
-}
-
 impl Drawing<'_> {
+    /// `label` or `Step 2`.
+    fn named(&self, wizard: &dyn Wizard, step: i64) -> String {
+        wizard.step_title(step).map_or_else(|| format!("Step {step}"), |title| self.t(&title))
+    }
+
     /// The wizard at the drawing's step.
     pub fn wizard(&self, page: &dyn Model, rq: &Rq) -> Value {
         let (meta, facets) = (page.meta(), page.facets());
@@ -72,14 +78,14 @@ impl Drawing<'_> {
         let steps = Steps::of(meta);
         let step = self.step.unwrap_or(1).clamp(1, steps.total);
         let has_result = steps.completion.is_some() && steps.total > 1;
-        let is_result = has_result && step == steps.total;
+        let is_result = steps.is_result(step);
         let look = meta.wizard.clone().unwrap_or_default();
         let kind = look.progress.as_deref().unwrap_or("bar");
-        let title = Node::new("Text", json!({"text": self.t(&title_of(page)), "container": "h2"})).style("margin: 0;").done();
+        let title = Node::new("Text", json!({"text": self.title_of(page), "container": "h2"})).style("margin: 0;").done();
 
         let shown: Vec<i64> = (1..=if has_result { steps.total - 1 } else { steps.total }).filter(|s| steps.applies(wizard, *s)).collect();
         let position = if is_result { shown.len() } else { shown.iter().filter(|s| **s <= step).count().max(1) };
-        let result_title = has_result.then(|| named(wizard, steps.total));
+        let result_title = has_result.then(|| self.named(wizard, steps.total));
         let marks = |titled: bool| -> Vec<Value> {
             let status = |s: i64| {
                 if is_result || s < step {
@@ -90,14 +96,14 @@ impl Drawing<'_> {
                     "upcoming"
                 }
             };
-            let title = |s: i64| if titled { named(wizard, s) } else { format!("Step {s}") };
+            let title = |s: i64| if titled { self.named(wizard, s) } else { format!("Step {s}") };
             shown.iter().map(|s| json!({"id": format!("step-{s}"), "title": title(*s), "status": status(*s)})).collect()
         };
         let progress = if kind == "steps" {
             Node::new("ProgressSteps", json!({"steps": marks(true), "resultTitle": result_title})).id("fieldId")
         } else {
             let place = self.t("Step {0} of {1}").replace("{0}", &position.to_string()).replace("{1}", &shown.len().to_string());
-            let text = match said(wizard.step_title(step).as_deref()) {
+            let text = match said(self.opt_t(wizard.step_title(step).as_deref()).as_deref()) {
                 name if is_result => name.map(String::from),
                 Some(name) => Some(format!("{place} · {name}")),
                 None => Some(place),
@@ -115,7 +121,7 @@ impl Drawing<'_> {
             Some("accumulative") => self.answers_so_far(page, wizard, &steps, step).into_iter().chain([card()]).collect(),
             _ => vec![card()],
         };
-        let buttons = if is_result { vec![] } else { self.step_buttons(wizard, &steps, step, (look.back.as_deref(), look.next.as_deref())) };
+        let buttons = if is_result { vec![] } else { self.step_buttons(wizard, facets.draftable, &steps, step, (look.back.as_deref(), look.next.as_deref())) };
         body.push(Node::new("HorizontalLayout", json!({"justification": "END"})).children(buttons).style("margin-top: 1rem;").done());
 
         let stacked = |children: Vec<Value>| Node::new("VerticalLayout", json!({})).children(children).style("width: 100%").done();
@@ -167,7 +173,7 @@ impl Drawing<'_> {
     fn accordion(&self, page: &dyn Model, wizard: &dyn Wizard, steps: &Steps, step: i64, is_result: bool) -> Value {
         let panel = |s: i64| {
             let form = if s > step { vec![] } else { vec![self.step_card(page, s, s < step || is_result)] };
-            let props = json!({"label": named(wizard, s), "active": on(s == step), "disabled": on(s > step)});
+            let props = json!({"label": self.named(wizard, s), "active": on(s == step), "disabled": on(s > step)});
             Node::new("AccordionPanel", props).children(vec![Node::new("Div", json!({})).children(form).style("width: 100%;").done()]).done()
         };
         let panels = (1..=steps.total).filter(|s| steps.applies(wizard, *s)).map(panel).collect();
@@ -186,7 +192,7 @@ impl Drawing<'_> {
                 continue;
             }
             let look = "margin: 0.5rem 0 0.15rem 0; color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s);";
-            lines.push(text(&named(wizard, s), "h5").style(look).done());
+            lines.push(text(&self.named(wizard, s), "h5").style(look).done());
             for (field, answer) in answers {
                 let label = text(&format!("{}:", self.label(Some(page), field)), "span");
                 let label = label.style("font-weight: 600; min-width: 8rem; color: var(--lumo-secondary-text-color);").done();
@@ -224,7 +230,14 @@ impl Drawing<'_> {
         said(Some(&text)).map(String::from)
     }
 
-    fn step_buttons(&self, wizard: &dyn Wizard, steps: &Steps, step: i64, (back, next): (Option<&str>, Option<&str>)) -> Vec<Value> {
+    fn step_buttons(
+        &self,
+        wizard: &dyn Wizard,
+        drafts: Option<&dyn AnyDraftable>,
+        steps: &Steps,
+        step: i64,
+        (back, next): (Option<&str>, Option<&str>),
+    ) -> Vec<Value> {
         let button = |label: &str, id: &str, style: Option<&str>| {
             Node::new("Button", json!({"label": self.t(label), "actionId": id, "buttonStyle": style, "color": "normal"})).done()
         };
@@ -244,6 +257,15 @@ impl Drawing<'_> {
                 skip["metadata"]["disabled"] = true.into();
             }
             out.push(skip);
+        }
+        for (label, id) in [("Save", SAVE_DRAFT), ("Save and close", SAVE_AND_CLOSE)] {
+            let Some(offer) = drafts.map(|d| d.button(id)).filter(|offer| *offer != Offer::Off) else { continue };
+            let mut save = button(label, id, None);
+            save["id"] = id.into();
+            if offer == Offer::Disabled {
+                save["metadata"]["disabled"] = true.into();
+            }
+            out.push(save);
         }
         if let Some(action) = steps.completion.filter(|_| steps.offered_early(wizard, step)) {
             out.push(completion(action, None));
@@ -265,9 +287,16 @@ impl Drawing<'_> {
             out.push(wire_action(action.id, Some(action), true).into());
         }
         if !is_result {
-            out.extend([plain("skip", false), plain("back", false)]);
+            out.push(plain("skip", false));
+            if page.facets().draftable.is_some() {
+                out.extend([plain(SAVE_DRAFT, false), plain(SAVE_AND_CLOSE, false)]);
+            }
+            out.push(plain("back", false));
         }
         out.extend(self.inner_actions(page).into_iter().map(Value::from));
+        if self.asks_the_server(page) {
+            out.push(plain(REST_FETCH, false));
+        }
         out
     }
 }

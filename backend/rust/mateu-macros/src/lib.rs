@@ -253,12 +253,27 @@ pub fn actions(args: proc_macro::TokenStream, item: proc_macro::TokenStream) -> 
 
 /// The traits a screen may implement besides `Page`: the members of `mateu::Facets`, each with its probe in
 /// `mateu/src/probe.rs`.
-const FACETS: &[&str] = &["app", "listing", "wizard", "crud", "navigable", "editable", "creatable", "deletable", "audited", "editable_view", "collection"];
+const FACETS: &[&str] = &[
+    "app",
+    "listing",
+    "wizard",
+    "draftable",
+    "crud",
+    "navigable",
+    "editable",
+    "creatable",
+    "deletable",
+    "audited",
+    "editable_view",
+    "collection",
+    "notifications",
+    "global_search",
+];
 
 /// Shown, not run: these answer a value while the page is drawn.
 const READS: &[&str] = &["banner", "kpi", "app_context"];
 /// They only qualify another attribute.
-const QUALIFIERS: &[&str] = &["label", "shortcut", "eyes_only", "disabled_unless"];
+const QUALIFIERS: &[&str] = &["label", "shortcut", "eyes_only", "disabled_unless", "rest_action"];
 
 fn is_ours(attribute: &syn::Attribute) -> bool {
     attribute.path().get_ident().is_some_and(|i| METHOD.iter().any(|(n, _)| i == n))

@@ -254,3 +254,20 @@ public sealed class WizardLabelsAttribute : Attribute
     public string Back { get; init; } = "";
     public string Next { get; init; } = "";
 }
+
+/// <summary>A rule of a form, checked on the client: while <c>Condition</c> (an expression over <c>state</c>)
+/// is falsy the form cannot be submitted and <c>Message</c> shows on <c>FieldId</c>. (C# analogue of
+/// io.mateu.uidl.data.Validation.)</summary>
+public sealed record Validation(string Condition, string FieldId, string Message);
+
+/// <summary>A view that supplies its form's validations at runtime: they REPLACE the ones derived from its
+/// annotations, on the client and in the server's check. (C# analogue of ValidationSupplier.)</summary>
+public interface IValidationSupplier
+{
+    IReadOnlyList<Validation> Validations();
+}
+
+/// <summary>A page authored over a crud's sub-screen keeps only its own buttons. (C# analogue of
+/// @NoCrudNavigation.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class NoCrudNavigationAttribute : Attribute;

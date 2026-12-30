@@ -1,6 +1,10 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import type { LinkSupplier } from "../../uidl/components.js";
+import { declaredSource, sourceForClient } from "../declaredSources.js";
+import { Exporters } from "../export.js";
+import type { RestDataSource } from "../restSources.js";
 import { callerHolds, isLocked, leftEnabled, leftOpen, mayReadField, mayReadIn, readableState } from "../fieldAccess.js";
 import { ofNestedForm } from "../nestedState.js";
 import { gridRows, readable } from "../heldValues.js";
@@ -52,6 +56,8 @@ import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
 import { rowValidations } from "../validation.js";
 import { keyFigure, rowCell, toWire } from "../values.js";
 import { defaultGridLayout, offeredGridLayouts } from "../gridLayouts.js";
+
+import type { TranslationRegistry } from "../translations.js";
 
 export type Translator = (text: string) => string;
 
@@ -129,8 +135,13 @@ export function stateExpression(key: string): string {
 
 export class Mapper {
   translator?: Translator;
+  /** The translation catalogue (`${i18n.key}`), set by `createSyncHandler`. */
+  translations?: TranslationRegistry;
   /** The registered file stores and the upload-ticket secret. */
   uploads?: Uploads;
+  exporters = new Exporters();
+  /** Whether this caller's saved listing views live on the server (AppDto.savedViewsOnServer). */
+  savedViewsOnServer: () => boolean = () => false;
   /** The prefix the fields being mapped carry (`supplier-` inside an inline supplier). */
   prefix = "";
   level = 0;
@@ -140,6 +151,8 @@ export class Mapper {
   tabKeys: string[] = [];
   /** Live UI push is on: the App says `agentPush: true` (set when the MCP push switch is on). */
   agentPushEnabled = false;
+  /** Remote push is on: something sends the pushes (`pushSender`). */
+  pushEnabled = false;
 
   /** Maps a tab's content with its key added to the enclosing tab keys (a tab without one adds none). */
   withinTab<T>(key: string | undefined, fn: () => T): T {
@@ -169,8 +182,16 @@ export class Mapper {
     this.translator = options.translator;
   }
 
+  /** A text as the request reads it: its `${i18n.…}` resolved, then the app's translator, then — a text that IS a key
+   *  of the catalogue — that key's message (Java's DefaultTranslator). */
   T(text: string): string {
-    return this.translator ? this.translator(text) : text;
+    const catalogue = typeof text === "string" ? this.translations : undefined;
+    let said = catalogue ? catalogue.interpolate(text) : text;
+    if (this.translator) {
+      said = this.translator(said);
+      if (catalogue && typeof said === "string") said = catalogue.interpolate(said);
+    }
+    return (catalogue?.hasTranslations() ? catalogue.message(said) : undefined) ?? said;
   }
 
   optT(text: string | null | undefined): string | undefined {
@@ -425,6 +446,7 @@ export class Mapper {
       style,
       autocomplete: this.inputPurpose(f.marker<string>("autocomplete"), stereotype, ro),
       fieldActions: this.fieldButtons(f),
+      link: (instance as Partial<LinkSupplier> | undefined)?.link?.(fieldId) ?? f.marker<Json>("linkTo"),
       optionsSource: this.restOptionsOf(f),
       tones: statusBadge ? statusTonesOf(f) : undefined,
     });
@@ -434,10 +456,8 @@ export class Mapper {
   restOptionsOf(f: FieldInfo): Json | undefined {
     const spec = f.marker<Json>("restOptions");
     if (!spec) return undefined;
-    if (spec["source"]) return { ref: spec["source"] };
-    const { source: _s, ...rest } = spec;
-    void _s;
-    return stripUndefined({ method: "GET", ...rest });
+    // by reference, what is written here wins over the entry; inline, the method is GET
+    return sourceForClient(declaredSource(spec, "GET"));
   }
 
   fieldButtons(f: FieldInfo): Json[] | undefined {
@@ -540,8 +560,8 @@ export class Mapper {
     const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: readableState(cls, initial, marker ? unreadableContext(f, instance) : []), actions: [], style: "width: 100%;" } as unknown as ComponentDto;
     let content: ComponentDto = wrapper;
     if (marker) {
-      const heading = subresourceTitle(f);
-      const pageTitle = classMarker<string>(instance.constructor, "title") ?? "";
+      const heading = this.T(subresourceTitle(f));
+      const pageTitle = this.T(classMarker<string>(instance.constructor, "title") ?? "");
       const showTitle =
         marker.showTitle &&
         !(currentTab && (heading.toLowerCase() === currentTab[0].toLowerCase() || (currentTab[1] === 1 && currentTab[2] === 1))) &&
@@ -550,7 +570,7 @@ export class Mapper {
       if (showTitle) parts.push(client(meta("Text", { text: heading, container: "h3", noMargins: true }), { style: "", cssClasses: "mateu-subresource-title" }));
       if (marker.help) {
         parts.push(
-          client(meta("Text", { text: marker.help, container: "p", noMargins: true }), {
+          client(meta("Text", { text: this.T(marker.help), container: "p", noMargins: true }), {
             style: "color: var(--lumo-secondary-text-color, #666); margin: 0 0 .5rem 0;",
             cssClasses: "mateu-subresource-help",
           }),
@@ -1527,7 +1547,7 @@ export class Mapper {
         if (v !== undefined && v !== null) children = [...children, ...(Array.isArray(v) ? v : [v]).map((x) => this.mapComponent(x as Component))];
         continue;
       }
-      props[k] = this.mapProp(v);
+      props[k] = this.mapProp(v, k);
     }
     if ((wireType === "Dialog" || wireType === "Drawer") && "bind" in props) this.bindOverlay(props);
     const special = this.specialMetadata(wireType, c as Component, props, children);
@@ -1561,7 +1581,9 @@ export class Mapper {
     props["footer"] = this.mapComponent(new HorizontalLayout({ content: content as Component[], spacing: true, style: "width: 100%; justify-content: flex-end;" }));
   }
 
-  private mapProp(v: unknown): unknown {
+  /** `key`: the property it is the value of. A REST source goes as the client may see it. */
+  private mapProp(v: unknown, key = "", inAction = false): unknown {
+    if ((key.endsWith("Source") || (inAction && key === "source")) && v && typeof v === "object" && !Array.isArray(v) && !isComponent(v)) return sourceForClient(v as RestDataSource);
     if (v instanceof Component || isComponent(v)) return this.mapComponent(v as Component);
     if (Array.isArray(v)) return v.map((x) => this.mapProp(x));
     if (v instanceof Date) return toWire(undefined, v);
@@ -1570,12 +1592,12 @@ export class Mapper {
       const theirs = readable(this, undefined, v, (same) => same);
       if (theirs !== v) return theirs;
       const out: Json = {};
-      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x);
+      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x, k, key === "restAction");
       return out;
     }
     if (v && typeof v === "object") {
       const out: Json = {};
-      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x);
+      for (const [k, x] of Object.entries(v)) out[k] = this.mapProp(x, k, key === "restAction");
       return out;
     }
     return v;
@@ -1706,6 +1728,8 @@ export class Mapper {
         delete props["columns"];
         return { metadata: meta("ResponsiveGrid", { ...props, gridTemplateColumns: columns?.length ? columns.join(" ") : undefined }), children: [...content, ...children] };
       }
+      case "DropZone":
+        return { metadata: meta("DropZone", { ...props, parameters: props["parameters"] ?? {} }), children };
       case "Notice": {
         const content = (props["content"] ?? []) as ComponentDto[];
         delete props["content"];
@@ -1957,6 +1981,7 @@ function matrixGridMetadata(props: Json): Json {
 
 const CHILD_KEYS: Record<string, string[]> = {
   Form: ["content"],
+  DropZone: ["content"],
   VerticalLayout: ["content"],
   HorizontalLayout: ["content"],
   Div: ["content"],

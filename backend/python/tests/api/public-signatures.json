@@ -1390,6 +1390,7 @@
     "can_create": [],
     "can_delete": [],
     "can_edit": [],
+    "can_view": [],
     "csv_exportable": [],
     "delete": [
      [
@@ -1861,6 +1862,30 @@
     "attachment",
     "inline"
    ]
+  },
+  "DocumentRenderer": {
+   "class": [],
+   "members": {
+    "render": [
+     [
+      "html",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "setup",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "render_a4": [
+     [
+      "html",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "Draftable": {
    "class": [],
@@ -2794,6 +2819,7 @@
     "can_create": [],
     "can_delete": [],
     "can_edit": [],
+    "can_view": [],
     "csv_exportable": [],
     "delete": [
      [
@@ -4720,6 +4746,79 @@
     ]
    ]
   },
+  "PageSetup": {
+   "class": [
+    [
+     "paper",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "landscape",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "margin_mm",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "header",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "footer",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "a4": [],
+    "letter": [],
+    "with_footer": [
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "with_header": [
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "with_landscape": [
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "with_margin_mm": [
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "with_title": [
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "PageSizeSupplier": {
    "class": [],
    "members": {
@@ -4821,6 +4920,12 @@
     "MEDIUM",
     "NARROW",
     "WIDE"
+   ]
+  },
+  "Paper": {
+   "enum": [
+    "A4",
+    "LETTER"
    ]
   },
   "Password": {
@@ -5937,6 +6042,11 @@
      "pageable",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "ids",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -6041,6 +6151,13 @@
     "selected": [
      [
       "row",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "selected_items": [
+     [
+      "rows",
       "POSITIONAL_OR_KEYWORD",
       false
      ]
@@ -6912,6 +7029,23 @@
     "on_success",
     "on_value_change"
    ]
+  },
+  "UploadEnabled": {
+   "class": [],
+   "members": {
+    "process_upload": [
+     [
+      "file_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ]
+   }
   },
   "UploadRequest": {
    "class": [
@@ -7908,6 +8042,30 @@
     ]
    ]
   },
+  "meta": {
+   "function": [
+    [
+     "content",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "name",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "http_equiv",
+     "KEYWORD_ONLY",
+     true
+    ],
+    [
+     "charset",
+     "KEYWORD_ONLY",
+     true
+    ]
+   ]
+  },
   "mobile_app": {
    "function": [
     [
@@ -7953,6 +8111,9 @@
    ]
   },
   "no_breadcrumbs": {
+   "function": []
+  },
+  "no_crud_navigation": {
    "function": []
   },
   "offline": {

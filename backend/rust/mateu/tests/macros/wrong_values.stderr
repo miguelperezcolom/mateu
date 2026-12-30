@@ -81,7 +81,7 @@ error[E0277]: an action cannot return `Duration`
 14 |     fn save(&self) -> std::time::Duration {
    |                    ^ the trait `IntoEffect` is not implemented for `Duration`
    |
-   = note: it can return: (), Effect, Message, UiCommand, a Component, a String (shown as a message), a Vec or an Option of them, or a Result of any
+   = note: it can return: (), Effect, Message, UiCommand, a Document, a Component, a String (shown as a message), a Vec or an Option of them, or a Result of any
    = help: the following other types implement trait `IntoEffect`:
              &str
              ()

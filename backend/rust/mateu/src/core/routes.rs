@@ -196,14 +196,14 @@ fn tab_label(route: &Route) -> String {
 impl Exchange<'_> {
     /// Refuses a route closed to the caller, or under one that is.
     pub fn ensure_open_route(&self, route: &str) -> Result<(), ActionError> {
-        let who = self.request.identity.as_ref();
+        let who = self.who();
         for link in self.mateu.routes().chain(route) {
             access::ensure_may_open(who, link.of.meta())?;
-            if !access::holds(who, link.of.eyes_only.as_ref()) {
+            if !access::holds(who.identity, link.of.eyes_only.as_ref()) {
                 return Err(Forbidden(format!("route {} denied by its eyes_only", link.path)).into());
             }
         }
-        if self.mateu.definitions().specs.routes.refuses(who, route) {
+        if self.mateu.definitions().specs.routes.refuses(who.identity, route) {
             return Err(Forbidden("route refused by routes.yaml".into()).into());
         }
         if let Some((page, _)) = self.mateu.registry().at(route) {
@@ -258,11 +258,11 @@ impl Exchange<'_> {
         if !rq.is_load() || !pending.of.is_app() {
             return None;
         }
-        let who = self.request.identity.as_ref();
+        let who = self.who();
         let requested = format!("/{}", rq.path());
         let tabs: Vec<(&Route, String)> = (self.mateu.routes().0.iter())
             .filter(|r| r.parent.as_deref() == Some(&pending.of.path) && !r.own_level && self.mateu.shows(r.show.as_deref()))
-            .filter(|r| access::holds(who, r.eyes_only.as_ref()) && access::holds(who, r.meta().eyes_only.as_ref()))
+            .filter(|r| access::holds(who.identity, r.eyes_only.as_ref()) && access::may_open(who, r.meta()))
             .map(|r| (r, format!("{}{}", pending.path, &r.path[pending.of.path.len()..])))
             .collect();
         let drawing = self.drawing();

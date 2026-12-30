@@ -7,17 +7,27 @@ use super::{NO_LONGER_EXISTS, Offer, id_of};
 use crate::Model;
 use crate::component::Json;
 use crate::core::build::{Node, new_id, obj, on};
+use crate::core::confirmed::Unconfirmed;
 use crate::core::drawing::{Drawing, RecordMode, is_technical_id};
+use crate::core::errors;
 use crate::core::increment::Increment;
 use crate::core::naming::humanize;
+use crate::core::once::Answered;
 use crate::core::state::{SEAL, Unread, flattened};
 use crate::core::validation::{REQUIRED, is_blank};
-use crate::core::view::{title_of, titled_by_data};
-use crate::effect::{ActionError, Forbidden, UserError};
+use crate::core::view::titled_by_data;
+use crate::definitions::REST_FETCH;
+use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
-
 const FORM: &str = "max-width:900px;margin: auto;";
+/// What the drawer says when it closes, for the list to search again.
+pub const SAVED_IN_DRAWER: &str = "mateu-crud:saved-in-drawer";
+const DRAWER: &str = "crud-edit-drawer";
+const DRAWER_FORM: &str = "crud-edit-drawer-form";
+/// In the state of the form of a drawer: that it is one, and the record it is of.
+const IN_DRAWER: &str = "_inDrawer";
+pub const RECORD_ID: &str = "_recordId";
 const TAKEN: &str = "A record with that id already exists. Open it to change it, or give this one another id.";
 
 /// Which page of a record, and of which one: none, of a new one.
@@ -29,14 +39,16 @@ pub struct Form {
     pub in_place: bool,
     /// It has what the browser posted.
     pub touched: bool,
+    /// It is in a drawer, over the list.
+    pub in_drawer: bool,
 }
 
 impl Form {
     pub fn new() -> Self {
-        Self { mode: RecordMode::New, id: None, in_place: false, touched: false }
+        Self { mode: RecordMode::New, id: None, in_place: false, touched: false, in_drawer: false }
     }
     pub fn of(mode: RecordMode, id: &str) -> Self {
-        Self { mode, id: Some(id.into()), in_place: false, touched: false }
+        Self { mode, id: Some(id.into()), in_place: false, touched: false, in_drawer: false }
     }
 }
 
@@ -109,9 +121,55 @@ impl<'a> Served<'a> {
         Ok((record, unread))
     }
 
+    /// Whether the request comes from the form of a drawer.
+    pub fn is_from_drawer(&self) -> bool {
+        self.edits_in_drawer() && self.ex.rq.component_state.get(IN_DRAWER) == Some(&Value::Bool(true))
+    }
+
+    /// Closes the drawer; the list under it was never left.
+    pub fn close_drawer(&self) -> Increment {
+        let target = &self.ex.rq.initiator;
+        [UiCommand::close_modal(), UiCommand::mark_as_clean()].iter().map(|c| Increment::command(c.wire(target))).fold(Increment::default(), Increment::and)
+    }
+
+    /// Stores what the form has. In a drawer, what goes wrong is said in it, with what the user wrote.
     pub async fn save(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
+        let saved = self.stored(list, form, posted).await;
+        if !form.in_drawer {
+            return saved;
+        }
+        let target = &self.ex.rq.initiator;
+        let error = match saved {
+            Ok(_) => {
+                let closed = UiCommand::close_modal_with(SAVED_IN_DRAWER, Value::Null);
+                let commands = [UiCommand::mark_as_clean(), closed].iter().map(|c| Increment::command(c.wire(target))).fold(self.done("Saved"), Increment::and);
+                return Ok(commands);
+            }
+            Err(passed) if passed.find::<Forbidden>().is_some() || passed.0.is::<Answered>() || passed.0.is::<Unconfirmed>() => return Err(passed),
+            Err(error) => error,
+        };
+        self.ex.once.failed();
+        // It cannot be drawn again when the record is gone.
+        let Ok((record, unread)) = self.on_screen(list, form, posted).await else { return Err(error) };
+        let said = errors::increment(self.ex.mateu, &error, &self.ex.rq.action_id, self.ex.request);
+        let why = said.messages.first().and_then(|m| m["text"].as_str()).unwrap_or("The record could not be saved").to_string();
+        let mut again = self.draw_form(list, &*record, &Form { touched: true, ..form.clone() }).await?;
+        let content = &mut again.fragments[0]["component"]["metadata"]["content"];
+        for key in unread.iter().map(|u| &u.key).filter(|key| !key.contains('[')) {
+            content["initialData"][key] = posted.get(key).cloned().unwrap_or_default();
+        }
+        let notice = json!({"text": why, "theme": "danger", "fullWidth": true});
+        if let Some(children) = content["children"].as_array_mut() {
+            children.insert(0, Node::new("Notice", notice).id("crud-drawer-error").done());
+        }
+        Ok(again.and(Increment::command(UiCommand::announce_assertive(why).wire(target))))
+    }
+
+    async fn stored(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
         let facets = list.facets();
         let creating = form.id.is_none();
+        // Who asks may store it: a repeat has the first answer, and not that the record is already there.
+        self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
         let (mut record, unread) = self.on_screen(list, form, posted).await?;
         let was = match &form.id {
             Some(id) => self.find(list, id, true).await?,
@@ -194,7 +252,10 @@ impl<'a> Served<'a> {
                     buttons.push(shown);
                     actions.push(asking(&id, action, marker.confirmation_required, None));
                 }
-                buttons.push(button("Back to list", "cancel-view", Some("tertiary")));
+                // Beside the list there is no way back to it to offer.
+                if !self.meta.split_crud {
+                    buttons.push(button("Back to list", "cancel-view", Some("tertiary")));
+                }
                 actions.push(plain("cancel-view", false));
                 if Abilities::of(list).edit {
                     buttons.push(button("Edit", "edit", None));
@@ -205,7 +266,11 @@ impl<'a> Served<'a> {
             mode => {
                 let (cancel, save) = if mode == RecordMode::Edit { ("cancel-edit", "save") } else { ("cancel-new", "create") };
                 let label = if form.in_place { "Reload" } else { "Cancel" };
-                (vec![button(label, cancel, Some("tertiary")), button("Save", save, Some("primary"))], vec![plain(cancel, false), plain(save, true)])
+                let mut buttons = vec![button(label, cancel, Some("tertiary")), button("Save", save, Some("primary"))];
+                if self.meta.split_crud && mode == RecordMode::New {
+                    buttons.remove(0);
+                }
+                (buttons, vec![plain(cancel, false), plain(save, true)])
             }
         }
     }
@@ -216,10 +281,13 @@ impl<'a> Served<'a> {
         let meta = record.meta();
         drawing.owners = vec![meta];
         let viewing = form.mode == RecordMode::View;
-        let title = drawing.t(&title_of(record));
+        let title = drawing.title_of(record);
         let (toolbar, buttons) = self.form_buttons(&drawing, list, form);
         let mut actions = drawing.member_actions(record).into_actions();
         actions.extend(buttons);
+        if drawing.asks_the_server(record) {
+            actions.push(json!({"id": REST_FETCH, "validationRequired": false}));
+        }
         let props = json!({
             "title": title, "toolbar": toolbar, "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
         });
@@ -229,13 +297,29 @@ impl<'a> Served<'a> {
             initial.insert(SEAL.into(), seal.into());
         }
         let state = flattened(&initial, meta);
-        let component = obj(json!({
-            "type": "ServerSide", "id": new_id(), "serverSideType": self.meta.name, "route": self.route_of(form), "children": [page],
+        if form.in_drawer {
+            initial = state.clone();
+            initial.insert(IN_DRAWER.into(), true.into());
+            initial.extend(form.id.as_ref().map(|id| (RECORD_ID.to_string(), id.as_str().into())));
+        }
+        let mut component = obj(json!({
+            "type": "ServerSide", "id": if form.in_drawer { DRAWER_FORM.into() } else { new_id() }, "serverSideType": self.meta.name, "route": self.route_of(form), "children": [page],
             "style": FULL_WIDTH, "initialData": initial, "actions": actions, "triggers": [], "rules": drawing.rules(record),
             "pageWidth": meta.page_width.as_ref().or(self.meta.page_width.as_ref()), "pageType": if viewing { "detail" } else { "form" },
             "confirmOnNavigationIfDirty": on(!viewing), "validations": if viewing { vec![] } else { drawing.client_validations(record) },
         }));
-        Ok(self.shown(&title, component.into(), Some(state), drawing.lookup_labels(record)))
+        let labels = drawing.lookup_labels(record);
+        if form.in_drawer {
+            component.insert("data".into(), labels.clone().map_or(Value::Null, Value::from));
+            component = obj(component.into());
+            let header = drawing.t(if form.id.is_some() { "Edit" } else { "New" });
+            let props = json!({"id": DRAWER, "headerTitle": header, "width": "36rem", "modeless": on(self.meta.split_crud), "initialData": component["initialData"], "content": component});
+            let drawer = Node::new("Drawer", props).id(DRAWER).done();
+            // With the id of the one that is open, it takes its place.
+            let fragment = json!({"targetComponentId": self.ex.rq.initiator, "component": drawer, "data": labels, "action": "Add"});
+            return Ok(Increment::fragment(fragment));
+        }
+        Ok(self.shown(&title, component.into(), Some(state), labels))
     }
 
     fn route_of(&self, form: &Form) -> String {

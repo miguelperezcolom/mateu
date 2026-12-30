@@ -33,6 +33,11 @@ pub fn rendered(template: &str, base: &str, title: &str, scheme: Option<&str>) -
     html
 }
 
+/// The page, with where it follows the changes of the application while it is being written.
+pub fn followed(html: String, events: &str) -> String {
+    html.replacen("</head>", &format!(r#"<meta name="mateu-dev" content="{}"></head>"#, escaped(events)), 1)
+}
+
 /// What a browser gets from a server with no renderer.
 pub fn hint(base: &str) -> String {
     format!(

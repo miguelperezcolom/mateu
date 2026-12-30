@@ -1,7 +1,7 @@
 //! The history of the changes of the records of a list: a button, and the dialog it opens.
 
 use super::columns::FULL_WIDTH;
-use super::erased::{AnyAudited, AnyListing, Pending, Record};
+use super::erased::{AnyAudited, AnyListing, Record};
 use super::lists::Served;
 use super::{Found, Hero, List, ListLook, Query};
 use crate::component::Json;
@@ -11,6 +11,7 @@ use crate::core::increment::Increment;
 use crate::core::naming::humanize;
 use crate::core::request::Rq;
 use crate::effect::ActionError;
+use crate::effect::Pending;
 use crate::meta::{FieldMeta, TypeMeta};
 use crate::{Model, model};
 use serde_json::{Value, json};
@@ -91,7 +92,7 @@ impl Kept {
     fn note(&mut self, list: &Served, record: &TypeMeta, hidden: bool, above: &mut Vec<&'static str>) {
         const DEEPEST: usize = 6;
         for field in &record.fields {
-            let hides = hidden || !access::may_read(list.ex.request.identity.as_ref(), field);
+            let hides = hidden || !access::may_read(list.ex.who(), field);
             let label = field.label.clone().unwrap_or_else(|| humanize(field.id));
             let names = [plain(field.id), plain(&label), plain(&list.drawing().t(&label))];
             if hides && above.is_empty() {
@@ -204,7 +205,7 @@ impl Served<'_> {
             records.into_iter().chain(forms).flatten().for_each(|record| kept.note(self, record, false, &mut vec![]));
             return self.search_listing(list, &Trail { audited, kept }, &self.ex.rq.component_state, None).await;
         }
-        let mut drawn = Self { meta: History::describe(), ..self.clone() }.draw(&History);
+        let mut drawn = Self { meta: History::describe(), only_changed: false, ..self.clone() }.draw(&History);
         let grid = drawn["children"][0]["children"].as_array_mut().and_then(Vec::pop);
         // It says the type of the audited list: every action of the dialog is asked of it.
         let content: Json = obj(json!({

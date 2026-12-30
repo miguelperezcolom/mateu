@@ -15,6 +15,8 @@ export function ui(route: string): AnyDecorator {
 }
 
 export interface AppOptions {
+  /** A bell over the inbox the server keeps (`InboxStore`), for an app with no `notifications()` of its own. */
+  inbox?: boolean;
   variant?: string;
   layout?: string;
   title?: string;
@@ -50,6 +52,8 @@ export interface AppOptions {
   style?: string;
   cssClasses?: string;
   liveUpdates?: boolean;
+  /** OS-level notifications for new inbox entries; with a `pushSender`, pushes to the phone app too. */
+  osNotifications?: boolean;
   presence?: boolean;
   idleTimeoutMinutes?: number;
   idleWarningSeconds?: number;
@@ -82,6 +86,12 @@ export const pageTitle = (value: string): AnyDecorator => marker({ pageTitle: va
 export const subtitle = (value: string): AnyDecorator => marker({ subtitle: value });
 export const overline = (value: string): AnyDecorator => marker({ overline: value });
 export const titlePlaceholder = (value: string): AnyDecorator => marker({ titlePlaceholder: value });
+/** The rows of this list (a Crud or a Listing) can be dragged — the selected ones, or the one under the pointer — onto
+ *  a `DropZone` accepting `type` (Java's @DragRows). */
+export const dragRows = (type: string): AnyDecorator => {
+  if (!type?.trim()) throw new Error("@dragRows needs the drag type a drop zone accepts");
+  return marker({ dragRows: type });
+};
 export const compact = (): AnyDecorator => marker({ compact: true });
 
 /** A listing's DEFAULT page size (`@pageSize(50)`): rows per page until the user picks another
@@ -409,7 +419,22 @@ export const details = (): AnyDecorator => marker({ details: true });
 export const inlineEditing = (): AnyDecorator => marker({ inlineEditing: true });
 export const generatedValue = (generate?: () => unknown): AnyDecorator => marker({ generatedValue: generate ?? true });
 export const editableOnlyWhenCreating = (): AnyDecorator => marker({ editableOnlyWhenCreating: true });
+/** On a `Crud`: New and a row open the create/edit form in a drawer over the list, whose Save closes it and searches
+ *  again (Java's `Crud.editInDrawer()`). `display()` adds "Save and next" and turns off the error banner. */
 export const editInDrawer = (): AnyDecorator => marker({ editInDrawer: true });
+
+/** On a Crud: the list and the create/edit form side by side (Java's `@SplitCrud`). The form opens in a non-modal
+ *  drawer beside the list, the creation form has no Cancel and the record page no "Back to list". */
+export const splitCrud = (): AnyDecorator => marker({ splitCrud: true, editInDrawer: true });
+
+/** An icon beside the field leading to a URL or route (Java's `@LinkTo`). `href` and `title` may hold `${...}` of the
+ *  form's state, filled in by the browser. A view's `link(fieldName)` wins over it. */
+export const linkTo = (href: string, options: { icon?: string; title?: string; target?: string } = {}): AnyDecorator =>
+  marker({ linkTo: { href, icon: options.icon ?? "", title: options.title ?? "", target: options.target ?? "" } });
+
+/** A method of a listing or crud offered on every header row of its `@groupBy()` groups (Java's `@GroupAction`). The
+ *  clicked group's value is `request.parameters._groupValue`. */
+export const groupAction = (label: string): AnyDecorator => marker({ groupAction: label });
 
 // ── Security ──────────────────────────────────────────────────────────────────────────────────
 
@@ -535,6 +560,8 @@ export const banner = (theme: BannerOptions["theme"] = "INFO", titleText = "", o
   marker({ banner: { theme, title: titleText, ...options } });
 
 export interface MenuItemOptions {
+  /** A section of another app, in place of `route` / `view`; the method name is its path. */
+  remote?: import("./app.js").RemoteMenu;
   label?: string;
   /** The view the entry opens (its route), else `route`, else "/" + the method's name. */
   view?: Function;

@@ -271,6 +271,7 @@ Mateu.Uidl.IDeletable`1
 Mateu.Uidl.IDescriptionSupplier
 Mateu.Uidl.IDetailContentSupplier
 Mateu.Uidl.IDisabledSupplier
+Mateu.Uidl.IDocumentRenderer
 Mateu.Uidl.IDraftable
 Mateu.Uidl.IEditableView
 Mateu.Uidl.IEditable`2
@@ -331,6 +332,7 @@ Mateu.Uidl.IRuleSupplier
 Mateu.Uidl.ISavedViewStore
 Mateu.Uidl.ISearchable
 Mateu.Uidl.ISecretsProvider
+Mateu.Uidl.ISelectedItemsSupplier`1
 Mateu.Uidl.ISelector`1
 Mateu.Uidl.ISmartSearchPage
 Mateu.Uidl.IStepUpProvider
@@ -347,7 +349,9 @@ Mateu.Uidl.IToolbarSupplier
 Mateu.Uidl.ITotpSecrets
 Mateu.Uidl.ITranslationsSupplier
 Mateu.Uidl.ITranslator
+Mateu.Uidl.IUploadEnabled
 Mateu.Uidl.IUserProfileSupplier
+Mateu.Uidl.IValidationSupplier
 Mateu.Uidl.IValueGenerator
 Mateu.Uidl.IVisibilitySupplier
 Mateu.Uidl.IWidgetSupplier
@@ -438,6 +442,7 @@ Mateu.Uidl.MessageListItem
 Mateu.Uidl.MessagePage
 Mateu.Uidl.MessagePersistence
 Mateu.Uidl.MessageVariant
+Mateu.Uidl.MetaAttribute
 Mateu.Uidl.Meter
 Mateu.Uidl.MetricCard
 Mateu.Uidl.MetricTrend
@@ -445,6 +450,7 @@ Mateu.Uidl.MicroFrontend
 Mateu.Uidl.MicroFrontendResolutionEvent
 Mateu.Uidl.MicroFrontendResolutionOutcome
 Mateu.Uidl.MobileAppAttribute
+Mateu.Uidl.ModelViewComponent
 Mateu.Uidl.MoneyAttribute
 Mateu.Uidl.MultilineAttribute
 Mateu.Uidl.MultilingualAttribute
@@ -452,6 +458,7 @@ Mateu.Uidl.MultimediaContentPage
 Mateu.Uidl.NavLink
 Mateu.Uidl.Navigate
 Mateu.Uidl.NoBreadcrumbsAttribute
+Mateu.Uidl.NoCrudNavigationAttribute
 Mateu.Uidl.NoSelection
 Mateu.Uidl.NotFound
 Mateu.Uidl.Notice
@@ -479,6 +486,7 @@ Mateu.Uidl.PageBanner
 Mateu.Uidl.PageBanners
 Mateu.Uidl.PageFab
 Mateu.Uidl.PageResult`1
+Mateu.Uidl.PageSetup
 Mateu.Uidl.PageSizeAttribute
 Mateu.Uidl.PageTemplateAttribute
 Mateu.Uidl.PageTitleAttribute
@@ -488,6 +496,8 @@ Mateu.Uidl.PageWidthStyle
 Mateu.Uidl.Pageable
 Mateu.Uidl.PanelAttribute
 Mateu.Uidl.PanelWidth
+Mateu.Uidl.PaperSize
+Mateu.Uidl.PaperSizes
 Mateu.Uidl.PasswordAttribute
 Mateu.Uidl.PaymentMethod
 Mateu.Uidl.PaymentPicker
@@ -641,6 +651,7 @@ Mateu.Uidl.UploadTarget
 Mateu.Uidl.UseRadioButtonsAttribute
 Mateu.Uidl.UserFacingException
 Mateu.Uidl.UserProfile
+Mateu.Uidl.Validation
 Mateu.Uidl.ValueMappingAttribute
 Mateu.Uidl.VersionAttribute
 Mateu.Uidl.VerticalLayout

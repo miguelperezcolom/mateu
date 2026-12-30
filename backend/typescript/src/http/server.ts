@@ -10,6 +10,7 @@
 //
 // Mateu never authenticates: the adapter hands over the identity the HOST authenticated
 // (`principal`), anonymous otherwise. CORS is OFF unless origins are listed.
+import { DevMode, devModeFromEnv, EVENTS_PATH, PING_MILLIS, RELOAD_PATH } from "../core/devMode.js";
 import { applySecurityHeaders, securityHeaders, securityHeadersFromEnv, type SecurityHeadersConfig } from "./securityHeaders.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -27,6 +28,7 @@ import { handleJsonRpc, type McpOptions, type PushTools, type SyncFn } from "../
 import { AGENT_KEY_HEADER, AgentChannel, agentPushCommand, AgentSessions, type AgentSessionsOptions, callPushTool, Caller, CHANNEL_ACTION, HEARTBEAT_MILLIS, MAX_STREAM_MILLIS } from "../core/agentPush.js";
 import { increment } from "../core/sync.js";
 import * as page from "./ui-page.js";
+import { serveDocument } from "../core/documents.js";
 import { trimSlashes } from "../core/paths.js";
 import { colorSchemeWireValue } from "../core/colorSchemes.js";
 import * as progress from "../core/progress.js";
@@ -38,6 +40,8 @@ import { decodeComponent, IncomingFile, StoredFile, type FileStorage, type Uploa
 import type { ActionAuditListener } from "../uidl/audit.js";
 import { DeliveryQueue, type Delivery } from "../core/progress.js";
 import { LiveHeaderValues } from "../uidl/live.js";
+import { LiveNotifications } from "../uidl/liveNotifications.js";
+import { wireEntry } from "../core/appLevel.js";
 import { MANIFEST_HEADERS, MANIFEST_PATH, mobileManifestJson, type MobileAppOptions } from "../core/mobileManifest.js";
 import { FORWARDED_PREFIX_HEADER, publicBaseOf, trustsForwardedPrefix } from "../core/publicBase.js";
 import { configureSignIn, warnSignInOnStartup, withSignInMeta, type SignInProvider } from "../core/signInProviders.js";
@@ -149,6 +153,9 @@ function closableBody(source: AsyncGenerator<string>, wake: () => void): AsyncIt
 }
 
 export interface MateuHttpOptions extends HandlerOptions {
+  /** Development mode: the specs directory is watched and `/mateu/dev/events` pushes changes to the open browsers.
+   *  Default: env MATEU_DEV. Never in production. */
+  liveReload?: boolean;
   /** The mount the app is served under (`""` = the root, `"/shop"`). */
   baseUrl?: string;
   /** Origins allowed to call the API cross-site; CORS is OFF otherwise (env MATEU_CORS_ALLOWED_ORIGINS). */
@@ -276,6 +283,7 @@ export class MateuHttp {
     this.options = options;
     this.registry = classes instanceof MateuRegistry ? classes : new MateuRegistry(classes);
     this.handler = createSyncHandler(this.registry, options);
+    if (options.liveReload ?? devModeFromEnv()) this.dev = new DevMode(this.handler.specsDirectory, () => this.handler.reloadSpecs(), options.logger ?? consoleLogger);
     this.logger = options.logger ?? consoleLogger;
     const mount = trimSlashes((options.baseUrl ?? ""));
     this.baseUrl = mount ? "/" + mount : "";
@@ -356,6 +364,33 @@ export class MateuHttp {
     return response;
   }
 
+  /** Development mode (live reload), when on. */
+  readonly dev?: DevMode;
+
+  /** Stops the specs watcher and ends the open event streams. */
+  close(): void {
+    this.dev?.close();
+  }
+
+  /** `GET /mateu/dev/events`: hello with the boot id, then every change, a ping every 15 s. */
+  private devEvents(dev: DevMode): MateuHttpResponse {
+    const queue = new DeliveryQueue<string | typeof CLOSE>();
+    const unsubscribe = dev.subscribe((event) => queue.push(event));
+    async function* stream(): AsyncGenerator<string> {
+      try {
+        yield `data: ${dev.hello()}\n\n`;
+        for (;;) {
+          const item = await queue.next(PING_MILLIS);
+          if (item === CLOSE) break;
+          yield `data: ${item ?? '{"type":"ping"}'}\n\n`;
+        }
+      } finally {
+        unsubscribe();
+      }
+    }
+    return { status: 200, headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" }, body: closableBody(stream(), () => queue.push(CLOSE)) };
+  }
+
   private cors(rq: MateuHttpRequest, response: MateuHttpResponse): void {
     const origin = header(rq.headers, "origin");
     if (!origin || !this.corsOrigins.length) return;
@@ -390,6 +425,11 @@ export class MateuHttp {
   private async route(method: string, path: string, url: URL, rq: MateuHttpRequest): Promise<MateuHttpResponse> {
     const base = this.baseUrl;
     const api = base + "/mateu/v3/";
+    if (this.dev && (path === base + EVENTS_PATH || path === EVENTS_PATH) && method === "GET") return this.devEvents(this.dev);
+    if (this.dev && (path === base + RELOAD_PATH || path === RELOAD_PATH) && method === "POST") {
+      this.dev.reload(url.searchParams.get("scope"));
+      return { status: 204, headers: {}, body: "" };
+    }
     if (path.startsWith(BFF_PATH + "/") && (method === "GET" || method === "POST")) return this.bff(method, path, url, rq);
     if (this.mcp && (path === base + "/mateu/mcp" || path === "/mateu/mcp")) {
       if (method === "OPTIONS") return this.preflight(rq);
@@ -405,6 +445,10 @@ export class MateuHttp {
         if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
         return tail.length ? this.uploadTarget(rq) : this.upload(rq);
       }
+      // a Document an action left to be fetched: the token is the capability (a new tab carries no bearer token)
+      if (kind === "documents" && method === "GET" && tail.length === 1) {
+        return serveDocument(tail[0]!, (e) => this.logger.error("Producing a document failed", e));
+      }
       if (kind === "sync" || kind === "sse") {
         if (method === "OPTIONS") return this.preflight(rq);
         if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
@@ -412,7 +456,7 @@ export class MateuHttp {
       }
       if ("/" + rest === MANIFEST_PATH.slice("/mateu/v3".length) && (method === "GET" || method === "HEAD")) {
         // the UI manifest the hub apps read: public and cacheable
-        const body = method === "HEAD" ? "" : mobileManifestJson(this.registry.appType, PACKAGE_VERSION);
+        const body = method === "HEAD" ? "" : mobileManifestJson(this.registry.appType, PACKAGE_VERSION, this.dev ? this.baseUrl + EVENTS_PATH : undefined);
         return { status: 200, headers: { ...MANIFEST_HEADERS }, body };
       }
       if (kind === "pwa" && tail.length === 1 && (method === "GET" || method === "HEAD")) {
@@ -583,7 +627,7 @@ export class MateuHttp {
       url.searchParams.forEach((v, k) => (query[k] = v));
       const flatHeaders = flatHeadersOf(rq.headers);
       const request = parsed;
-      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl, clientAddress: rq.remoteAddress ?? null, correlationId };
+      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl, publicBaseUrl: this.publicBase(rq) + this.baseUrl, clientAddress: rq.remoteAddress ?? null, correlationId };
       if (kind === "sse" && request.actionId === progress.RESUME_ACTION) {
         return { status: 200, headers: { ...headers, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" }, body: this.resumeStream(request, ctx) };
       }
@@ -813,6 +857,12 @@ export class MateuHttp {
     const queue = new DeliveryQueue<Json | typeof CLOSE>();
     const unsubscribers: (() => void)[] = [];
     unsubscribers.push(LiveHeaderValues.subscribe((id, value) => queue.push(increment({ commands: [{ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } }] }))));
+    // inbox changes for this caller (or everyone): the bell updates without polling
+    unsubscribers.push(LiveNotifications.subscribe((change) => {
+      if (!LiveNotifications.isFor(change, ctx.identity?.name)) return;
+      const data = { notification: change.notification ? wireEntry(change.notification) : null, removedId: change.removedId };
+      queue.push(increment({ commands: [{ targetComponentId: null, type: "NotificationsChanged", data }] }));
+    }));
     const extra = this.handler.liveSubscriptions(rq, ctx, (inc) => queue.push(inc));
     if (extra) unsubscribers.push(extra);
     const heartbeat = this.handler.liveHeartbeat;
@@ -864,6 +914,8 @@ export class MateuHttp {
     // the ways to sign in the web clients offer, then — LAST — the Progressive Web App's head
     const app = this.registry.appType;
     html = withSignInMeta(html, app ? classMarker<MobileAppOptions>(app, "mobileApp") : undefined);
+    // every renderer subscribes to the live-reload events a dev-mode page announces
+    if (this.dev) html = html.replace("</head>", `<meta name="mateu-dev" content="${base + this.baseUrl + EVENTS_PATH}"></head>`);
     html = withPwa(html, base + this.baseUrl, app, this.buildId, PACKAGE_VERSION, base);
     return { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": page.REVALIDATE_CACHE_CONTROL }, body: html };
   }

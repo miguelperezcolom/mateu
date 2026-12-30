@@ -79,6 +79,26 @@ def title(value: str) -> Callable[[type], type]:
     return deco
 
 
+def meta(content: str, *, name: str = "", http_equiv: str = "", charset: str = "") -> Callable[[type], type]:
+    """A ``<meta>`` of the UI's index page (Java's ``@Meta``; stack it for several): on the class routed
+    at the mount, else the ``@app`` class. Not inherited by subclasses."""
+
+    def deco(cls: type) -> type:
+        declared = (("name", name), ("http-equiv", http_equiv), ("charset", charset))
+        entry = (*((k, v) for k, v in declared if v), ("content", content))
+        # decorators apply bottom up: in front keeps the order they are written in
+        setattr(cls, "__mateu_metas__", (entry, *cls.__dict__.get("__mateu_metas__", ())))
+        return cls
+
+    return deco
+
+
+def no_crud_navigation(cls: type) -> type:
+    """A page authored over a crud's sub-screen keeps only its own buttons (Java's ``@NoCrudNavigation``)."""
+    setattr(cls, "__mateu_no_crud_navigation__", True)
+    return cls
+
+
 def wizard_layout(mode: str) -> Callable[[type], type]:
     """Chooses how a Wizard is laid out: "steps" (default — one step at a time), "accumulative" —
     the current step editable under a read-only "Previous answers" recap of every completed step —

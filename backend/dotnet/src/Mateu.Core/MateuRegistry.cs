@@ -148,9 +148,9 @@ internal sealed class MateuRegistry
         if (!string.IsNullOrEmpty(serverSideType) && _byName.TryGetValue(serverSideType, out var t))
             return t;
         var norm = Normalize(route);
-        if (_byRoute.TryGetValue(norm, out var r)) return r;
-        if (UnderMount(norm) is { } relative && _byRoute.TryGetValue(relative, out var rel)) return rel;
-        return norm == "" ? AppType : null;
+        var found = At(norm);
+        if (UnderMount(norm) is { } relative) found = At(relative) ?? found;
+        return found ?? (norm == "" ? AppType : null);
     }
 
     /// <summary>The routes the class declares or inherits, also as an app's mount serves them.</summary>
@@ -161,14 +161,48 @@ internal sealed class MateuRegistry
     }
 
     /// <summary><paramref name="norm"/> without the mount of a registered app it starts with; null
-    /// when it starts with none, or names a registered route as it is (that one wins).</summary>
+    /// when it starts with none, or names a registered route as it is (that one wins; one with parameters
+    /// does not over a page the mount serves by its name).</summary>
     public string? UnderMount(string norm)
     {
         if (_byRoute.ContainsKey(norm)) return null;
         foreach (var mount in _mounts)
-            if (norm.StartsWith(mount + "/", StringComparison.Ordinal)) return norm[(mount.Length + 1)..];
+            if (norm.StartsWith(mount + "/", StringComparison.Ordinal))
+            {
+                var relative = norm[(mount.Length + 1)..];
+                return PatternAt(norm) is not null && !NamesARoute(relative) ? null : relative;
+            }
         return null;
     }
+
+    /// <summary>Whether <paramref name="path"/>, or a page above it, is a declared route with no parameters.</summary>
+    private bool NamesARoute(string path)
+    {
+        for (var at = path; ; at = at[..at.LastIndexOf('/')])
+        {
+            if (_byRoute.ContainsKey(at)) return true;
+            if (!at.Contains('/')) return false;
+        }
+    }
+
+    /// <summary>The route <paramref name="type"/> declares as <paramref name="route"/> spells it: the parameters of
+    /// <c>cust/:parent/orders</c> are those of the page asked for (<c>cust/42/orders/o1/edit</c>).</summary>
+    internal string BaseOf(Type type, string? route)
+    {
+        var declared = (type.GetCustomAttribute<UIAttribute>()?.Route ?? "").Trim('/');
+        if (!declared.Contains(':')) return "/" + declared;
+        var pattern = declared.Split('/');
+        var norm = Normalize(route);
+        foreach (var path in _mounts.Where(m => norm.StartsWith(m + "/", StringComparison.Ordinal)).Select(m => norm[(m.Length + 1)..]).Prepend(norm))
+        {
+            var here = path.Split('/').Take(pattern.Length).ToArray();
+            if (here.Length == pattern.Length && Fits(pattern, here)) return "/" + string.Join('/', here);
+        }
+        return "/" + declared;
+    }
+
+    private static bool Fits(string[] pattern, string[] segments) =>
+        pattern.Zip(segments).All(z => z.First.StartsWith(':') ? z.Second.Length > 0 : z.First == z.Second);
 
     /// <summary>The type registered under <paramref name="fullName"/> ([UI], [App] or an adapted
     /// type) — by name only, never falling back to the root app the way <see cref="Resolve"/> does.</summary>
@@ -194,9 +228,54 @@ internal sealed class MateuRegistry
         for (var n = parts.Length; n >= 1; n--)
         {
             var prefix = string.Join('/', parts.Take(n));
-            if (_byRoute.TryGetValue(prefix, out var t)) return (t, prefix);
+            if (At(prefix) is { } t)
+                return (n < parts.Length && !_byRoute.ContainsKey(prefix) ? ScreenOfAList(parts) : null) ?? (t, prefix);
         }
         return null;
+    }
+
+    /// <summary>The view declaring <paramref name="path"/>: literally, else by a [UI] route with
+    /// <c>:parameters</c> (Java's <c>@UI("/things/:id")</c>).</summary>
+    private Type? At(string path) =>
+        _byRoute.TryGetValue(path, out var literal) ? literal : PatternAt(path) is { } found ? _byRoute[found] : null;
+
+    /// <summary>The declared route with parameters that <paramref name="path"/> is a concrete form of:
+    /// the one with the fewest parameters. A parameter is never empty (the root is no <c>/:id</c>), nor the
+    /// <c>new</c> of the list above it.</summary>
+    private string? PatternAt(string path)
+    {
+        if (path.Length == 0) return null;
+        var segments = path.Split('/');
+        var found = _byRoute.Keys.Where(k => k.Contains(':'))
+            .Select(k => (Route: k, Pattern: k.Split('/')))
+            .Where(c => c.Pattern.Length == segments.Length && Fits(c.Pattern, segments)).ToList();
+        if (found.Count > 0 && ScreenOfAList(segments) is not null) found.RemoveAll(c => c.Pattern[^1].StartsWith(':'));
+        return found
+            .OrderBy(c => c.Pattern.Count(x => x.StartsWith(':'))).ThenBy(c => c.Route, StringComparer.Ordinal)
+            .Select(c => c.Route)
+            .FirstOrDefault();
+    }
+
+    /// <summary>The crud or listing whose own <c>/new</c> or <c>/{id}/edit</c> the path is, with its route.</summary>
+    private (Type Type, string BaseRoute)? ScreenOfAList(string[] segments)
+    {
+        var above = string.Join('/', segments.Take(segments.Length - (segments[^1] switch { "new" => 1, "edit" => 2, _ => segments.Length })));
+        return above.Length > 0 && At(above) is { } owner
+               && (ReflectionMapper.CrudElementType(owner) is not null || ReflectionMapper.ListingTypes(owner) is not null || CapabilityProfile.Of(owner) is not null)
+            ? (owner, above)
+            : null;
+    }
+
+    /// <summary>The values of the parameters of the [UI] route that answers <paramref name="route"/>
+    /// (itself, or a page below it, such as a crud's record); empty when a literal route does.</summary>
+    internal IReadOnlyDictionary<string, object?> PathParams(string? route)
+    {
+        var values = new Dictionary<string, object?>();
+        if (ResolveByPrefix(route) is not { } found || _byRoute.ContainsKey(found.BaseRoute)
+            || PatternAt(found.BaseRoute) is not { } pattern) return values;
+        foreach (var (name, value) in pattern.Split('/').Zip(found.BaseRoute.Split('/')))
+            if (name.StartsWith(':')) values[name[1..]] = value;
+        return values;
     }
 
     public static string Normalize(string? route)

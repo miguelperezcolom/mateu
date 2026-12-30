@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { declaredSource, proxyActions, refuseRestMarker, restActionWire, sourceForClient } from "../declaredSources.js";
 import { nestedLookupActions } from "../lookups.js";
 import { mayReadField, readableState } from "../fieldAccess.js";
 import { inferredTree } from "../pageInference.js";
@@ -58,6 +59,7 @@ export function withActionOptions(action: Json, markers: Json | undefined): Json
     background: o["background"] || action["background"] || undefined,
     confirmationRequired: o["confirmationRequired"] || action["confirmationRequired"] || undefined,
     sse: o["sse"] || action["sse"] || undefined,
+    restAction: markers?.["restAction"] ? restActionWire(markers["restAction"] as never) : action["restAction"],
     href: o["href"] || undefined,
     js: o["js"] || undefined,
     confirmationTexts: texts.some(Boolean)
@@ -262,7 +264,12 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     const pageStyle = compact ? COMPACT_STYLE + (declaredStyle ?? "") : declaredStyle;
     serverChildren = [client(pageMeta, { children, style: pageStyle || undefined, cssClasses: classMarker<string>(cls, "cssClasses") || undefined })];
   }
+  refuseRestMarker(cls, "restListing", "a Listing");
+  const data = classMarker<import("../../uidl/restSources.js").RestDataSpec>(cls, "restData");
+  if (data) actions.push({ id: "__restdata__", validationRequired: false, restAction: stripUndefined({ source: sourceForClient(declaredSource(data, "GET")), resultPath: data.resultPath ?? "" }) });
+  actions.push(...proxyActions(cls, instance));
   const { triggers, emits } = mapper.eventsOf(cls);
+  if (data) triggers.push({ type: "OnLoad", actionId: "__restdata__" });
   const known = new Set(actions.map((a) => a["id"]));
   for (const id of triggeredActionIds(cls)) {
     if (!known.has(id) && hasMethod(instance, id)) {

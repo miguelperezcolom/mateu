@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 fn child_members(wire_type: &str) -> &'static [&'static str] {
     match wire_type {
         "Form" | "VerticalLayout" | "HorizontalLayout" | "Div" | "ConfirmDialog" | "Container" | "FullWidth" | "Scroller" | "FormItem" | "FormSubSection"
-        | "CarouselLayout" | "BoardLayoutRow" | "BoardLayoutItem" | "Tab" | "Notice" | "ResponsiveGrid" | "DashboardPanel" => &["content"],
+        | "CarouselLayout" | "BoardLayoutRow" | "BoardLayoutItem" | "Tab" | "Notice" | "ResponsiveGrid" | "DashboardPanel" | "DropZone" => &["content"],
         "SplitLayout" | "MasterDetailLayout" => &["master", "detail"],
         "BoardLayout" => &["rows"],
         "TabLayout" => &["tabs"],
@@ -167,6 +167,9 @@ impl Drawing<'_> {
                 let items: Vec<_> = props.remove("items").and_then(|i| i.as_array().map(|i| i.iter().map(bare).collect())).unwrap_or_default();
                 let total = props.remove("totalElements").and_then(|n| n.as_i64()).unwrap_or(items.len() as i64);
                 props.insert("page".into(), json!({"totalElements": total, "content": items}));
+            }
+            "DropZone" => {
+                props.entry("parameters").or_insert(json!({}));
             }
             _ => {}
         }

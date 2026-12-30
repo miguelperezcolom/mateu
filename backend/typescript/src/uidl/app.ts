@@ -1,9 +1,26 @@
 // App shells authored in code (Java's AppSupplier / MenuSupplier + fluent AppShell).
 
+/** A section served by another Mateu app (Java's `RemoteMenu`): the browser asks `baseUrl` for its menu and puts it
+ *  where the entry is. */
+export interface RemoteMenu {
+  baseUrl: string;
+  /** The section's screens live under this path; default: the entry's own name. */
+  path?: string;
+  route?: string;
+  consumedRoute?: string;
+  serverSideType?: string;
+  /** Its entries go straight into the shell's menu, not under one of their own. */
+  explode?: boolean;
+  /** Not shown in the menu. */
+  hidden?: boolean;
+}
+
 /** A menu entry of a code-authored shell. */
 export interface MenuEntry {
   label: string;
   route?: string;
+  /** A section of another app; `label` "" = named after its path. */
+  remote?: RemoteMenu;
   /** "cards": a group that opens as a card panel. */
   display?: "cards";
   description?: string;

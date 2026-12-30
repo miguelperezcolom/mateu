@@ -44,6 +44,18 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
 
     internal static void SetCurrentRegistry(MateuRegistry? current) => CurrentRegistry.Value = current;
 
+    /// <summary>The crud sub-screen override being answered: its page gets the crud's navigation. AsyncLocal
+    /// for the same reason as <see cref="Audience"/>.</summary>
+    internal static readonly AsyncLocal<CrudSubPage?> SubPage = new();
+
+    private bool _inlineValues;
+
+    /// <summary>A view's page as part of the component around it: it has no state of its own there, so each
+    /// field carries its value (Java's FormField.initialValue).</summary>
+    internal static ClientSideComponentDto MapInlinePage(object view) =>
+        new ReflectionMapper(registry: CurrentRegistry.Value) { _inlineValues = true }.MapEmbeddedView(view)
+            .Children.OfType<ClientSideComponentDto>().First();
+
     /// <summary>An embedded view as its island: drawn by its component adapter when it has one (Java:
     /// ComponentToFragmentDtoMapper's EmbeddedView branch), else mapped as the view's own page.</summary>
     internal static ServerSideComponentDto MapEmbedded(object view)
@@ -376,6 +388,21 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                 Overline = banner.Overline.Length > 0 ? T(banner.Overline) : null,
             }, "welcome-banner", []));
 
+        // a page authored over a crud's sub-screen gets the crud's navigation (its own ids win)
+        if (SubPage.Value is { } subPage && subPage.ViewType == type)
+        {
+            var drawn = buttonMethods.Select(m => Naming.CamelCase(m.Name)).ToHashSet();
+            List<ButtonDto> Injected(IReadOnlyList<(string Label, string ActionId)> wanted)
+            {
+                var add = wanted.Where(b => !drawn.Contains(b.ActionId) && !CrudSubPage.Owns(type, b.ActionId)).ToList();
+                actions.AddRange(add.Where(b => actions.All(x => x.Id != b.ActionId))
+                    .Select(b => new ActionDto(b.ActionId, ValidationRequired: false)));
+                return add.Select(b => new ButtonDto(T(b.Label), b.ActionId)).ToList();
+            }
+            toolbar = [.. toolbar, .. Injected(subPage.Toolbar)];
+            buttons = [.. buttons, .. Injected(subPage.Buttons)];
+        }
+
         var compact = type.Find<CompactAttribute>() != null;
         // pageTitle is the humanized class name; title is the declared [Title] (falling back to the
         // same). Java derives pageTitle from the class, so a class whose [Title] differs from its
@@ -541,7 +568,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             EmitsName = emits,
             ConfirmOnNavigationIfDirty = type.Find<ConfirmOnNavigationIfDirtyAttribute>() != null,
             Rules = MapRules(type, instance),
-            Validations = MapValidations(type),
+            Validations = MapValidations(type, instance: instance),
             PageWidth = PageWidthOf(type, instance),
             PageType = PageTypeOf(type),
             StaticView = type.Find<StaticViewAttribute>() != null,

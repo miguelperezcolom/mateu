@@ -13,7 +13,6 @@ use crate::core::drawing::{Drawing, RecordMode};
 use crate::core::increment::Increment;
 use crate::core::registry::normalize_route;
 use crate::core::request::{Exchange, Rq, final_address};
-use crate::core::view::title_of;
 use crate::effect::{ActionError, Forbidden};
 use crate::meta::{FieldMeta, Subresource, TypeMeta};
 use serde_json::{Value, json};
@@ -35,6 +34,8 @@ pub struct Island {
     pub inner: String,
     /// What there is to say instead of an answer, when the page has no record for the list to be about.
     pub without: Option<String>,
+    /// The page wants its records in a drawer.
+    pub in_drawer: bool,
 }
 
 fn now() -> u64 {
@@ -62,7 +63,7 @@ fn marked(rq: &Rq, name: &str) -> bool {
 impl<'a> Served<'a> {
     /// The list of a request that comes from a page that embeds it. Without the seal of that page nothing is answered.
     pub fn in_a_page(ex: Exchange<'a>) -> Result<Option<Self>, ActionError> {
-        let (rq, who) = (ex.rq, ex.request.identity.as_ref());
+        let (rq, who) = (ex.rq, ex.who());
         let path = rq.path();
         let refused = |why: &str| ActionError::from(Forbidden(format!("{why}: /{path}")));
         let mut of_a_page = true;
@@ -75,7 +76,7 @@ impl<'a> Served<'a> {
             ex.ensure_open_page(owner)?;
             // Who may open the record that has the list, only its own list knows.
             of_a_page = ex.mateu.registry().by_name(host).is_some_and(|page| page.is(owner));
-            let drawing = Drawing::new(ex.mateu, ex.request, &rq.route);
+            let drawing = ex.drawing();
             let of = owner.field(field).filter(|f| drawing.offers_list(f)).and_then(FieldMeta::embedded_list);
             (of.ok_or_else(|| refused("no such list"))?, Some(format!("{host}.{field}")), format!("_subresource/{host}/{field}"))
         } else if is_marked || !seal.is_empty() {
@@ -85,7 +86,7 @@ impl<'a> Served<'a> {
             return Ok(None);
         };
         let of_a_field = from.is_some();
-        let sealed = ex.mateu.sealer().open(&about(list, who), seal).filter(|sealed| {
+        let sealed = ex.mateu.sealer().open(&about(list, who.identity), seal).filter(|sealed| {
             let of_another = from.is_some_and(|from| sealed.get("from").and_then(Value::as_str) != Some(&from));
             !of_another && sealed.get("until").and_then(Value::as_u64).is_some_and(|until| until >= now())
         });
@@ -108,7 +109,8 @@ impl<'a> Served<'a> {
         let mut out = Self::new(ex, list, &base);
         out.scope = sealed.get("scope").and_then(Value::as_object).cloned().unwrap_or_default();
         let without = sealed.get("without").and_then(Value::as_str).map(String::from);
-        out.island = Some(Island { seal: seal.into(), hides_title: marked(rq, HIDE_TITLE), inner, without });
+        let in_drawer = sealed.get("drawer") == Some(&Value::Bool(true));
+        out.island = Some(Island { seal: seal.into(), hides_title: marked(rq, HIDE_TITLE), inner, without, in_drawer });
         Ok(Some(out))
     }
 
@@ -145,7 +147,7 @@ impl<'a> Served<'a> {
             answer = answer.and(page);
         }
         answer.commands.retain(|c| !matches!(c["type"].as_str(), Some("SetWindowTitle" | "PushStateToHistory")));
-        let readable = |name: &str| self.meta.field(name).is_none_or(|f| access::may_read(self.ex.request.identity.as_ref(), f));
+        let readable = |name: &str| self.meta.field(name).is_none_or(|f| access::may_read(self.ex.who(), f));
         let shown: Json = self.scope.iter().filter(|(k, _)| readable(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
         let mut carried = json!({EMBEDDED: true, SEAL: island.seal, INNER: inner});
         if island.hides_title {
@@ -159,8 +161,16 @@ impl<'a> Served<'a> {
                 carried[name] = Value::Null;
             }
         }
-        for fragment in answer.fragments.iter_mut().filter(|f| f["component"]["serverSideType"] == self.meta.name) {
-            for at in ["/component/initialData", "/state"] {
+        for fragment in &mut answer.fragments {
+            let is_mine = |component: &Value| component["serverSideType"] == self.meta.name;
+            let places: &[&str] = if is_mine(&fragment["component"]) {
+                &["/component/initialData", "/state"]
+            } else if is_mine(&fragment["component"]["metadata"]["content"]) {
+                &["/component/metadata/content/initialData", "/component/metadata/initialData"]
+            } else {
+                continue;
+            };
+            for at in places {
                 let (parent, name) = at.rsplit_once('/').unwrap_or_default();
                 let Some(holder) = fragment.pointer_mut(parent).and_then(Value::as_object_mut) else { continue };
                 let had = holder.get(name).and_then(Value::as_object).filter(|s| !s.is_empty()).cloned();
@@ -193,13 +203,14 @@ fn names_nobody(value: &Value) -> bool {
 struct Scope {
     values: Json,
     without: Option<&'static str>,
+    in_drawer: bool,
 }
 
 impl Drawing<'_> {
     /// Whether the caller has the list of a field on their screen.
     pub fn offers_list(&self, field: &FieldMeta) -> bool {
         let shown = field.subresource.as_ref().is_none_or(|s| self.mateu.shows(s.show.as_deref()));
-        shown && access::may_read(self.who(), field) && field.embedded_list().is_none_or(|l| access::holds(self.who(), l.eyes_only.as_ref()))
+        shown && access::may_read(self.who(), field) && field.embedded_list().is_none_or(|l| access::may_open(self.who(), l))
     }
 
     /// The value of a field a list depends on; nothing when it could be the browser's word on a record.
@@ -227,7 +238,7 @@ impl Drawing<'_> {
         let is_new = self.mode == Some(RecordMode::New);
         let held = page.field(field.id).and_then(|f| f.model());
         let fresh = (list.create)();
-        let mut out = Scope { values: Json::new(), without: None };
+        let mut out = Scope { values: Json::new(), without: None, in_drawer: field.edit_in_drawer };
         let (mut parents, mut fixed, mut empty) = (0, false, 0);
         for to in list.fields.iter().filter(|f| !f.has_no_value()).map(|f| f.id) {
             let explicit = declared.iter().find(|(name, _)| *name == to).map(|(_, from)| *from);
@@ -290,10 +301,10 @@ impl Drawing<'_> {
             self.mateu.log(&format!("{} is shown by code and has no route of its own, so nobody can ask it for its rows: give it one with #[ui]", list.name));
             return nothing();
         };
-        if !access::holds(self.who(), list.eyes_only.as_ref()) {
+        if !access::may_open(self.who(), list) {
             return nothing();
         }
-        let mut scope = Scope { values: Json::new(), without: None };
+        let mut scope = Scope { values: Json::new(), without: None, in_drawer: false };
         for field in list.fields.iter().filter(|f| !f.has_no_value()) {
             scope.values.extend(view.field(field.id).map(|v| (field.id.to_string(), v.to_wire())));
         }
@@ -318,8 +329,8 @@ impl Drawing<'_> {
         }
         let mut held = obj(json!({EMBEDDED: true, HIDE_TITLE: true}));
         if let Some(from) = from {
-            let sealed = json!({"from": from, "until": now() + EIGHT_HOURS, "scope": scope.values, "without": scope.without});
-            held.insert(SEAL.into(), self.mateu.sealer().seal(&about(list, self.who()), &obj(sealed)).into());
+            let sealed = json!({"from": from, "until": now() + EIGHT_HOURS, "scope": scope.values, "without": scope.without, "drawer": on(scope.in_drawer)});
+            held.insert(SEAL.into(), self.mateu.sealer().seal(&about(list, self.who().identity), &obj(sealed)).into());
         }
         let mut initial = scope.values;
         initial.retain(|name, _| list.field(name).is_none_or(|f| access::may_read(self.who(), f)));
@@ -330,7 +341,7 @@ impl Drawing<'_> {
     }
 
     fn title_of_list(&self, list: &TypeMeta) -> String {
-        self.t(&title_of(&*(list.create)()))
+        self.title_of(&*(list.create)())
     }
 
     /// The tab of a list: its key, and what it says.

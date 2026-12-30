@@ -52,10 +52,10 @@ class EditableViewHandlerMixin(MixinBase):
         if rq.server_side_type:
             by_name = self.registry.resolve(rq.server_side_type, None)
             if orchestrated(by_name):
-                return by_name, "/" + normalize(getattr(by_name, "__mateu_ui__", ""))
+                return by_name, self.registry.base_of(by_name, rq.route)
         exact = self.registry.resolve(None, rq.route)
         if orchestrated(exact):
-            return exact, "/" + normalize(getattr(exact, "__mateu_ui__", ""))
+            return exact, self.registry.base_of(exact, rq.route)
         pref = self.registry.resolve_by_prefix(rq.route)
         if pref is not None and orchestrated(pref[0]):
             return pref[0], "/" + pref[1]

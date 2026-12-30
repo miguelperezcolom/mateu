@@ -1,11 +1,13 @@
 // Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
 // handle_wizard).
+import { aboutToRun } from "./stepUp.js";
+import { proxyActions, refuseRestMarker } from "./declaredSources.js";
 import { gridRows, readable, ROW_CLASS } from "./heldValues.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { classMarker } from "../uidl/meta.js";
-import { Message } from "../uidl/messages.js";
-import { Wizard } from "../uidl/wizard.js";
+import { Message, UICommand } from "../uidl/messages.js";
+import { Wizard, type Draftable } from "../uidl/wizard.js";
 import { isNestedFormField } from "./mapper/mapper.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
@@ -25,6 +27,21 @@ function completionMethod(cls: Function): [string, string, number | undefined] |
   if (!m) return undefined;
   const c = m.markers["wizardCompletion"] as { label: string; availableFromStep?: number };
   return [m.name, c.label, c.availableFromStep];
+}
+
+function draftable(wizard: Wizard): (Wizard & Draftable) | undefined {
+  return typeof (wizard as unknown as Partial<Draftable>).saveDraft === "function" ? (wizard as Wizard & Draftable) : undefined;
+}
+
+/** The answer of "Save and close" (Java's WizardActionDispatcher.closingAnswer): the page is marked clean, then what
+ *  closeDraft answered decides the rest. Only a route navigates. */
+function closingAnswer(toast: Message, close: unknown): unknown[] {
+  const answer: unknown[] = [close instanceof Message ? close : toast, UICommand.markAsClean()];
+  if (close === undefined || close === null || close instanceof Message) answer.push(UICommand.navigateTo("/"));
+  else if (typeof close === "string") answer.push(UICommand.navigateTo(close));
+  else if (Array.isArray(close)) answer.push(...close);
+  else answer.push(close);
+  return answer;
 }
 
 function stepOf(f: FieldInfo): number {
@@ -80,9 +97,9 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   const stepFields = viewFields(cls).map((f) => [f, stepOf(f)] as const);
   const currentFields = stepFields.filter(([, s]) => s === current).map(([f]) => f);
   const fields = currentFields.map((f) => mapper.mapField(f, wizard, resultStep));
-  const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+  const title = mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
   const titleText = client(meta("Text", { text: title, container: "h2" }), { style: "margin: 0;" });
-  const stepTitle = (i: number) => wizard.stepTitle(i);
+  const stepTitle = (i: number) => mapper.optT(wizard.stepTitle(i));
   const hasResult = completion !== undefined && total > 1;
   const shown: number[] = [];
   for (let i = 1; i <= (hasResult ? total - 1 : total); i++) if (steps.applies(i)) shown.push(i);
@@ -137,6 +154,12 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
     if (steps.next(current) !== undefined && wizard.stepSkippable(current) && skip !== "off") {
       extras.push(client(meta("Button", { label: mapper.T("Skip"), actionId: "skip", buttonStyle: "tertiary", disabled: skip === "disabled" || undefined }), { id: "skip" }));
     }
+    if (draftable(wizard)) {
+      for (const [actionId, label] of [["saveDraft", "Save"], ["saveAndClose", "Save and close"]] as const) {
+        const toggle = wizard.display()[actionId] ?? "on";
+        if (toggle !== "off") extras.push(client(meta("Button", { label: mapper.T(label), actionId, disabled: toggle === "disabled" || undefined }), { id: actionId }));
+      }
+    }
     if (steps.offeredEarly(current)) extras.push(client(meta("Button", { label: mapper.T(completion![1]), actionId: camelCase(completion![0]) })));
   }
   const bar = client(meta("HorizontalLayout", { justification: "END" }), {
@@ -183,8 +206,12 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   if (completion && (current === steps.completing() || steps.offeredEarly(current))) {
     actions.push(withActionOptions({ id: camelCase(completion[0]), validationRequired: true }, methodsWith(cls, "wizardCompletion")[0]?.markers));
   }
-  if (!resultStep) actions.push({ id: "skip", validationRequired: false }, { id: "back", validationRequired: false });
-  actions.push(...nestedLookupActions(mapper, cls, wizard, currentFields), ...fieldActionsOf(mapper, cls, currentFields));
+  if (!resultStep) actions.push({ id: "skip", validationRequired: false });
+  if (!resultStep && draftable(wizard)) actions.push({ id: "saveDraft", validationRequired: false }, { id: "saveAndClose", validationRequired: false });
+  if (!resultStep) actions.push({ id: "back", validationRequired: false });
+  actions.push(...nestedLookupActions(mapper, cls, wizard, currentFields), ...fieldActionsOf(mapper, cls, currentFields), ...proxyActions(cls, wizard));
+  refuseRestMarker(cls, "restListing", "a Listing");
+  refuseRestMarker(cls, "restData", "a form view");
   return stripUndefined({
     type: "ServerSide",
     id: newId(),
@@ -299,9 +326,15 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   let step = typeof raw === "number" ? Math.trunc(raw) : 1;
   const steps = new Steps(cls, wizard);
   const route = rq.consumedRoute || "_empty";
-  const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
+  const title = handler.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
   const render = (s: number) => handler.fragmentResponse(title, mapWizard(handler.mapper, cls, wizard, route, s), rq);
   const aid = rq.actionId ?? "";
+  // a draftable wizard opened afresh (no position in the state yet) resumes on the step the user left
+  const drafts = draftable(wizard);
+  if (drafts?.resumeStep && !aid && rq.componentState?.["__step"] === undefined) {
+    const resume = await drafts.resumeStep();
+    if (typeof resume === "number" && Number.isInteger(resume) && resume >= 1 && resume <= steps.lastRegular() && steps.applies(resume)) step = resume;
+  }
   if (isLookupSearch(aid)) return answerLookup(handler, rq, wizard, [], viewFields(cls).filter((f) => stepOf(f) === step));
   const completion = steps.completion;
   // A step is left forward only with its required fields filled in: the browser checks them first
@@ -326,6 +359,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
     handler.ensureMayInvoke(methodMarkers(cls, completion[0]), aid);
     ensureEnabled(wizard, methodMarkers(cls, completion[0]), aid, rq);
+    aboutToRun(cls, methodMarkers(cls, completion[0]), aid);
     const outcome = await fn.call(wizard, handler.actionRequest(rq));
     if (outcome !== undefined && outcome !== null && !(outcome instanceof Message && outcome.options.variant !== "error")) return handler.mapResult(outcome, rq);
     let response = render(steps.total);
@@ -343,6 +377,15 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
         step = target;
       }
     }
+  } else if (aid === "saveDraft" || aid === "saveAndClose") {
+    // not Draftable, or the button is off or disabled: the wizard just stays where it is
+    if (drafts && (wizard.display()[aid] ?? "on") === "on") {
+      aboutToRun(cls, methodMarkers(cls, "saveDraft"), aid, "saveDraft");
+      const saved = await drafts.saveDraft();
+      const toast = () => new Message(handler.mapper.T("Draft saved"));
+      if (aid === "saveDraft") return handler.mapResult(saved ?? toast(), rq);
+      return handler.mapResult(closingAnswer(saved instanceof Message ? saved : toast(), await drafts.closeDraft?.()), rq);
+    }
   } else if (aid === "back") {
     const target = steps.previous(step);
     if (target !== undefined) {
@@ -353,6 +396,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   } else if (aid === "next" && requiredMissing()) {
     return requiredMissing()!;
   } else if (aid === "next" && steps.next(step) === undefined) {
+    aboutToRun(cls, methodMarkers(cls, "complete"), aid, "complete");
     return handler.mapResult(await wizard.complete(), rq);
   } else if (aid === "next") {
     const target = steps.next(step)!;

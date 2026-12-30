@@ -20,7 +20,7 @@ internal sealed partial class SyncHandler
         if (!string.IsNullOrEmpty(rq.ServerSideType)
             && registry.Resolve(rq.ServerSideType, null) is { } byName
             && CapabilityProfile.Of(byName) is { } p1)
-            return (p1, "/" + (byName.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? ""));
+            return (p1, registry.BaseOf(byName, rq.Route));
 
         if (registry.ResolveByPrefix(rq.Route) is { } pref && CapabilityProfile.Of(pref.Type) is { } p2)
             return (p2, "/" + pref.BaseRoute);
@@ -70,7 +70,7 @@ internal sealed partial class SyncHandler
                 profile.Searchable ? SearchText(rq) : null,
                 profile.FiltersType is { } filtersType ? AssembleFilters(filtersType, rq.ComponentState) : null,
                 null,
-                new Pageable(0, int.MaxValue, PageableOf(rq).Sort)) with { FilterState = rq.ComponentState };
+                new Pageable(0, int.MaxValue, PageableOf(rq).Sort)) with { FilterState = rq.ComponentState, Ids = IdSetFilter.Of(rq.ComponentState) };
             return ExportRows(export, profile.ListingInterface.GetMethod("Search")!.Invoke(listing, [all]),
                 profile.RowType, profile.ListingType, rq);
         }
@@ -78,6 +78,7 @@ internal sealed partial class SyncHandler
         return rq.ActionId switch
         {
             "search" => CapabilitySearch(profile, listing, rq),
+            UploadImport.Action when listing is IUploadEnabled => RunImport(listing, rq),
             // Editable without navigable: rows open the EDITOR in a drawer over the listing (the
             // "editable listing" idiom — there is no view page in this mode).
             "view" or "edit" when profile.EditInDrawer && CapabilityRowId(rq, profile) is { } drawerId =>
@@ -153,7 +154,7 @@ internal sealed partial class SyncHandler
             profile.Searchable ? SearchText(rq) : null,
             profile.FiltersType is { } filtersType ? AssembleFilters(filtersType, rq.ComponentState) : null,
             null,
-            PageableOf(rq)) with { FilterState = rq.ComponentState };
+            PageableOf(rq)) with { FilterState = rq.ComponentState, Ids = IdSetFilter.Of(rq.ComponentState) };
         var found = profile.ListingInterface.GetMethod("Search")!.Invoke(listing, [request]);
         return EmitListingData(found, profile.RowType, rq, listing);
     }

@@ -74,7 +74,7 @@ impl Exchange<'_> {
 
     /// Refuses a page that is asked for at a closed address, or by its name when all of its addresses are closed.
     pub fn ensure_open_page(&self, page: &TypeMeta) -> Result<(), ActionError> {
-        access::ensure_may_open(self.request.identity.as_ref(), page)?;
+        access::ensure_may_open(self.who(), page)?;
         // Its own route opens it when no other route does: with others, they say who opens it.
         let declared = page.route.as_deref().map(normalize_route).filter(|at| self.opens(at));
         let bound = |at: &str| self.binding(page).any(|b| b == at);

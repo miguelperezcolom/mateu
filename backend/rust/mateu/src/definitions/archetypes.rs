@@ -1,8 +1,7 @@
 //! Pages composed from what their fields are: figures make a dashboard; buttons and nothing to fill in, a welcome page.
 
 use crate::component::{DashboardPanel, HeroSection, ResponsiveGrid, Scoreboard, VerticalLayout};
-use crate::context::Identity;
-use crate::core::access::may_read;
+use crate::core::access::{Who, may_read};
 use crate::core::naming::humanize;
 use crate::meta::FieldMeta;
 use crate::{Component, Model};
@@ -10,7 +9,7 @@ use crate::{Component, Model};
 const STRETCH: &str = "align-items: stretch;";
 
 /// The content of a page whose fields are components and ask for a template.
-pub fn composed(page: &dyn Model, who: Option<&Identity>) -> Option<Component> {
+pub fn composed(page: &dyn Model, who: Who) -> Option<Component> {
     let meta = page.meta();
     if meta.fields.iter().all(|f| page.field(f.id).is_none_or(|v| v.component().is_none())) {
         return None;

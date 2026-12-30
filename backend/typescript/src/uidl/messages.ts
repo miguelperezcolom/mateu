@@ -112,7 +112,7 @@ export class UICommand {
     return new UICommand("SetWindowTitle", title);
   }
   static closeModal(eventName?: string, payload?: unknown): UICommand {
-    return new UICommand("CloseModal", eventName ? { event: eventName, detail: payload } : undefined);
+    return new UICommand("CloseModal", eventName ? { eventName, detail: payload } : undefined);
   }
   static dispatchEvent(eventName: string, payload?: unknown): UICommand {
     return new UICommand("DispatchEvent", { eventName, detail: payload });
@@ -128,6 +128,10 @@ export class UICommand {
   }
   static runAction(actionId: string, parameters?: Record<string, unknown>): UICommand {
     return new UICommand("RunAction", { actionId, parameters });
+  }
+  /** A file to download, its bytes inside the answer (for large or private-by-link files, return a Document). */
+  static downloadFile(filename: string, mimeType: string, content: Uint8Array): UICommand {
+    return new UICommand("DownloadFile", { filename, mimeType, base64Content: Buffer.from(content).toString("base64") });
   }
   static announce(text: string): UICommand {
     return new UICommand("Announce", { text, assertive: false });

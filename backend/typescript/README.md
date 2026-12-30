@@ -92,7 +92,7 @@ authentication middleware established (`req.user`, `c.get("user")`…). Anonymou
 
 Options of `new MateuHttp(classes, options)`: `baseUrl` (the mount), `corsOrigins`, `buildId`
 (`MATEU_BUILD_ID`), `ui` (`MATEU_UI`), `title`, `dev` (`MATEU_ERRORS_DETAILED=true` shows raw errors),
-`mcp` (`MATEU_MCP_ENABLED`), `mcpPush` (`MATEU_MCP_PUSH_ENABLED`), `translator`, `logger`, `signIn` / `loginOnStart` / `logoutUrl` (the ways to sign in the clients
+`mcp` (`MATEU_MCP_ENABLED`), `mcpPush` (`MATEU_MCP_PUSH_ENABLED`), `translator`, `inboxStore` (where `inbox` messages of signed-in callers are kept; in memory by default), `locale` (`MATEU_LOCALE`: pins the language of `${i18n.…}`, else `Accept-Language`; `MATEU_I18N_FALLBACK`, default `en`), `logger`, `signIn` / `loginOnStart` / `logoutUrl` (the ways to sign in the clients
 offer; `MATEU_AUTH_PROVIDERS` wins), `publicBasePath` (`MATEU_PUBLIC_BASE_PATH`) and
 `forwardedPrefixTrusted` (`MATEU_FORWARDED_PREFIX_TRUSTED`) for a prefix-stripping proxy.
 
@@ -248,3 +248,19 @@ header values, context selectors, header actions, AI chat, widgets); `@logo` / `
 `@drawerClosed` / `@widget` and a `widgets()` supplier on an `@app` class; `@favicon` on a page; the
 audit trail (`history(...)` → History button + dialog); the filters-layout rule (inline / popover /
 drawer).
+
+Since the second batch of 3.10:
+
+| What | How |
+|---|---|
+| Export a list | `csvExportable()` / `excelExportable()` / `pdfExportable()`; Excel and PDF need a `ListingExporter` (`exporters`) |
+| Download a generated document | return a `Document`; `DocumentRenderer` is the contract for HTML → PDF |
+| Drag rows | `@dragRows(type)`, dropped on a `DropZone` |
+| Wizard drafts | implement `Draftable` |
+| Saved views on the server | on by default; `savedViewStore`, `savedViews: "browser"` |
+| REST in code | `@restSource`, `@restListing`, `@restData`, `@restAction`, `RestSourceSupplier`, `RestSourceCatalogSupplier` |
+| `@splitCrud()`, `@linkTo(href)`, `@groupAction(label)` | list beside form; field link; button on each group header |
+| Remote menu in code | `@menuItem({ remote: { baseUrl } })`, or `remote` on a code shell's entry |
+| Push to phones | `pushSender` / `expoPush`, `pushTokenStore`, `PushNotifications.send`; `LiveNotifications` for open sessions |
+| Step-up authentication | `@stepUp()`, a source's `stepUp:`; `totpSecrets` or `stepUpProviders`; `MATEU_STEP_UP_SECRET` with several instances |
+| Live reload (development only) | `liveReload: true` or `MATEU_DEV=true`; call `close()` to stop watching |

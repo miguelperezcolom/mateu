@@ -1,7 +1,8 @@
 // Editable views: routing, the view ↔ editor toggle and the read-only gate (the ports'
 // handle_orchestrated_view).
 import { client, meta, newId, stripUndefined, type Json } from "../dtos/build.js";
-import * as idempotency from "./idempotency.js";
+import { aboutToRun, holdForStepUp } from "./stepUp.js";
+import { methodMarkers } from "./reflection.js";
 import { classMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
 import type { EditableView } from "../uidl/editableViews.js";
@@ -33,8 +34,6 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   const sub = trimSlashes(normalizeRoute(rq.route).slice(normalizeRoute(baseRoute).length));
   const editable = () => {
     if (view.readOnly()) throw new MateuForbiddenException(`edit: ${typeName(cls)} is read-only`);
-    // editable: a repeated Idempotency-Key may now be answered from memory
-    idempotency.checkpoint();
   };
   // an island taking part in its host's save: always its editor, without Save / Cancel — the
   // host's Save posts its state and saves it (Java's EditableView.resolveInternalRoute)
@@ -103,6 +102,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   }
   if (aid === "save") {
     editable();
+    aboutToRun(cls, methodMarkers(cls, "save"), aid);
     const editor = (await view.editor()) as object;
     handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, rq.componentState ?? {}, "edit"), { record: true, saves: "edit" });
     const broken = formViolations(handler.mapper, editor.constructor as Function, editor);
@@ -121,15 +121,12 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   return handler.runAction(cls, view, rq);
 }
 
-/**
- * Saves every orchestrator island posted with a host's validated action (an editable view taking
- * part in the host's save, `_islands.<key>`), each with its own posted state, as its own Save
- * would (Java's HostSaveIslands.saveIslands). Runs before the host's action; a refusal stops it.
- * Only an island its host declared `@inline({ participatesInHostSave: true })` may be saved this way.
- */
-export async function saveHostSaveIslands(handler: SyncHandler, hostType: Function, rq: RunActionRq): Promise<void> {
+/** The islands posted with a host's validated action (`_islands.<key>`) that its save saves. Only an island its host
+ *  declared `@inline({ participatesInHostSave: true })` may be saved this way. */
+export function hostSaveIslands(hostType: Function, rq: RunActionRq): { cls: Function; posted: Json }[] {
   const islands = rq.componentState?.[ISLANDS];
-  if (!islands || typeof islands !== "object" || Array.isArray(islands)) return;
+  if (!islands || typeof islands !== "object" || Array.isArray(islands)) return [];
+  const out: { cls: Function; posted: Json }[] = [];
   for (const [key, posted] of Object.entries(islands as Json)) {
     if (!posted || typeof posted !== "object" || Array.isArray(posted)) continue;
     const field = fieldAt(hostType, key);
@@ -138,7 +135,23 @@ export async function saveHostSaveIslands(handler: SyncHandler, hostType: Functi
     if (!participatesInHostSave(field)) {
       throw new MateuForbiddenException(`island does not take part in the host's save: ${key}`);
     }
+    out.push({ cls, posted: posted as Json });
+  }
+  return out;
+}
+
+/** An island whose own save asks for step-up holds the whole save, before any of the islands is stored. */
+export function holdIslands(islands: { cls: Function }[]): void {
+  for (const { cls } of islands) holdForStepUp(cls, methodMarkers(cls, "save"), "save");
+}
+
+/**
+ * Saves each of those islands with its own posted state, as its own Save would (Java's HostSaveIslands.saveIslands).
+ * Runs before the host's action; a refusal stops it.
+ */
+export async function saveHostSaveIslands(handler: SyncHandler, islands: { cls: Function; posted: Json }[], rq: RunActionRq): Promise<void> {
+  for (const { cls, posted } of islands) {
     const route = "/" + normalizeRoute(classMarker<string>(cls, "ui") ?? "");
-    await handleEditableView(handler, cls, route, { ...rq, route, actionId: "save", componentState: posted as Json, parameters: {} }, true);
+    await handleEditableView(handler, cls, route, { ...rq, route, actionId: "save", componentState: posted, parameters: {} }, true);
   }
 }

@@ -174,6 +174,93 @@ it can. In the form of a stored record (a `Crud`, an editable view) a number nob
 value. One that is typed, or that is in a page with nothing stored, is rounded, and so is an `id`: the
 record it opens is another one, or none. **Make those ids a `String`.**
 
+### Live updates
+
+With `app(…, live_updates = true)` each browser keeps a stream open, and the server says what changes without being
+asked. Give a `Live` to the builder and keep a clone of it:
+
+```rust
+use mateu::prelude::*;
+use mateu::Live;
+
+#[ui("", app(title = "Front desk", inbox = true, live_updates = true, presence = true))]
+#[derive(Default)]
+struct FrontDesk {}
+impl AppPage for FrontDesk {
+    fn shell(&self) -> Option<AppShell> {
+        let day = wire::HeaderValueDto::new().id("day").label("Business date").value("1 May");
+        Some(AppShell { wire: wire::AppDto::new().header_values([day]), ..AppShell::default() })
+    }
+}
+
+fn build() -> Result<(Mateu, Live), mateu::BuildError> {
+    let live = Live::new();
+    Ok((Mateu::new().page::<FrontDesk>().live(live.clone()).build()?, live))
+}
+
+fn close_the_day(live: &Live) {
+    live.header_value("day", "2 May");
+    live.notify("ana", AppNotification::new("close-1", "The day is closed"));
+}
+```
+
+- `header_value` changes a value of the header in every open session, and is what the next ones start with.
+- `notify`, `notify_all`, `remove` and `refresh` change the bell of a user, by the name of their `Identity`. Store the
+  entry first: this only shows it. A message with `persistence("inbox")` reaches the user's other sessions by itself.
+- It reaches the sessions of this process. With several instances, say it in each.
+
+With `presence = true` the page of a record shows who else has it open and who is editing it. Only callers with a name
+take part, and only on records they can open. With several instances, implement `PresenceStore` over something they share
+and give it to `.presence_store(…)`. With `live_updates` a change shows at once; without it, within ten seconds.
+
+### Files
+
+A `String` field with `file_upload` takes a file, and a `Vec<String>` several. With no storage the file is in the value,
+as a `data:` URI. With one, the file goes to it as it comes, and the value is a reference to it:
+
+```rust
+use mateu::prelude::*;
+use mateu::uploads::{LocalFiles, StoredFile};
+
+#[ui("/claim", title = "Claim")]
+#[derive(Default)]
+struct Claim {
+    #[field(file_upload(".pdf,image/*", max_bytes = 5_000_000))]
+    receipt: String,
+}
+
+#[actions]
+impl Claim {
+    #[button]
+    fn send(&self) -> Message {
+        let file = StoredFile::parse(&self.receipt);
+        Message::success(file.and_then(|f| f.name).unwrap_or_default())
+    }
+}
+
+fn build() -> Result<Mateu, mateu::BuildError> {
+    let files = LocalFiles::new("/var/lib/app/files").served_from("https://app.example.com");
+    Mateu::new().page::<Claim>().file_storage(files).build()
+}
+```
+
+- `LocalFiles` keeps them in a folder of the machine. With `served_from` the user can open them: a picture is shown, and
+  anything else is downloaded. **Who has the address of a file can open it**, and it cannot be guessed; `readable_by`
+  says who may. Implement `FileStorage` for another place, such as a bucket the browser sends the file to.
+- A form can only send what its field says: the type, the size (100 MB, or `MATEU_UPLOADS_MAX_BYTES`, when it says none)
+  and up to 100 files (`MATEU_UPLOADS_MAX_FILES_PER_TICKET`), or 10 for a field with one.
+- The reference comes back from the browser. Before you use it, check in your store that the file is the user's.
+
+### A change sent twice
+
+A browser or a phone that got no answer can send a change again: the phone does it with the actions marked
+`#[action(offline = "queue")]`, once it has a connection. Both requests carry the same `Idempotency-Key`, and the change
+is made once: the second has the first one's answer. What was refused or failed is not remembered. It covers the methods
+of a page, saving and deleting in a list, and an `EditableView`.
+
+The keys are kept in the memory of the process. With several instances, implement `IdempotencyStore` over something they
+share and give it to `.idempotency_store(…)`.
+
 ### Dates
 
 With the feature `chrono`, its `NaiveDate`, `NaiveDateTime` and `NaiveTime` are fields:
@@ -268,6 +355,50 @@ impl Payment {
 }
 ```
 
+An action can answer with a **document**: `Document` has the bytes of a file, to download or to open in another tab. It is
+served once, from an address nobody can guess. To print a page of HTML as PDF, write a `DocumentRenderer`
+with the library of your choice and call it in the action.
+
+### Confirm who you are
+
+`#[step_up]` on an action, or `step_up(actions = ["save", "delete"])` on its screen, asks the user to confirm who they are
+right before it runs. With a `TotpSecrets` they do it with an authenticator app; a `StepUpProvider` is any other way.
+
+```rust
+use mateu::prelude::*;
+use mateu::step_up::TotpSecrets;
+use mateu::{Mateu, Pending};
+
+struct Phones;
+impl TotpSecrets for Phones {
+    fn secret_of<'a>(&'a self, _caller: &'a Identity) -> Pending<'a, Option<String>> {
+        Box::pin(async { Ok(None) }) // read it from your store
+    }
+}
+
+#[ui("/transfer", title = "Transfer")]
+#[derive(Default)]
+struct Transfer {
+    amount: i64,
+}
+
+#[actions]
+impl Transfer {
+    #[button]
+    #[step_up(max_age_seconds = 120)]
+    fn send(&self) -> Message {
+        Message::success("Sent")
+    }
+}
+
+fn build() -> Result<Mateu, mateu::BuildError> {
+    Mateu::new().page::<Transfer>().totp_secrets(Phones).build()
+}
+```
+
+Several instances must share `.step_up_secret(…)` or `MATEU_STEP_UP_SECRET`. More in
+[Step-up authentication](/java-user-manual/advanced/step-up/).
+
 Use `UiCommand::announce("Saved")` for routine screen reader updates. Reserve
 `UiCommand::announce_assertive("Connection lost")` for urgent messages that should interrupt speech.
 
@@ -343,6 +474,25 @@ impl Crud for Products {
     }
 }
 ```
+
+With `edit_in_drawer` (`#[ui("/products", edit_in_drawer)]`), **New** and a click on a row open the form in a drawer
+over the list, which searches again when the record is saved. What goes wrong is said in the drawer, with what the user
+wrote still in it. The addresses `/products/new` and `/products/1/edit` stay pages. In a list inside a page the option
+can go on the field: `#[field(subresource, edit_in_drawer)]`. A `List` that is `Editable` and not `Navigable` has
+no page to see a record, and does it with no option. With `split_crud`, the form is beside the list instead.
+
+What else a list can do:
+
+- **Leave as a file.** `ListLook { exports: vec![ExportFormat::Csv], .. }` in `look()` adds a button. The file has what
+  the search finds for that caller, with the columns they see, up to 10,000 rows. Mateu writes CSV; for Excel and PDF give
+  a `ListingExporter` to `Mateu::new().exporter(…)`.
+- **Keep the searches of each user.** They are kept for each signed-in user in the memory of the process: give a
+  `SavedViewStore` to `.saved_view_store(…)` to keep them elsewhere, or leave them in the browser with
+  `.saved_views_in_browser(true)`.
+- **Be dragged.** `drag_rows = "order"` lets its rows be dropped on a `DropZone` that accepts `order`.
+- **Have a button on each group**: `#[group_action("Close")]`. The group comes in the parameters, as `_groupValue`, and
+  `Page::hides_on_group` says where it is not offered.
+- **Link a value** to another page: `#[field(link_to("customers/${state.customerId}"))]`.
 
 ## Listings with their own search
 
@@ -502,6 +652,50 @@ fn build() -> Result<Mateu, mateu::BuildError> {
 
 `impl AppPage` builds the shell or the menu in code.
 
+### Search and notifications
+
+`impl GlobalSearch` makes the command palette (Ctrl+K) find your records too, and `impl Notifications`
+puts a bell in the header. Both go on the struct with `app`, and are asked in each request, with who is asking:
+
+```rust
+use mateu::prelude::*;
+
+#[ui("", app = "Front desk")]
+#[derive(Default)]
+struct Desk {}
+
+impl GlobalSearch for Desk {
+    async fn global_search(&self, text: &str, _: &RequestContext) -> Result<Vec<SearchHit>, ActionError> {
+        Ok(vec![SearchHit::new(format!("Guest {text}"), "/guests/1")])
+    }
+}
+
+impl Notifications for Desk {
+    async fn notifications(&self, request: &RequestContext) -> Result<Vec<AppNotification>, ActionError> {
+        let Some(who) = &request.identity else { return Ok(vec![]) };
+        Ok(vec![AppNotification { route: Some("/requests/7".into()), ..AppNotification::new("7", format!("A request for {}", who.name)) }])
+    }
+    async fn mark_read(&self, _ids: &[String], _: &RequestContext) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+```
+
+An entry can also have `actions` (answered by `act`), be dismissed (`dismiss`) and open a drawer or a dialog
+(`has_detail` and `detail`). Your code is only given ids that `notifications` answers for the same caller, and only
+the actions its entries offer.
+
+A `Message` with `.persistence("inbox")` is kept for the signed-in user who gets it, and is in the bell in any of their
+sessions. An application with no notifications of its own shows them with `app("My app", inbox = true)`. They are kept
+in memory (the last 100 of each user); with several instances, or to keep them after a restart, give an
+`mateu::inbox::InboxStore` to `Mateu::new().inbox_store(…)`. Their time is in UTC.
+
+They also reach the **phones** of the user, when the application says `os_notifications = true` and `Mateu` has a
+`mateu::push::Push`: `.push(Push::new(…))` with a `PushSender` of yours, or `.expo_push(true)`, which calls Expo's service
+with the `.fetcher(…)`. The tokens are in the memory of the process unless you give a `PushTokens`.
+
+A menu entry can be the menu of another Mateu application: `#[menu_item(remote = "https://other.example")]`.
+
 ## Wizards, editable views and collections
 
 A **wizard** is a screen whose fields say their `step`; `impl Wizard` titles the steps and may skip
@@ -539,6 +733,9 @@ impl SignUp {
     }
 }
 ```
+
+With `impl Draftable`, the wizard can be saved half-way: `save_draft` keeps it, and `resume_step` says where it opens the
+next time. The buttons **Save** and **Save and close** are added to every step.
 
 An **editable view** shows a record and edits it: you write how it is loaded and saved.
 
@@ -661,6 +858,21 @@ and a file for each page), as the other servers do.
 cannot be read, or that says something that would be ignored, stops the start: what it says may be who
 can open a page.
 
+A file can **draw a screen in code**: name it in the route, or write `viewModel: Loan` in the file.
+
+```yaml
+# routes.yaml
+routes:
+  - {route: loan, viewModel: Loan, layout: loan.yaml}
+```
+
+The fields and the actions are the ones of the struct, with its validation and its access rules; the
+access keys of the file are added to them, wherever the screen is shown. The file needs a form: over a
+list, a wizard or a shell it stops the start, and so does a `layoutDelta`.
+
+The texts of each language are in `translations/<locale>.yaml`, and are named as
+`${i18n.orders.title}` in a file or in the code. `MATEU_I18N_FALLBACK` is the language for what one lacks.
+
 A source with `proxy: true` is called by the server, so that its headers never reach the browser. The
 crate has **no HTTP client**: give it your application's with `fetcher`. This one uses `reqwest`:
 
@@ -697,6 +909,14 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 `${secret.X}` comes from `.secrets(…)` or `MATEU_SECRET_X` and never reaches the browser. A relative
 url of a source needs `.self_base_url(…)` or `MATEU_SELF_BASE_URL`; `.environment(…)` or
 `MATEU_ENVIRONMENT` picks the file that re-points the sources.
+
+The same calls can be written in code: `rest_listing("orders")` on a `List`, `rest_data(url = "…")` on a form,
+`#[field(rest_options("countries"))]` and `#[rest_action("pay")]`, by the name of a source or with their own `url`. A
+source of the catalogue is `.rest_source(RestSource::new("orders", RestCall::get("…").proxied()))`. What the server sends
+in a call it makes (`proxy = true`) never goes to the browser.
+
+While you write them, `.live_reload(true)` or `MATEU_DEV=true` reads the files again when they change, and the open
+browsers draw again. It is off by default: never use it in production.
 
 ## Managed text slots
 
@@ -803,12 +1023,12 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 Compared with the [parity matrix](/reference/parity/), this preview does not have:
 
 - **MCP** (the authoring plane and the live push of screens);
-- **micro frontends** (remote menus and embedded views of another service), nor content slots filled by a
+- **micro frontends** (embedded views of another service, and remote menus the server resolves), nor content slots filled by a
   [content service](/java-ui-definition/components/content-slot/): the host gives their text;
 - **static bundles** (the export to plain files);
 - **server-side sign-in** (the browser session kept by your backend);
-- **offline** use;
+- **offline** data and screens (a change that waits for a connection is sent and made once);
 - a **test harness** for your screens;
 - **parts that load later** (a part of a page fetched after it is shown);
-- **large-file uploads**, **long-running tasks with progress**, the **PWA / mobile manifest** and
+- **long-running tasks with progress**, the **PWA / mobile manifest** and
   **observability**.

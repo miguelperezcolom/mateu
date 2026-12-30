@@ -50,6 +50,7 @@ export function mateuFastify(mateu: MateuHttp, options: AdapterOptions<FastifyLi
     const base = mateu.baseUrl;
     app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/v3/*`, handler });
     if (mateu.mcp) app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/mcp`, handler });
+    if (mateu.dev) app.route({ method: ["POST"], url: `${base}/mateu/dev/reload`, handler });
     // the bff sign-in's refresh and logout (its GETs reach the catch-all below)
     app.route({ method: ["POST"], url: "/mateu/auth/bff/*", handler });
     app.route({ method: ["GET", "HEAD"], url: "/*", handler });

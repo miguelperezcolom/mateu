@@ -3,12 +3,10 @@
 use super::audit::{AuditEntry, AuditFilters, Audited};
 use super::{Creatable, Crud, Deletable, Editable, Found, Hero, List, ListLook, Navigable, Offer, Query};
 use crate::Model;
-use crate::effect::{ActionError, UserError};
+use crate::effect::{ActionError, Pending, UserError};
 use crate::meta::TypeMeta;
 use std::any::Any;
-use std::pin::Pin;
 
-pub type Pending<'a, T> = Pin<Box<dyn Future<Output = Result<T, ActionError>> + Send + 'a>>;
 pub type Record = Box<dyn Model>;
 
 fn boxed(record: impl Model) -> Record {

@@ -8,6 +8,47 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-31
+TypeScript, .NET, Python and Rust closer to what the Java backend does. Rust is still a preview.
+
+### Added
+
+- Browser extension (preview): a Mateu tab in the browser's developer tools, with the JSON of each component, the data of
+  each view, what each view does and every request. It is in the
+  [Chrome Web Store](https://chromewebstore.google.com/detail/mateu-developer-tools/jgcncabldamfmfpjgoodiceemjjbcjhk).
+- Mateu Explorer: every example shows its code in Java, C#, TypeScript, Python and Rust, tested in its own language; a
+  selector draws the same page with each renderer; the conformance cases can be searched and compared side by side.
+- Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.
+- Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
+- TypeScript: translation catalogues (`type: Translations`, `translations/<locale>.yaml`, `TranslationsSupplier`) and
+  `${i18n.key}` in YAML and in code.
+- TypeScript: `@editInDrawer` edits a CRUD in a drawer. An editable listing with no `view()` does so too, as in Java.
+- TypeScript: the global search and the notifications of an app written in code are served, with an `InboxStore`.
+- .NET and Python: `?ids=A,B` narrows any listing to those records, and `UploadEnabled` adds an Import button to one.
+- .NET and Python: a `Searchable` field that holds several values. The selector adds the checked rows.
+- .NET and Python: `Meta` on the index page, the `DocumentRenderer` port and `PageSetup`.
+- .NET: `IValidationSupplier` and `ModelViewComponent`. Python: `Crud.can_view`.
+- Rust: texts by language (`type: Translations`, `translations/<locale>.yaml`) and `${i18n.key}`, in YAML and in code.
+- Rust: a YAML `layout` over a screen in code (`viewModel`).
+- Rust: `edit_in_drawer` and `split_crud`, `link_to`, `#[group_action]`, draggable rows and `DropZone`.
+- Rust: `GlobalSearch`, `Notifications` and `app(…, inbox = true)` with an `InboxStore`; push to phones with a `PushSender`.
+- Rust: `file_upload` fields send their files to a `FileStorage`; `LocalFiles` keeps them in a folder.
+- Rust: a change sent twice with the same `Idempotency-Key` is made once.
+- Rust: live updates and record presence: `app(…, live_updates = true, presence = true)`, with `Live`.
+- Rust: lists leave as CSV, and as Excel or PDF with a `ListingExporter`. An action can answer with a `Document`.
+- Rust: wizard drafts (`Draftable`), and saved views kept on the server.
+- Rust: REST sources, rows, data, options and actions in code, and menu entries of another application.
+- Rust: `#[step_up]` asks the user to confirm who they are, with an authenticator app or your own provider.
+- Rust: search in the header's selectors, and live reload in development (`MATEU_DEV`, off by default).
+
+### Changed
+
+- Rust: `has_global_search()` needs a `GlobalSearch`; `http::Request`, `RequestContext`, `ListLook` and `MenuEntry` have
+  new fields, so a literal of one needs `..Default::default()`.
+- Rust: the saved views of a signed-in user are kept in the memory of the server, as in Java. Use
+  `.saved_views_in_browser(true)` to leave them in the browser, or give a `SavedViewStore`.
+- Rust: a `List` that is `Editable` and not `Navigable` edits its rows in a drawer.
+
 ### Fixed
 
 - Java: a link straight to a screen of a remote that has only YAML opens it; the remote was asked for the shell's own class
@@ -17,10 +58,23 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Python and TypeScript: a route with a parameter that shows another page under an app (`hotels/:code`) opens that page; the
   app opened inside itself.
 - Rust: `defaultParams` of a route start a page written in code too.
+- Rust: an action written in YAML that the server sends to another one is sent once when the request is repeated.
+- Rust: `UiCommand::close_modal_with` sends its event.
+- Rust: `participates_in_host_save` has no effect yet, and the server says so when it starts.
 - Rust: a button keeps its `#[shortcut]` without `#[action]`.
 - Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
+- TypeScript: `UICommand.closeModal(event)` reaches whoever listens to the event.
 - Web: text searched while a list was still loading keeps its rows; the slower first answer put the whole list back.
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
+- Python: a list of numbers, dates or UUIDs in a form keeps its values when it is saved. They were lost.
+- .NET: a field emptied in the browser is emptied in the object. A number kept its old value.
+- .NET and Python: a route with a parameter in `[UI]` / `@ui` (`/things/:id`) answers, and the view gets the value.
+- .NET and Python: a page of your own at `<crud>/:id`, `<crud>/:id/edit` or `<crud>/new` is shown, with Back to list, Edit
+  and Cancel (`NoCrudNavigation` removes them). It was ignored: if you have one, it will appear now. It follows the
+  access of the record's route.
+- .NET and Python: a listing whose rows come from another server (`RestListing`) keeps them. A first search could leave it
+  empty.
+- .NET and Python: a CRUD validates a record by its own `ValidationSupplier` when it saves it.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
 - Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.
 - Redwood: tabs inside a drawer or a dialog change the drawer's content, and a custom element inside one is drawn. Before,
@@ -32,15 +86,6 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Primer, SLDS and UI5: a custom element of a remote screen is loaded from the remote that sent it, and a screen embedded
   from an origin that the app's menu does not name follows the same rules as in Vaadin and Redwood: it is drawn without its
   custom code and without actions that start by themselves.
-
-### Added
-
-- Browser extension (preview, not in the stores yet): a Mateu tab in the developer tools of Chrome, Edge and Firefox, with
-  the JSON of each component, the data of each view, what each view does and every request.
-- Mateu Explorer: every example shows its code in Java, C#, TypeScript, Python and Rust, tested in its own language; a
-  selector draws the same page with each renderer; the conformance cases can be searched and compared side by side.
-- Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.
-- Rust: `MateuBuilder::content_slot_text` supplies managed text from a local resolver.
 
 ## [3.9.0] - 2026-12-28
 Stability: noted bugs and updated dependencies. No new features.

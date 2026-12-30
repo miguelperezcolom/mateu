@@ -324,6 +324,13 @@ public interface ISelector<in TRow>
     SelectedItem Selected(TRow row);
 }
 
+/// <summary>A selector that reads the checked rows of «Add selected» itself (a multi-valued [Searchable]
+/// field). Without it, each checked row goes through <see cref="ISelector{TRow}.Selected"/>.</summary>
+public interface ISelectedItemsSupplier<TRow> : ISelector<TRow>
+{
+    IEnumerable<SelectedItem> SelectedItems(IReadOnlyList<TRow> rows);
+}
+
 /// <summary>One sort criterion of a listing request.</summary>
 public sealed record SortSpec(string Field, bool Descending);
 

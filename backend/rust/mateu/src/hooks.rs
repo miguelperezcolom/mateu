@@ -3,6 +3,8 @@
 use crate::component::Component;
 use crate::context::RequestContext;
 use crate::effect::{PageBanner, UiCommand};
+use crate::meta::LinkTo;
+use crate::rest::DeclaredCall;
 use crate::wire;
 use serde_json::Value;
 
@@ -105,6 +107,15 @@ pub trait Page: Send + Sync {
         false
     }
 
+    /// The link beside a field, instead of the one it declares.
+    fn link_of(&self, _field: &str) -> Option<LinkTo> {
+        None
+    }
+    /// Of a list: whether a `#[group_action]` is not for this group. Its button is not drawn, and nobody can run it.
+    fn hides_on_group(&self, _action: &str, _group: &str) -> bool {
+        false
+    }
+
     /// The values a field offers.
     fn options(&self, _field: &str) -> Vec<wire::OptionDto> {
         vec![]
@@ -117,6 +128,12 @@ pub trait Page: Send + Sync {
     fn lookup(&self, field: &str, _text: &str, _page: usize, _size: usize) -> LookupPage {
         let options = self.options(field);
         LookupPage { total: options.len(), options }
+    }
+
+    /// The calls of the parts written in code that the server makes (`proxied`): it makes no other. Say them from what
+    /// the server has, never from the fields.
+    fn rest_calls(&self) -> Vec<DeclaredCall> {
+        vec![]
     }
 
     /// Client rules besides the declared ones.
@@ -154,9 +171,12 @@ pub trait AppPage: Send + Sync {
     fn context_options(&self, _selector: &str) -> Vec<wire::OptionDto> {
         vec![]
     }
+    /// A bell with the messages kept in the inbox, as `app(…, inbox = true)`. With
+    /// [`Notifications`](crate::inbox::Notifications) there is one anyway.
     fn has_notifications(&self) -> bool {
         false
     }
+    /// The command palette asks [`GlobalSearch`](crate::inbox::GlobalSearch), which turns it on by itself.
     fn has_global_search(&self) -> bool {
         false
     }
@@ -174,11 +194,54 @@ pub struct MenuEntry {
     pub icon: Option<String>,
     pub image: Option<String>,
     pub submenus: Vec<MenuEntry>,
+    /// Its place is for the menu of another application.
+    pub remote: Option<RemoteMenu>,
+}
+
+/// A section that is another Mateu application: the browser asks it for its menu, and puts it where the entry is.
+#[derive(Debug, Clone, Default)]
+pub struct RemoteMenu {
+    pub base_url: String,
+    /// Its screens are under this one here.
+    pub path: Option<String>,
+    pub route: String,
+    pub consumed_route: String,
+    pub server_side_type: String,
+    /// Its entries are of this menu, and not under one of their own.
+    pub explode: bool,
+    /// Not in the menu; its addresses work.
+    pub hidden: bool,
+}
+
+impl RemoteMenu {
+    pub fn new(base_url: impl Into<String>, path: impl Into<String>) -> Self {
+        Self { base_url: base_url.into(), path: Some(path.into()), ..Self::default() }
+    }
+
+    /// As it is written in YAML; `None` when nobody could find it.
+    pub(crate) fn node(&self, label: &str) -> Option<Value> {
+        let path = self.path.as_deref().filter(|p| !p.trim().is_empty());
+        let named = !self.base_url.trim().is_empty() && (path.is_some() || !label.trim().is_empty());
+        named.then(|| {
+            serde_json::json!({
+                "type": "RemoteMenu", "baseUrl": self.base_url, "path": path, "label": label, "route": self.route, "hidden": self.hidden,
+                "consumedRoute": self.consumed_route, "serverSideType": self.server_side_type, "explode": self.explode,
+            })
+        })
+    }
 }
 
 impl MenuEntry {
     pub fn new(label: impl Into<String>, route: impl Into<String>) -> Self {
         Self { label: label.into(), route: route.into(), ..Self::default() }
+    }
+    /// With the name its path has; `label` gives it another.
+    pub fn remote(remote: RemoteMenu) -> Self {
+        Self { remote: Some(remote), ..Self::default() }
+    }
+    pub fn label(mut self, label: impl Into<String>) -> Self {
+        self.label = label.into();
+        self
     }
     pub fn submenus(mut self, submenus: impl IntoIterator<Item = MenuEntry>) -> Self {
         self.submenus = submenus.into_iter().collect();

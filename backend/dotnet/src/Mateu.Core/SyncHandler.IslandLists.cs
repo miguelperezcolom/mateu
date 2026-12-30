@@ -49,14 +49,16 @@ internal sealed partial class SyncHandler
         var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded);
         if (fixedScope is not null) SetScope(orchestrator, fixedScope, clear: false);
         PageScope.OfList(type, fixedScope);
-        if (!hydrate) return;
-        // the properties that are no page's context: the address names them, else the request state
+        // the properties that are no page's context: the address names them, else (hydrate) the request state
         var address = PageScope.Current?.Address;
         foreach (var p in OwnProperties(type))
         {
             var name = Naming.CamelCase(p.Name);
-            if (fixedScope?.ContainsKey(name) == true || !p.CanRead || p.GetValue(orchestrator) is not null) continue;
-            if ((address?.TryGetValue(name, out var named) == true ? named : GetState(rq.ComponentState, name)) is { } raw)
+            if (fixedScope?.ContainsKey(name) == true || !p.CanRead) continue;
+            var addressed = address?.GetValueOrDefault(name);
+            // a number the address names is not given yet while it is zero
+            if (p.GetValue(orchestrator) is { } has && (addressed is null || !PageScope.DeclaresNothing(has))) continue;
+            if ((addressed ?? (hydrate ? GetState(rq.ComponentState, name) : null)) is { } raw)
                 SetSimple(p, orchestrator, raw);
         }
     }
@@ -72,6 +74,8 @@ internal sealed partial class SyncHandler
         foreach (var (p, v) in RoutedTabs.ScopeValuesFor(type)) parent[Naming.CamelCase(p.Name)] = v;
         foreach (var (name, value) in ScopeSeals.Sealed(ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded)))
             parent[name] = value;
+        // the parent's id (cust/:id/orders) is never the record's own
+        if (EntityIds.PropertyOf(record.GetType()) is { } itsId) parent.Remove(Naming.CamelCase(itsId.Name));
         foreach (var p in record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
             if (p.CanWrite && parent.TryGetValue(Naming.CamelCase(p.Name), out var value) && value is not null
                 // the parent of one that has it already is not to be changed by opening it under another; a zero or an

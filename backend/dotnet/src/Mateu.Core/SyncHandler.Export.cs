@@ -66,7 +66,7 @@ internal sealed partial class SyncHandler
     private UIIncrementDto ExportRows(ExportFormat kind, object? found, Type rowType, Type listingType, RunActionRqDto rq)
     {
         var rows = found?.GetType().GetProperty("Content")?.GetValue(found) is System.Collections.IEnumerable content
-            ? content.Cast<object>().ToList()
+            ? IdSetFilter.Narrow(content.Cast<object>().ToList(), IdSetFilter.Of(rq.ComponentState))
             : [];
         var columns = _mapper.ExportColumns(rowType)
             .Select(c => new ExportColumn(c.Property.Name, c.Label) { Readable = value => Said(value) is not null })
