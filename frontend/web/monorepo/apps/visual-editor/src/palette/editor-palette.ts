@@ -49,7 +49,7 @@ export class EditorPalette extends LitElement {
         .title .names-only { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem;
                              font: 400 11px var(--ve-font, system-ui); color: var(--ve-secondary, #6b7280); cursor: pointer; }
         button.absent { color: var(--ve-tertiary, #9ca3af); border-style: dashed; }
-        .of { color: var(--ve-tertiary, #9ca3af); font-size: 11px; }
+        .of { color: var(--ve-tertiary, #9ca3af); font-size: var(--ve-font-size-small, 11px); }
         .none { padding: 0.75rem; font: 12px var(--ve-font, system-ui); color: var(--ve-tertiary, #9ca3af); }
     `
 

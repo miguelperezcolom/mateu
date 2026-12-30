@@ -7,7 +7,7 @@ import { css, html, render, type CSSResultGroup } from 'lit'
  */
 export const askStyles: CSSResultGroup = css`
     .ask { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh;
-           background: rgba(15, 23, 42, 0.35); }
+           background: var(--ve-scrim, rgba(15, 23, 42, 0.35)); }
     .ask form { box-sizing: border-box; width: min(32rem, calc(100% - 2rem)); max-height: 76vh; overflow: auto; padding: 1rem; border-radius: 10px;
                 background: var(--ve-base, #fff); color: var(--ve-text, #1f2937); border: 1px solid var(--ve-border, #e3e5e8);
                 box-shadow: var(--ve-shadow-popup, 0 8px 30px rgba(0, 0, 0, .25)); font: 13px var(--ve-font, system-ui); }
@@ -15,12 +15,12 @@ export const askStyles: CSSResultGroup = css`
     .ask label { display: block; margin: .5rem 0 .2rem; color: var(--ve-secondary, #6b7280); }
     .ask input, .ask textarea { box-sizing: border-box; width: 100%; padding: .4rem .5rem; font: inherit; color: inherit; background: var(--ve-base, #fff);
                                 border: 1px solid var(--ve-input-border, #d7dade); border-radius: 6px; }
-    .ask textarea { min-height: 9rem; font-family: ui-monospace, monospace; font-size: 12px; }
+    .ask textarea { min-height: 9rem; font-family: ui-monospace, monospace; font-size: var(--ve-font-size-code, 12px); }
     .ask .wrong { margin-top: .5rem; color: var(--ve-error, #b00020); }
     .ask .do { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
     .ask button { padding: .4rem .9rem; font: inherit; border-radius: 6px; cursor: pointer; color: inherit; background: var(--ve-base, #fff);
                   border: 1px solid var(--ve-input-border, #d7dade); }
-    .ask button.ok { color: #fff; background: var(--ve-primary, #2f6fde); border-color: transparent; }
+    .ask button.ok { color: var(--ve-on-primary, #fff); background: var(--ve-primary, #2f6fde); border-color: transparent; }
 `
 
 export interface AskField {
