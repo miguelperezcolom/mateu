@@ -28,6 +28,12 @@ const toasts: ToastMessage[] = []
 const sent: CustomEvent[] = []
 const recordSent = (e: Event) => sent.push(e as CustomEvent)
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+/** What the page asks for with an action, as soon as it does: how long it takes depends on the machine. */
+const asked = (actionId: string) => vi.waitFor(() => {
+    const e = sent.find((s) => (s.detail as { actionId?: string }).actionId === actionId)
+    expect(e, `no ${actionId} was asked for`).toBeTruthy()
+    return e!
+}, { timeout: 4000 })
 
 /** The services: each call waits until the test answers it. */
 const calls: { url: string, answer: (status: number, body: unknown) => void }[] = []
@@ -96,7 +102,7 @@ describe('parts as the Java server draws them, run from the page itself', () => 
         document.addEventListener('action-requested', lost)
         try {
             await mount(page([proxiedSection('open', 'open')], [{ id: 'save', validationRequired: true }]), {}, document.body)
-            await tick(60)
+            await asked('__restfetch__')
             const fetches = sent.filter((e) => (e.detail as { actionId?: string }).actionId === '__restfetch__')
             expect(fetches).toHaveLength(1)
             expect((fetches[0].detail as { parameters?: Record<string, unknown> }).parameters).toMatchObject({ _sourceKind: 'part', _sourceId: 'open' })
@@ -110,14 +116,11 @@ describe('parts as the Java server draws them, run from the page itself', () => 
         const el = await mount(page([actionSection('stay', 'arrival', 'loadStay')],
             [{ id: 'loadStay', validationRequired: true }, { id: 'save', validationRequired: true }]), {}, document.body)
         el.checkValidations = () => { el.data = { ...el.data, _valid: false } }
-        await tick(60)
-        const load = sent.find((e) => (e.detail as { actionId?: string }).actionId === 'loadStay')
-        expect(load).toBeTruthy()
-        expect((load!.detail as { parameters?: Record<string, unknown> }).parameters).toMatchObject({ _load: 'stay' })
+        const load = await asked('loadStay')
+        expect((load.detail as { parameters?: Record<string, unknown> }).parameters).toMatchObject({ _load: 'stay' })
         expect(toasts).toHaveLength(0)
-        answer(load!, { fragments: [{ targetComponentId: 'pg', state: { arrival: '2027-01-02' }, action: 'Replace' }] })
-        await tick(10)
-        expect(el.state.arrival).toBe('2027-01-02')
+        answer(load, { fragments: [{ targetComponentId: 'pg', state: { arrival: '2027-01-02' }, action: 'Replace' }] })
+        await vi.waitFor(() => expect(el.state.arrival).toBe('2027-01-02'), { timeout: 4000 })
     })
 
     it('a save pressed while a part that FILLS an editable field elsewhere is loading waits for it, and sends the filled value', async () => {
@@ -126,13 +129,12 @@ describe('parts as the Java server draws them, run from the page itself', () => 
         const nameField = { type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId: 'name', label: 'Name' }, children: [] }
         const el = await mount(page([nameField, card], [{ id: 'save', validationRequired: true }]), { name: null }, document.body)
         el.checkValidations = () => { el.data = { ...el.data, _valid: true } }
-        await tick(60)
-        const fetch = sent.find((e) => (e.detail as { actionId?: string }).actionId === '__restfetch__')!
+        const fetch = await asked('__restfetch__')
         el.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId: 'save' }, bubbles: true, composed: true }))
         await tick(10)
         expect(sent.filter((e) => (e.detail as { actionId?: string }).actionId === 'save')).toHaveLength(0)
         answer(fetch, { appData: { _restfetch: { found: true, value: 'Ann Lee' } } })
-        await tick(60)
+        await asked('save')
         const saves = sent.filter((e) => (e.detail as { actionId?: string }).actionId === 'save')
         expect(saves).toHaveLength(1)
         expect(el.state.name).toBe('Ann Lee')
@@ -143,14 +145,11 @@ describe('parts as the Java server draws them, run from the page itself', () => 
             metadata: { type: 'Card', title: 'Person' }, children: [] }
         const field = (fieldId: string, label: string) => ({ type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId, label }, children: [] })
         const el = await mount(page([field('name', 'Name'), field('id', 'Id'), card], [{ id: 'save', validationRequired: true }]), { name: null, id: '1' }, document.body)
-        await tick(60)
         const waits = () => [...(el.shadowRoot!.querySelectorAll('.mateu-field-wait'))].map((e) => e.getAttribute('aria-label'))
-        expect(waits()).toEqual(['Name: Loading…'])
-        const fetch = sent.find((e) => (e.detail as { actionId?: string }).actionId === '__restfetch__')!
+        const fetch = await asked('__restfetch__')
+        await vi.waitFor(() => expect(waits()).toEqual(['Name: Loading…']), { timeout: 4000 })
         answer(fetch, { appData: { _restfetch: { found: true, value: 'Ann Lee' } } })
-        await tick(20)
-        await el.updateComplete
-        expect(waits()).toEqual([])
+        await vi.waitFor(() => expect(waits()).toEqual([]), { timeout: 4000 })
         expect(el.state.name).toBe('Ann Lee')
     })
 
@@ -159,12 +158,9 @@ describe('parts as the Java server draws them, run from the page itself', () => 
             metadata: { type: 'Card', title: 'Person' }, children: [] }
         const field = { type: ComponentType.ClientSide, metadata: { type: 'FormField', fieldId: 'name', label: 'Name' }, children: [] }
         const el = await mount(page([field, card], [{ id: 'save', validationRequired: true }]), { name: null }, document.body)
-        await tick(60)
-        const fetch = sent.find((e) => (e.detail as { actionId?: string }).actionId === '__restfetch__')!
+        const fetch = await asked('__restfetch__')
         answer(fetch, { appData: { _restfetchError: { status: 500 } } })
-        await tick(20)
-        await el.updateComplete
-        expect(el.shadowRoot!.querySelectorAll('.mateu-field-wait')).toHaveLength(0)
+        await vi.waitFor(() => expect(el.shadowRoot!.querySelectorAll('.mateu-field-wait')).toHaveLength(0), { timeout: 4000 })
     })
 })
 
