@@ -1,6 +1,7 @@
 // The app shell's own actions: the notification inbox (`_notifications-*`) and the command palette's entity search
 // (`_globalsearch`), and the keeping of `inbox` messages (Java's NotificationsActionRunner, GlobalSearchActionRunner and
 // Inbox; Python's sync_handler/app.py and core/inbox.py).
+import type { AppMapper } from "./app.js";
 import { LiveNotifications } from "../uidl/liveNotifications.js";
 import { pushMessageOf, type PushMessage } from "../uidl/push.js";
 import { randomUUID } from "node:crypto";
@@ -11,7 +12,10 @@ import { appOptions, isApp } from "./app.js";
 import { currentRequest, type RunActionRq } from "./request.js";
 import { increment, merge, type Increment, type SyncHandler } from "./sync.js";
 
-export const isAppLevel = (actionId: string | null | undefined): boolean => actionId === "_globalsearch" || (actionId ?? "").startsWith("_notifications-");
+/** The header picker of a context selector asks for its options, as the user types. */
+const CONTEXT_SEARCH = "_appcontext-search-";
+
+export const isAppLevel = (actionId: string | null | undefined): boolean => actionId === "_globalsearch" || (actionId ?? "").startsWith("_notifications-") || (actionId ?? "").startsWith(CONTEXT_SEARCH);
 
 /** The name the caller's stored inbox is kept under; undefined when anonymous. */
 function principal(): string | undefined {
@@ -19,7 +23,7 @@ function principal(): string | undefined {
   return name && name.trim() ? name : undefined;
 }
 
-export async function appLevelAction(handler: SyncHandler, rq: RunActionRq): Promise<Increment> {
+export async function appLevelAction(handler: SyncHandler, rq: RunActionRq, apps: AppMapper): Promise<Increment> {
   const cls = handler.registry.resolve(rq.serverSideType, rq.route);
   if (!cls || !isApp(cls)) return handler.error("This is not an app: it has no inbox nor global search to serve");
   handler.ensureClassAccess(cls);
@@ -27,6 +31,19 @@ export async function appLevelAction(handler: SyncHandler, rq: RunActionRq): Pro
   const parameters = rq.parameters ?? {};
   const answer = (data: Json): Increment => increment({ fragments: [{ targetComponentId: handler.target(rq), data, action: "Replace" }] });
   const text = (key: string): string | undefined => (parameters[key] === undefined || parameters[key] === null ? undefined : String(parameters[key]));
+
+  if (rq.actionId?.startsWith(CONTEXT_SEARCH)) {
+    const field = rq.actionId.slice(CONTEXT_SEARCH.length);
+    // the selectors the app draws for this caller, and no other
+    const selectors = ((apps.mapApp(cls)["metadata"] as Json)["contextSelectors"] ?? []) as Json[];
+    const selector = selectors.find((s) => s["fieldName"] === field);
+    if (!selector) return handler.error(`${field.slice(0, 120)} is not a context selector of this app`);
+    const wanted = (text("searchText") ?? "").trim().toLowerCase();
+    const content = ((selector["options"] ?? []) as Json[])
+      .filter((o) => !wanted || String(o["label"] ?? "").toLowerCase().includes(wanted))
+      .map((o) => ({ value: o["value"], label: o["label"] }));
+    return answer({ [`_appcontext_${field}`]: { content, totalElements: content.length, pageSize: content.length, pageNumber: 0 } });
+  }
 
   if (rq.actionId === "_globalsearch") {
     if (typeof app.globalSearch !== "function") return handler.error("the app class does not implement globalSearch — no global search to serve");

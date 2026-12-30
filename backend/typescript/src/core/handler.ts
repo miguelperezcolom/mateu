@@ -204,7 +204,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       // .NET and Python; every other class is checked where it is drawn)
       for (const named of namedBy(rq)) if (isApp(named)) handler.ensureClassAccess(named);
       // the inbox and the global search belong to the app: its type, whatever the route
-      if (isAppLevel(rq.actionId)) return appLevelAction(handler, rq);
+      if (isAppLevel(rq.actionId)) return appLevelAction(handler, rq, apps);
       // saved listing views: app-level too, the caller's own
       if (rq.actionId?.startsWith(SAVED_VIEWS_PREFIX)) return savedViewsAction(handler, rq);
       // live UI push: the UI side of the agent channel — app-level, whatever the type and route
