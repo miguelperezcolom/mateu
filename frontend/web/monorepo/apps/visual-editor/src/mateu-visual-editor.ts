@@ -372,6 +372,8 @@ export class MateuVisualEditor extends LitElement {
     @state() private viewport: ViewportId = loadViewportChoice()
     /** The route play mode opened on. */
     @state() private playStart = ''
+    /** The open page, when no route serves it: Play gives it an address of its own. */
+    private playAlone?: string
     /** The data source (view model) members bound to this page, for the field/action binding pickers. */
     @state() private contract?: ContractMembers
     /** Where the canvas gets its render and data from (remote/local/mock/client). Persisted per project. */
@@ -617,7 +619,7 @@ export class MateuVisualEditor extends LitElement {
                                         .clientRender=${rendersClientSide(this.previewSource)} .theme=${this.theme} .renderer=${this.renderer}
                                         ?canOpen=${!!this.host.openFile} ?canEdit=${!!this.host.writeFile}></mount-board>`
                     : this.view === 'play'
-                    ? html`<mount-play .files=${this.mountFiles()} .start=${this.playStart} .baseUrl=${renderBaseUrl(this.previewSource)}
+                    ? html`<mount-play .files=${withRouteFor(this.mountFiles(), this.playAlone)} .start=${this.playStart} .baseUrl=${renderBaseUrl(this.previewSource)}
                                        .theme=${this.theme} .viewport=${this.viewport} .renderer=${this.projectRenderer} ?live=${this.previewStatus?.kind === 'ok'}
                                        .editorSources=${this.project?.sources ?? []} .images=${this.images}></mount-play>`
                     : this.mode === 'mount'
@@ -1625,7 +1627,8 @@ export class MateuVisualEditor extends LitElement {
         const files = this.mountFiles()
         const graph = buildMountGraph(files)
         const here = graph.screens.find((s) => s.route !== undefined && s.file && s.file === (this.currentPath ?? 'page.yaml').replace(/^specs\/ui\//, ''))
-        this.playStart = route ?? here?.route ?? graph.start ?? ''
+        this.playAlone = route === undefined && !here && this.mode === 'page' ? this.currentPath : undefined
+        this.playStart = route ?? here?.route ?? (this.playAlone ? addressOf(this.playAlone) : graph.start) ?? ''
         this.view = 'play'
     }
 
@@ -1972,6 +1975,14 @@ declare global {
 function loadErrorOf(yaml: string): string | undefined {
     if (!yaml.trim()) return undefined
     try { parseSpec(yaml); return undefined } catch (e) { return e instanceof Error ? e.message : String(e) }
+}
+
+/** The address Play gives a page that no route serves: its file's name. */
+const addressOf = (path: string) => path.replace(/^.*\//, '').replace(/\.ya?ml$/, '')
+
+function withRouteFor(files: ProjectFile[], page?: string): ProjectFile[] {
+    if (!page) return files
+    return [...files, { path: '~play.routes.yaml', content: JSON.stringify({ type: 'Routes', routes: [{ route: addressOf(page), layout: page }] }) }]
 }
 
 function editorLinkBase(): string {

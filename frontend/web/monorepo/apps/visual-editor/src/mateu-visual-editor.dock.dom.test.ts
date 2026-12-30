@@ -217,6 +217,21 @@ describe('a page with its own actions and triggers', () => {
     })
 })
 
+describe('Play', () => {
+    it('plays the open page at an address of its own when no route serves it', async () => {
+        const el = await mount('type: Text\ntext: Hi\n')
+        el.projectFiles = [{ path: 'specs/ui/orders.yaml', content: 'type: Text\ntext: Old\n' }]
+        el.currentPath = 'specs/ui/orders.yaml'
+        el.play()
+        await el.updateComplete
+        const play = root(el).querySelector('mount-play') as any
+        expect(play.start).toBe('orders')
+        expect(parse(play.files.at(-1).content).routes).toEqual([{ route: 'orders', layout: 'specs/ui/orders.yaml' }])
+        expect(play.files[0].content).toContain('Hi')
+        expect(el.mountFiles()).toHaveLength(1)
+    })
+})
+
 describe('the keyboard alone', () => {
     it('goes into the page from nothing selected, and Enter selects the row it is on', async () => {
         const el = await mount('type: Form\ncontent:\n  - {type: Text, text: a}\n  - {type: Text, text: b}\n')

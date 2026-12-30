@@ -20,6 +20,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Visual editor: menu entries move up and down, in and out of a group, and the header switches of the app shell can say
   "off" as well as leave it to the class.
 - Visual editor: the project settings know the six renderers.
+- Visual editor: ▶ Play opens a page that no route serves yet. It said "Not found".
+- Visual editor: the toolbar and the side panels fit a narrow IDE window.
 - Visual editor: Layers works with the keyboard alone.
 - Visual editor: ▶ Play asks the running app for a screen that has both a page and a view model, so its buttons work.
 
