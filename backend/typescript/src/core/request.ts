@@ -75,6 +75,8 @@ export interface RequestContext {
   pendingStreams?: AsyncGenerator<Record<string, unknown>>[];
   /** The mount the request came in under (`""` = the root). */
   baseUrl?: string;
+  /** The mount as a browser reaches it (behind a proxy that strips a prefix, with that prefix). */
+  publicBaseUrl?: string;
   /** The request's translator of user-facing texts (the mapper's `T`, set by the sync handler). */
   translate?: (text: string) => string;
 }

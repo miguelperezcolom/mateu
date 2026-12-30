@@ -1,6 +1,8 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { toFileDownload } from "./documents.js";
+import { Document } from "../uidl/documents.js";
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
 import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, refusePart, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
@@ -1287,6 +1289,10 @@ export class SyncHandler {
       return this.mapResult(new Message(result), rq);
     }
     if (result instanceof UICommand) return increment({ commands: [result.toWire(target)] });
+    if (result instanceof Document) {
+      const context = currentRequest();
+      return increment({ commands: [{ targetComponentId: target, type: "DownloadFile", data: toFileDownload(result, context.publicBaseUrl ?? context.baseUrl ?? "") }] });
+    }
     if (result instanceof Component) {
       // an ActionPanel opens at once as an overlay, bound to the clicked row when a row action asked for it
       if (result.wireType === "ActionPanel") {

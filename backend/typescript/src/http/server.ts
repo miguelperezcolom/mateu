@@ -27,6 +27,7 @@ import { handleJsonRpc, type McpOptions, type PushTools, type SyncFn } from "../
 import { AGENT_KEY_HEADER, AgentChannel, agentPushCommand, AgentSessions, type AgentSessionsOptions, callPushTool, Caller, CHANNEL_ACTION, HEARTBEAT_MILLIS, MAX_STREAM_MILLIS } from "../core/agentPush.js";
 import { increment } from "../core/sync.js";
 import * as page from "./ui-page.js";
+import { serveDocument } from "../core/documents.js";
 import { trimSlashes } from "../core/paths.js";
 import { colorSchemeWireValue } from "../core/colorSchemes.js";
 import * as progress from "../core/progress.js";
@@ -405,6 +406,10 @@ export class MateuHttp {
         if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
         return tail.length ? this.uploadTarget(rq) : this.upload(rq);
       }
+      // a Document an action left to be fetched: the token is the capability (a new tab carries no bearer token)
+      if (kind === "documents" && method === "GET" && tail.length === 1) {
+        return serveDocument(tail[0]!, (e) => this.logger.error("Producing a document failed", e));
+      }
       if (kind === "sync" || kind === "sse") {
         if (method === "OPTIONS") return this.preflight(rq);
         if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
@@ -583,7 +588,7 @@ export class MateuHttp {
       url.searchParams.forEach((v, k) => (query[k] = v));
       const flatHeaders = flatHeadersOf(rq.headers);
       const request = parsed;
-      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl, clientAddress: rq.remoteAddress ?? null, correlationId };
+      ctx = { identity: rq.principal ?? null, locale: acceptLanguage(header(rq.headers, "accept-language")) ?? null, headers: flatHeaders, query, pendingStreams: streams, baseUrl: this.baseUrl, publicBaseUrl: this.publicBase(rq) + this.baseUrl, clientAddress: rq.remoteAddress ?? null, correlationId };
       if (kind === "sse" && request.actionId === progress.RESUME_ACTION) {
         return { status: 200, headers: { ...headers, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" }, body: this.resumeStream(request, ctx) };
       }
