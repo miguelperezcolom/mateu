@@ -333,6 +333,11 @@ impl Mateu {
         }
         self.definitions().specs.translations.message(&text, request.locale.as_deref()).map(String::from).unwrap_or(text)
     }
+    /// What the application tells the user: it can name a text, and what is said with values in it is as it is.
+    pub(crate) fn told(&self, text: &str, request: &RequestContext) -> String {
+        let is_only_a_text = !text.contains("${") || crate::definitions::names_a_text(text);
+        if is_only_a_text { self.translate(text, request) } else { text.into() }
+    }
     /// `text` with its `${i18n.key}` in the user's language.
     pub(crate) fn interpolate(&self, text: &str, request: &RequestContext) -> String {
         // The browser says the language: what is remembered of it has an end.
@@ -371,7 +376,7 @@ impl Mateu {
                     self.log(&format!("Refused: {refused} [ref {}]", request.correlation_id));
                     Err(refused.clone())
                 }
-                None => Ok(errors::increment(self, &error, &rq.action_id, &request.correlation_id).wire()),
+                None => Ok(errors::increment(self, &error, &rq.action_id, request).wire()),
             },
         };
         if let Err(why) = once.finish(answer.as_ref().ok()).await {
@@ -441,6 +446,6 @@ impl Mateu {
 
     /// The answer that tells the user about an error.
     pub fn error(&self, error: ActionError, action_id: &str, reference: &str) -> Value {
-        errors::increment(self, &error, action_id, reference).wire()
+        errors::increment(self, &error, action_id, &RequestContext { correlation_id: reference.into(), ..RequestContext::default() }).wire()
     }
 }

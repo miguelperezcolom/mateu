@@ -317,7 +317,15 @@ impl<'a> Exchange<'a> {
         match effect {
             Effect::None => Increment::default(),
             Effect::Refresh => drawing.page_answer(page, rq),
-            Effect::Message(message) => Increment::message(message.wire()),
+            Effect::Message(message) => {
+                let mut wire = message.wire();
+                for name in ["title", "text"] {
+                    if let Some(Value::String(text)) = wire.get_mut(name) {
+                        *text = self.mateu.told(text, self.request);
+                    }
+                }
+                Increment::message(wire)
+            }
             Effect::Command(command) => Increment::command(command.wire(&rq.initiator)),
             Effect::Banners { banners, append } => Increment {
                 banners: banners

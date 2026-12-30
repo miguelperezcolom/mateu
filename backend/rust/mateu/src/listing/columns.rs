@@ -13,7 +13,7 @@ use crate::core::fields::{choices, column_data_type, column_icons, column_stereo
 use crate::core::header::add_look;
 use crate::core::naming::{humanize, humanize_type};
 use crate::core::parts::offered_layouts;
-use crate::core::view::{title_of, wire_action};
+use crate::core::view::wire_action;
 use crate::meta::{ActionMeta, FieldMeta, Kind, ToneWhen, TypeMeta};
 use serde_json::{Value, json};
 
@@ -203,7 +203,7 @@ impl Served<'_> {
         let drawing = self.drawing();
         let (meta, facets) = (self.meta, list.facets());
         let abilities = Abilities::of(list);
-        let title = drawing.t(&title_of(list));
+        let title = drawing.title_of(list);
         let compact = on(meta.compact);
         let (row, look, own_filters, searchable, hero) = match (facets.crud, facets.listing) {
             (Some(crud), _) => (crud.row(), crud.look(), None, true, None),

@@ -13,7 +13,6 @@ use crate::core::drawing::{Drawing, RecordMode};
 use crate::core::increment::Increment;
 use crate::core::registry::normalize_route;
 use crate::core::request::{Exchange, Rq, final_address};
-use crate::core::view::title_of;
 use crate::effect::{ActionError, Forbidden};
 use crate::meta::{FieldMeta, Subresource, TypeMeta};
 use serde_json::{Value, json};
@@ -342,7 +341,7 @@ impl Drawing<'_> {
     }
 
     fn title_of_list(&self, list: &TypeMeta) -> String {
-        self.t(&title_of(&*(list.create)()))
+        self.title_of(&*(list.create)())
     }
 
     /// The tab of a list: its key, and what it says.

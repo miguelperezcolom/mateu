@@ -357,7 +357,7 @@ impl<'a> Served<'a> {
     async fn page(&self, list: &dyn Model, abilities: Abilities, at: At) -> Result<Increment, ActionError> {
         let refused = || Forbidden(format!("{} does not open that page", self.meta.name));
         let At::Record(mut form) = at else {
-            return Ok(self.shown(&self.drawing().t(&crate::core::view::title_of(list)), self.draw(list), None, None));
+            return Ok(self.shown(&self.drawing().title_of(list), self.draw(list), None, None));
         };
         let Some(id) = form.id.clone() else {
             if abilities.create != Offer::On {

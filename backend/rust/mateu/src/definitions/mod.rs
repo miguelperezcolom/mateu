@@ -18,6 +18,7 @@ mod steps;
 mod templates;
 mod translations;
 pub(crate) mod url;
+pub(crate) use translations::names_a_text;
 pub(crate) use url::encoded;
 
 pub(crate) use archetypes::composed;

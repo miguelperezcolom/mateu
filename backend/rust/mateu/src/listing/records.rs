@@ -14,7 +14,7 @@ use crate::core::naming::humanize;
 use crate::core::once::Answered;
 use crate::core::state::{SEAL, Unread, flattened};
 use crate::core::validation::{REQUIRED, is_blank};
-use crate::core::view::{title_of, titled_by_data};
+use crate::core::view::titled_by_data;
 use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
@@ -150,7 +150,7 @@ impl<'a> Served<'a> {
         self.ex.once.failed();
         // It cannot be drawn again when the record is gone.
         let Ok((record, unread)) = self.on_screen(list, form, posted).await else { return Err(error) };
-        let said = errors::increment(self.ex.mateu, &error, &self.ex.rq.action_id, &self.ex.request.correlation_id);
+        let said = errors::increment(self.ex.mateu, &error, &self.ex.rq.action_id, self.ex.request);
         let why = said.messages.first().and_then(|m| m["text"].as_str()).unwrap_or("The record could not be saved").to_string();
         let mut again = self.draw_form(list, &*record, &Form { touched: true, ..form.clone() }).await?;
         let content = &mut again.fragments[0]["component"]["metadata"]["content"];
@@ -273,7 +273,7 @@ impl<'a> Served<'a> {
         let meta = record.meta();
         drawing.owners = vec![meta];
         let viewing = form.mode == RecordMode::View;
-        let title = drawing.t(&title_of(record));
+        let title = drawing.title_of(record);
         let (toolbar, buttons) = self.form_buttons(&drawing, list, form);
         let mut actions = drawing.member_actions(record).into_actions();
         actions.extend(buttons);
