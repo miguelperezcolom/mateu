@@ -370,12 +370,24 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
         Some(Value::String(text)) => text.eq_ignore_ascii_case("true"),
         other => other == Some(&Value::Bool(true)),
     };
+    let writes = !call.get("method").and_then(Value::as_str).is_none_or(|m| m.is_empty() || ["GET", "HEAD"].iter().any(|r| r.eq_ignore_ascii_case(m)));
+    if kind == "action" && writes {
+        exchange.once.claim().await?;
+    }
     if asked && each_row {
         let rows = state.get("crud_selected_items").and_then(Value::as_array).cloned().unwrap_or_default();
         let states = rows.iter().map(|row| over(&state, row.as_object().unwrap_or(&Json::new())));
-        return Ok(proxy.for_each(call, states).await);
+        let (answer, nothing_done) = proxy.for_each(call, states).await;
+        if nothing_done {
+            exchange.once.failed();
+        }
+        return Ok(answer);
     }
-    Ok(proxy.answer(call, &over(&state, &Json::new())).await)
+    let answer = proxy.answer(call, &over(&state, &Json::new())).await;
+    if answer.app_data.as_ref().is_some_and(|data| data.contains_key("_restfetchError")) {
+        exchange.once.failed();
+    }
+    Ok(answer)
 }
 
 /// The options of a field of a record's form, which names its list. `said`: what the list is about.

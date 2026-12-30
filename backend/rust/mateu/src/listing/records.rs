@@ -167,6 +167,8 @@ impl<'a> Served<'a> {
     async fn stored(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
         let facets = list.facets();
         let creating = form.id.is_none();
+        // Who asks may store it: a repeat has the first answer, and not that the record is already there.
+        self.ex.once.claim().await?;
         let (mut record, unread) = self.on_screen(list, form, posted).await?;
         let was = match &form.id {
             Some(id) => self.find(list, id, true).await?,
@@ -209,7 +211,6 @@ impl<'a> Served<'a> {
             }
         }
         let mut next = self.base.clone();
-        self.ex.once.claim().await?;
         match (facets.crud, facets.editable, facets.creatable) {
             (Some(crud), ..) => crud.save(record).await?,
             (None, Some(edit), _) if !creating => {

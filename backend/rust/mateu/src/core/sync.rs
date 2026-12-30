@@ -183,13 +183,19 @@ impl<'a> Exchange<'a> {
         list.run(action.id, &call).await.ok_or_else(|| no_such(action.id, target.page))?
     }
 
-    /// Runs a method that the page's family has found to be one of its own, with the checks of any other.
-    pub async fn run_own(&self, drawing: &Drawing<'_>, made: &mut Made, action: &'static ActionMeta) -> Result<Effect, ActionError> {
+    /// Whether a method that the page's family has found to be one of its own can run, with the checks of any other. From
+    /// here on a repeat has the first answer.
+    pub async fn ensure_own(&self, drawing: &Drawing<'_>, made: &Made, action: &'static ActionMeta) -> Result<(), ActionError> {
+        let target = Target { page: made.page.meta(), action, path: vec![], prefix: String::new() };
+        self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
+        self.once.claim().await
+    }
+
+    /// Runs it, after `ensure_own`.
+    pub async fn run_own(&self, made: &mut Made, action: &'static ActionMeta) -> Result<Effect, ActionError> {
         let meta = made.page.meta();
         let target = Target { page: meta, action, path: vec![], prefix: String::new() };
-        self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
         let call = self.call(&target, &made.state);
-        self.once.claim().await?;
         made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
 

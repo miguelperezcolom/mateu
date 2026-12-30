@@ -119,10 +119,11 @@ async fn complete(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made,
         return Err(UserError::new("The wizard cannot complete from this step").into());
     };
     ensure_filled(drawing, &made, steps.applicable_until(&*made.page, step))?;
+    exchange.ensure_own(drawing, &made, action).await?;
     if let Some(veto) = made.page.steps().and_then(|w| w.before_step(step, steps.total)) {
         return Ok(after(exchange, drawing, &made, veto, step));
     }
-    let outcome = exchange.run_own(drawing, &mut made, action).await?;
+    let outcome = exchange.run_own(&mut made, action).await?;
     Ok(match outcome {
         Effect::Message(message) if message.is_error() => after(exchange, drawing, &made, Effect::Message(message), step),
         Effect::None | Effect::Refresh | Effect::Message(_) => {
