@@ -26,6 +26,8 @@ pub const BUILD: &str = "X-Mateu-Build";
 pub const RENDERER: &str = "X-Mateu-Renderer";
 /// The same in a request that is sent again.
 pub const IDEMPOTENCY_KEY: &str = "Idempotency-Key";
+/// The session of a browser, for who has no name.
+pub const SESSION: &str = "X-Session-Id";
 /// The largest body that is read.
 pub const MAX_BODY: usize = 10 * 1024 * 1024;
 
@@ -376,7 +378,7 @@ impl Http {
             .with("Access-Control-Allow-Methods", "POST, OPTIONS")
             .with(
                 "Access-Control-Allow-Headers",
-                format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}, {IDEMPOTENCY_KEY}, {TICKET}, {FILE_NAME}"),
+                format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}, {IDEMPOTENCY_KEY}, {SESSION}, {TICKET}, {FILE_NAME}"),
             )
             .with("Access-Control-Max-Age", "3600")
     }

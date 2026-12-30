@@ -41,6 +41,8 @@ pub struct RequestContext {
     pub correlation_id: String,
     /// The `Idempotency-Key` of the request: a change sent again with the same one is not made again.
     pub idempotency_key: Option<String>,
+    /// The session of the browser (`X-Session-Id`): it says no more than that it is the same one.
+    pub session_id: Option<String>,
     /// Where it comes from. It only tells apart those who have no name, for the limits on each.
     pub client_address: Option<String>,
 }

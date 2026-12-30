@@ -49,6 +49,7 @@ use sources::{Sources, keep_secrets, named_in};
 use specs::{Asked, Seen, Specs};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 pub(crate) const REST_FETCH: &str = "__restfetch__";
 const APP_SOURCE: &str = "_appsource";
@@ -64,7 +65,7 @@ pub(crate) struct Options {
     pub environment: Option<String>,
     pub self_base_url: Option<String>,
     pub secrets: Option<Box<Secrets>>,
-    pub fetcher: Option<Box<Fetcher>>,
+    pub fetcher: Option<Arc<Fetcher>>,
     /// The entries of the catalogue written in code.
     pub sources: Vec<crate::rest::RestSource>,
 }
@@ -74,7 +75,7 @@ pub(crate) struct Definitions {
     over: Vec<Over>,
     self_base_url: Option<String>,
     secrets: Option<Box<Secrets>>,
-    fetcher: Option<Box<Fetcher>>,
+    fetcher: Option<Arc<Fetcher>>,
 }
 
 impl Definitions {

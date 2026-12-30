@@ -197,7 +197,10 @@ impl<'a> Exchange<'a> {
             // What the action did is done: the user reads the message all the same.
             match self.mateu.inbox().add(user, entry.clone()).await {
                 // Their other sessions see it now.
-                Ok(()) => self.mateu.live().notify(user, entry),
+                Ok(()) => {
+                    self.mateu.tell_the_phones(user, (&entry).into()).await;
+                    self.mateu.live().notify(user, entry);
+                }
                 Err(why) => self.mateu.log(&format!("A message could not be kept in the inbox: {} [ref {}]", why.0, self.request.correlation_id)),
             }
         }

@@ -14,6 +14,7 @@ pub(crate) mod live;
 pub(crate) mod naming;
 pub(crate) mod once;
 pub(crate) mod parts;
+mod phones;
 pub(crate) mod reach;
 pub mod registry;
 pub(crate) mod request;
@@ -38,6 +39,7 @@ use crate::idempotency::{IdempotencyStore, InMemoryKeys};
 use crate::inbox::{InMemoryInbox, InboxStore};
 use crate::live::{Change, InMemoryPresence, Live, PresenceStore};
 use crate::meta::TypeMeta;
+use crate::push::{ExpoPush, Push};
 use crate::saved_views::{InMemorySavedViews, SavedViewStore};
 use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
@@ -93,6 +95,7 @@ struct Parts {
     documents: Documents,
     /// None: they stay in the browser.
     saved_views: Option<Box<dyn SavedViewStore>>,
+    push: Option<Push>,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
     /// The texts already said to be missing.
@@ -125,6 +128,8 @@ pub struct MateuBuilder {
     exporters: Vec<Box<dyn ListingExporter>>,
     saved_views: Option<Box<dyn SavedViewStore>>,
     views_in_browser: Option<bool>,
+    push: Option<Push>,
+    expo_push: Option<bool>,
 }
 
 impl MateuBuilder {
@@ -210,6 +215,17 @@ impl MateuBuilder {
         self.views_in_browser = Some(in_browser);
         self
     }
+    /// What sends messages to the phones of the users.
+    pub fn push(mut self, push: Push) -> Self {
+        self.push = Some(push);
+        self
+    }
+    /// Sends them with Expo's service, called with the `fetcher` (`MATEU_PUSH_EXPO_ENABLED`, `MATEU_PUSH_EXPO_URL`,
+    /// `MATEU_PUSH_EXPO_ACCESS_TOKEN`). One given to `push` comes before.
+    pub fn expo_push(mut self, on: bool) -> Self {
+        self.expo_push = Some(on);
+        self
+    }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
         self.http = options;
         self
@@ -241,7 +257,7 @@ impl MateuBuilder {
     where
         F: Future<Output = Result<definitions::Fetched, String>> + Send + 'static,
     {
-        self.definitions.fetcher = Some(Box::new(move |fetch| Box::pin(fetcher(fetch))));
+        self.definitions.fetcher = Some(Arc::new(move |fetch| Box::pin(fetcher(fetch))));
         self
     }
 
@@ -282,6 +298,21 @@ impl MateuBuilder {
         exporters.push(Box::new(CsvExporter));
         let env = |name: &str| std::env::var(name).ok();
         let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
+        let set = |name: &str| env(name).filter(|v| !v.trim().is_empty());
+        let expo =
+            self.expo_push.unwrap_or_else(|| set("MATEU_PUSH_EXPO_ENABLED").is_some_and(|v| matches!(v.trim().to_lowercase().as_str(), "true" | "1" | "yes")));
+        let push = match self.push {
+            None if expo => {
+                let fetcher = self.definitions.fetcher.clone();
+                let fetcher = fetcher.ok_or_else(|| BuildError("Expo's push service is on, and nothing makes the calls: set MateuBuilder::fetcher".into()))?;
+                let mut expo = ExpoPush::over(fetcher).url(set("MATEU_PUSH_EXPO_URL").unwrap_or_else(|| ExpoPush::URL.into()));
+                if let Some(token) = set("MATEU_PUSH_EXPO_ACCESS_TOKEN") {
+                    expo = expo.access_token(token);
+                }
+                Some(Push::new(expo))
+            }
+            own => own,
+        };
         let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
         let of_the_env = || env("MATEU_SAVED_VIEWS_STORAGE").is_some_and(|v| v.trim().eq_ignore_ascii_case("browser"));
         let in_browser = self.views_in_browser.unwrap_or_else(of_the_env);
@@ -306,6 +337,7 @@ impl MateuBuilder {
             exporters,
             documents: Documents::default(),
             saved_views,
+            push,
             swept: AtomicU64::new(0),
             keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
@@ -350,6 +382,9 @@ impl Mateu {
     }
     pub(crate) fn saved_views(&self) -> Option<&dyn SavedViewStore> {
         self.0.saved_views.as_deref()
+    }
+    pub(crate) fn push(&self) -> Option<&Push> {
+        self.0.push.as_ref()
     }
     pub(crate) fn swept(&self) -> &AtomicU64 {
         &self.0.swept
@@ -462,6 +497,9 @@ impl Mateu {
             return Ok(answer);
         }
         if let Some(answer) = exchange.asked_by_the_shell().await? {
+            return Ok(answer);
+        }
+        if let Some(answer) = exchange.asked_by_a_phone().await? {
             return Ok(answer);
         }
         if let Some(answer) = exchange.saved_views().await? {

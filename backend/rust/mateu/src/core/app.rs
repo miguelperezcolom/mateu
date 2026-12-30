@@ -269,6 +269,7 @@ impl Drawing<'_> {
         let idle = shell
             .and_then(|s| idle_session(s.idle_timeout_minutes, s.idle_warning_seconds, s.idle_sign_out_url.as_deref(), mount))
             .or_else(|| idle_session(options.idle_timeout_minutes, options.idle_warning_seconds, options.idle_sign_out_url.as_deref(), mount));
+        let (told_on_phones, told_when_closed) = self.mateu.notifies_phones(code["osNotifications"].as_bool().unwrap_or(options.os_notifications));
         let props = json!({
             "title": title,
             "subtitle": self.opt_t(text(&code, "subtitle").or(options.subtitle.clone()).as_deref()),
@@ -286,6 +287,8 @@ impl Drawing<'_> {
             "serverSideType": page.name,
             "contextSelectors": selectors,
             "contextActions": actions,
+            "osNotifications": told_on_phones,
+            "pushNotifications": told_when_closed,
             "notificationsEnabled": notifications,
             "globalSearchEnabled": search,
             "commandCenterEnabled": command_center,
