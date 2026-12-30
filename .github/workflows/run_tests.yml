@@ -424,7 +424,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.intellij == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 45
+    # tests without a cached index and then the verifier: 25-45 min on a busy machine
+    timeout-minutes: 60
     steps:
       # the verifier's five IDEs need ~25 GB unpacked, more than a GitHub-hosted runner has free by default (the
       # self-hosted VMs have the room, and no sudo)

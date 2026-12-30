@@ -8,6 +8,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.10.0] - 2026-12-31
+TypeScript, .NET, Python and Rust closer to what the Java backend does. Rust is still a preview.
+
 ### Added
 
 - Browser extension (preview, not in the stores yet): a Mateu tab in the developer tools of Chrome, Edge and Firefox, with
