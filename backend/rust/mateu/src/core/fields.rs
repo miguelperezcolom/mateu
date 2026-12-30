@@ -384,6 +384,20 @@ fn attributes(field: &FieldMeta) -> Vec<Value> {
             add("translatable", "false");
         }
     }
+    if let Some(file) = &field.file_upload {
+        if let Some(accept) = said(file.accept.as_deref()) {
+            add("accept", accept);
+        }
+        if let Some(most) = file.max_bytes.filter(|m| *m > 0) {
+            add("maxBytes", &most.to_string());
+        }
+        if file.multiple || matches!(field.kind, Kind::List(_)) {
+            add("multiple", "true");
+        }
+        if let Some(storage) = said(file.storage.as_deref()) {
+            add("storage", storage);
+        }
+    }
     out
 }
 

@@ -1,11 +1,15 @@
 //! The pages in an axum application.
 
-use crate::http::{Http, MAX_BODY, Request, Response};
-use crate::{Identity, Mateu};
+use crate::http::{Http, Request, Response};
+use crate::uploads::Chunks;
+use crate::{ActionError, Identity, Mateu, Pending};
 use axum::Router;
-use axum::body::{Body, to_bytes};
+use axum::body::{Body, BodyDataStream, Bytes};
 use axum::extract::{Request as Incoming, State};
 use axum::http::{HeaderName, HeaderValue, StatusCode};
+use futures_core::Stream;
+use std::pin::Pin;
+use std::task::{Context, Poll};
 
 /// The routes of the protocol, to merge with the application's own. With a web renderer (`HttpOptions::ui`, `MATEU_UI`)
 /// its page and its files too, at every address nothing else answers.
@@ -30,25 +34,57 @@ pub async fn serve_at(mateu: Mateu, address: &str) -> std::io::Result<()> {
     axum::serve(tokio::net::TcpListener::bind(address).await?, routes(mateu, true)).await
 }
 
+/// The body of a request, as it comes.
+struct Coming(BodyDataStream);
+impl Chunks for Coming {
+    fn next(&mut self) -> Pending<'_, Option<Vec<u8>>> {
+        Box::pin(async {
+            let piece = std::future::poll_fn(|context| Pin::new(&mut self.0).poll_next(context)).await;
+            Ok(piece.transpose()?.map(|bytes| bytes.to_vec()))
+        })
+    }
+}
+
+/// A piece on its way, with what gives the next one.
+type Piece = Pin<Box<dyn Future<Output = (Box<dyn Chunks>, Result<Option<Vec<u8>>, ActionError>)> + Send>>;
+
+/// The rest of an answer, as it goes.
+struct Going(Option<Piece>);
+impl Going {
+    fn piece(mut from: Box<dyn Chunks>) -> Piece {
+        Box::pin(async move {
+            let piece = from.next().await;
+            (from, piece)
+        })
+    }
+}
+impl Stream for Going {
+    type Item = Result<Bytes, Box<dyn std::error::Error + Send + Sync>>;
+    fn poll_next(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let Some(piece) = &mut self.0 else { return Poll::Ready(None) };
+        let Poll::Ready((from, piece)) = piece.as_mut().poll(context) else { return Poll::Pending };
+        self.0 = matches!(piece, Ok(Some(_))).then(|| Self::piece(from));
+        Poll::Ready(piece.map_err(|why| why.0).map(|p| p.map(Bytes::from)).transpose())
+    }
+}
+
 async fn serve(State(http): State<Http>, incoming: Incoming) -> axum::response::Response {
     let (parts, body) = incoming.into_parts();
-    let Ok(body) = to_bytes(body, MAX_BODY).await else {
-        return status(StatusCode::PAYLOAD_TOO_LARGE);
-    };
     let text = |(name, value): (&HeaderName, &HeaderValue)| Some((name.to_string(), value.to_str().ok()?.to_string()));
     let request = Request {
         method: parts.method.to_string(),
         path: parts.uri.path_and_query().map_or("/", |p| p.as_str()).into(),
         headers: parts.headers.iter().filter_map(text).collect(),
-        body: body.to_vec(),
+        body: vec![],
         identity: parts.extensions.get::<Identity>().cloned(),
     };
-    let Response { status: code, headers, body } = http.answer(request).await;
+    let (Response { status: code, headers, body }, rest) = http.exchange(request, &mut Coming(body.into_data_stream())).await;
     let mut response = axum::response::Response::builder().status(code);
     for (name, value) in headers {
         response = response.header(name, value);
     }
-    response.body(Body::from(body)).unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
+    let body = rest.map_or_else(|| Body::from(body), |rest| Body::from_stream(Going(Some(Going::piece(rest)))));
+    response.body(body).unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
 }
 
 fn status(code: StatusCode) -> axum::response::Response {

@@ -34,6 +34,7 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu/src/core/same_rows.rs` | Which stored row each posted one is, when a record is saved. |
 | `mateu/src/core/routes.rs` | `Route`: the routes written in code, and their tabs. |
 | `mateu/src/inbox.rs`, `core/shell.rs` | The bell and the search of the shell: their traits and the store of the messages, and what the shell asks. |
+| `mateu/src/uploads.rs`, `http/uploads.rs` | `FileStorage` and `LocalFiles`; the ticket of a field, the bytes that come and the file that goes. |
 | `mateu/src/listing/{mod,erased}.rs` | `Crud`, `List` and what else a list can be, typed and with their types erased. |
 | `mateu/src/listing/{lists,records,search,columns,audit,islands}.rs` | A request over a list: where it is, a record's form, the rows, the grid, the history, and a list inside a page. |
 | `mateu/src/matrix.rs` | The grid of cells: its builders and what an action reads of it (`MatrixChanges`). |
@@ -121,6 +122,10 @@ works in its own folder and reads the core; it changes the core only to fix it.
   is only an address: the same rules open it. The id the user wrote in the form never says it.
 - **A store of the application's is an object-safe trait that answers `Pending`**, a boxed future: `InboxStore`. A trait
   of a screen is two (above), because its type is known; a store is only ever a `Box<dyn …>`.
+- **A field gets its upload ticket when the answer is finished**, after every rule that could close it, and not where the
+  field is drawn: a page in YAML, one in code and one over the other pass by the same place.
+- **A stored file is never a page of this server.** Only pictures are shown; the rest is downloaded, with a policy that
+  runs nothing.
 - **A type is named on the wire by its name, with no module.** Two lists, or two types with a list inside, with one
   name stop `build()`. Two plain forms can share it: no request says it.
 - **The build id is a digest of the metadata of every type and of the pages in YAML**, with no address in it: it is the

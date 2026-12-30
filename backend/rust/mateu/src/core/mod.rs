@@ -30,6 +30,7 @@ use crate::context::RequestContext;
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::inbox::{InMemoryInbox, InboxStore};
 use crate::meta::TypeMeta;
+use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
 use increment::Increment;
 use registry::Registry;
@@ -72,6 +73,7 @@ struct Parts {
     definitions: definitions::Definitions,
     renderer: Option<crate::http::Renderer>,
     inbox: Box<dyn InboxStore>,
+    uploads: crate::http::Uploads,
     /// The texts already said to be missing.
     missing: Mutex<HashSet<String>>,
 }
@@ -95,6 +97,7 @@ pub struct MateuBuilder {
     http: crate::http::HttpOptions,
     definitions: definitions::Options,
     inbox: Option<Box<dyn InboxStore>>,
+    storages: Vec<Box<dyn FileStorage>>,
 }
 
 impl MateuBuilder {
@@ -145,6 +148,11 @@ impl MateuBuilder {
         self.inbox = Some(Box::new(store));
         self
     }
+    /// Where the files of the `file_upload` fields go. With several, a field names its own.
+    pub fn file_storage(mut self, store: impl FileStorage + 'static) -> Self {
+        self.storages.push(Box::new(store));
+        self
+    }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
         self.http = options;
         self
@@ -191,6 +199,13 @@ impl MateuBuilder {
             registry.learn(page)?;
         }
         registry.told_apart()?;
+        let uploads = crate::http::Uploads::new(self.storages)?;
+        for page in registry.types() {
+            let lost = |storage: Option<&str>| !uploads.knows(storage);
+            if let Some(field) = page.fields.iter().find(|f| f.file_upload.as_ref().is_some_and(|file| lost(file.storage.as_deref()))) {
+                return Err(BuildError(format!("{}.{}: no file storage has that name: give it to `file_storage`", page.name, field.id)));
+            }
+        }
         let env = |name: &str| std::env::var(name).ok();
         let log = self.log.unwrap_or_else(|| Box::new(|line| eprintln!("[mateu] {line}")));
         let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
@@ -208,6 +223,7 @@ impl MateuBuilder {
             log,
             detailed_errors: self.detailed_errors.unwrap_or_else(|| env("MATEU_ERRORS_DETAILED").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
             http: self.http,
+            uploads,
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
             missing: Mutex::default(),
         })))
@@ -231,6 +247,9 @@ impl Mateu {
     }
     pub(crate) fn inbox(&self) -> &dyn InboxStore {
         &*self.0.inbox
+    }
+    pub(crate) fn uploads(&self) -> &crate::http::Uploads {
+        &self.0.uploads
     }
     pub(crate) fn sealer(&self) -> &Sealer {
         &self.0.sealer
@@ -319,7 +338,9 @@ impl Mateu {
         exchange.ensure_open_route(&exchange.rq.route)?;
         exchange.ensure_open_pages()?;
         let answer = self.dispatch(exchange).await?;
-        Ok(exchange.kept_messages(exchange.located(definitions::finished(exchange, answer))).await)
+        let mut answer = exchange.located(definitions::finished(exchange, answer));
+        self.uploads().open_the_fields(self.sealer(), request, &mut answer);
+        Ok(exchange.kept_messages(answer).await)
     }
 
     async fn dispatch(&self, exchange: Exchange<'_>) -> Result<Increment, ActionError> {

@@ -17,7 +17,7 @@ mod specs;
 mod steps;
 mod templates;
 mod translations;
-mod url;
+pub(crate) mod url;
 pub(crate) use url::encoded;
 
 pub(crate) use archetypes::composed;

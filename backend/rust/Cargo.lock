@@ -451,6 +451,7 @@ dependencies = [
  "axum",
  "base64",
  "chrono",
+ "futures-core",
  "getrandom",
  "hmac",
  "mateu-macros",

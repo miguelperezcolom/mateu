@@ -3,13 +3,17 @@
 mod page;
 mod renderer;
 mod security;
+mod uploads;
 
 pub(crate) use renderer::Renderer;
 pub use security::SecurityHeaders;
+pub(crate) use uploads::Uploads;
+pub use uploads::{FILE_NAME, TICKET};
 
 use crate::Mateu;
 use crate::context::{Identity, RequestContext};
 use crate::effect::Forbidden;
+use crate::uploads::{Chunks, Whole};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
@@ -146,18 +150,45 @@ impl Http {
         }
     }
 
-    pub async fn answer(&self, request: Request) -> Response {
-        let path = request.path.split('?').next().unwrap_or_default();
-        let rest = path.strip_prefix(&self.base_url).and_then(|p| p.strip_prefix(API)).or_else(|| path.strip_prefix(API));
-        let kind = rest.and_then(|r| r.split('/').next()).filter(|k| *k == "sync" || *k == "sse");
-        let mut response = match (kind, request.method.as_str()) {
-            (None, "GET" | "HEAD") if rest.is_none() => self.page(path, &request),
-            (None, _) => Response::new(404),
-            (Some(_), "OPTIONS") => self.preflight(&request),
-            (Some(kind), "POST") => self.sync(&request, kind == "sse").await,
-            (Some(_), _) => Response::new(405).with("Allow", "POST"),
+    /// The answer, whole.
+    pub async fn answer(&self, mut request: Request) -> Response {
+        let mut body = Whole(std::mem::take(&mut request.body));
+        let (mut response, rest) = self.exchange(request, &mut body).await;
+        if let Some(mut rest) = rest {
+            while let Ok(Some(piece)) = rest.next().await {
+                response.body.extend(piece);
+            }
+        }
+        response
+    }
+
+    /// The answer to a request whose body, which is not in it, is still coming. What is returned beside the response
+    /// goes after its body, a piece at a time.
+    pub async fn exchange(&self, mut request: Request, body: &mut dyn Chunks) -> (Response, Option<Box<dyn Chunks>>) {
+        let path = request.path.split('?').next().unwrap_or_default().to_string();
+        let api = path.strip_prefix(&self.base_url).and_then(|p| p.strip_prefix(API)).or_else(|| path.strip_prefix(API));
+        let mut rest = None;
+        let mut response = if (api, request.method.as_str()) == (Some("upload"), "POST") {
+            self.upload(&request, body).await
+        } else {
+            loop {
+                match body.next().await {
+                    Ok(Some(piece)) if request.body.len() + piece.len() > MAX_BODY => return (Response::new(413), None),
+                    Ok(Some(piece)) => request.body.extend(piece),
+                    Ok(None) => break,
+                    Err(_) => return (Response::new(400), None),
+                }
+            }
+            match (api.and_then(|api| api.strip_prefix("files/")), request.method.as_str()) {
+                (Some(id), "GET" | "HEAD") => {
+                    let (file, content) = self.file(&request, id).await;
+                    rest = content;
+                    file
+                }
+                _ => self.whole(&request, &path, api).await,
+            }
         };
-        if rest.is_some() {
+        if api.is_some() {
             response = response.with(BUILD, &self.build_id);
             self.allow_origin(&request, &mut response);
         }
@@ -166,7 +197,23 @@ impl Http {
                 response.headers.push((name.clone(), value.clone()));
             }
         }
-        response
+        (response, rest)
+    }
+
+    async fn whole(&self, request: &Request, path: &str, api: Option<&str>) -> Response {
+        let kind = api.and_then(|a| a.split('/').next()).filter(|k| matches!(*k, "sync" | "sse") || matches!(api, Some("upload" | "upload/target")));
+        match (kind, request.method.as_str()) {
+            (None, "GET" | "HEAD") if api.is_none() => self.page(path, request),
+            (None, _) => Response::new(404),
+            (Some(_), "OPTIONS") => self.preflight(request),
+            (Some("upload"), "POST") => self.upload_target(request).await,
+            (Some(kind), "POST") => self.sync(request, kind == "sse").await,
+            (Some(_), _) => Response::new(405).with("Allow", "POST"),
+        }
+    }
+
+    fn correlation(&self, request: &Request) -> String {
+        clean(request.header(CORRELATION)).unwrap_or_else(|| crate::core::state::random_id()[..12].into())
     }
 
     /// The page of the renderer at every address of the application, and its files.
@@ -223,13 +270,8 @@ impl Http {
         if !is_json(request.header("content-type")) {
             return Response::new(415).body("text/plain; charset=utf-8", "Mateu endpoints accept only application/json bodies");
         }
-        let correlation_id = clean(request.header(CORRELATION)).unwrap_or_else(|| crate::core::state::random_id()[..12].into());
-        let context = RequestContext {
-            identity: request.identity.clone(),
-            locale: language(request.header("accept-language")),
-            base_url: self.base_url.clone(),
-            correlation_id: correlation_id.clone(),
-        };
+        let context = self.context(request);
+        let correlation_id = context.correlation_id.clone();
         let body = if request.body.trim_ascii().is_empty() { b"{}" } else { &request.body[..] };
         let answer = match serde_json::from_slice::<Value>(body) {
             Ok(body) => self.mateu.answer(&body, &context).await,
@@ -273,7 +315,7 @@ impl Http {
         }
         Response::new(204)
             .with("Access-Control-Allow-Methods", "POST, OPTIONS")
-            .with("Access-Control-Allow-Headers", format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}"))
+            .with("Access-Control-Allow-Headers", format!("Content-Type, Accept, Authorization, {CORRELATION}, {RENDERER}, {TICKET}, {FILE_NAME}"))
             .with("Access-Control-Max-Age", "3600")
     }
 }

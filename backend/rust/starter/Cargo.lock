@@ -321,6 +321,7 @@ version = "0.0.0-dev"
 dependencies = [
  "axum",
  "base64",
+ "futures-core",
  "getrandom",
  "hmac",
  "mateu-macros",

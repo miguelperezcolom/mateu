@@ -174,6 +174,44 @@ it can. In the form of a stored record (a `Crud`, an editable view) a number nob
 value. One that is typed, or that is in a page with nothing stored, is rounded, and so is an `id`: the
 record it opens is another one, or none. **Make those ids a `String`.**
 
+### Files
+
+A `String` field with `file_upload` takes a file, and a `Vec<String>` several. With no storage the file is in the value,
+as a `data:` URI. With one, the file goes to it as it comes, and the value is a reference to it:
+
+```rust
+use mateu::prelude::*;
+use mateu::uploads::{LocalFiles, StoredFile};
+
+#[ui("/claim", title = "Claim")]
+#[derive(Default)]
+struct Claim {
+    #[field(file_upload(".pdf,image/*", max_bytes = 5_000_000))]
+    receipt: String,
+}
+
+#[actions]
+impl Claim {
+    #[button]
+    fn send(&self) -> Message {
+        let file = StoredFile::parse(&self.receipt);
+        Message::success(file.and_then(|f| f.name).unwrap_or_default())
+    }
+}
+
+fn build() -> Result<Mateu, mateu::BuildError> {
+    let files = LocalFiles::new("/var/lib/app/files").served_from("https://app.example.com");
+    Mateu::new().page::<Claim>().file_storage(files).build()
+}
+```
+
+- `LocalFiles` keeps them in a folder of the machine. With `served_from` the user can open them: a picture is shown, and
+  anything else is downloaded. **Who has the address of a file can open it**, and it cannot be guessed; `readable_by`
+  says who may. Implement `FileStorage` for another place, such as a bucket the browser sends the file to.
+- A form can only send what its field says: the type, the size (100 MB, or `MATEU_UPLOADS_MAX_BYTES`, when it says none)
+  and up to 100 files (`MATEU_UPLOADS_MAX_FILES_PER_TICKET`), or 10 for a field with one.
+- The reference comes back from the browser. Before you use it, check in your store that the file is the user's.
+
 ### Dates
 
 With the feature `chrono`, its `NaiveDate`, `NaiveDateTime` and `NaiveTime` are fields:
@@ -868,5 +906,5 @@ Compared with the [parity matrix](/reference/parity/), this preview does not hav
 - **offline** use;
 - a **test harness** for your screens;
 - **parts that load later** (a part of a page fetched after it is shown);
-- **large-file uploads**, **long-running tasks with progress**, the **PWA / mobile manifest** and
+- **long-running tasks with progress**, the **PWA / mobile manifest** and
   **observability**.

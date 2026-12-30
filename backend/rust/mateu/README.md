@@ -86,6 +86,8 @@ and a page or a screen in code names one as `${i18n.orders.title}`. The language
 |---|---|---|
 | `MATEU_UI` | `HttpOptions::ui` | The web renderer: its jar or its `static/` folder. |
 | `MATEU_UPLOADS_SECRET` | `.secret(…)` | What signs the values the browser keeps for the server. Several instances must share it. |
+| `MATEU_UPLOADS_MAX_BYTES` | | The largest file of a field that says none, with a `.file_storage(…)`: 100 MB. |
+| `MATEU_UPLOADS_MAX_FILES_PER_TICKET` | | How many files a form can send of a field that takes several: 100. |
 | `MATEU_CORS_ALLOWED_ORIGINS` | `HttpOptions::cors_origins` | The other origins that may call this server. |
 | `MATEU_BUILD_ID` | `HttpOptions::build_id` | What tells one deployment from another. |
 | `MATEU_ERRORS_DETAILED` | `.detailed_errors(…)` | Shows unexpected errors to the user: for development only. |
