@@ -1,4 +1,6 @@
 // Builds the sync handler with every request kind wired in.
+import { appLevelAction, isAppLevel } from "./appLevel.js";
+import type { InboxStore } from "../uidl/inbox.js";
 import { TranslationRegistry } from "./translations.js";
 import { hide, lock, mayReadField } from "./fieldAccess.js";
 import { accessElsewhere, withLayoutAccess } from "./layoutAccess.js";
@@ -65,6 +67,8 @@ export interface HandlerOptions {
   uploadsSecret?: string;
   /** Where record presence is kept (`@app({ presence: true })`; default: in memory, bounded). */
   presenceStore?: PresenceStore;
+  /** Where the `inbox` messages of signed-in callers are kept; default: the bounded in-memory store. */
+  inboxStore?: InboxStore;
   // ── micro frontends resolved in the server and content slots (EXPERIMENTAL) ──
   /** The remotes the host may call (win over MATEU_REMOTES / RemoteCatalogSupplier classes on the same id). */
   remotes?: RemoteDescriptor[];
@@ -132,6 +136,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.microFrontends = microFrontendResolver(registry, options, handler.logger);
   handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
+  if (options.inboxStore) handler.inboxStore = options.inboxStore;
   handler.mapper.uploads = new Uploads(options.fileStorages ?? [], { secret: options.uploadsSecret });
   const apps = new AppMapper(handler.mapper, registry);
   /** The classes a request names: by its server-side type, by its route, or by a sub-route of theirs. */
@@ -146,6 +151,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       // an app for others is refused whichever way the request names it, whatever it asks of it (Java,
       // .NET and Python; every other class is checked where it is drawn)
       for (const named of namedBy(rq)) if (isApp(named)) handler.ensureClassAccess(named);
+      // the inbox and the global search belong to the app: its type, whatever the route
+      if (isAppLevel(rq.actionId)) return appLevelAction(handler, rq);
       // live UI push: the UI side of the agent channel — app-level, whatever the type and route
       if (rq.actionId && AGENT_PUSH_ACTIONS.has(rq.actionId)) return agentPushAction(handler, rq);
       // the authoring plane's reserved actions: a YAML page rendered from text, and its validator

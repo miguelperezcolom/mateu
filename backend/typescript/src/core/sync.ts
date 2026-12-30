@@ -36,6 +36,8 @@ import * as progress from "./progress.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
 import * as presence from "./presence.js";
+import { keepInboxMessages } from "./appLevel.js";
+import { InMemoryInboxStore, type InboxStore } from "../uidl/inbox.js";
 import type { PresenceStore } from "../uidl/presenceStore.js";
 import { LongTaskRun } from "../uidl/progress.js";
 import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
@@ -319,7 +321,7 @@ export class SyncHandler {
       if (parent && parent !== Function.prototype && parent.name) inherit(cls, parent);
     };
     let answer = await withOverride({ routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
-      const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
+      const inc = withBackLinkBreadcrumbs(await keepInboxMessages(this.inboxStore, await this.handleInner(rq)), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
     const messages = answer["messages"] as Json[] | undefined;
@@ -1154,7 +1156,7 @@ export class SyncHandler {
       (error) => describeError(error, rq?.actionId ?? null, undefined, undefined, this.logger),
     );
     if (thenAnswer) increments = progress.followedBy(increments, later(thenAnswer));
-    const finish = (inc: Increment) => this.finishIncrement(inc, rq);
+    const finish = async (inc: Increment) => this.finishIncrement(await keepInboxMessages(this.inboxStore, inc), rq);
     const holder = ctx.pendingStreams;
     if (!holder) return finish(await progress.drain(increments));
     const first = await increments.next();
@@ -1164,7 +1166,7 @@ export class SyncHandler {
           for (;;) {
             const n = await increments.next();
             if (n.done) return;
-            yield finish(n.value);
+            yield await finish(n.value);
           }
         } finally {
           await increments.return(undefined);
@@ -1193,6 +1195,8 @@ export class SyncHandler {
   liveHeartbeat?: () => void = () => presence.sweep(this.presenceStore);
   /** Where record presence is kept (`presenceStore`; default: the bounded in-memory store). */
   presenceStore: PresenceStore = presence.DEFAULT_STORE;
+  /** Where `inbox` messages are kept (`inboxStore`). */
+  inboxStore: InboxStore = new InMemoryInboxStore();
 
   /** Whether presence is on for `type`: an `@app` class must say so; a data-authored shell decides on the client. */
   presenceEnabledFor(type: Function | undefined): boolean {

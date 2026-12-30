@@ -92,7 +92,7 @@ authentication middleware established (`req.user`, `c.get("user")`…). Anonymou
 
 Options of `new MateuHttp(classes, options)`: `baseUrl` (the mount), `corsOrigins`, `buildId`
 (`MATEU_BUILD_ID`), `ui` (`MATEU_UI`), `title`, `dev` (`MATEU_ERRORS_DETAILED=true` shows raw errors),
-`mcp` (`MATEU_MCP_ENABLED`), `mcpPush` (`MATEU_MCP_PUSH_ENABLED`), `translator`, `locale` (`MATEU_LOCALE`: pins the language of `${i18n.…}`, else `Accept-Language`; `MATEU_I18N_FALLBACK`, default `en`), `logger`, `signIn` / `loginOnStart` / `logoutUrl` (the ways to sign in the clients
+`mcp` (`MATEU_MCP_ENABLED`), `mcpPush` (`MATEU_MCP_PUSH_ENABLED`), `translator`, `inboxStore` (where `inbox` messages of signed-in callers are kept; in memory by default), `locale` (`MATEU_LOCALE`: pins the language of `${i18n.…}`, else `Accept-Language`; `MATEU_I18N_FALLBACK`, default `en`), `logger`, `signIn` / `loginOnStart` / `logoutUrl` (the ways to sign in the clients
 offer; `MATEU_AUTH_PROVIDERS` wins), `publicBasePath` (`MATEU_PUBLIC_BASE_PATH`) and
 `forwardedPrefixTrusted` (`MATEU_FORWARDED_PREFIX_TRUSTED`) for a prefix-stripping proxy.
 

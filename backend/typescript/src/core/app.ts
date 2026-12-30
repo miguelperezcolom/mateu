@@ -19,7 +19,7 @@ export function isApp(cls: Function | undefined): boolean {
   return !!cls && ownMarker(cls, "app") !== undefined;
 }
 
-function appOptions(cls: Function): AppOptions {
+export function appOptions(cls: Function): AppOptions {
   return classMarker<AppOptions>(cls, "app") ?? {};
 }
 
@@ -208,7 +208,7 @@ export class AppMapper {
     items = this.applyMountRouting(items, mount, appSsn);
     const contextSelectors = this.contextSelectors(cls);
     const contextActions = this.contextActions(instance);
-    const notificationsEnabled = typeof (instance as { notifications?: unknown }).notifications === "function";
+    const notificationsEnabled = typeof (instance as { notifications?: unknown }).notifications === "function" || Boolean(options.inbox);
     const globalSearchEnabled = typeof (instance as { globalSearch?: unknown }).globalSearch === "function";
     const commandCenterEnabled = Boolean(options.commandCenter || options.chromeless);
     const homeRoute = shell?.homeRoute ? shell.homeRoute : firstNavigableRoute(items) ?? "_no_home_route";

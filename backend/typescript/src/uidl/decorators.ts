@@ -15,6 +15,8 @@ export function ui(route: string): AnyDecorator {
 }
 
 export interface AppOptions {
+  /** A bell over the inbox the server keeps (`InboxStore`), for an app with no `notifications()` of its own. */
+  inbox?: boolean;
   variant?: string;
   layout?: string;
   title?: string;
