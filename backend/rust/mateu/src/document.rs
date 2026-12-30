@@ -213,7 +213,8 @@ impl Documents {
         let now = Instant::now();
         parked.retain(|p| p.until > now);
         parked.push_back(Parked { token: token.clone(), document, until: now + self.lasting });
-        while parked.len() > MOST || parked.iter().map(Parked::bytes).sum::<usize>() > MOST_BYTES {
+        // The new one stays, however large it is: it is what the user asked for.
+        while parked.len() > MOST || parked.len() > 1 && parked.iter().map(Parked::bytes).sum::<usize>() > MOST_BYTES {
             parked.pop_front();
         }
         token
@@ -289,6 +290,8 @@ mod tests {
         assert!(store.take(&all[0]).await.unwrap().is_none());
         assert_eq!(store.take(&all[1]).await.unwrap().unwrap().content, b"x");
         assert!(store.take(&all[1]).await.unwrap().is_none());
+        let large = store.handed(Document::pdf("x.pdf", vec![0; MOST_BYTES + 1]), "");
+        assert!(store.take(large["url"].as_str().unwrap().rsplit('/').next().unwrap()).await.unwrap().is_some());
         let gone = Documents { lasting: Duration::ZERO, ..Documents::default() };
         assert!(gone.take(&token(&gone)).await.unwrap().is_none());
     }
