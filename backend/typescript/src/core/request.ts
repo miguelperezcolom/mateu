@@ -77,6 +77,8 @@ export interface RequestContext {
   baseUrl?: string;
   /** The mount as a browser reaches it (behind a proxy that strips a prefix, with that prefix). */
   publicBaseUrl?: string;
+  /** What a held action of this request is checked against (core/stepUp.ts). */
+  stepUp?: import("./stepUp.js").StepUpRequest;
   /** The REST source catalogue of the handler answering. */
   restSources?: import("./restSources.js").RestSourceRegistry;
   /** The request's translator of user-facing texts (the mapper's `T`, set by the sync handler). */

@@ -5,7 +5,7 @@ import type { GroupActionVisibility } from "../uidl/crud.js";
 import { declaredSource, proxyActions, refuseRestMarker, sourceForClient } from "./declaredSources.js";
 import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
-import * as idempotency from "./idempotency.js";
+import { aboutToRun } from "./stepUp.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { NotFound, Notice, type Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
@@ -19,7 +19,7 @@ import { recordTitle, titledByData } from "./mapper/titles.js";
 import { answerLookup, isLookupSearch, nestedLookupActions } from "./lookups.js";
 import { fieldActionsOf, nestedFormActions, withActionOptions } from "./mapper/view.js";
 import { camelCase, humanize, humanizeConstant } from "./naming.js";
-import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
+import { enumMembers, methodMarkers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { describe } from "./errors.js";
@@ -1287,7 +1287,10 @@ export class CrudHandler {
     if (id !== undefined) observability.recordSegment(id);
     // a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be answered
     // from memory (a custom action claims it later, when it is about to run)
-    if (persists || aid === "update-row" || aid === "delete") idempotency.checkpoint();
+    // (what it is, for a step-up, is what it really writes: a "create" of a stored record is a save)
+    if (persists) aboutToRun(crudType, methodMarkers(crudType, "save"), aid, id === undefined ? "create" : "save");
+    else if (aid === "update-row") aboutToRun(crudType, methodMarkers(crudType, "save"), aid, "save");
+    else if (aid === "delete") aboutToRun(crudType, methodMarkers(crudType, "delete"), aid);
     if (persists) return this.crudSave(crud, element, id, rq, baseRoute, fromDrawer);
     if (fromDrawer) {
       if (CANCELS.includes(aid)) return this.closeDrawer(rq);
@@ -1407,7 +1410,8 @@ export class CrudHandler {
     const element = form.constructor as Function;
     const wrong = this.refusedInput(element, form, mode);
     if (wrong) return this.drawer(cls, element, form, mode, baseRoute, id, rq, undefined, { message: wrong.text, errors: wrong.errors });
-    idempotency.checkpoint();
+    const writes = mode === "new" ? "create" : "save";
+    aboutToRun(cls, methodMarkers(cls, writes), writes);
     try {
       await write();
     } catch (e) {
@@ -1431,11 +1435,11 @@ export class CrudHandler {
     const posted = rq;
     rq = await this.withStoredSelection(view, element, rq);
     ensureEnabled(view, m.markers, `action-on-row-${name}`, rq, undefined, posted === rq ? undefined : posted);
-    idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const group = String(rq2.parameters["_groupValue"]);
     if (grouped && (view as Partial<GroupActionVisibility>).groupActionVisible?.(grouped.name, group) === false)
       throw new MateuForbiddenException(`'${name}' is not offered on the group '${group}'`);
+    aboutToRun(cls, m.markers, rq.actionId ?? name, name);
     const result = await m.fn.call(view, rq2);
     if (result === undefined || result === null) return search();
     const told = await this.handler.mapResult(result, rq);
@@ -1454,7 +1458,7 @@ export class CrudHandler {
     // crud edits in place
     if (recordId !== undefined) ofRecord(stored, !(crud.canEdit() && !classMarker<boolean>(cls, "readOnly") && crud.editInPlace()));
     ensureEnabled(crud, m.markers, `action-on-view-${name}`, rq);
-    idempotency.checkpoint();
+    aboutToRun(cls, m.markers, `action-on-view-${name}`, name);
     // the record as the page shows it — on a detached copy: an in-memory get() may hand out the
     // stored instance, and an action persists nothing by itself
     const entity = structuredCloneObject(id !== undefined && stored ? fromServer(stored) : fromServer(new (element as new () => object)()));
@@ -1657,7 +1661,7 @@ export class CrudHandler {
       delete state["id"];
       await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true, saves: "edit" }));
       if (fromDrawer) return this.saveInDrawer(cls, editor, "edit", baseRoute, rowId, rq, () => view["save"]!(editor));
-      idempotency.checkpoint(); // the capability is declared: the write may replay
+      aboutToRun(cls, methodMarkers(cls, "save"), aid); // the capability is declared: the write may replay
       const savedId = await view["save"]!(editor);
       return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
     }
@@ -1667,7 +1671,7 @@ export class CrudHandler {
       const chosen = (form as Json)["id"];
       if (chosen !== undefined && chosen !== null) await this.handler.ensureRecordReachable(cls, baseRoute, [String(chosen)], { ...stored, stored: true });
       if (fromDrawer) return this.saveInDrawer(cls, form, "new", baseRoute, undefined, rq, () => view["create"]!(form));
-      idempotency.checkpoint(); // the capability is declared: the write may replay
+      aboutToRun(cls, methodMarkers(cls, "create"), aid); // the capability is declared: the write may replay
       await view["create"]!(form);
       return this.navigateAfterCreate(baseRoute, rq);
     }
@@ -1675,7 +1679,7 @@ export class CrudHandler {
       const ids = ((rq.componentState?.["crud_selected_items"] as Json[]) ?? []).filter((i) => i && i["id"] !== undefined).map((i) => String(i["id"]));
       // all of them or none
       await this.handler.ensureRecordReachable(cls, baseRoute, ids, stored);
-      idempotency.checkpoint(); // the capability is declared: the write may replay
+      aboutToRun(cls, methodMarkers(cls, "deleteAllById"), aid); // the capability is declared: the write may replay
       await view["deleteAllById"]!(ids);
       const refreshed = await this.listingSearch(view, rq);
       return { ...refreshed, messages: [{ variant: "success", position: "middle", title: "", text: "Deleted", duration: 3000 }] };

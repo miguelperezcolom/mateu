@@ -1,7 +1,7 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
-import { COMMAND, REQUIRED_TEXT, REQUIRED_TITLE, StepUpRequired, VERIFY_ACTION, verifyStepUp, withStepUp, type StepUpSettings } from "./stepUp.js";
+import { aboutToRun, COMMAND, REQUIRED_TEXT, REQUIRED_TITLE, StepUpRequired, VERIFY_ACTION, verifyStepUp, withStepUp, type StepUpSettings } from "./stepUp.js";
 import { deliverPush, PUSH_ACTIONS, pushAction, pushOwner } from "./push.js";
 import { InMemoryPushTokenStore, PushNotifications, type PushMessage, type PushSender, type PushTokenStore } from "../uidl/push.js";
 import { toFileDownload } from "./documents.js";
@@ -35,11 +35,10 @@ import { methodMarkers, methodsWith, viewFields, type FieldInfo, type FieldType 
 import { MateuRegistry, normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { levelIsland, mergeLevels } from "./recordEditing.js";
-import { saveHostSaveIslands } from "./editableView.js";
+import { holdIslands, hostSaveIslands, saveHostSaveIslands } from "./editableView.js";
 import { CONTENT_SLOTS_ACTION, CONTENT_SLOTS_KEY, contentSlotDescriptor, MicroFrontendServerResolver, stampFragmentCache, withoutWindowCommands } from "./microfrontends.js";
 import * as progress from "./progress.js";
 import * as observability from "./observability.js";
-import * as idempotency from "./idempotency.js";
 import * as presence from "./presence.js";
 import { keepInboxMessages } from "./appLevel.js";
 import { InMemoryInboxStore, type InboxStore } from "../uidl/inbox.js";
@@ -301,7 +300,7 @@ export class SyncHandler {
       return increment({ fragments: [{ targetComponentId: rq.initiatorComponentId ?? "", data, action: "Replace" }] });
     }
     try {
-      return await withStepUp(rq, [...this.typesThatMayRun(rq)], this.stepUp, () => this.answer(rq));
+      return await withStepUp(rq, this.stepUp, () => this.answer(rq));
     } catch (held) {
       if (!(held instanceof StepUpRequired)) throw held;
       // a held action did not run: the renderer asks the user (the message is for one that cannot)
@@ -1013,15 +1012,16 @@ export class SyncHandler {
     this.ensureMayInvoke(markers, actionId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(instance, markers, actionId, rq, grid);
-    // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
-    // answered from memory (a refused request never is)
-    idempotency.checkpoint();
+    const islands = validates(markers) ? hostSaveIslands(type, rq) : [];
+    holdIslands(islands);
+    // the action passed every check it is subject to
+    aboutToRun(type, markers, actionId);
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
       // the islands taking part in the host's save save first, each with the state it posted; a
       // refusal stops the host's action here
-      await saveHostSaveIslands(this, type, rq);
+      await saveHostSaveIslands(this, islands, rq);
     }
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
@@ -1085,7 +1085,7 @@ export class SyncHandler {
     // through ActionMethods.resolve like any other action)
     this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
     ensureEnabled(target, methodMarkers(targetType, method!), actionId, rq);
-    idempotency.checkpoint();
+    aboutToRun(targetType, methodMarkers(targetType, method!), actionId, camelCase(method!));
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
     return this.mapResult(result, rq);
@@ -1136,11 +1136,13 @@ export class SyncHandler {
     this.ensureMayInvoke(markers, rq.actionId ?? methodId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(nested, markers, methodId, rq, grid ? nestedPath + grid : undefined);
-    idempotency.checkpoint();
+    const islands = validates(markers) ? hostSaveIslands(type, rq) : [];
+    holdIslands(islands);
+    aboutToRun(nestedType, markers, rq.actionId ?? methodId, methodId);
     if (validates(markers)) {
       const broken = formViolations(this.mapper, type, instance);
       if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
-      await saveHostSaveIslands(this, type, rq);
+      await saveHostSaveIslands(this, islands, rq);
     }
     // the overlays it answers are bound relative to this level (Java's NESTED_FORM_PATH)
     return withOverride({ nestedFormPath: nestedPath }, () => this.afterNestedAction(fn, type, instance, nested, rq, nestedPath, options, grid));

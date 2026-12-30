@@ -1,6 +1,6 @@
 // Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
 // handle_wizard).
-import * as idempotency from "./idempotency.js";
+import { aboutToRun } from "./stepUp.js";
 import { proxyActions, refuseRestMarker } from "./declaredSources.js";
 import { gridRows, readable, ROW_CLASS } from "./heldValues.js";
 import { ensureEnabled } from "./actionEnablement.js";
@@ -359,6 +359,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
     handler.ensureMayInvoke(methodMarkers(cls, completion[0]), aid);
     ensureEnabled(wizard, methodMarkers(cls, completion[0]), aid, rq);
+    aboutToRun(cls, methodMarkers(cls, completion[0]), aid);
     const outcome = await fn.call(wizard, handler.actionRequest(rq));
     if (outcome !== undefined && outcome !== null && !(outcome instanceof Message && outcome.options.variant !== "error")) return handler.mapResult(outcome, rq);
     let response = render(steps.total);
@@ -379,7 +380,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   } else if (aid === "saveDraft" || aid === "saveAndClose") {
     // not Draftable, or the button is off or disabled: the wizard just stays where it is
     if (drafts && (wizard.display()[aid] ?? "on") === "on") {
-      idempotency.checkpoint();
+      aboutToRun(cls, methodMarkers(cls, "saveDraft"), aid, "saveDraft");
       const saved = await drafts.saveDraft();
       const toast = () => new Message(handler.mapper.T("Draft saved"));
       if (aid === "saveDraft") return handler.mapResult(saved ?? toast(), rq);
@@ -395,6 +396,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   } else if (aid === "next" && requiredMissing()) {
     return requiredMissing()!;
   } else if (aid === "next" && steps.next(step) === undefined) {
+    aboutToRun(cls, methodMarkers(cls, "complete"), aid, "complete");
     return handler.mapResult(await wizard.complete(), rq);
   } else if (aid === "next") {
     const target = steps.next(step)!;

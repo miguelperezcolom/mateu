@@ -7,6 +7,7 @@ import { camelCase } from "./naming.js";
 import { methodsWith, viewFields } from "./reflection.js";
 import type { RestDataSource } from "./restSources.js";
 import { currentRequest } from "./request.js";
+import { policyOf } from "./stepUp.js";
 
 interface Spec {
   source?: string;
@@ -36,11 +37,13 @@ export function declaredSource(spec: Spec, defaultMethod: string): RestDataSourc
   }) as RestDataSource;
 }
 
+const isProxied = (source: RestDataSource): boolean => Boolean(source.proxy || currentRequest().restSources?.resolve(source)?.proxy);
+
 /** The descriptor on the wire: a proxied source's headers and body stay on the server, also when the catalogue entry it
  *  names is the proxied one. */
 export function sourceForClient(source: RestDataSource): Json {
   const out = { ...source } as Json;
-  if (source.proxy || currentRequest().restSources?.resolve(source)?.proxy) {
+  if (isProxied(source)) {
     delete out["headers"];
     delete out["body"];
   }
@@ -79,7 +82,12 @@ export function declaredSources(cls: Function, instance?: object): DeclaredRestS
 
 /** The `__restfetch__` action a view with a proxied source advertises. */
 export function proxyActions(cls: Function, instance?: object): Json[] {
-  const proxied = declaredSources(cls, instance).some((d) => d.source.proxy || currentRequest().restSources?.resolve(d.source)?.proxy);
+  for (const m of methodsWith(cls, "restAction")) {
+    const id = camelCase(m.name);
+    if (policyOf(cls, m.markers, id) && !isProxied(declaredSource(m.markers["restAction"] as Spec, "POST")))
+      throw new Error(`@stepUp on ${cls.name}.${m.name}: the browser makes its call, which the server cannot hold. Declare its @restAction with proxy: true`);
+  }
+  const proxied = declaredSources(cls, instance).some((d) => isProxied(d.source));
   return proxied ? [{ id: "__restfetch__" }] : [];
 }
 

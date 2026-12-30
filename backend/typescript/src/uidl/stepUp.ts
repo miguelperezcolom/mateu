@@ -4,7 +4,6 @@
 // `StepUpRequired` command; the renderer asks, sends the answer to `_step-up-verify` and repeats the request with the
 // proof in the `X-Mateu-Step-Up` header.
 import { mark } from "./meta.js";
-import { requireStepUp } from "../core/stepUp.js";
 import type { CallerIdentity } from "../core/request.js";
 
 export interface StepUpOptions {
@@ -34,24 +33,15 @@ export interface TotpSecrets {
   secretFor(caller: CallerIdentity): string | null | undefined | Promise<string | null | undefined>;
 }
 
-/** On a method: the action asks for step-up. On a class: the actions named in `actions`. */
+/**
+ * On a method: the action asks for step-up. On a class: the actions named in `actions`. It holds the action the user
+ * asks for, before any of it runs; a method called from another one is NOT held.
+ */
 export function stepUp(options: StepUpOptions = {}) {
   const policy = { maxAge: options.maxAge || "PT5M", method: options.method || "", actions: [...(options.actions ?? [])] };
-  return <V>(value: V, context: DecoratorContext): V => {
-    if (context.kind === "class") {
-      if (!policy.actions.length) throw new Error(`@stepUp on ${String(context.name)}: name the actions that need it (actions: [...])`);
-      mark(context, { stepUp: policy });
-      return value;
-    }
-    if (context.kind !== "method") throw new Error("@stepUp goes on a method or a class");
-    const method = value as (this: unknown, ...args: unknown[]) => unknown;
-    // the method holds itself: however the framework comes to call it, the proof is asked for first
-    const held = function (this: unknown, ...args: unknown[]) {
-      requireStepUp(policy);
-      return method.apply(this, args);
-    };
-    Object.defineProperties(held, { name: { value: method.name }, length: { value: method.length } });
+  return (_value: unknown, context: DecoratorContext): void => {
+    if (context.kind === "class" && !policy.actions.length) throw new Error(`@stepUp on ${String(context.name)}: name the actions that need it (actions: [...])`);
+    if (context.kind !== "class" && context.kind !== "method") throw new Error("@stepUp goes on a method or a class");
     mark(context, { stepUp: policy });
-    return held as V;
   };
 }

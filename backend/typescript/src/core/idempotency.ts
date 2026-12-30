@@ -294,17 +294,12 @@ export async function guarded(caller: string, actionId: string | null | undefine
   return answer;
 }
 
-/** What is asked right where an action is about to run (core/stepUp.ts). */
-export const beforeRun: { check?: () => void } = {};
-
 /**
  * The request passed its checks and its action is about to run: claim the pending key. Throws an
  * `IdempotencyReplay` when the key is known, the admission refusal when too many keyed runs are in
- * flight. A no-op without a pending key, or once claimed.
+ * flight. A no-op without a pending key, or once claimed. Called by `aboutToRun` (core/stepUp.ts) alone.
  */
 export function checkpoint(): void {
-  // a held action (step-up) never claims its key
-  beforeRun.check?.();
   const pending = pendingStore.getStore();
   if (!pending || pending.claimed) return;
   pending.claimed = true;

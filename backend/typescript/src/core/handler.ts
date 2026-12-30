@@ -1,9 +1,9 @@
 // Builds the sync handler with every request kind wired in.
-import { totpProvider } from "./stepUp.js";
+import { aboutToRun, totpProvider } from "./stepUp.js";
 import type { StepUpProvider, TotpSecrets } from "../uidl/stepUp.js";
 import { ExpoPushSender } from "./push.js";
 import type { PushSender, PushTokenStore } from "../uidl/push.js";
-import { declaredSources } from "./declaredSources.js";
+import { declaredSource, declaredSources } from "./declaredSources.js";
 import { RestSourceCatalogSupplier } from "../uidl/restSources.js";
 import { SAVED_VIEWS_PREFIX, savedViewsAction, savedViewsOwner } from "./savedViews.js";
 import type { SavedViewStore } from "../uidl/savedViews.js";
@@ -382,10 +382,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
     if (!f) return undefined;
     if (!mayReadField(f)) throw new MateuForbiddenException(`field ${id} denied`);
-    const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
-    const spec = f.marker<Json>("restOptions") ?? {};
-    const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);
-    return restSources.resolve(full);
+    return restSources.resolve(declaredSource(f.marker<Json>("restOptions")!, "GET"));
   };
   /**
    * `__restfetch__`: the server makes a call the page declares with `proxy: true` — a definition-only
@@ -460,6 +457,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
             ensureEnabled(instance, method.markers, id, rq);
             rowIds = (method.markers["restAction"] as Json)["forEachSelectedRow"] === true;
           }
+          aboutToRun(cls, method?.markers, id);
         }
         const resolved = restSources.resolve(found.source);
         if (resolved) return answer(resolved);

@@ -1,14 +1,13 @@
 // The server half of step-up authentication (Java's StepUpGate / StepUpTokens / Totp, Python's step_up.py, same texts).
 // Tokens are base64url(payload) "." base64url(HMAC-SHA256(secret, base64url(payload))), bound to the caller, the view,
 // the action and the payload. The secret is `stepUpSecret` / MATEU_STEP_UP_SECRET, else random per process.
-import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Json } from "../dtos/build.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
 import type { StepUpProvider, TotpSecrets } from "../uidl/stepUp.js";
 import { classMarker } from "../uidl/meta.js";
 import * as idempotency from "./idempotency.js";
-import { currentRequest, type CallerIdentity, type RunActionRq } from "./request.js";
+import { currentRequest, withOverride, type CallerIdentity, type RunActionRq } from "./request.js";
 
 export const HEADER = "X-Mateu-Step-Up";
 export const VERIFY_ACTION = "_step-up-verify";
@@ -41,16 +40,15 @@ export class StepUpRequired {
   constructor(readonly challenge: Json) {}
 }
 
-interface Gate {
+/** What a held action of this request is checked against (`RequestContext.stepUp`). */
+export interface StepUpRequest {
   rq: RunActionRq;
   settings: StepUpSettings;
-  /** The classes the request names: a class-level `@stepUp({ actions })` of theirs holds those actions. */
-  classes: Function[];
-  /** The proof was accepted for this request: what the action calls on its way is covered by it. */
+  /** The methods whose proof this request has used: a host's save and its islands', or an action and its source, are
+   *  one request with one proof. */
   confirmed: Set<string>;
 }
 
-const gate = new AsyncLocalStorage<Gate>();
 const used = new Map<string, number>();
 const failures = new Map<string, number[]>();
 const RANDOM_SECRET = randomBytes(32);
@@ -188,10 +186,10 @@ export function maxAgeSeconds(text: string): number {
   return 300;
 }
 
-/** Holds what follows until the request carries a proof. Outside a request of the sync handler there is no user to ask. */
+/** Holds what follows until the request carries a proof. With no request to ask through, it is refused. */
 export function requireStepUp(policy: Policy): void {
-  const g = gate.getStore();
-  if (!g) return;
+  const g = currentRequest().stepUp;
+  if (!g) throw new MateuForbiddenException("Forbidden: step-up is needed, and there is no request to ask the user through");
   const who = caller();
   if (!who) throw new MateuForbiddenException("Forbidden: @stepUp needs a signed-in caller");
   const provider = policy.method ? g.settings.providers.find((p) => p.method === policy.method) : g.settings.providers[0];
@@ -223,26 +221,34 @@ function consume(s: StepUpSettings, token: string, method: string, bound: Bindin
   return true;
 }
 
-/** The names an action answers to in a class's `actions`: the inline and drawer forms of a save are a save. */
-function namesOf(actionId: string): string[] {
-  const bare = actionId.replace(/^action-on-(row|view)-/, "");
-  return bare === "update-row" || bare === "save-and-next" ? [actionId, bare, "save"] : [actionId, bare];
+/** Holds an action when its method says `@stepUp`, or else when the class that owns it names it in `actions`. `names`:
+ *  every name the action goes by (its id on the wire, its method's, what it really writes). */
+export function holdForStepUp(owner: Function, markers: Record<string, unknown> | undefined, ...names: string[]): void {
+  const own = policyOf(owner, markers, ...names);
+  if (own) requireStepUp(own);
 }
 
-// a class-level @stepUp is checked where every action says it is about to run, before its Idempotency-Key is claimed
-idempotency.beforeRun.check = () => {
-  const g = gate.getStore();
-  const actionId = g?.rq.actionId;
-  if (!g || !actionId) return;
-  for (const cls of g.classes) {
-    const policy = classMarker<Policy & { actions: string[] }>(cls, "stepUp");
-    if (policy && namesOf(actionId).some((n) => policy.actions.includes(n))) requireStepUp(policy);
-  }
-};
+/** The step-up policy an action is under, if any. */
+export function policyOf(owner: Function, markers: Record<string, unknown> | undefined, ...names: string[]): Policy | undefined {
+  const own = markers?.["stepUp"] as Policy | undefined;
+  if (own) return own;
+  const ofClass = classMarker<Policy & { actions: string[] }>(owner, "stepUp");
+  return ofClass && names.some((name) => ofClass.actions.includes(name)) ? ofClass : undefined;
+}
 
-/** Runs `run` with the gate of this request up. */
-export function withStepUp<T>(rq: RunActionRq, classes: Function[], settings: StepUpSettings, run: () => Promise<T>): Promise<T> {
-  return gate.run({ rq, settings, classes, confirmed: new Set() }, run);
+/**
+ * The ONE point every action passes right before it runs, after every other check (Java's ActionMethods.checkAccess):
+ * first the step-up, so that a held action never claims its key, then the Idempotency-Key. Nothing of the action has
+ * run or been stored yet. Only the action the request asks for is held: a method it calls is not.
+ */
+export function aboutToRun(owner: Function, markers: Record<string, unknown> | undefined, ...names: string[]): void {
+  holdForStepUp(owner, markers, ...names);
+  idempotency.checkpoint();
+}
+
+/** Runs `run` with what its actions' step-up is checked against. */
+export function withStepUp<T>(rq: RunActionRq, settings: StepUpSettings, run: () => Promise<T>): Promise<T> {
+  return withOverride({ stepUp: { rq, settings, confirmed: new Set() } }, run);
 }
 
 /** `_step-up-verify`: `{_stepUp: {proof}}` when the provider confirms the caller, `{error}` otherwise. */

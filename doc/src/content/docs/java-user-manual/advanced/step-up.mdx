@@ -54,6 +54,9 @@ A proof is:
 - **single use** — a replayed proof is refused;
 - **short-lived** — `maxAge` (default 5 minutes).
 
+Only the action the user asks for is held, before any of it runs. A method that the action's own code calls is **not**
+held, whatever it declares: put `@StepUp` on the action the button runs.
+
 The check runs after every other check and **before** an `Idempotency-Key` is claimed, so a held
 action never takes the key of the request that will really run it.
 
@@ -107,6 +110,21 @@ class Payees(Crud[Payee]): ...
 ```
 
 </TabItem>
+<TabItem label="TypeScript">
+
+```ts
+@button() @stepUp({ maxAge: "PT2M", method: "totp" })
+send() { … }
+
+@ui("payees")
+@stepUp({ actions: ["create", "save", "delete"] })
+class Payees extends Crud(Payee) { … }
+```
+
+In TypeScript `@stepUp()` may also go on the method Mateu calls for a built-in action (a CRUD's `save`, a wizard's
+`complete` or `saveDraft`). A `@restAction` with it needs `proxy: true`: the page says so with an error otherwise.
+
+</TabItem>
 <TabItem label="YAML">
 
 A REST source in `sources.yaml` can require it for every call:
@@ -123,9 +141,6 @@ A REST source in `sources.yaml` can require it for every call:
 
 `stepUp: true` takes the defaults. A source declaring `stepUp` is **always proxied**: a call the
 browser made by itself could not be held by the server.
-
-The TypeScript backend cannot ask the user to confirm who they are yet: it refuses the calls of such a source (403) and
-its log says why.
 
 </TabItem>
 </Tabs>

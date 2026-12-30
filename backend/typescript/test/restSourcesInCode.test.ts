@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createSyncHandler, type HandlerOptions } from "../src/core/handler.js";
 import { MateuRegistry } from "../src/core/registry.js";
 import { withRequest } from "../src/core/request.js";
-import { button, eyesOnly, Listing, restAction, restData, restListing, restOptions, restSource, RestSourceCatalogSupplier, typeName, ui, type RestSourceEntry } from "../src/index.js";
+import { button, eyesOnly, FormField, Listing, ListingComponent, restAction, restData, restListing, restOptions, restSource, RestSourceCatalogSupplier, typeName, ui, VerticalLayout, type DeclaredRestSource, type RestDataSource, type RestSourceEntry } from "../src/index.js";
 
 type J = Record<string, any>;
 
@@ -41,6 +41,28 @@ class More extends RestSourceCatalogSupplier {
   }
 }
 
+@ui("own-header")
+class OwnHeader {
+  @restOptions({ source: "countries", url: "/own", headers: { Authorization: "Bearer own" } }) country = "";
+}
+
+const written: RestDataSource = { url: "/own", proxy: true, headers: { Authorization: "Bearer written-here" }, body: "written-here" };
+@ui("tree")
+class Tree {
+  declaredRestSources(): DeclaredRestSource[] {
+    return [{ kind: "options", id: "z", source: written }];
+  }
+  component() {
+    return new VerticalLayout({
+      content: [
+        new FormField({ fieldId: "z", id: "z", dataType: "string", optionsSource: written } as never),
+        new ListingComponent({ id: "l", rowsSource: { ...written } }),
+        new FormField({ fieldId: "open", dataType: "string", optionsSource: { url: "https://example.com/open", headers: { "X-Open": "1" } } } as never),
+      ],
+    });
+  }
+}
+
 const calls: J[] = [];
 let server: Server;
 beforeAll(async () => {
@@ -55,7 +77,7 @@ beforeAll(async () => {
 afterAll(() => server.close());
 
 async function send(cls: Function, route: string, extra: J = {}, options: HandlerOptions = {}): Promise<J> {
-  const handler = createSyncHandler(new MateuRegistry([Countries, Profile, More]), { selfBaseUrl: base, secrets: () => "s3cr3t", ...options });
+  const handler = createSyncHandler(new MateuRegistry([Countries, Profile, More, OwnHeader, Tree]), { selfBaseUrl: base, secrets: () => "s3cr3t", ...options });
   return withRequest({}, () => handler.handle({ serverSideType: typeName(cls), route, ...extra })) as Promise<J>;
 }
 
@@ -86,6 +108,23 @@ describe("REST sources in code", () => {
     await expect(send(Profile, "profile", { actionId: "__restfetch__", parameters: { _sourceKind: "action", _sourceId: "boss" } })).rejects.toThrow();
     await expect(send(Profile, "profile", { actionId: "__restfetch__", parameters: { _sourceKind: "action", _sourceId: "send" } })).rejects.toThrow(/not a proxied source/);
     expect(calls).toHaveLength(1);
+  });
+
+  test("a component's proxied source keeps its headers and body on the server, which uses them", async () => {
+    const text = JSON.stringify(await send(Tree, "tree"));
+    expect(text).toContain('"optionsSource":{"url":"/own","proxy":true}');
+    expect(text).toContain('"rowsSource":{"url":"/own","proxy":true}');
+    expect(text).not.toContain("written-here");
+    expect(text).toContain('"headers":{"X-Open":"1"}');
+    calls.length = 0;
+    await send(Tree, "tree", { actionId: "__restfetch__", parameters: { _sourceKind: "options", _sourceId: "z" } });
+    expect(calls).toEqual([{ url: "/own", auth: "Bearer written-here" }]);
+  });
+
+  test("what a field writes over its proxied catalogue entry wins", async () => {
+    calls.length = 0;
+    await send(OwnHeader, "own-header", { actionId: "__restfetch__", parameters: { _sourceKind: "options", _sourceId: "country" } });
+    expect(calls).toEqual([{ url: "/own", auth: "Bearer own" }]);
   });
 
   test("the catalogue gathers the decorators, the suppliers and the options", async () => {
