@@ -113,4 +113,17 @@ class TemplateComponentsDefinitionSyncTest {
         .isEqualTo("ProgressBar");
     assertThat(metadata.path("avatar").path("style").asText()).contains("width: 4rem");
   }
+
+  /**
+   * Every container a page can hold: what it carries reaches the wire, none of it left as authored.
+   */
+  @Test
+  void containersSendWhatTheyHold() throws Exception {
+    var component = render("template-containers");
+    assertThat(component.path("children")).hasSize(24);
+    assertThat(component.toString())
+        .contains(
+            "In accordion", "In master", "In detail", "In board", "In drop zone", "In details")
+        .doesNotContain("\"KPI\"");
+  }
 }

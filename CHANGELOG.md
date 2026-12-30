@@ -27,6 +27,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- Listing fed by a service: the columns under a group header show their values. Their cells were empty.
+- With no server (the visual editor's canvas, a static UI): accordions, splits, boards, carousels, form rows and sections, details, popovers and the other containers show what they hold, a KPI is drawn, and a breadcrumb, a virtual list or a grid field with no data no longer fails.
 - Import from Figma: importing again keeps the pages changed by hand, and says which. It replaced them with no notice.
 - Import from Figma: the entries drawn in an app's menu are its menu, and each opens the screen of that name. They were lost.
 - Import from Figma: a step or a docked panel dropped outside its page template no longer breaks the page: its content is read, with a warning.

@@ -152,6 +152,8 @@ routes:
 
   - route: template-tabs
     layout: template-tabs.yaml
+  - route: template-containers
+    layout: template-containers.yaml
 
   - route: template-foldout
     layout: template-foldout.yaml

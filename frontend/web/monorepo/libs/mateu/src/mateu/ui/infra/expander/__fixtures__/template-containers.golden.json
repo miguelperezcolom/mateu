@@ -1,0 +1,1110 @@
+{
+  "commands" : [ {
+    "targetComponentId" : null,
+    "type" : "SetWindowTitle",
+    "data" : "Template containers"
+  } ],
+  "messages" : [ ],
+  "fragments" : [ {
+    "targetComponentId" : null,
+    "component" : {
+      "type" : "ClientSide",
+      "metadata" : {
+        "type" : "VerticalLayout",
+        "spacing" : false,
+        "padding" : false,
+        "margin" : false,
+        "spacingVariant" : null,
+        "horizontalAlignment" : null,
+        "justification" : null,
+        "wrap" : false,
+        "flexGrows" : null,
+        "fullWidth" : false,
+        "style" : null
+      },
+      "id" : null,
+      "children" : [ {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "AccordionLayout",
+          "panels" : [ ],
+          "variant" : null
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "AccordionPanel",
+            "id" : null,
+            "active" : true,
+            "disabled" : false,
+            "label" : "Tickets"
+          },
+          "id" : null,
+          "children" : [ {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "In accordion",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "6dec67c7-4896-44d2-8245-34f9c3825214",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          } ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "SplitLayout",
+          "orientation" : null,
+          "variant" : null,
+          "fullWidth" : false
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In master",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "8c9b19a0-3a9b-45a1-96fb-12fd25412052",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        }, {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In detail",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "da8b7400-246b-4721-b02c-7ae2c92c9b63",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "SplitLayout",
+          "orientation" : null,
+          "variant" : null,
+          "fullWidth" : false
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "Alone",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "69523200-23c0-49b6-a808-97bd0eaa5821",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        }, {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Div",
+            "content" : ""
+          },
+          "id" : "fieldId",
+          "children" : [ ],
+          "style" : "",
+          "cssClasses" : "",
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "MasterDetailLayout",
+          "orientation" : null,
+          "variant" : null
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "Artists",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "0c1eaa4b-6267-4289-99bb-387c268c1fe2",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "MasterDetailLayout",
+          "orientation" : null,
+          "variant" : null
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "Artists",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "a8855247-d8b1-4c4c-8d98-5dcbeeebc626",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        }, {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "Artist",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "b81e2089-9d30-461d-8f0a-c7d6ce0e9c91",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "FormLayout",
+          "autoResponsive" : false,
+          "labelsAside" : false,
+          "maxColumns" : 100,
+          "columnWidth" : null,
+          "expandColumns" : false,
+          "expandFields" : false,
+          "responsiveSteps" : null,
+          "itemLabelWidth" : null,
+          "columnSpacing" : null,
+          "itemRowSpacing" : null,
+          "itemLabelSpacing" : null
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "FormRow"
+          },
+          "id" : null,
+          "children" : [ {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "FormItem"
+            },
+            "id" : null,
+            "children" : [ {
+              "type" : "ClientSide",
+              "metadata" : {
+                "type" : "FormField",
+                "fieldId" : "city",
+                "dataType" : "string",
+                "stereotype" : "regular",
+                "observed" : false,
+                "autofocus" : false,
+                "label" : "City",
+                "placeholder" : null,
+                "cssClasses" : null,
+                "description" : null,
+                "badges" : [ ],
+                "attributes" : [ ],
+                "colspan" : 1,
+                "rightAligned" : false,
+                "bold" : false,
+                "options" : [ ],
+                "remoteCoordinates" : null,
+                "optionsSource" : null,
+                "initialValue" : null,
+                "readOnly" : false,
+                "required" : false,
+                "style" : null,
+                "columns" : [ ],
+                "inlineEditing" : false,
+                "onItemSelectionActionId" : null,
+                "rowSelectionShortcut" : null,
+                "formPosition" : null,
+                "formStyle" : null,
+                "formTheme" : null,
+                "formColumns" : 0,
+                "sliderMin" : 0,
+                "sliderMax" : 0,
+                "stepButtonsVisible" : false,
+                "step" : 0.0,
+                "itemIdPath" : null,
+                "detailPath" : null,
+                "useButtonForDetail" : false,
+                "minHeightWhenDetailVisible" : null,
+                "optionsColumns" : 0,
+                "mainFilter" : false,
+                "treeLeavesOnly" : false,
+                "multiline" : false,
+                "propertyRow" : false,
+                "link" : null,
+                "autocomplete" : null,
+                "fieldActions" : null
+              },
+              "id" : "city",
+              "children" : [ ],
+              "style" : null,
+              "cssClasses" : null,
+              "slot" : null,
+              "sizing" : null
+            } ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          } ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "FormSection",
+          "title" : "Address"
+        },
+        "id" : "fieldId",
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In section",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "4113517a-3481-400e-83dc-2ee68eed0480",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "FormSubSection",
+          "title" : "Street"
+        },
+        "id" : "fieldId",
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In sub section",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "086bb349-d51f-4d5e-8cd9-0a2712ac574a",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "BoardLayout",
+          "rows" : [ ]
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "BoardLayoutRow",
+            "content" : null
+          },
+          "id" : null,
+          "children" : [ {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "BoardLayoutItem",
+              "content" : null,
+              "boardCols" : 2
+            },
+            "id" : null,
+            "children" : [ {
+              "type" : "ClientSide",
+              "metadata" : {
+                "type" : "Text",
+                "container" : "div",
+                "attributes" : { },
+                "text" : "In board",
+                "size" : null,
+                "noMargins" : false,
+                "variants" : null
+              },
+              "id" : "2af8eebe-8fcf-4c9d-9a5c-aaa2707ca8bd",
+              "children" : [ ],
+              "style" : null,
+              "cssClasses" : null,
+              "slot" : null,
+              "sizing" : null
+            } ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          } ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "CarouselLayout",
+          "alt" : false,
+          "animating" : false,
+          "auto" : false,
+          "direction" : null,
+          "disabled" : false,
+          "disableSwipe" : false,
+          "disableKeys" : false,
+          "duration" : 0,
+          "dots" : false,
+          "end" : false,
+          "loop" : false,
+          "nav" : false,
+          "selected" : 0,
+          "total" : 0
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "First",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "3aa83891-d4bb-4d3f-83ca-554c3eb06052",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        }, {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "Second",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "43dc3fdc-f983-4a0c-bf06-609232254e21",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Container",
+          "id" : null
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In container",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "71e0749a-83be-41fc-9dbe-df5f64706a60",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "FullWidth",
+          "id" : null
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In full width",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "1b970c0c-2235-407b-b72c-77cbfc14b1c7",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Scroller"
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In scroller",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "d6e06aa0-163f-4404-9b23-e68ae3bfeb22",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "DropZone",
+          "accept" : null,
+          "actionId" : null,
+          "parameters" : { },
+          "title" : "Drop here",
+          "subtitle" : null
+        },
+        "id" : null,
+        "children" : [ {
+          "type" : "ClientSide",
+          "metadata" : {
+            "type" : "Text",
+            "container" : "div",
+            "attributes" : { },
+            "text" : "In drop zone",
+            "size" : null,
+            "noMargins" : false,
+            "variants" : null
+          },
+          "id" : "6cc5f7a2-4206-4b43-8520-aa61f6cb42be",
+          "children" : [ ],
+          "style" : null,
+          "cssClasses" : null,
+          "slot" : null,
+          "sizing" : null
+        } ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Details",
+          "summary" : {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "Summary",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "0adeec15-cb46-45d9-8e60-5df0c228f422",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          },
+          "content" : {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "In details",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "1cd0d628-5667-4fc8-8f16-40e8af76637c",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          },
+          "opened" : false
+        },
+        "id" : "fieldId",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Popover",
+          "content" : {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "In popover",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "a7123c7a-0d80-457b-85bc-d3291fdbd383",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          },
+          "wrapped" : {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "More",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "c562bdc3-13d3-4487-bbec-08f197a0f386",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          },
+          "trigger" : "click"
+        },
+        "id" : "fieldId",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Tooltip",
+          "text" : "Tip",
+          "wrapped" : {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "Hover",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "8ae91960-988c-455b-9fc4-37f18123fad4",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          }
+        },
+        "id" : "fieldId",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "CustomField",
+          "label" : "Hours",
+          "content" : {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "In custom field",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "044b5b45-0b61-4125-8314-c995c2dc22e3",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          },
+          "colspan" : 1
+        },
+        "id" : "fieldId",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "ContextMenu",
+          "menu" : [ {
+            "type" : null,
+            "icon" : null,
+            "label" : "Open it",
+            "component" : null,
+            "path" : "openIt",
+            "actionId" : null,
+            "submenus" : [ ],
+            "visible" : true,
+            "selected" : false,
+            "disabled" : false,
+            "disabledOnClick" : false,
+            "className" : null,
+            "itemData" : null,
+            "separator" : false,
+            "remote" : false,
+            "baseUrl" : null,
+            "route" : "works",
+            "consumedRoute" : null,
+            "serverSideType" : null,
+            "params" : null,
+            "explode" : false,
+            "uriPrefix" : null,
+            "description" : null,
+            "rules" : [ ],
+            "routePrefix" : null,
+            "shellLabel" : false,
+            "listing" : null,
+            "display" : null,
+            "image" : null
+          }, {
+            "type" : null,
+            "icon" : null,
+            "label" : "More",
+            "component" : null,
+            "path" : "more",
+            "actionId" : null,
+            "submenus" : [ {
+              "type" : null,
+              "icon" : null,
+              "label" : "Close",
+              "component" : null,
+              "path" : "close",
+              "actionId" : null,
+              "submenus" : [ ],
+              "visible" : true,
+              "selected" : false,
+              "disabled" : false,
+              "disabledOnClick" : false,
+              "className" : null,
+              "itemData" : null,
+              "separator" : false,
+              "remote" : false,
+              "baseUrl" : null,
+              "route" : "home",
+              "consumedRoute" : null,
+              "serverSideType" : null,
+              "params" : null,
+              "explode" : false,
+              "uriPrefix" : null,
+              "description" : null,
+              "rules" : [ ],
+              "routePrefix" : null,
+              "shellLabel" : false,
+              "listing" : null,
+              "display" : null,
+              "image" : null
+            } ],
+            "visible" : true,
+            "selected" : false,
+            "disabled" : false,
+            "disabledOnClick" : false,
+            "className" : null,
+            "itemData" : null,
+            "separator" : false,
+            "remote" : false,
+            "baseUrl" : null,
+            "route" : null,
+            "consumedRoute" : null,
+            "serverSideType" : null,
+            "params" : null,
+            "explode" : false,
+            "uriPrefix" : null,
+            "description" : null,
+            "rules" : [ ],
+            "routePrefix" : null,
+            "shellLabel" : false,
+            "listing" : null,
+            "display" : null,
+            "image" : null
+          } ],
+          "wrapped" : {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "Text",
+              "container" : "div",
+              "attributes" : { },
+              "text" : "Right click",
+              "size" : null,
+              "noMargins" : false,
+              "variants" : null
+            },
+            "id" : "47b8a66a-3017-4e82-a1fc-14ba6a86be2e",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          },
+          "activateOnLeftClick" : false
+        },
+        "id" : "fieldId",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "MenuBar",
+          "options" : [ {
+            "type" : null,
+            "icon" : null,
+            "label" : "Works",
+            "component" : null,
+            "path" : "works",
+            "actionId" : null,
+            "submenus" : [ ],
+            "visible" : true,
+            "selected" : false,
+            "disabled" : false,
+            "disabledOnClick" : false,
+            "className" : null,
+            "itemData" : null,
+            "separator" : false,
+            "remote" : false,
+            "baseUrl" : null,
+            "route" : "works",
+            "consumedRoute" : null,
+            "serverSideType" : null,
+            "params" : null,
+            "explode" : false,
+            "uriPrefix" : null,
+            "description" : null,
+            "rules" : [ ],
+            "routePrefix" : null,
+            "shellLabel" : false,
+            "listing" : null,
+            "display" : null,
+            "image" : null
+          } ]
+        },
+        "id" : "bf4ee795-1100-4fa2-9bc3-739f92143461",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Stat",
+          "label" : "Tickets sold",
+          "value" : "342",
+          "unit" : null,
+          "delta" : null,
+          "trend" : null,
+          "spark" : [ ],
+          "actionId" : null,
+          "lowerIsBetter" : null
+        },
+        "id" : null,
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "Breadcrumbs",
+          "currentItemText" : "Room nine",
+          "breadcrumbs" : [ ]
+        },
+        "id" : "fieldId",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "VirtualList",
+          "page" : {
+            "content" : [ ],
+            "totalElements" : 0
+          }
+        },
+        "id" : "fieldId",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      }, {
+        "type" : "ClientSide",
+        "metadata" : {
+          "type" : "FormField",
+          "fieldId" : "lines",
+          "dataType" : "array",
+          "stereotype" : "grid",
+          "observed" : false,
+          "autofocus" : false,
+          "label" : "Lines",
+          "placeholder" : null,
+          "cssClasses" : null,
+          "description" : null,
+          "badges" : [ ],
+          "attributes" : [ ],
+          "colspan" : 1,
+          "rightAligned" : false,
+          "bold" : false,
+          "options" : [ ],
+          "remoteCoordinates" : null,
+          "optionsSource" : null,
+          "initialValue" : null,
+          "readOnly" : false,
+          "required" : false,
+          "style" : null,
+          "columns" : [ {
+            "type" : "ClientSide",
+            "metadata" : {
+              "type" : "GridColumn",
+              "id" : "product",
+              "label" : "Product",
+              "dataType" : "string",
+              "stereotype" : "regular",
+              "style" : null,
+              "cssClasses" : null,
+              "align" : null,
+              "sortable" : false,
+              "sortingProperty" : null,
+              "filterable" : false,
+              "frozen" : false,
+              "frozenToEnd" : false,
+              "autoWidth" : true,
+              "flexGrow" : null,
+              "resizable" : false,
+              "width" : null,
+              "tooltipPath" : null,
+              "actionId" : null,
+              "text" : null,
+              "captionPath" : null,
+              "leadingPath" : null,
+              "priority" : null,
+              "identifier" : false,
+              "editable" : false,
+              "editorType" : null,
+              "editorOptions" : null,
+              "weight" : null,
+              "aggregate" : null,
+              "line" : null,
+              "tones" : null,
+              "valueLabels" : null
+            },
+            "id" : "product",
+            "children" : [ ],
+            "style" : null,
+            "cssClasses" : null,
+            "slot" : null,
+            "sizing" : null
+          } ],
+          "inlineEditing" : false,
+          "onItemSelectionActionId" : null,
+          "rowSelectionShortcut" : null,
+          "formPosition" : null,
+          "formStyle" : null,
+          "formTheme" : null,
+          "formColumns" : 0,
+          "sliderMin" : 0,
+          "sliderMax" : 0,
+          "stepButtonsVisible" : false,
+          "step" : 0.0,
+          "itemIdPath" : null,
+          "detailPath" : null,
+          "useButtonForDetail" : false,
+          "minHeightWhenDetailVisible" : null,
+          "optionsColumns" : 0,
+          "mainFilter" : false,
+          "treeLeavesOnly" : false,
+          "multiline" : false,
+          "propertyRow" : false,
+          "link" : null,
+          "autocomplete" : null,
+          "fieldActions" : null
+        },
+        "id" : "lines",
+        "children" : [ ],
+        "style" : null,
+        "cssClasses" : null,
+        "slot" : null,
+        "sizing" : null
+      } ],
+      "style" : null,
+      "cssClasses" : null,
+      "slot" : null,
+      "sizing" : null
+    },
+    "state" : null,
+    "data" : null,
+    "action" : "Replace",
+    "containerId" : null
+  } ],
+  "banners" : [ ],
+  "appendBanners" : false,
+  "appData" : null,
+  "appState" : null,
+  "wireVersion" : "3.0"
+}

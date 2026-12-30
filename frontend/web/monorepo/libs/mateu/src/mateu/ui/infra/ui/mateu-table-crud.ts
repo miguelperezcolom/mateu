@@ -149,6 +149,12 @@ export const importFileIdOf = (responseText: unknown): string | undefined => {
 /** Below this width a multi-line listing (@Line) is drawn as its card list (effectiveGridLayout). */
 export const NARROW_LISTING_PX = 640
 
+/** The columns a listing shows a value in: a group (a header over several columns) gives its own. */
+const leafColumnsOf = (columns: ClientSideComponent[] | undefined): GridColumn[] => (columns ?? []).flatMap(c => {
+    const metadata = (c as { metadata?: { type?: unknown, columns?: ClientSideComponent[] } }).metadata
+    return metadata?.type === 'GridGroupColumn' ? leafColumnsOf(metadata.columns) : [metadata as unknown as GridColumn]
+})
+
 @customElement('mateu-table-crud')
 export class MateuTableCrud extends LitElement {
 
@@ -350,9 +356,10 @@ export class MateuTableCrud extends LitElement {
         `
     }
 
+    /** the columns that carry a value, whether or not a header groups them */
     private get cols(): GridColumn[] {
         const metadata = this.effectiveComponent?.metadata as Crud | undefined
-        return metadata?.columns?.map(c => c.metadata as GridColumn) ?? []
+        return leafColumnsOf(metadata?.columns)
     }
 
     private get identifierFieldName(): string | undefined {

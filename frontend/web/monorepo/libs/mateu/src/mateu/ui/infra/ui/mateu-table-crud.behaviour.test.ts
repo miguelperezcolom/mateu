@@ -592,6 +592,16 @@ describe('listings fed by an external endpoint', () => {
         expect(root.querySelectorAll('.m-item')).toHaveLength(2)
     })
 
+    it('a column under a group header keeps its value: the rows carry the grouped fields too', async () => {
+        registerExternalJsonMock(() => remote)
+        const column = (id: string) => ({ type: 'ClientSide', id, metadata: { type: 'GridColumn', id, label: id } })
+        const group = { type: 'ClientSide', metadata: { type: 'GridGroupColumn', label: 'Who', columns: [column('customer')] } }
+        const { el } = await mount(external({ columns: [column('id'), group] }), undefined)
+        await settle()
+        await el.updateComplete
+        expect(el.data.crud.page.content.map((r: any) => r.customer)).toEqual(['Ana', 'Bob'])
+    })
+
     it.each([[false], [true]])('the page the user went to survives the page around it drawing again with its own state, which has no page (listing drawn in between: %s)', async (drawnBetween) => {
         registerExternalJsonMock(() => remote)
         const pageState = {}
