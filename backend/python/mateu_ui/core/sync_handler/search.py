@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from mateu_ui.core import observability
+from dataclasses import replace
 from datetime import (
     date,
     datetime,
@@ -47,13 +48,14 @@ from ..naming import (
 from mateu_ui.uidl import GroupActionVisibility
 
 from ..reflection import methods_with, view_fields
-from .. import action_guard, held_values, multilingual, nested_lookups
+from .. import action_guard, held_values, id_set_filter, multilingual, nested_lookups, searchable_selection
 from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.placement import Lookup
 from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
+from mateu_ui.uidl import LookupLabelSupplier, ValidationSupplier
 from ._base import MixinBase
 from .record_not_found import RecordNotFound
 from ._common import (
@@ -77,20 +79,43 @@ class SearchHandlerMixin(MixinBase):
         fragment; the host field id travels in the selector's initial data so the row pick can
         address it back (mirrors Java's CodeSearchFieldActionRunner)."""
         field_id = (rq.action_id or "")[len("codesearch-"):]
-        selector_type = None
+        selector_type: Any = None
+        multi = False
+        named = None
         if "-" in field_id:
             holder = form if form is not None else host_type()
-            selector_type = self._nested_field(holder, rq, field_id, Searchable, only).field.marker(Searchable).selector
+            nested = self._nested_field(holder, rq, field_id, Searchable, only)
+            selector_type = nested.field.marker(Searchable).selector
+            multi = searchable_selection.is_multi_valued(nested.field.type)
+            named = nested.owner if isinstance(nested.owner, LookupLabelSupplier) else None
         for f in view_fields(host_type):
             if camel_case(f.name) == field_id and f.has(Searchable):
+                action_guard.ensure_field_visible(self.mapper, host_type, f)
                 selector_type = f.marker(Searchable).selector
+                multi = searchable_selection.is_multi_valued(f.type)
                 break
         listing = listing_types(selector_type) if selector_type is not None else None
         if listing is None:
             return self.error(f"no selector found for field {field_id}")
 
         component = self.mapper.map_listing(selector_type, rq.consumed_route or "")
-        component.initial_data = {"_fieldId": field_id}
+        initial: dict[str, Any] = {"_fieldId": field_id}
+        if multi:
+            # a pick ADDS to the ids the field holds: the selector opens with row selection and «Add selected»
+            held = (rq.component_state or {}).get(field_id)
+            ids = [v for v in held if v is not None] if isinstance(held, list) else []
+            # the view model labels its own ids when it can, else the selector (Java's SearchableValues)
+            if named is None and issubclass(host_type, LookupLabelSupplier):
+                named = form if form is not None else host_type()
+            initial.update({
+                "fieldId": field_id,
+                searchable_selection.FIELD: field_id,
+                searchable_selection.MULTI: True,
+                searchable_selection.VALUES: ids,
+                searchable_selection.LABELS: searchable_selection.labels_of(field_id, ids, named, selector_type()),
+            })
+            component = self.mapper.with_add_selected(component)
+        component.initial_data = initial
         dialog = ClientSideComponent(
             metadata=DialogMetadata(content=component), children=[],
         )
@@ -108,27 +133,28 @@ class SearchHandlerMixin(MixinBase):
         """A selector dialog's row pick: rebuilds the clicked row, asks the Selector for the
         (id, label) pair and writes it back into the host field via the event bus —
         value-changed sets the value, data-changed the display label, close-modal-requested
-        dismisses the dialog (mirrors Java's Listing.handleActionOnRow("select"))."""
+        dismisses the dialog (mirrors Java's Listing.handleActionOnRow("select")). A multi-valued
+        field ADDS the row to the ids it holds (``searchable_selection``)."""
         raw = (rq.parameters or {}).get("_clickedRow")
         if not isinstance(raw, dict):
             return self.error("action-on-row-select requires a _clickedRow parameter")
         row = row_type()
         self.bind_state(row, raw, record=True)
+        return UIIncrement(commands=searchable_selection.commands(
+            self.target(rq), [view.selected(row)], rq.component_state or {}))
 
-        selected = view.selected(row)
-        field_id = str((rq.component_state or {}).get("_fieldId") or "")
-        return UIIncrement.of(
-            commands=[
-                UICommand(target_component_id=self.target(rq), type="DispatchEvent",
-                          data=CustomEventRecord(event_name="value-changed",
-                                                 detail={"fieldId": field_id, "value": selected.id})),
-                UICommand(target_component_id=self.target(rq), type="DispatchEvent",
-                          data=CustomEventRecord(event_name="data-changed",
-                                                 detail={"key": field_id + "-label", "value": selected.label})),
-                UICommand(target_component_id=self.target(rq), type="DispatchEvent",
-                          data=CustomEventRecord(event_name="close-modal-requested")),
-            ]
-        )
+    def selector_rows_added(self, view, row_type, rq: RunActionRq) -> UIIncrement:
+        """«Add selected» of a multi-valued field's selector: every checked row."""
+        checked = (rq.parameters or {}).get("crud_selected_items") or (rq.component_state or {}).get(
+            "crud_selected_items")
+        rows = []
+        for raw in checked if isinstance(checked, list) else []:
+            if isinstance(raw, dict):
+                row = row_type()
+                self.bind_state(row, raw, record=True)
+                rows.append(row)
+        return UIIncrement(commands=searchable_selection.commands(
+            self.target(rq), view.selected_items(rows), rq.component_state or {}))
 
     def listing_search(self, view, rq: RunActionRq) -> UIIncrement:
         """A capability Listing's search: builds the :class:`SearchRequest` — free text only
@@ -144,6 +170,17 @@ class SearchHandlerMixin(MixinBase):
         rq = self.guarded_query(rq, row_type)
         request = self.build_search_request(view, filters_type, rq)
         found = self._invoke(view.search, request, rq)
+        if request.ids and isinstance(found, ListingData):
+            kept = id_set_filter.narrow(list(found.rows), request.ids, row_type)
+            if len(kept) != len(found.rows):
+                # one page of the requested rows (Java's IdSetFilter.narrow)
+                found = replace(
+                    found, rows=kept, total_elements=None if found.total_elements is None else len(kept))
+                if found.total_elements is not None:
+                    rq = rq.model_copy(update={"component_state": {**(rq.component_state or {}), "page": 0}})
+                    request = replace(request, pageable=replace(request.pageable, page=0))
+        elif request.ids:
+            found = id_set_filter.narrow(list(found or []), request.ids, row_type)
         props = self.row_props(row_type) if row_type is not None else []
         supplied_groups = None
         if isinstance(found, ListingData):
@@ -425,12 +462,16 @@ class SearchHandlerMixin(MixinBase):
         else:
             found = awaited(crud.find(self.search_text(rq), state, pageable))
         if found is not None:
+            content, total, ids = list(found.content), found.total_elements, id_set_filter.ids_of(state)
+            kept = id_set_filter.narrow(content, ids, element)
+            if len(kept) != len(content):
+                content, total, pageable = kept, len(kept), replace(pageable, page=0)
             rows = _numbered(
-                [self._row_dict(item, props, crud) for item in found.content], pageable.page, pageable.size
+                [self._row_dict(item, props, crud) for item in content], pageable.page, pageable.size
             )
             crud_data: dict[str, Any] = {"page": {
                 "content": rows, "pageSize": pageable.size, "pageNumber": pageable.page,
-                "totalElements": found.total_elements,
+                "totalElements": total,
             }}
             filtered: list = []
 
@@ -487,11 +528,12 @@ class SearchHandlerMixin(MixinBase):
         """fetch + the smart-search-bar filters: the WHOLE filtered result set the summaries
         aggregate over (not just the visible page)."""
         state = rq.component_state or {}
-        return [
+        found = [
             item
             for item in awaited(crud.fetch(self.search_text(rq)))
             if self._matches_filters(item, props, state)
         ]
+        return id_set_filter.narrow(found, id_set_filter.ids_of(state))
 
     # ── Listing aggregates + row grouping (Aggregate()/GroupBy(), mirrors Java's
     # ListingSummarySpec + CrudRepository.summaries) ─────────────────────────────
@@ -796,7 +838,10 @@ class SearchHandlerMixin(MixinBase):
     @staticmethod
     def required_missing(entity, element, mapper=None) -> list[str]:
         """The labels of the required fields left empty — only the ones the user can edit
-        (``validation.editable``: a locked one carries no constraint)."""
+        (``validation.editable``: a locked one carries no constraint). A ``ValidationSupplier``'s own
+        rules replace them, as on the client."""
+        if isinstance(entity, ValidationSupplier):
+            return []
         out = []
         for f in view_fields(element):
             if f.has(Required) and not hidden_in_current_form(f) and editable(mapper, element, f):
@@ -812,7 +857,10 @@ class SearchHandlerMixin(MixinBase):
         A field the crud record form being checked does not render (``HiddenInCreate()`` on a
         create, ``HiddenInEditor()`` on an edit) is skipped: the client sent no validation for
         it (Java's ServerConstraintCheck → PageFormBuilder.rendersAsInput), and so is one the user
-        cannot edit (``validation.editable`` — Java's PageFormBuilder.isEditable)."""
+        cannot edit (``validation.editable`` — Java's PageFormBuilder.isEditable). None of a
+        ``ValidationSupplier``."""
+        if isinstance(entity, ValidationSupplier):
+            return []
         fields = [
             f for f in view_fields(element)
             if not hidden_in_current_form(f) and editable(mapper, element, f)

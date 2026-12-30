@@ -183,6 +183,11 @@ class Crud(Generic[T]):
         New button and refuses a forced ``new``/``create`` (403)."""
         return True
 
+    def can_view(self) -> bool:
+        """Whether a record has a page of its own (Java's ``Crud.canView()``). False makes the rows open
+        nothing and answers not-found at ``/{id}``."""
+        return True
+
     def can_edit(self) -> bool:
         """Whether the user may edit records here (Java's ``Crud.canEdit()``). False refuses a
         forced ``edit``/``save``/``save-and-next``/``update-row`` and the ``/{id}/edit`` route (403)."""
@@ -305,6 +310,11 @@ class Selector:
     def selected(self, row) -> SelectedItem:
         raise NotImplementedError
 
+    def selected_items(self, rows: list) -> list:
+        """The (id, label) pairs «Add selected» writes into a multi-valued field: the checked rows, each
+        through :meth:`selected` unless overridden."""
+        return [self.selected(row) for row in rows]
+
 
 F = TypeVar("F")
 R = TypeVar("R")
@@ -328,6 +338,18 @@ class SearchRequest:
     filters: object | None = None
     criteria: tuple = ()
     pageable: Pageable = dataclass_field(default_factory=Pageable)
+    #: the framework's reserved id-set filter (``?ids=A,B``): the rows asked for, empty for all. A search
+    #: that does not honour it is narrowed to them (Java's ``SearchRequest.ids``).
+    ids: tuple[str, ...] = ()
+
+
+class UploadEnabled:
+    """A view that takes an uploaded file: a listing gets an Import button. The renderer sends the
+    picked file to the app's ``/upload`` endpoint and hands its answer to :meth:`process_upload` as the
+    file id. What it returns is the answer of the action, as of any other (Java's ``UploadEnabled``)."""
+
+    def process_upload(self, file_id: str | None, request=None):
+        raise NotImplementedError(f"{type(self).__name__}.process_upload")
 
 
 @dataclass(frozen=True)

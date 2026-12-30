@@ -17,6 +17,8 @@ as the wire you target) or at its extracted ``static/`` folder.
 
 from __future__ import annotations
 
+from html import escape
+
 import mimetypes
 import os
 import re
@@ -138,6 +140,13 @@ def mount_ui(html: str, base_url: str, debug: bool = False, public_base: str | N
     return html[:start] + root + DEFERRED_BOOT + html[end:]
 
 
+def meta_tags(app_type: type | None) -> str:
+    """The ``<meta>`` elements ``@meta`` declares on ``app_type`` (attribute values escaped)."""
+    declared = vars(app_type).get("__mateu_metas__", ()) if isinstance(app_type, type) else ()
+    return "".join(
+        "<meta " + " ".join(f'{key}="{escape(value)}"' for key, value in entry) + ">" for entry in declared)
+
+
 def render_index(
     template: str,
     base_url: str,
@@ -147,6 +156,7 @@ def render_index(
     app_type: type | None = None,
     build_id: str | None = None,
     public_base: str | None = None,
+    meta_type: type | None = None,
 ) -> str:
     """The renderer's page aimed at ``base_url`` (the mount, ``""`` for the root) and titled. Like
     Java's ``IndexPage.render``: the favicon marker becomes ``DEFAULT_FAVICON`` and no template
@@ -160,6 +170,8 @@ def render_index(
     b = public_base_paths.normalize(public_base)
     html = public_base_paths.rewrite(html, b)
     html = rewrite_oracle_cdn(without_markers(mount_ui(html, base_url, debug, b)), oracle_cdn)
+    # the @meta of the UI, at the end of the head (Java's IndexPage extraHead)
+    html = html.replace("</head>", meta_tags(meta_type or app_type) + "</head>", 1)
     # the app's default colour scheme, ahead of the early theme script (no flash of the other one)
     from . import color_schemes
 

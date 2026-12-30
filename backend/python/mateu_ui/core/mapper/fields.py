@@ -8,7 +8,7 @@ from .. import action_enablement
 from mateu_ui.dtos import FieldActionRecord
 from .. import field_actions
 from .. import multilingual
-from .. import row_editing
+from .. import row_editing, searchable_selection
 from .. import action_guard, validation
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.markers import Status as StatusMarker
@@ -29,6 +29,7 @@ from datetime import (
     time,
 )
 from decimal import Decimal
+from uuid import UUID
 from typing import (
     Any,
     get_args,
@@ -144,6 +145,9 @@ def is_component_list(f) -> bool:
 
 #: How deep nested forms are walked for their actions (Java's ActionMapper).
 _MAX_NESTED_FORM_DEPTH = 6
+
+#: What a list may hold besides the built-in types without its items being rows of a grid.
+_PLAIN = (date, datetime, time, Decimal, UUID, Any)
 
 
 class FieldMapperMixin(MixinBase):
@@ -304,11 +308,14 @@ class FieldMapperMixin(MixinBase):
     def grid_row_type(f) -> type | None:
         """The row type of a grid (list-of-complex-rows) field; None when the field is not a
         grid (scalars, strings, enums…)."""
-        if get_origin(f.type) is not list:
+        if get_origin(f.type) is not list or f.has(Searchable):  # ids picked in a selector are no rows
             return None
         args = get_args(f.type)
         arg = args[0] if args else None
-        return arg if isinstance(arg, type) and arg is not str and not is_enum(arg) else None
+        # plain values (numbers, dates, ids, maps) are the field's value, not rows with fields of their own
+        if not isinstance(arg, type) or is_enum(arg) or arg.__module__ == "builtins" or arg in _PLAIN:
+            return None
+        return arg
 
     def map_grid_field(self, f, row_type, instance, read_only: bool) -> ClientSideComponent:
         """A list-of-rows field → a grid FormField (dataType "array", stereotype "grid", one
@@ -1402,6 +1409,9 @@ class FieldMapperMixin(MixinBase):
     def infer_data_type(self, t, f=None, plain: bool = False) -> str:
         # A list-of-values field (e.g. BulletedList) is an array on the wire (Java parity).
         if get_origin(t) is list:
+            return "array"
+        # several ids picked in a selector: a set or an optional list is an array too
+        if f is not None and f.has(Searchable) and searchable_selection.is_multi_valued(t):
             return "array"
         if is_enum(t):
             return "string"

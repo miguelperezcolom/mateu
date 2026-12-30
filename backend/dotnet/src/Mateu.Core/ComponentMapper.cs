@@ -477,6 +477,10 @@ internal static class ComponentMapper
         Notification nt => new ClientSideComponentDto(
             new NotificationMetadataDto(nt.Title, nt.Text), FieldIdOr(nt.Id), [], nt.Style, nt.CssClasses, null),
 
+        ModelViewComponent { ModelView: IComponent c } => Map(c),
+        // the view's page, drawn inline
+        ModelViewComponent mv => ReflectionMapper.MapInlinePage(mv.ModelView),
+
         _ => MoreComponentMapper.MapOrNull(component)
              ?? throw new NotSupportedException($"Unmapped component type: {component.GetType().Name}"),
     };
@@ -498,6 +502,8 @@ internal static class ComponentMapper
     {
         EmbeddedView ev when ev.View is IComponent c => Map(c),
         EmbeddedView ev => ReflectionMapper.MapEmbedded(ev.View),
+        // in an overlay a view is a component of its own, or its fields would come up empty (Java's overlayContent)
+        ModelViewComponent { ModelView: not IComponent } mv => ReflectionMapper.MapEmbedded(mv.ModelView),
         _ => Map(content),
     };
 

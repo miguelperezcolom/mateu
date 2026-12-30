@@ -83,7 +83,7 @@ internal sealed partial class ReflectionMapper
             // the entity's constraints, checked on the client before Save like on any form (Python
             // parity; without them a required field only failed on the server, with no field marked)
             Validations = mode == "view" ? []
-                : MapValidations(element, EditableProperties(element).Where(p => !HiddenInForm(p, mode)).ToList()),
+                : MapValidations(element, EditableProperties(element).Where(p => !HiddenInForm(p, mode)).ToList(), entity),
             // A create/edit form IS a form page (Java's crud forms answer pageType "form") and
             // guards its unsaved changes, like Java's (automatic there): leaving it half-typed asked nothing.
             // A record's view is a detail page (Java's crud view answers "detail"); the crud's own
@@ -775,6 +775,8 @@ internal sealed partial class ReflectionMapper
             // [FieldAction]: the buttons drawn with the field (Java's FieldActionsReader.buttonsOf)
             FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
         };
+        // a page drawn inline (ModelViewComponent) has no state of its own: its values ride on the fields
+        if (_inlineValues) meta = meta with { InitialValue = InitialValueOf(ReadableValues.OfForm(p.GetValue(instance), p.PropertyType)) };
         // a READ-ONLY [Status] property reads as its badge, in the tones its mappings give each value
         // (Java's StandardFormFieldBuilder + StatusTones); an editable one stays the select it is
         if (meta.ReadOnly && p.Find<StatusAttribute>() is { } statusAttr)
@@ -1465,6 +1467,8 @@ internal sealed partial class ReflectionMapper
     {
         // a multilingual text (a dictionary language → text) is one text field (Java: a Map is "string")
         if (p?.Find<MultilingualAttribute>() != null) return "string";
+        // several ids picked in a selector: an array, a C# array included
+        if (p is not null && SearchableSelection.IsMultiValued(p)) return "array";
         // A list-of-values field (e.g. [BulletedList]) is an array on the wire (Java parity).
         if (t.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(t) && t != typeof(string))
             return "array";

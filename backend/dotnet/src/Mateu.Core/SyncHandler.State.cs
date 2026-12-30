@@ -128,7 +128,9 @@ internal sealed partial class SyncHandler
                 BindNested(instance, p, key, state, inner);
                 continue;
             }
-            if (!state.TryGetValue(key, out var raw) || raw is null) continue;
+            if (!state.TryGetValue(key, out var raw)) continue;
+            // a cleared number commits null, which arrives as no object at all
+            raw ??= JsonNull;
             if ((Keeps(p, instance) || p.CanRead && OfOtherClass(p.PropertyType, p.GetValue(instance)) || RowsOfNoClass(p.PropertyType, raw))
                 && raw is JsonElement { ValueKind: JsonValueKind.Array or JsonValueKind.Object } whole)
             {
@@ -337,6 +339,8 @@ internal sealed partial class SyncHandler
     };
 
     /// <summary>A null, or a blank string aimed at a non-text property: the user cleared it.</summary>
+    private static readonly JsonElement JsonNull = JsonSerializer.SerializeToElement<object?>(null);
+
     private static bool IsCleared(object raw, Type target) =>
         raw is JsonElement { ValueKind: JsonValueKind.Null }
         || (raw is JsonElement { ValueKind: JsonValueKind.String } el && target != typeof(string)

@@ -32,6 +32,11 @@ public sealed record SearchRequest
     public IReadOnlyList<FilterCriterion> Criteria { get; init; } = [];
     public Pageable Pageable { get; init; } = new(0, int.MaxValue, []);
 
+    /// <summary>The framework's reserved id-set filter (<c>?ids=A,B</c>): the rows asked for, empty
+    /// for all. A search that does not honour it is narrowed to them (Java's
+    /// <c>SearchRequest.ids</c>).</summary>
+    public IReadOnlyList<string> Ids { get; init; } = [];
+
     /// <summary>The raw component state the request was built from (camelCase keys; range bounds
     /// as &lt;field&gt;_from/&lt;field&gt;_to, multi-selects as value lists) — what a database
     /// pushdown (<c>Crud&lt;T&gt;.Find</c>) filters by. Empty when the request was built by hand.</summary>

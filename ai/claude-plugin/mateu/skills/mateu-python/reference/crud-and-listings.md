@@ -131,3 +131,14 @@ means the rows are already the page. `SmartSearchPage[F, R]` is the search-first
 
 Grouping: `Annotated[str, GroupBy()]` on a row field groups the listing; `@group_action("Label")`
 on a listing method adds a button per group header.
+
+## Import, ids, multi-pick and your own record pages
+
+- Declaring `UploadEnabled` (`process_upload(file_id, request=None)`) adds an **Import** button to a listing;
+  the app serves `POST /upload`, where the file goes.
+- `?ids=A,B` narrows any listing to those records; `request.ids` holds them for your own query.
+- `Searchable(Hotels)` on a `list` or `set`: the selector adds the checked rows
+  (override `Selector.selected_items` to read them yourself).
+- A view authored in the route table at `<crud>/:id`, `<crud>/:id/edit` or `<crud>/new` answers instead of
+  the CRUD and gets Back to list / Edit / Cancel; `@no_crud_navigation` removes the buttons.
+- `Crud.can_view()` returning False: the rows open nothing and `<crud>/{id}` is not found.

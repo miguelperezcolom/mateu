@@ -103,3 +103,13 @@ already `ISearchable` + `IFilterable`; `SmartSearchPage<TFilters, TRow>` is the 
 
 Grouping/totals: `[GroupBy]` on a row property groups the listing; `[GroupAction("Label")]` on a
 method adds a button per group header (its `string` parameter receives the group value).
+
+## Import, ids, multi-pick and your own record pages
+
+- `IUploadEnabled.ProcessUpload(string? fileId)` adds an **Import** button to a listing; the app serves
+  `POST /upload`, where the file goes. `[EyesOnly]` on the method gates it.
+- `?ids=A,B` narrows any listing to those records; `request.Ids` holds them for your own query.
+- `[Searchable(typeof(Hotels))]` on a `List`, set or array: the selector adds the checked rows
+  (`ISelectedItemsSupplier<TRow>` to read them yourself).
+- A view authored in the route table at `<crud>/:id`, `<crud>/:id/edit` or `<crud>/new` answers instead of
+  the CRUD and gets Back to list / Edit / Cancel; `[NoCrudNavigation]` removes the buttons.

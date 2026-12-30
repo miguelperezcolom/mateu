@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -40,7 +41,8 @@ internal sealed partial class SyncHandler
         if (_mapper.FindNestedLookup(form, fieldId, only) is not var (owner, property)) throw ActionGuard.NoSuchAction(rq.ActionId!);
         if (rq.ActionId.StartsWith("codesearch-", StringComparison.Ordinal))
             return property.Find<SearchableAttribute>() is { } searchable
-                ? OpenSelector(searchable.Selector, fieldId, rq)
+                ? OpenSelector(searchable.Selector, fieldId, rq, SearchableSelection.IsMultiValued(property),
+                    owner is ILookupLabelSupplier || form is not ILookupLabelSupplier ? owner : form)
                 : throw ActionGuard.NoSuchAction(rq.ActionId);
         if (property.Find<LookupAttribute>() is null) throw ActionGuard.NoSuchAction(rq.ActionId);
         var own = (owner as IOptionsSupplier)?.Options(Naming.CamelCase(property.Name)).ToList();
@@ -77,16 +79,37 @@ internal sealed partial class SyncHandler
         var fieldId = rq.ActionId!["codesearch-".Length..];
         var property = ReflectionMapper.EditableProperties(hostType)
             .FirstOrDefault(p => Naming.CamelCase(p.Name) == fieldId);
-        return OpenSelector(property?.Find<SearchableAttribute>()?.Selector, fieldId, rq);
+        if (property is not null && !ActionGuard.Authorized(ActionGuard.Gate(property)))
+            ActionGuard.Deny($"{hostType.FullName}.{property.Name} denied by [EyesOnly]");
+        // a multi-valued field's selector adds to what the field holds, named by the view model or itself
+        var multi = property is not null && SearchableSelection.IsMultiValued(property);
+        var named = multi && typeof(ILookupLabelSupplier).IsAssignableFrom(hostType) ? Activator.CreateInstance(hostType) : null;
+        return OpenSelector(property?.Find<SearchableAttribute>()?.Selector, fieldId, rq, multi, named);
     }
 
-    private UIIncrementDto OpenSelector(Type? selectorType, string fieldId, RunActionRqDto rq)
+    private UIIncrementDto OpenSelector(Type? selectorType, string fieldId, RunActionRqDto rq, bool multi = false, object? named = null)
     {
         if (selectorType is null || ReflectionMapper.ListingTypes(selectorType) is not { } listing)
             return Error($"no selector found for field {fieldId}");
 
-        var component = _mapper.MapListing(selectorType, listing.Filters, listing.Row, rq.ConsumedRoute ?? "")
-            with { InitialData = new Dictionary<string, object?> { ["_fieldId"] = fieldId } };
+        var component = _mapper.MapListing(selectorType, listing.Filters, listing.Row, rq.ConsumedRoute ?? "");
+        var initial = new Dictionary<string, object?> { ["_fieldId"] = fieldId };
+        if (multi)
+        {
+            var ids = GetState(rq.ComponentState, fieldId) is JsonElement { ValueKind: JsonValueKind.Array } held
+                ? held.EnumerateArray().Where(e => e.ValueKind != JsonValueKind.Null).Cast<object>().ToList()
+                : [];
+            initial = new Dictionary<string, object?>
+            {
+                ["fieldId"] = fieldId,
+                [SearchableSelection.Field] = fieldId,
+                [SearchableSelection.Multi] = true,
+                [SearchableSelection.Values] = ids,
+                [SearchableSelection.Labels] = SearchableSelection.LabelsOf(fieldId, ids, named, Activator.CreateInstance(selectorType)),
+            };
+            component = ReflectionMapper.WithAddSelected(component);
+        }
+        component = component with { InitialData = initial };
         var dialog = new ClientSideComponentDto(
             new DialogMetadataDto(null, null, component), null, [], null, null, null);
         return UIIncrementDto.Of(fragments:
@@ -106,15 +129,27 @@ internal sealed partial class SyncHandler
         BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
 
         var selected = (SelectedItem)view.GetType().GetMethod("Selected")!.Invoke(view, [row])!;
-        var fieldId = StateString(GetState(rq.ComponentState, "_fieldId")) ?? "";
-        return UIIncrementDto.Of(commands:
-        [
-            new UICommandDto(Target(rq), "DispatchEvent", new CustomEventDto("value-changed",
-                new Dictionary<string, object?> { ["fieldId"] = fieldId, ["value"] = selected.Id })),
-            new UICommandDto(Target(rq), "DispatchEvent", new CustomEventDto("data-changed",
-                new Dictionary<string, object?> { ["key"] = fieldId + "-label", ["value"] = selected.Label })),
-            new UICommandDto(Target(rq), "DispatchEvent", new CustomEventDto("close-modal-requested", null)),
-        ]);
+        return UIIncrementDto.Of(commands: SearchableSelection.Commands(Target(rq), [selected], rq.ComponentState));
+    }
+
+    /// <summary>«Add selected» of a multi-valued field's selector: every checked row, through the selector's
+    /// own reading of them (<see cref="ISelectedItemsSupplier{TRow}"/>) or else one by one.</summary>
+    private static UIIncrementDto SelectorRowsAdded(object view, Type rowType, RunActionRqDto rq)
+    {
+        var raw = GetState(rq.Parameters, "crud_selected_items") ?? GetState(rq.ComponentState, "crud_selected_items");
+        var rows = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(rowType))!;
+        if (raw is JsonElement { ValueKind: JsonValueKind.Array } checkedRows)
+            foreach (var el in checkedRows.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object))
+            {
+                var row = Activator.CreateInstance(rowType)!;
+                BindState(row, el.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
+                rows.Add(row);
+            }
+        var own = typeof(ISelectedItemsSupplier<>).MakeGenericType(rowType);
+        var picked = own.IsInstanceOfType(view)
+            ? (IEnumerable<SelectedItem>)own.GetMethod("SelectedItems")!.Invoke(view, [rows])!
+            : rows.Cast<object>().Select(row => (SelectedItem)view.GetType().GetMethod("Selected")!.Invoke(view, [row])!);
+        return UIIncrementDto.Of(commands: SearchableSelection.Commands(Target(rq), picked.ToList(), rq.ComponentState));
     }
 
     /// <summary>A declarative Listing's search: hydrates the TYPED filters from the component
@@ -129,7 +164,7 @@ internal sealed partial class SyncHandler
         rq = WithDeclaredPageSize(rq, view);
         rq = NarrowListingQuery(rq, rowType, filtersType);
         var request = new SearchRequest(
-            SearchText(rq), AssembleFilters(filtersType, rq.ComponentState), null, PageableOf(rq)) with { FilterState = rq.ComponentState };
+            SearchText(rq), AssembleFilters(filtersType, rq.ComponentState), null, PageableOf(rq)) with { FilterState = rq.ComponentState, Ids = IdSetFilter.Of(rq.ComponentState) };
         var found = view.GetType().GetMethod("Search", [typeof(SearchRequest)])!.Invoke(view, [request]);
         return EmitListingData(found, rowType, rq, view);
     }
@@ -164,10 +199,14 @@ internal sealed partial class SyncHandler
         if (found is null) return PageRows([], props, rq);
         var content = ((System.Collections.IEnumerable)found.GetType().GetProperty("Content")!.GetValue(found)!)
             .Cast<object>().ToList();
+        var returned = content.Count;
+        content = IdSetFilter.Narrow(content, IdSetFilter.Of(rq.ComponentState));
         var summaries = ListingSummaries(found, content, rowType, listing);
         if (found.GetType().GetProperty("TotalElements")!.GetValue(found) is not long total)
             return PageRows(content, props, rq, summaries, wholeResult: true, listing: listing);
         var page = ToInt(GetState(rq.ComponentState, "page"), 0);
+        // a page the search did not narrow itself: one page of the requested rows (Java's IdSetFilter.narrow)
+        if (content.Count != returned) (total, page) = (content.Count, 0);
         var size = ToInt(GetState(rq.ComponentState, "size"), 10);
         if (size <= 0) size = content.Count == 0 ? 1 : content.Count;
         var rows = content.Select(item => listing is null ? RowDict(item, props) : WithLookupLabels(RowDict(item, props), item, props, listing)).ToList();
@@ -484,7 +523,11 @@ internal sealed partial class SyncHandler
         {
             var content = (System.Collections.IEnumerable)found.GetType().GetProperty("Content")!.GetValue(found)!;
             var totalElements = (long)found.GetType().GetProperty("TotalElements")!.GetValue(found)!;
-            var pushedRows = content.Cast<object>().Select(item => WithLookupLabels(RowDict(item, props), item, props, instance)).ToList();
+            var returned = content.Cast<object>().ToList();
+            var kept = IdSetFilter.Narrow(returned, IdSetFilter.Of(rq.ComponentState));
+            if (kept.Count != returned.Count)
+                (totalElements, pageable) = (kept.Count, pageable with { Page = 0 });
+            var pushedRows = kept.Select(item => WithLookupLabels(RowDict(item, props), item, props, instance)).ToList();
             var pushedCrud = new Dictionary<string, object?>
             {
                 ["page"] = new { content = Numbered(pushedRows, pageable.Page, pageable.Size), pageSize = pageable.Size, pageNumber = pageable.Page, totalElements },
@@ -541,7 +584,8 @@ internal sealed partial class SyncHandler
     private static List<object> FilteredRows(object instance, RunActionRqDto rq, List<PropertyInfo> props)
     {
         var fetched = (System.Collections.IEnumerable)instance.GetType().GetMethod("Fetch")!.Invoke(instance, [SearchText(rq)])!;
-        return fetched.Cast<object>().Where(item => MatchesFilters(item, props, rq.ComponentState)).ToList();
+        return IdSetFilter.Narrow(fetched.Cast<object>().Where(item => MatchesFilters(item, props, rq.ComponentState)).ToList(),
+            IdSetFilter.Of(rq.ComponentState));
     }
 
     // ── Listing aggregates + row grouping ([Aggregate]/[GroupBy], mirrors Java's

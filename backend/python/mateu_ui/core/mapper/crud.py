@@ -107,6 +107,7 @@ from ._common import (
 LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;"
 #: The frame around a crud listing (Java: the crud mediator's content and its page).
 FULL_WIDTH = "width: 100%;"
+from .. import searchable_selection, uploaded_import
 
 
 
@@ -184,6 +185,8 @@ class CrudMapperMixin(MixinBase):
         # edit never takes from the client (editable_in_a_row); each committed cell dispatches the
         # crud's update-row action (Java parity).
         inline = getattr(cls, "__mateu_inline_editing__", False)
+        # can_view() False: the rows open nothing, unless the crud edits them in a drawer
+        opens_records = _capable(instance or cls(), "can_view") or bool(getattr(cls, "__mateu_edit_in_drawer__", False))
         columns: list[GridColumn] = []
         # the rows open by click: the technical id is not a column (W-V-TABLE-ID); HiddenInList(): the
         # entity field has no listing column (Java's ListingColumnBuilder)
@@ -208,7 +211,7 @@ class CrudMapperMixin(MixinBase):
                 tooltip_path=self.tooltip_path_of(f),
                 value_labels=value_labels_of(f.type),
                 # the first column opens the record (Java: ListRouteResolver.withViewOnFirstColumn)
-                action_id="view" if not columns else None,
+                action_id="view" if not columns and opens_records else None,
             ), f), f), f.type, grouped=self.group_by_of(element) is not None)))
         # Crud.display() (CrudDisplay): New / Delete on | off | disabled — a disabled affordance
         # travels as a disabled button, an off one does not travel (Java's ListRouteResolver).
@@ -229,6 +232,10 @@ class CrudMapperMixin(MixinBase):
         # Auditable: History, ahead of the exports (Java's ListRouteResolver; Crud.history_label)
         if issubclass(cls, Auditable):
             toolbar.insert(0, Button(label=history_label(cls, instance), action_id=Auditable.HISTORY_ACTION))
+        # UploadEnabled: Import, ahead of History (Java's ListRouteResolver)
+        imports = uploaded_import.offered(self, cls)
+        if imports:
+            toolbar.insert(0, Button(label="Import", action_id=uploaded_import.OPEN_ACTION))
         # @list_toolbar_button methods: BULK list actions — listing toolbar buttons dispatching
         # action-on-row-<method> over the grid's selected rows, LEADING the toolbar (Java's
         # Crud.addButtonsToList + CrudActionsBuilder, run before the built-in buttons).
@@ -306,6 +313,9 @@ class CrudMapperMixin(MixinBase):
             actions.append(Action(id=aid, validation_required=False))
         if issubclass(cls, Auditable):
             actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
+        if imports:
+            actions.append(Action(id=uploaded_import.OPEN_ACTION, validation_required=False))
+            actions.append(Action(id=uploaded_import.ACTION, validation_required=False))
         if inline:
             actions.append(Action(id="update-row"))
         actions.extend(bulk_actions)
@@ -623,6 +633,13 @@ class CrudMapperMixin(MixinBase):
             cls, "action-on-row-" if bridged else "", plain=not bridged)
         toolbar = bulk_buttons + toolbar
         actions[1:1] = bulk_actions
+        if uploaded_import.offered(self, cls):
+            # Import (Java's PageListingBuilder), ahead of History
+            upload = Button(label="Import", action_id=uploaded_import.OPEN_ACTION)
+            toolbar.append(upload)
+            bulk_buttons = list(bulk_buttons) + [upload]
+            actions.append(Action(id=uploaded_import.OPEN_ACTION, validation_required=False))
+            actions.append(Action(id=uploaded_import.ACTION, validation_required=False))
         if issubclass(cls, Auditable):
             # the History button (Java's PageListingBuilder / CrudActionsBuilder): on the listing's
             # toolbar and, for a plain listing, beside the title
@@ -721,15 +738,35 @@ class CrudMapperMixin(MixinBase):
             id=_id(), server_side_type=type_name(cls), route=route, children=[page],
             initial_data={}, actions=actions,
             # A smart search / hero search page starts EMPTY (the user searches); plain listings
-            # preload, once.
+            # preload, once. The browser reads a @rest_listing's rows by itself: a search would put
+            # none in their place (Java's TriggerMapper).
             triggers=(
-                [] if smart_search or hero is not None
+                [] if smart_search or hero is not None or self._rest_listing(cls) is not None
                 else [Trigger(type="OnLoad", action_id="search", times=1)]
             ) + self.events_of(cls)[0],
             page_width=getattr(cls, "__mateu_page_width__", None),
             page_type=page_type_of(cls),
             style=FULL_WIDTH if bridged else None,
         )
+
+    def with_add_selected(self, component: ServerSideComponent) -> ServerSideComponent:
+        """A multi-valued field's selector (Java's PageListingBuilder): its rows can be checked, and «Add
+        selected» writes them all."""
+        action = "action-on-row-" + searchable_selection.ADD_SELECTED
+
+        def with_button(node):
+            if isinstance(getattr(node, "metadata", None), CrudMetadata):
+                return node.model_copy(update={"metadata": node.metadata.model_copy(update={
+                    "rows_selection_enabled": True,
+                    "toolbar": [*node.metadata.toolbar,
+                                Button(label="Add selected", action_id=action, button_style="primary")],
+                })})
+            children = getattr(node, "children", None)
+            return node if not children else node.model_copy(
+                update={"children": [with_button(c) for c in children]})
+
+        return with_button(component).model_copy(update={"actions": [
+            *component.actions, Action(id=action, rows_selected_required=True, validation_required=False)]})
 
     def listing_filters(self, filters_type) -> list[FormFieldMetadata]:
         out: list[FormFieldMetadata] = []

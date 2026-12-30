@@ -7,6 +7,17 @@ public sealed class UIAttribute(string route = "") : Attribute
     public string Route { get; } = route;
 }
 
+/// <summary>A <c>&lt;meta&gt;</c> of the UI's index page; repeat it for several. Read from the class routed at the
+/// mount, else the [App] class. (Mirrors Java's @Meta.)</summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+public sealed class MetaAttribute(string content) : Attribute
+{
+    public string Content { get; } = content;
+    public string Name { get; init; } = "";
+    public string HttpEquiv { get; init; } = "";
+    public string Charset { get; init; } = "";
+}
+
 /// <summary>Page/window title for a view.</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class TitleAttribute(string value) : Attribute

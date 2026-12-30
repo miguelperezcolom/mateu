@@ -14,6 +14,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `${i18n.key}` in YAML and in code.
 - TypeScript: `@editInDrawer` edits a CRUD in a drawer. An editable listing with no `view()` does so too, as in Java.
 - TypeScript: the global search and the notifications of an app written in code are served, with an `InboxStore`.
+- .NET and Python: `?ids=A,B` narrows any listing to those records, and `UploadEnabled` adds an Import button to one.
+- .NET and Python: a `Searchable` field that holds several values. The selector adds the checked rows.
+- .NET and Python: `Meta` on the index page, the `DocumentRenderer` port and `PageSetup`.
+- .NET: `IValidationSupplier` and `ModelViewComponent`. Python: `Crud.can_view`.
 
 ### Fixed
 
@@ -28,6 +32,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Vaadin: two custom elements declared the same on one page are both drawn; only the first one was.
 - TypeScript: `UICommand.closeModal(event)` reaches whoever listens to the event.
 - TypeScript keeps an explicit YAML Form template when a route also binds a view model, including after an action.
+- Python: a list of numbers, dates or UUIDs in a form keeps its values when it is saved. They were lost.
+- .NET: a field emptied in the browser is emptied in the object. A number kept its old value.
+- .NET and Python: a route with a parameter in `[UI]` / `@ui` (`/things/:id`) answers, and the view gets the value.
+- .NET and Python: a page of your own at `<crud>/:id`, `<crud>/:id/edit` or `<crud>/new` is shown, with Back to list, Edit
+  and Cancel (`NoCrudNavigation` removes them). It was ignored: if you have one, it will appear now. It follows the
+  access of the record's route.
+- .NET and Python: a listing whose rows come from another server (`RestListing`) keeps them. A first search could leave it
+  empty.
+- .NET and Python: a CRUD validates a record by its own `ValidationSupplier` when it saves it.
 - Python resolves date annotations on calendar days and heatmap cells during reflection.
 - Rust renders a text fallback for a content slot declared on a field or in YAML, and nothing where there is no text.
 - Redwood: tabs inside a drawer or a dialog change the drawer's content, and a custom element inside one is drawn. Before,
