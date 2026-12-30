@@ -145,6 +145,9 @@ fn fill(row: &mut dyn Model, values: &Map<String, Value>, depth: usize) {
     }
 }
 
+/// What a store of yours answers: `Box::pin(async move { … })`.
+pub type Pending<'a, T> = std::pin::Pin<Box<dyn Future<Output = Result<T, ActionError>> + Send + 'a>>;
+
 /// What an action answers.
 #[derive(Debug, Default)]
 pub enum Effect {

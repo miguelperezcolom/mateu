@@ -16,7 +16,7 @@ description: |
   [Compare the app-extras test](/conformance/app-extras) in five languages.
   The test tabs show excerpts from a separate conformance example.
 
-  TypeScript and Rust build the menu in code. Rust advertises global search without a record provider. TypeScript exposes the search function, but the SDK only advertises the capability.
+  TypeScript and Rust build the menu in code. TypeScript exposes the search function, but the SDK only advertises the capability.
 examples:
   - title: "A palette behind a round button"
     description: "The demo app runs as its own mount, embedded here with its own header."

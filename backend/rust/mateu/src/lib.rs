@@ -41,6 +41,7 @@ pub mod editable;
 pub mod effect;
 pub mod hooks;
 pub mod http;
+pub mod inbox;
 pub mod listing;
 pub mod matrix;
 pub mod meta;
@@ -56,7 +57,7 @@ pub use context::{Identity, RequestContext};
 pub use core::routes::Route;
 pub use core::{BuildError, Mateu, MateuBuilder};
 pub use editable::EditableView;
-pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, UiCommand, UserError};
+pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, Pending, UiCommand, UserError};
 pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
 pub use mateu_macros::{Choices, actions, model, ui};
 pub use model::{AnyField, Facets, FieldValue, Model, Running};
@@ -71,6 +72,7 @@ pub mod prelude {
     pub use crate::component::*;
     pub use crate::effect::{ActionError, Call, Clicked, Effect, Event, Message, Opened, PageBanner, Parameters, Selected, UiCommand, UserError};
     pub use crate::hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page};
+    pub use crate::inbox::{AppNotification, GlobalSearch, Notifications, SearchHit};
     pub use crate::listing::{
         AuditEntry, AuditFilters, Audited, Bar, Creatable, Crud, Deletable, Editable, Found, Hero, List, ListLook, Navigable, NoFilters, Offer, Query, Sort,
     };

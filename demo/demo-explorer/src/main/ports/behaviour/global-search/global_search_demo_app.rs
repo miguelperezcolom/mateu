@@ -25,5 +25,20 @@ impl AppPage for GlobalSearchDemoApp {
             ..AppShell::default()
         })
     }
-    fn has_global_search(&self) -> bool { true }
+}
+
+impl GlobalSearch for GlobalSearchDemoApp {
+    async fn global_search(&self, text: &str, _: &RequestContext) -> Result<Vec<SearchHit>, ActionError> {
+        let records = [
+            ("Acme Corp", "Customer since 2019", "/customers", "Customers"),
+            ("Globex", "Customer since 2022", "/customers", "Customers"),
+            ("Order 1042", "Acme Corp — 3 items", "/orders", "Orders"),
+            ("Order 1043", "Globex — 1 item", "/orders", "Orders"),
+        ];
+        let text = text.to_lowercase();
+        Ok(records.into_iter().filter(|(label, description, ..)| format!("{label} {description}").to_lowercase().contains(&text))
+            .map(|(label, description, route, category)| SearchHit {
+                description: Some(description.into()), category: Some(category.into()), ..SearchHit::new(label, route)
+            }).collect())
+    }
 }

@@ -213,8 +213,9 @@ impl Drawing<'_> {
         selectors.extend(self.declared_selectors(page, own));
         let mut actions: Vec<Value> = array(&code, "contextActions").iter().map(|a| self.header_action(a, mount)).collect();
         actions.extend(own.map(AppPage::header_actions).unwrap_or_default().iter().map(|a| obj(serde_json::to_value(a).unwrap_or_default()).into()));
-        let has = |which: fn(&dyn AppPage) -> bool| on(own.is_some_and(which));
-        let (notifications, search) = (has(|a| a.has_notifications()), has(|a| a.has_global_search()));
+        let facets = model.facets();
+        let has_inbox = options.inbox || facets.notifications.is_some() || own.is_some_and(AppPage::has_notifications);
+        let (notifications, search) = (on(has_inbox), on(facets.global_search.is_some()));
         let mut capabilities = vec![];
         for (name, needed) in [
             ("command-center", command_center.is_some()),

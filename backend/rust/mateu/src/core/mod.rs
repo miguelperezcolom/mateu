@@ -19,6 +19,7 @@ pub(crate) mod routes;
 pub(crate) mod rows;
 mod same_rows;
 pub(crate) mod seals;
+pub(crate) mod shell;
 pub(crate) mod state;
 pub(crate) mod sync;
 pub(crate) mod validation;
@@ -27,6 +28,7 @@ pub(crate) mod way;
 
 use crate::context::RequestContext;
 use crate::effect::{ActionError, Forbidden, UserError};
+use crate::inbox::{InMemoryInbox, InboxStore};
 use crate::meta::TypeMeta;
 use crate::{Model, collection, definitions, editable, listing, wizard};
 use increment::Increment;
@@ -69,6 +71,7 @@ struct Parts {
     http: crate::http::HttpOptions,
     definitions: definitions::Definitions,
     renderer: Option<crate::http::Renderer>,
+    inbox: Box<dyn InboxStore>,
     /// The texts already said to be missing.
     missing: Mutex<HashSet<String>>,
 }
@@ -91,6 +94,7 @@ pub struct MateuBuilder {
     detailed_errors: Option<bool>,
     http: crate::http::HttpOptions,
     definitions: definitions::Options,
+    inbox: Option<Box<dyn InboxStore>>,
 }
 
 impl MateuBuilder {
@@ -134,6 +138,11 @@ impl MateuBuilder {
     /// Shows the user the text of unexpected errors: for development only (`MATEU_ERRORS_DETAILED`).
     pub fn detailed_errors(mut self, detailed: bool) -> Self {
         self.detailed_errors = Some(detailed);
+        self
+    }
+    /// Where the messages for the inbox of each user are kept: in memory, unless told otherwise.
+    pub fn inbox_store(mut self, store: impl InboxStore + 'static) -> Self {
+        self.inbox = Some(Box::new(store));
         self
     }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
@@ -199,6 +208,7 @@ impl MateuBuilder {
             log,
             detailed_errors: self.detailed_errors.unwrap_or_else(|| env("MATEU_ERRORS_DETAILED").is_some_and(|v| v.eq_ignore_ascii_case("true"))),
             http: self.http,
+            inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
             missing: Mutex::default(),
         })))
     }
@@ -218,6 +228,9 @@ impl Mateu {
     }
     pub(crate) fn definitions(&self) -> &definitions::Definitions {
         &self.0.definitions
+    }
+    pub(crate) fn inbox(&self) -> &dyn InboxStore {
+        &*self.0.inbox
     }
     pub(crate) fn sealer(&self) -> &Sealer {
         &self.0.sealer
@@ -306,12 +319,15 @@ impl Mateu {
         exchange.ensure_open_route(&exchange.rq.route)?;
         exchange.ensure_open_pages()?;
         let answer = self.dispatch(exchange).await?;
-        Ok(exchange.located(definitions::finished(exchange, answer)))
+        Ok(exchange.kept_messages(exchange.located(definitions::finished(exchange, answer))).await)
     }
 
     async fn dispatch(&self, exchange: Exchange<'_>) -> Result<Increment, ActionError> {
         let rq = exchange.rq;
         if let Some(answer) = exchange.master() {
+            return Ok(answer);
+        }
+        if let Some(answer) = exchange.asked_by_the_shell().await? {
             return Ok(answer);
         }
         if let Some(answer) = exchange.app()? {

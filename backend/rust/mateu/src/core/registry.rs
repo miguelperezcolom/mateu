@@ -85,6 +85,14 @@ impl Registry {
         if page.edit_in_drawer && !page.is_list() {
             return Err(BuildError(format!("{}: edit_in_drawer is of a list, and it is neither a Crud nor a List", page.name)));
         }
+        let made = (page.create)();
+        let facets = made.facets();
+        if facets.app.is_some_and(|a| a.has_global_search()) && facets.global_search.is_none() {
+            return Err(BuildError(format!("{} has a global search and nothing to answer it: implement GlobalSearch", page.name)));
+        }
+        if page.app.is_none() && (facets.notifications.is_some() || facets.global_search.is_some()) {
+            return Err(BuildError(format!("{}: Notifications and GlobalSearch are of the struct with `app`: nobody asks another one", page.name)));
+        }
         for field in &page.fields {
             if field.edit_in_drawer && (field.embedded_list().is_none() || field.subresource.is_none()) {
                 return Err(BuildError(format!(

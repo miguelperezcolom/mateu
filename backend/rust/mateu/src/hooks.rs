@@ -154,9 +154,12 @@ pub trait AppPage: Send + Sync {
     fn context_options(&self, _selector: &str) -> Vec<wire::OptionDto> {
         vec![]
     }
+    /// A bell with the messages kept in the inbox, as `app(…, inbox = true)`. With
+    /// [`Notifications`](crate::inbox::Notifications) there is one anyway.
     fn has_notifications(&self) -> bool {
         false
     }
+    /// The command palette asks [`GlobalSearch`](crate::inbox::GlobalSearch), which turns it on by itself.
     fn has_global_search(&self) -> bool {
         false
     }

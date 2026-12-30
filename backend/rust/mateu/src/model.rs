@@ -54,6 +54,8 @@ pub struct Facets<'a> {
     pub audited: Option<&'a dyn crate::listing::AnyAudited>,
     pub editable_view: Option<&'a dyn crate::editable::AnyEditableView>,
     pub collection: Option<&'a dyn crate::collection::AnyCollection>,
+    pub notifications: Option<&'a dyn crate::inbox::AnyNotifications>,
+    pub global_search: Option<&'a dyn crate::inbox::AnyGlobalSearch>,
 }
 
 /// A type a field can have. Implement it (or derive `Choices` for an enum) to use your own.

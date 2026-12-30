@@ -507,6 +507,44 @@ fn build() -> Result<Mateu, mateu::BuildError> {
 
 `impl AppPage` builds the shell or the menu in code.
 
+### Search and notifications
+
+`impl GlobalSearch` makes the command palette (Ctrl+K) find your records too, and `impl Notifications`
+puts a bell in the header. Both go on the struct with `app`, and are asked in each request, with who is asking:
+
+```rust
+use mateu::prelude::*;
+
+#[ui("", app = "Front desk")]
+#[derive(Default)]
+struct Desk {}
+
+impl GlobalSearch for Desk {
+    async fn global_search(&self, text: &str, _: &RequestContext) -> Result<Vec<SearchHit>, ActionError> {
+        Ok(vec![SearchHit::new(format!("Guest {text}"), "/guests/1")])
+    }
+}
+
+impl Notifications for Desk {
+    async fn notifications(&self, request: &RequestContext) -> Result<Vec<AppNotification>, ActionError> {
+        let Some(who) = &request.identity else { return Ok(vec![]) };
+        Ok(vec![AppNotification { route: Some("/requests/7".into()), ..AppNotification::new("7", format!("A request for {}", who.name)) }])
+    }
+    async fn mark_read(&self, _ids: &[String], _: &RequestContext) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+```
+
+An entry can also have `actions` (answered by `act`), be dismissed (`dismiss`) and open a drawer or a dialog
+(`has_detail` and `detail`). Your code is only given ids that `notifications` answers for the same caller, and only
+the actions its entries offer.
+
+A `Message` with `.persistence("inbox")` is kept for the signed-in user who gets it, and is in the bell in any of their
+sessions. An application with no notifications of its own shows them with `app("My app", inbox = true)`. They are kept
+in memory (the last 100 of each user); with several instances, or to keep them after a restart, give an
+`mateu::inbox::InboxStore` to `Mateu::new().inbox_store(…)`. Their time is in UTC.
+
 ## Wizards, editable views and collections
 
 A **wizard** is a screen whose fields say their `step`; `impl Wizard` titles the steps and may skip

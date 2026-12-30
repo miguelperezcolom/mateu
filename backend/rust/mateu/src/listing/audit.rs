@@ -1,7 +1,7 @@
 //! The history of the changes of the records of a list: a button, and the dialog it opens.
 
 use super::columns::FULL_WIDTH;
-use super::erased::{AnyAudited, AnyListing, Pending, Record};
+use super::erased::{AnyAudited, AnyListing, Record};
 use super::lists::Served;
 use super::{Found, Hero, List, ListLook, Query};
 use crate::component::Json;
@@ -11,6 +11,7 @@ use crate::core::increment::Increment;
 use crate::core::naming::humanize;
 use crate::core::request::Rq;
 use crate::effect::ActionError;
+use crate::effect::Pending;
 use crate::meta::{FieldMeta, TypeMeta};
 use crate::{Model, model};
 use serde_json::{Value, json};

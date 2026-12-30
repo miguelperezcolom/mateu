@@ -28,5 +28,17 @@ impl AppPage for CommandCenterDemoApp {
             ..AppShell::default()
         })
     }
-    fn has_global_search(&self) -> bool { true }
+}
+
+impl GlobalSearch for CommandCenterDemoApp {
+    async fn global_search(&self, text: &str, _: &RequestContext) -> Result<Vec<SearchHit>, ActionError> {
+        let all = [
+            ("Room 204", "Sea view, double", "/rooms", "Rooms"),
+            ("Ada Lovelace", "Checked in, room 204", "/guests", "Guests"),
+        ];
+        let text = text.to_lowercase();
+        Ok(all.into_iter().filter(|(label, ..)| label.to_lowercase().contains(&text)).map(|(label, description, route, category)| SearchHit {
+            description: Some(description.into()), category: Some(category.into()), ..SearchHit::new(label, route)
+        }).collect())
+    }
 }
