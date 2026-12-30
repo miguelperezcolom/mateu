@@ -6,7 +6,6 @@
 import { requireStepUp } from "./stepUp.js";
 import type { Json } from "../dtos/build.js";
 import { increment } from "./sync.js";
-import { MateuForbiddenException } from "../uidl/messages.js";
 import { trimTrailingSlashes } from "./paths.js";
 import type { RestDataSource } from "./restSources.js";
 import { refuseUnreadable } from "./unreadable.js";

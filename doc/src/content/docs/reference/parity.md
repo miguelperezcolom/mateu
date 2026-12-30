@@ -454,7 +454,12 @@ their keys checked at registration, embedded chrome). The mobile UI manifest
 (the same manifest bytes, worker, registration script and icons as the other servers), the sign-in
 providers (the manifest's `auth` and `<meta name="mateu-auth">`, all of `conformance/client/sign-in.json`
 byte for byte), the public base path (`MATEU_PUBLIC_BASE_PATH`, a trusted `X-Forwarded-Prefix`) and
-the public test harness (`@mateu-io/server/testing`). It matches the whole conformance corpus. Not yet: the
+the public test harness (`@mateu-io/server/testing`); CSV / Excel / PDF export of lists (PDF and Excel through a
+`ListingExporter`), documents and single-use downloads (`Document`, the `DocumentRenderer` contract), `@dragRows`
+and `DropZone`, wizard drafts, saved views kept on the server, REST sources declared in code, `@splitCrud`,
+`@linkTo`, `@groupAction`, remote menus in code, remote push to phones and live inbox delivery, step-up
+authentication (`@stepUp`, sources with `stepUp`), the context selector search and development live reload
+(`liveReload` / `MATEU_DEV`, off by default). It matches the whole conformance corpus. Not yet: the
 offline sync protocol (the bundle exporter is Java-only).
 
 Port idiom (TypeScript): a supplier is a METHOD the view declares, found on the instance (the
