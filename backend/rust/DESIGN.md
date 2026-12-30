@@ -37,6 +37,12 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu/src/uploads.rs`, `http/uploads.rs` | `FileStorage` and `LocalFiles`; the ticket of a field, the bytes that come and the file that goes. |
 | `mateu/src/idempotency.rs`, `core/once.rs` | `IdempotencyStore` and the one in memory; the key of a request, claimed where its change is made. |
 | `mateu/src/live.rs`, `core/live.rs` | `Live` and `PresenceStore`; the stream of an application, and who else is on a record. |
+| `mateu/src/push.rs`, `core/phones.rs` | `Push`, its sender and its tokens, and Expo's; the phones that give theirs. |
+| `mateu/src/step_up.rs`, `core/confirmed.rs` | `StepUpProvider` and `Totp`; what holds an action until the user confirms, and the proof. |
+| `mateu/src/saved_views.rs`, `core/views.rs` | `SavedViewStore`, and what a list asks of it. |
+| `mateu/src/{export,document}.rs`, `listing/export.rs` | The files a list leaves as; the documents an action answers with. |
+| `mateu/src/rest.rs` | `RestCall` and `RestSource`: calls to other servers written in code. |
+| `mateu/src/core/dev.rs` | While an application is being written: what looks at the files, and what tells the browsers. |
 | `mateu/src/core/timer.rs` | Waiting with no runtime: one thread that wakes. |
 | `mateu/src/listing/{mod,erased}.rs` | `Crud`, `List` and what else a list can be, typed and with their types erased. |
 | `mateu/src/listing/{lists,records,search,columns,audit,islands}.rs` | A request over a list: where it is, a record's form, the rows, the grid, the history, and a list inside a page. |
@@ -129,7 +135,8 @@ works in its own folder and reads the core; it changes the core only to fix it.
   gives a piece when it is asked. One that nobody reads is cut, and the browser starts again from what there is.
 - **A tab on a record is judged as a request for that page**, with the same checks. Who could not open it is answered as if
   there were nobody.
-- **A key is claimed right before the change** (`exchange.once.claim()`), after every check. New code that writes calls it
+- **Before a change, one call** (`exchange.about_to_run(owner, names)`), after every check: it holds the action if the user
+  has to confirm it, by what is really done and not by what was asked, and then claims the key. New code that writes calls it
   there: before the checks, somebody refused would read the answer another request had. The answer goes up as an error,
   so code that catches errors lets it pass.
 - **A field gets its upload ticket when the answer is finished**, after every rule that could close it, and not where the

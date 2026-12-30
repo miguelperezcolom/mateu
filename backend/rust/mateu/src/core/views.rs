@@ -35,7 +35,7 @@ fn value(said: &Value, inside: bool) -> Result<Option<Value>, ActionError> {
     Ok(match said {
         Value::Null => None,
         Value::Bool(_) | Value::Number(_) => Some(said.clone()),
-        Value::String(text) if text.chars().count() <= LONGEST_TEXT => Some(said.clone()).filter(|_| !text.is_empty()),
+        Value::String(text) if text.chars().count() <= LONGEST_TEXT => (!text.is_empty()).then(|| said.clone()),
         Value::Array(all) if !inside && all.len() <= LONGEST_LIST => {
             let kept: Vec<Value> = all.iter().filter_map(|v| value(v, true).transpose()).collect::<Result<_, _>>()?;
             (!kept.is_empty()).then(|| kept.into())

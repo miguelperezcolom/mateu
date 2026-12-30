@@ -355,6 +355,50 @@ impl Payment {
 }
 ```
 
+An action can answer with a **document**: `Document` has the bytes of a file, to download or to open in another tab. It is
+served once, from an address nobody can guess. To print a page of HTML as PDF, write a `DocumentRenderer`
+with the library of your choice and call it in the action.
+
+### Confirm who you are
+
+`#[step_up]` on an action, or `step_up(actions = ["save", "delete"])` on its screen, asks the user to confirm who they are
+right before it runs. With a `TotpSecrets` they do it with an authenticator app; a `StepUpProvider` is any other way.
+
+```rust
+use mateu::prelude::*;
+use mateu::step_up::TotpSecrets;
+use mateu::{Mateu, Pending};
+
+struct Phones;
+impl TotpSecrets for Phones {
+    fn secret_of<'a>(&'a self, _caller: &'a Identity) -> Pending<'a, Option<String>> {
+        Box::pin(async { Ok(None) }) // read it from your store
+    }
+}
+
+#[ui("/transfer", title = "Transfer")]
+#[derive(Default)]
+struct Transfer {
+    amount: i64,
+}
+
+#[actions]
+impl Transfer {
+    #[button]
+    #[step_up(max_age_seconds = 120)]
+    fn send(&self) -> Message {
+        Message::success("Sent")
+    }
+}
+
+fn build() -> Result<Mateu, mateu::BuildError> {
+    Mateu::new().page::<Transfer>().totp_secrets(Phones).build()
+}
+```
+
+Several instances must share `.step_up_secret(…)` or `MATEU_STEP_UP_SECRET`. More in
+[Step-up authentication](/java-user-manual/advanced/step-up/).
+
 Use `UiCommand::announce("Saved")` for routine screen reader updates. Reserve
 `UiCommand::announce_assertive("Connection lost")` for urgent messages that should interrupt speech.
 
@@ -434,7 +478,20 @@ impl Crud for Products {
 With `edit_in_drawer` (`#[ui("/products", edit_in_drawer)]`), **New** and a click on a row open the form in a drawer
 over the list, which searches again when the record is saved. What goes wrong is said in the drawer, with what the user
 wrote still in it. The addresses `/products/new` and `/products/1/edit` stay pages. In a list inside a page the option
-can go on the field: `#[field(subresource, edit_in_drawer)]`.
+can go on the field: `#[field(subresource, edit_in_drawer)]`. With `split_crud`, the form is beside the list instead.
+
+What else a list can do:
+
+- **Leave as a file.** `ListLook { exports: vec![ExportFormat::Csv], .. }` in `look()` adds a button. The file has what
+  the search finds for that caller, with the columns they see, up to 10,000 rows. Mateu writes CSV; for Excel and PDF give
+  a `ListingExporter` to `Mateu::new().exporter(…)`.
+- **Keep the searches of each user.** They are kept for each signed-in user in the memory of the process: give a
+  `SavedViewStore` to `.saved_view_store(…)` to keep them elsewhere, or leave them in the browser with
+  `.saved_views_in_browser(true)`.
+- **Be dragged.** `drag_rows = "order"` lets its rows be dropped on a `DropZone` that accepts `order`.
+- **Have a button on each group**: `#[group_action("Close")]`. The group comes in the parameters, as `_groupValue`, and
+  `Page::hides_on_group` says where it is not offered.
+- **Link a value** to another page: `#[field(link_to("customers/${state.customerId}"))]`.
 
 ## Listings with their own search
 
@@ -632,6 +689,12 @@ sessions. An application with no notifications of its own shows them with `app("
 in memory (the last 100 of each user); with several instances, or to keep them after a restart, give an
 `mateu::inbox::InboxStore` to `Mateu::new().inbox_store(…)`. Their time is in UTC.
 
+They also reach the **phones** of the user, when the application says `os_notifications = true` and `Mateu` has a
+`mateu::push::Push`: `.push(Push::new(…))` with a `PushSender` of yours, or `.expo_push(true)`, which calls Expo's service
+with the `.fetcher(…)`. The tokens are in the memory of the process unless you give a `PushTokens`.
+
+A menu entry can be the menu of another Mateu application: `#[menu_item(remote = "https://other.example")]`.
+
 ## Wizards, editable views and collections
 
 A **wizard** is a screen whose fields say their `step`; `impl Wizard` titles the steps and may skip
@@ -669,6 +732,9 @@ impl SignUp {
     }
 }
 ```
+
+With `impl Draftable`, the wizard can be saved half-way: `save_draft` keeps it, and `resume_step` says where it opens the
+next time. The buttons **Save** and **Save and close** are added to every step.
 
 An **editable view** shows a record and edits it: you write how it is loaded and saved.
 
@@ -843,6 +909,14 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 url of a source needs `.self_base_url(…)` or `MATEU_SELF_BASE_URL`; `.environment(…)` or
 `MATEU_ENVIRONMENT` picks the file that re-points the sources.
 
+The same calls can be written in code: `rest_listing("orders")` on a `List`, `rest_data(url = "…")` on a form,
+`#[field(rest_options("countries"))]` and `#[rest_action("pay")]`, by the name of a source or with their own `url`. A
+source of the catalogue is `.rest_source(RestSource::new("orders", RestCall::get("…").proxied()))`. What the server sends
+in a call it makes (`proxy = true`) never goes to the browser.
+
+While you write them, `.live_reload(true)` or `MATEU_DEV=true` reads the files again when they change, and the open
+browsers draw again. It is off by default: never use it in production.
+
 ## Managed text slots
 
 A slot displays text supplied by the host. The server ignores the value of the annotated field.
@@ -948,7 +1022,7 @@ fn build() -> Result<Mateu, Box<dyn std::error::Error>> {
 Compared with the [parity matrix](/reference/parity/), this preview does not have:
 
 - **MCP** (the authoring plane and the live push of screens);
-- **micro frontends** (remote menus and embedded views of another service), nor content slots filled by a
+- **micro frontends** (embedded views of another service, and remote menus the server resolves), nor content slots filled by a
   [content service](/java-ui-definition/components/content-slot/): the host gives their text;
 - **static bundles** (the export to plain files);
 - **server-side sign-in** (the browser session kept by your backend);

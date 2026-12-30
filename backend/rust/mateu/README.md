@@ -91,6 +91,10 @@ and a page or a screen in code names one as `${i18n.orders.title}`. The language
 | `MATEU_IDEMPOTENCY_TTL_SECONDS` | `.idempotency_store(…)` | How long the answer to a change is kept, in case it is sent again: a day. |
 | `MATEU_IDEMPOTENCY_MAX_ENTRIES`, `MATEU_IDEMPOTENCY_MAX_ENTRIES_PER_CALLER` | | How many are kept: 2000, and 100 of one caller. |
 | `MATEU_IDEMPOTENCY_JOIN_SECONDS` | | How long the second request waits for the first: 60. |
+| `MATEU_SAVED_VIEWS_STORAGE` | `.saved_views_in_browser(…)` | `browser` leaves the saved views there; they are on the server otherwise. |
+| `MATEU_STEP_UP_SECRET` | `.step_up_secret(…)` | What signs that a user has confirmed who they are. Several instances must share it. |
+| `MATEU_PUSH_EXPO_ENABLED`, `MATEU_PUSH_EXPO_URL`, `MATEU_PUSH_EXPO_ACCESS_TOKEN` | `.expo_push(…)` | Messages to the phones with Expo's service. |
+| `MATEU_DEV` | `.live_reload(…)` | Reads the definitions again when they change: for development only. |
 | `MATEU_CORS_ALLOWED_ORIGINS` | `HttpOptions::cors_origins` | The other origins that may call this server. |
 | `MATEU_BUILD_ID` | `HttpOptions::build_id` | What tells one deployment from another. |
 | `MATEU_ERRORS_DETAILED` | `.detailed_errors(…)` | Shows unexpected errors to the user: for development only. |

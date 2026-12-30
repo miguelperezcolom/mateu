@@ -100,7 +100,7 @@ fn app() -> mateu::MateuBuilder {
 }
 
 async fn ask(app: mateu::MateuBuilder, who: &str, page: &str, action: &str, state: Value) -> Result<Value, Forbidden> {
-    let identity = Some(Identity::named("ana").roles([who])).filter(|_| !who.is_empty());
+    let identity = (!who.is_empty()).then(|| Identity::named("ana").roles([who]));
     let body = json!({"route": format!("/{}", page.to_lowercase()), "serverSideType": page, "actionId": action, "componentState": state});
     app.build().unwrap().answer(&body, &RequestContext { identity, ..RequestContext::default() }).await
 }

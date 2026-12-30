@@ -86,10 +86,12 @@ macro_rules! calls {
     ($($options:ty { $($member:ident)* })*) => {$(
         impl $options {
             pub(crate) fn call(&self) -> RestCall {
-                RestCall {
+                let call = RestCall {
                     source: self.source.clone(), url: self.url.clone(), method: self.method.clone(), headers: self.headers.clone(),
-                    body: self.body.clone(), proxy: self.proxy, $($member: self.$member.clone(),)* ..RestCall::default()
-                }
+                    body: self.body.clone(), proxy: self.proxy, ..RestCall::default()
+                };
+                $(let call = RestCall { $member: self.$member.clone(), ..call };)*
+                call
             }
         }
     )*};

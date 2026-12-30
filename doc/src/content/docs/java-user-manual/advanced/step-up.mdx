@@ -107,6 +107,20 @@ class Payees(Crud[Payee]): ...
 ```
 
 </TabItem>
+<TabItem label="Rust">
+
+```rust
+#[button]
+#[step_up(max_age_seconds = 120, method = "totp")]
+fn send(&self) { … }
+
+#[ui("/payees", step_up(actions = ["create", "save", "delete"]))]
+struct Payees { … }
+```
+
+A `#[rest_action]` with it needs `proxy = true`: the application does not start otherwise.
+
+</TabItem>
 <TabItem label="YAML">
 
 A REST source in `sources.yaml` can require it for every call:
