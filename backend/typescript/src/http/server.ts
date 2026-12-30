@@ -39,6 +39,8 @@ import { decodeComponent, IncomingFile, StoredFile, type FileStorage, type Uploa
 import type { ActionAuditListener } from "../uidl/audit.js";
 import { DeliveryQueue, type Delivery } from "../core/progress.js";
 import { LiveHeaderValues } from "../uidl/live.js";
+import { LiveNotifications } from "../uidl/liveNotifications.js";
+import { wireEntry } from "../core/appLevel.js";
 import { MANIFEST_HEADERS, MANIFEST_PATH, mobileManifestJson, type MobileAppOptions } from "../core/mobileManifest.js";
 import { FORWARDED_PREFIX_HEADER, publicBaseOf, trustsForwardedPrefix } from "../core/publicBase.js";
 import { configureSignIn, warnSignInOnStartup, withSignInMeta, type SignInProvider } from "../core/signInProviders.js";
@@ -818,6 +820,12 @@ export class MateuHttp {
     const queue = new DeliveryQueue<Json | typeof CLOSE>();
     const unsubscribers: (() => void)[] = [];
     unsubscribers.push(LiveHeaderValues.subscribe((id, value) => queue.push(increment({ commands: [{ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } }] }))));
+    // inbox changes for this caller (or everyone): the bell updates without polling
+    unsubscribers.push(LiveNotifications.subscribe((change) => {
+      if (!LiveNotifications.isFor(change, ctx.identity?.name)) return;
+      const data = { notification: change.notification ? wireEntry(change.notification) : null, removedId: change.removedId };
+      queue.push(increment({ commands: [{ targetComponentId: null, type: "NotificationsChanged", data }] }));
+    }));
     const extra = this.handler.liveSubscriptions(rq, ctx, (inc) => queue.push(inc));
     if (extra) unsubscribers.push(extra);
     const heartbeat = this.handler.liveHeartbeat;

@@ -150,6 +150,8 @@ export class Mapper {
   tabKeys: string[] = [];
   /** Live UI push is on: the App says `agentPush: true` (set when the MCP push switch is on). */
   agentPushEnabled = false;
+  /** Remote push is on: something sends the pushes (`pushSender`). */
+  pushEnabled = false;
 
   /** Maps a tab's content with its key added to the enclosing tab keys (a tab without one adds none). */
   withinTab<T>(key: string | undefined, fn: () => T): T {

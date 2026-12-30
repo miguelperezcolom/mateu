@@ -1,4 +1,6 @@
 // Builds the sync handler with every request kind wired in.
+import { ExpoPushSender } from "./push.js";
+import type { PushSender, PushTokenStore } from "../uidl/push.js";
 import { declaredSources } from "./declaredSources.js";
 import { RestSourceCatalogSupplier } from "../uidl/restSources.js";
 import { SAVED_VIEWS_PREFIX, savedViewsAction, savedViewsOwner } from "./savedViews.js";
@@ -77,6 +79,13 @@ export interface HandlerOptions {
   presenceStore?: PresenceStore;
   /** Where the `inbox` messages of signed-in callers are kept; default: the bounded in-memory store. */
   inboxStore?: InboxStore;
+  /** Remote push: what sends to the phones (none = push is off, unless `expoPush`). */
+  pushSender?: PushSender;
+  /** Where the phones' push tokens are kept; default: in memory, lost on restart. */
+  pushTokenStore?: PushTokenStore;
+  /** Mateu's Expo sender when no `pushSender` is given (env MATEU_PUSH_EXPO_ENABLED; token in
+   *  MATEU_PUSH_EXPO_ACCESS_TOKEN). */
+  expoPush?: boolean;
   /** Where signed-in users' saved listing views are kept. Default: this process's memory, lost on restart. */
   savedViewStore?: SavedViewStore;
   /** "browser" keeps saved views in the browser (default "server"; env MATEU_SAVED_VIEWS_STORAGE). */
@@ -160,6 +169,10 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   if (options.inboxStore) handler.inboxStore = options.inboxStore;
+  if (options.pushTokenStore) handler.pushTokenStore = options.pushTokenStore;
+  const expo = options.expoPush ?? /^(true|1|yes)$/i.test(process.env["MATEU_PUSH_EXPO_ENABLED"] ?? "");
+  const pushSender = options.pushSender ?? (expo ? new ExpoPushSender({ url: process.env["MATEU_PUSH_EXPO_URL"], accessToken: process.env["MATEU_PUSH_EXPO_ACCESS_TOKEN"] }) : undefined);
+  if (pushSender) handler.enablePush(pushSender);
   handler.savedViews = { server: (options.savedViews ?? process.env["MATEU_SAVED_VIEWS_STORAGE"] ?? "server").trim().toLowerCase() !== "browser", store: options.savedViewStore };
   handler.mapper.savedViewsOnServer = () => handler.savedViews.server && savedViewsOwner() !== undefined;
   handler.mapper.exporters = new Exporters([...(options.exporters ?? []), ...discovered(registry, ListingExporter as unknown as abstract new () => ListingExporter)]);

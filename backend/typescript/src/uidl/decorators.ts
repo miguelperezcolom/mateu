@@ -52,6 +52,8 @@ export interface AppOptions {
   style?: string;
   cssClasses?: string;
   liveUpdates?: boolean;
+  /** OS-level notifications for new inbox entries; with a `pushSender`, pushes to the phone app too. */
+  osNotifications?: boolean;
   presence?: boolean;
   idleTimeoutMinutes?: number;
   idleWarningSeconds?: number;

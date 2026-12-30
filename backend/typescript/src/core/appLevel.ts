@@ -1,6 +1,8 @@
 // The app shell's own actions: the notification inbox (`_notifications-*`) and the command palette's entity search
 // (`_globalsearch`), and the keeping of `inbox` messages (Java's NotificationsActionRunner, GlobalSearchActionRunner and
 // Inbox; Python's sync_handler/app.py and core/inbox.py).
+import { LiveNotifications } from "../uidl/liveNotifications.js";
+import { pushMessageOf, type PushMessage } from "../uidl/push.js";
 import { randomUUID } from "node:crypto";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { MessageAction, MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
@@ -136,7 +138,7 @@ class CallerInbox {
 }
 
 /** An entry as Java writes it: every member, absent ones null. */
-function wireEntry(n: AppNotification): Json {
+export function wireEntry(n: AppNotification): Json {
   return {
     id: n.id,
     title: n.title,
@@ -161,7 +163,7 @@ function now(): string {
 }
 
 /** The `inbox` messages of an answer kept for the signed-in caller, each with its entry's id as `key`. */
-export async function keepInboxMessages(store: InboxStore, answer: Increment): Promise<Increment> {
+export async function keepInboxMessages(store: InboxStore, answer: Increment, push?: (principal: string, message: PushMessage) => void): Promise<Increment> {
   const messages = answer["messages"] as Json[] | undefined;
   const who = principal();
   if (!who || !messages?.some((m) => m["persistence"] === "inbox")) return answer;
@@ -174,7 +176,7 @@ export async function keepInboxMessages(store: InboxStore, answer: Increment): P
     const id = (m["key"] as string) || `inbox-${randomUUID()}`;
     const title = (m["title"] as string) || "";
     const actions = ((m["actions"] as Json[] | undefined) ?? []).filter((a) => a["route"]).map((a) => new MessageAction(a["label"] as string, undefined, undefined, a["route"] as string, a["style"] as string | undefined));
-    await store.add(who, {
+    const entry: AppNotification = {
       id,
       // a toast with no title is its text: the entry's title must say something
       title: title || ((m["text"] as string) ?? ""),
@@ -183,7 +185,11 @@ export async function keepInboxMessages(store: InboxStore, answer: Increment): P
       when: now(),
       variant: (m["variant"] as AppNotification["variant"]) ?? null,
       actions,
-    });
+    };
+    await store.add(who, entry);
+    // to the other sessions of the caller (`liveUpdates`) and, when the app sends pushes, to their phones
+    LiveNotifications.publish(who, entry);
+    push?.(who, pushMessageOf(entry));
     kept.push({ ...m, key: id });
   }
   return { ...answer, messages: kept };

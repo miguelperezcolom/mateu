@@ -1,6 +1,8 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { deliverPush, PUSH_ACTIONS, pushAction, pushOwner } from "./push.js";
+import { InMemoryPushTokenStore, PushNotifications, type PushMessage, type PushSender, type PushTokenStore } from "../uidl/push.js";
 import { toFileDownload } from "./documents.js";
 import { Document } from "../uidl/documents.js";
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
@@ -323,7 +325,7 @@ export class SyncHandler {
       if (parent && parent !== Function.prototype && parent.name) inherit(cls, parent);
     };
     let answer = await withOverride({ restSources: this.restSources, routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
-      const inc = withBackLinkBreadcrumbs(await keepInboxMessages(this.inboxStore, await this.handleInner(rq)), this.routes, this.registry, route);
+      const inc = withBackLinkBreadcrumbs(await keepInboxMessages(this.inboxStore, await this.handleInner(rq), this.push), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
     const messages = answer["messages"] as Json[] | undefined;
@@ -380,6 +382,13 @@ export class SyncHandler {
       return increment();
     }
     if (rq.actionId === presence.ACTION_ID) return this.presenceAction(rq);
+    // remote push: the phone registers or forgets its token, whatever the type and route
+    if (rq.actionId && PUSH_ACTIONS.includes(rq.actionId)) {
+      const headers = Object.entries(currentRequest().headers ?? {});
+      const session = headers.find(([name]) => name.toLowerCase() === "x-session-id")?.[1];
+      const owner = pushOwner(currentRequest().identity?.name, session);
+      return pushAction(rq.actionId, rq.parameters ?? {}, this.target(rq), this.pushSender !== undefined, this.pushTokenStore, owner);
+    }
     if (rq.actionId === "_live-updates") {
       return increment({ commands: Object.entries(LiveHeaderValues.current()).map(([id, value]) => ({ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } })) });
     }
@@ -1158,7 +1167,7 @@ export class SyncHandler {
       (error) => describeError(error, rq?.actionId ?? null, undefined, undefined, this.logger),
     );
     if (thenAnswer) increments = progress.followedBy(increments, later(thenAnswer));
-    const finish = async (inc: Increment) => this.finishIncrement(await keepInboxMessages(this.inboxStore, inc), rq);
+    const finish = async (inc: Increment) => this.finishIncrement(await keepInboxMessages(this.inboxStore, inc, this.push), rq);
     const holder = ctx.pendingStreams;
     if (!holder) return finish(await progress.drain(increments));
     const first = await increments.next();
@@ -1198,6 +1207,20 @@ export class SyncHandler {
   /** Where record presence is kept (`presenceStore`; default: the bounded in-memory store). */
   presenceStore: PresenceStore = presence.DEFAULT_STORE;
   savedViews: import("./savedViews.js").SavedViewsSettings = { server: true };
+  /** Remote push: on with a sender (`pushSender`, `expoPush`); `PushNotifications.send` then reaches it. */
+  pushSender?: PushSender;
+  pushTokenStore: PushTokenStore = new InMemoryPushTokenStore();
+  private push?: (principal: string, message: PushMessage) => void;
+
+  enablePush(sender: PushSender): void {
+    if (this.pushTokenStore instanceof InMemoryPushTokenStore)
+      this.logger.warn("Push tokens are kept in memory (no pushTokenStore): they are lost on restart and not shared across processes.");
+    this.pushSender = sender;
+    this.mapper.pushEnabled = true;
+    this.push = (principal, message) => void deliverPush(principal, message, sender, this.pushTokenStore, this.logger);
+    PushNotifications.subscribe(this.push);
+  }
+
   /** Where `inbox` messages are kept (`inboxStore`). */
   inboxStore: InboxStore = new InMemoryInboxStore();
 

@@ -258,6 +258,9 @@ export class AppMapper {
       commandCenterEnabled: commandCenterEnabled || undefined,
       chromeless: options.chromeless || undefined,
       agentPush: this.mapper.agentPushEnabled || undefined,
+      // OS notifications the app opts in to; remote push only when something sends them
+      osNotifications: options.osNotifications || undefined,
+      pushNotifications: (options.osNotifications && this.mapper.pushEnabled) || undefined,
       accessKeys: options.accessKeys || undefined,
       webMcp: options.webMcp || undefined,
       themeToggle: options.themeToggle || undefined,
