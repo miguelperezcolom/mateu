@@ -40,6 +40,7 @@ impl Served<'_> {
         }
         let exporter = self.ex.mateu.exporter(format);
         let exporter = exporter.ok_or_else(|| UserError::titled("Export not available", "This application has no exporter for that format."))?;
+        self.ex.ensure_confirmed(Some(self.meta), &[format.action_id()])?;
         let drawing = self.drawing();
         let Some((row, search_text, mut rows)) = self.found(list, state, MAX_ROWS).await? else { return Ok(Increment::default()) };
         rows.truncate(MAX_ROWS);

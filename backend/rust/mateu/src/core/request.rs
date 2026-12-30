@@ -8,6 +8,7 @@ use crate::{Mateu, effect::ActionError};
 use serde_json::Value;
 use std::sync::OnceLock;
 
+use super::confirmed::Confirmed;
 use super::increment::Increment;
 use super::live::Followed;
 use super::once::Once;
@@ -81,6 +82,7 @@ pub struct Exchange<'a> {
     pub rq: &'a Rq,
     pub kept: &'a Kept,
     pub once: &'a Once<'a>,
+    pub confirmed: &'a Confirmed,
     /// What the stream of this request gives after its first answer, once it is known that it may.
     pub followed: &'a OnceLock<Followed>,
 }

@@ -75,6 +75,7 @@ pub const PAGE: Table = &[
     ("menu_group", Many("MenuGroup", &["path"])),
     ("eyes_only", Struct("Gate", GATE)),
     ("read_only_unless", Struct("Gate", GATE)),
+    ("step_up", Struct("StepUp", &[])),
     ("summary", Struct("Summary", &["by"])),
     ("tone_when", Many("ToneWhen", &["expression", "tone"])),
 ];
@@ -190,6 +191,7 @@ pub const METHOD: Table = &[
     ("shortcut", Value),
     ("eyes_only", Struct("Gate", GATE)),
     ("disabled_unless", Struct("Gate", GATE)),
+    ("step_up", Struct("StepUp", &[])),
 ];
 
 /// Text options with a closed set of values, checked when they are written as a literal.

@@ -357,14 +357,14 @@ impl<'a> Served<'a> {
             let mut asked = state.clone();
             let of_the_list = |name: &String| self.params.contains_key(name) || self.scope.contains_key(name);
             asked.extend(self.ex.rq.parameters.iter().filter(|(k, _)| !k.starts_with('_') && !of_the_list(k)).map(|(k, v)| (k.clone(), v.clone())));
-            return of_a_list(self.ex, rows.call().wire("GET"), false, asked, self.params.clone(), false).await;
+            return of_a_list(self.ex, rows.call().wire("GET"), false, asked, self.params.clone(), None).await;
         }
         let named = id.strip_prefix(BULK).unwrap_or(id);
         let button = self.meta.actions.iter().find(|a| a.id == named).and_then(|a| Some((a, a.rest_action.as_ref()?)));
         let (action, call) = button.ok_or_else(|| Forbidden(format!("no such call on {}", self.meta.name)))?;
         let stored = self.stored_selection(list, state).await?;
         self.ex.ensure_button_of_list(&self.drawing(), list, action, &stored)?;
-        of_a_list(self.ex, call.call().wire("POST"), call.for_each_selected_row, stored, self.params.clone(), true).await
+        of_a_list(self.ex, call.call().wire("POST"), call.for_each_selected_row, stored, self.params.clone(), Some((self.meta, action))).await
     }
 
     async fn page(&self, list: &dyn Model, abilities: Abilities, at: At) -> Result<Increment, ActionError> {
@@ -405,7 +405,7 @@ impl<'a> Served<'a> {
         for id in &ids {
             self.ensure_reachable(list, id, false).await?;
         }
-        self.ex.about_to_run().await?;
+        self.ex.about_to_run(Some(self.meta), &["delete"]).await?;
         match (facets.crud, facets.deletable) {
             (Some(crud), _) => {
                 for id in &ids {

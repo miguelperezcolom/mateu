@@ -40,7 +40,7 @@ pub struct Once<'a> {
     failed: AtomicBool,
 }
 
-fn sha(value: &Value) -> String {
+pub fn sha(value: &Value) -> String {
     Sha256::digest(value.to_string()).iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -57,6 +57,12 @@ fn sorted(value: &Value) -> Value {
     }
 }
 
+/// What a request says, whatever the order it says it in.
+pub fn fingerprint(rq: &Rq) -> String {
+    let of = |json: &Json| sorted(&Value::Object(json.clone()));
+    sha(&json!([of(&rq.component_state), of(&rq.parameters)]))
+}
+
 /// With anything else it is as if it had not come.
 fn is_key(key: &str) -> bool {
     (8..=128).contains(&key.len()) && key.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-:.".contains(&b))
@@ -68,11 +74,10 @@ impl<'a> Once<'a> {
             // With other roles it is not the same caller: what they were answered is not for them now.
             let who = crate::http::digest_of(request.identity.as_ref());
             let nobody = request.identity.as_ref().is_none_or(|who| who.name.trim().is_empty());
-            let of = |json: &Json| sorted(&Value::Object(json.clone()));
             Key {
                 of: sha(&json!([who, rq.server_side_type, rq.route.trim_matches('/'), rq.action_id, key])),
                 caller: sha(&json!([who, request.client_address.as_ref().filter(|_| nobody)])),
-                request: sha(&json!([of(&rq.component_state), of(&rq.parameters)])),
+                request: fingerprint(rq),
             }
         });
         Self { store, key, claimed: AtomicBool::new(false), failed: AtomicBool::new(false) }

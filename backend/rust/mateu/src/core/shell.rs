@@ -163,7 +163,7 @@ impl<'a> Exchange<'a> {
                     Some(own) if inbox.said().await?.iter().any(offers) => own,
                     _ => return Err(Forbidden("the caller's inbox has no entry offering that action".into()).into()),
                 };
-                self.about_to_run().await?;
+                self.about_to_run(Some(app.meta()), &[&action, &self.rq.action_id]).await?;
                 answer = self.told(app, own.act(&id, &action, self.request).await?);
             }
             _ => return Err(Forbidden("no such action on an inbox".into()).into()),

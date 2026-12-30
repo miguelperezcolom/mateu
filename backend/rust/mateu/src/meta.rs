@@ -99,6 +99,8 @@ pub struct TypeMeta {
     pub menu_group: Vec<MenuGroup>,
     pub eyes_only: Option<Gate>,
     pub read_only_unless: Option<Gate>,
+    /// The actions of this type that wait until the user confirms who they are.
+    pub step_up: Option<StepUp>,
     /// Of a row: the totals under or over the list.
     pub summary: Option<Summary>,
     /// Of a row: the tone of the whole row.
@@ -161,6 +163,7 @@ impl TypeMeta {
             menu_group: vec![],
             eyes_only: None,
             read_only_unless: None,
+            step_up: None,
             summary: None,
             tone_when: vec![],
             list: OnceLock::new(),
@@ -477,6 +480,8 @@ pub struct ActionMeta {
     pub rest_action: Option<RestAction>,
     pub eyes_only: Option<Gate>,
     pub disabled_unless: Option<Gate>,
+    /// It waits until the user confirms who they are.
+    pub step_up: Option<StepUp>,
     /// What an `#[app_context]` method answers.
     pub returns: Option<Kind>,
 }
@@ -484,6 +489,13 @@ pub struct ActionMeta {
 impl ActionMeta {
     pub fn new(id: &'static str) -> Self {
         Self { id, ..Self::default() }
+    }
+
+    /// Whether something of a screen runs it.
+    pub(crate) fn is_offered(&self) -> bool {
+        let of_a_page = self.handler || self.action.is_some() || self.button.is_some() || self.toolbar.is_some() || self.fab.is_some();
+        let of_a_list = self.list_toolbar_button.is_some() || self.group_action.is_some() || self.view_toolbar_button.is_some();
+        of_a_page || of_a_list || self.wizard_completion.is_some()
     }
 
     pub fn shortcut(&self) -> Option<&str> {
@@ -514,6 +526,9 @@ options! {
         access_keys: bool, web_mcp: bool, live_updates: bool, presence: bool, mobile_qr: bool, idle_timeout_minutes: Option<f64>,
         idle_warning_seconds: Option<i64>, idle_sign_out_url: Option<String>, inbox: bool, os_notifications: bool,
     }
+    /// The user confirms who they are before it runs. `actions` is of a type: the ones of it that wait. `method` is the name
+    /// of a `StepUpProvider`; the first one if it is not said. A proof lasts 300 seconds if it is not said.
+    StepUp { actions: Vec<String>, max_age_seconds: Option<i64>, method: Option<String>, }
     AutoSave { action: Option<String>, debounce_millis: Option<i64>, }
     FormLayout { columns: Option<i64>, labels_aside: Option<String>, }
     FoldoutDetail { overview: Vec<String>, folded: Vec<String>, orientation: Option<String>, }

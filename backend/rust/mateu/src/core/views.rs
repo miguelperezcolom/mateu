@@ -74,18 +74,18 @@ impl Exchange<'_> {
                 if there.len() >= OF_A_LIST && there.iter().all(|v| v.name != view.name) {
                     return Err(refused("This listing has too many saved views. Delete some first."));
                 }
-                self.about_to_run().await?;
+                self.about_to_run(None, &[]).await?;
                 store.save(owner, scope, view).await?;
             }
             "delete" => {
                 let name = name(said("name"))?;
-                self.about_to_run().await?;
+                self.about_to_run(None, &[]).await?;
                 store.delete(owner, scope, &name).await?;
             }
             "rename" => {
                 let (name, new_name) = (name(said("name"))?, name(said("newName"))?);
                 // Sent again, the first one is no longer there.
-                self.about_to_run().await?;
+                self.about_to_run(None, &[]).await?;
                 let there = store.list(owner, scope).await?;
                 let view = there.iter().find(|v| v.name == name).ok_or_else(gone)?.clone();
                 if name != new_name {
@@ -104,7 +104,7 @@ impl Exchange<'_> {
                 {
                     return Err(gone());
                 }
-                self.about_to_run().await?;
+                self.about_to_run(None, &[]).await?;
                 store.prefer(owner, scope, name.as_deref()).await?;
             }
             _ => return Err(Forbidden("no such action on the saved views".into()).into()),

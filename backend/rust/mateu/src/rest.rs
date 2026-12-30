@@ -5,7 +5,7 @@
 
 use crate::component::Json;
 use crate::definitions::call_of;
-use crate::meta::{RestAction, RestData, RestListing, RestOptions};
+use crate::meta::{RestAction, RestData, RestListing, RestOptions, StepUp};
 use serde_json::{Value, json};
 
 /// A call. With `source`, the one of that name in the catalogue, but for what is said here.
@@ -143,6 +143,8 @@ pub struct RestSource {
     pub fields: Vec<(String, String)>,
     pub total_path: Option<String>,
     pub description: Option<String>,
+    /// The user confirms who they are before the server calls it, whatever asks for it.
+    pub step_up: Option<StepUp>,
 }
 
 impl RestSource {
@@ -153,6 +155,7 @@ impl RestSource {
     /// As it is written in `sources.yaml`.
     pub(crate) fn node(&self) -> Value {
         let fields: Json = self.fields.iter().map(|(name, kind)| (name.clone(), kind.as_str().into())).collect();
-        json!({"name": self.name, "source": self.call.wire("GET"), "fields": fields, "totalPath": self.total_path, "description": self.description})
+        let step_up = self.step_up.as_ref().map(|s| json!({"maxAge": s.max_age_seconds.map(|s| format!("PT{s}S")), "method": s.method}));
+        json!({"stepUp": step_up, "name": self.name, "source": self.call.wire("GET"), "fields": fields, "totalPath": self.total_path, "description": self.description})
     }
 }

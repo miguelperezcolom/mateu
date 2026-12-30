@@ -43,6 +43,8 @@ pub struct RequestContext {
     pub idempotency_key: Option<String>,
     /// The session of the browser (`X-Session-Id`): it says no more than that it is the same one.
     pub session_id: Option<String>,
+    /// The proof that the user has confirmed who they are, for one action (`X-Mateu-Step-Up`).
+    pub step_up_proof: Option<String>,
     /// Where it comes from. It only tells apart those who have no name, for the limits on each.
     pub client_address: Option<String>,
 }

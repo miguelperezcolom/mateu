@@ -43,7 +43,7 @@ pub enum Outcome {
 
 /// What an action found: the page it is of, and the part of the page that has it.
 struct Target<'t> {
-    page: &'t TypeMeta,
+    page: &'static TypeMeta,
     action: &'t ActionMeta,
     /// The nested forms down to it, and the same as the start of its keys: `supplier-`.
     path: Vec<String>,
@@ -127,23 +127,19 @@ impl<'a> Exchange<'a> {
         }
     }
 
-    /// To be called just before anything is changed, by every way of changing it, after every other check.
-    pub async fn about_to_run(&self) -> Result<(), ActionError> {
-        self.once.claim().await
-    }
-
     /// The call the button the request names makes, for a caller who may press it now. `None`: it runs a method.
-    pub fn call_of_a_button(&self, meta: &'static TypeMeta) -> Result<Option<&'static RestAction>, ActionError> {
+    pub fn call_of_a_button(&self, meta: &'static TypeMeta) -> Result<Option<(&'static TypeMeta, &'static ActionMeta, &'static RestAction)>, ActionError> {
         let owner = |at: &'static TypeMeta, segment: &str| at.field(segment).and_then(FieldMeta::nested);
         let id = self.rq.action_id.strip_prefix(NESTED_ACTION).unwrap_or(&self.rq.action_id);
         let (of, name) = id.rsplit_once('-').map_or((Some(meta), id), |(path, name)| (path.split('-').try_fold(meta, owner), name));
-        let Some(call) = of.and_then(|of| of.action(name)?.rest_action.as_ref()) else { return Ok(None) };
+        let found = of.and_then(|of| of.action(name).and_then(|a| Some((of, a, a.rest_action.as_ref()?))));
+        let Some(found) = found else { return Ok(None) };
         let mut drawing = self.drawing();
         let made = self.made(meta, &mut drawing)?;
         let target = self.target(&drawing, &*made.page)?;
         let part = part(&*made.page, &target.path).ok_or_else(|| no_such(&self.rq.action_id, meta))?;
         self.ensure_offered(&drawing, &*made.page, part, &target, &made.state)?;
-        Ok(Some(call))
+        Ok(Some(found))
     }
 
     /// The same for a button of a list.
@@ -178,10 +174,10 @@ impl<'a> Exchange<'a> {
         }
         let call = self.call(&target, state);
         let is_field_action = id.contains("fieldaction-");
-        let (method, path, prefix) = (action.id, target.path.clone(), target.prefix.clone());
+        let (owner, method, path, prefix) = (target.page, action.id, target.path.clone(), target.prefix.clone());
         drop(target);
         let acting = part_mut(page, &path).ok_or_else(|| no_such(id, meta))?;
-        self.about_to_run().await?;
+        self.about_to_run(Some(owner), &[method, id]).await?;
         let effect = acting.run(method, &call).await.ok_or_else(|| no_such(id, meta))??;
         drawing.nested_path = prefix;
         Ok(Outcome::Effect(if is_field_action && matches!(effect, Effect::None) { Effect::Refresh } else { effect }))
@@ -204,7 +200,7 @@ impl<'a> Exchange<'a> {
         }
         let mut call = self.call(&target, stored);
         call.record = record;
-        self.about_to_run().await?;
+        self.about_to_run(Some(target.page), &[action.id]).await?;
         list.run(action.id, &call).await.ok_or_else(|| no_such(action.id, target.page))?
     }
 
@@ -214,7 +210,7 @@ impl<'a> Exchange<'a> {
         let target = Target { page: meta, action, path: vec![], prefix: String::new() };
         self.ensure_offered(drawing, &*made.page, &*made.page, &target, &made.state)?;
         let call = self.call(&target, &made.state);
-        self.about_to_run().await?;
+        self.about_to_run(Some(meta), &[action.id]).await?;
         made.page.run(action.id, &call).await.ok_or_else(|| no_such(action.id, meta))?
     }
 

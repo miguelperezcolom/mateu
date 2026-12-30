@@ -204,7 +204,7 @@ async fn draft(exchange: Exchange<'_>, drawing: &Drawing<'_>, made: &Made, step:
     if let Some(lost) = made.unread.iter().find(|u| !u.blank) {
         return Err(UserError::titled(TITLE, format!("{}: {NOT_READ}", lost.key)).into());
     }
-    exchange.about_to_run().await?;
+    exchange.about_to_run(Some(made.page.meta()), &[SAVE_DRAFT, id]).await?;
     let saved = drafts.save_draft().await?;
     let is_wrong = matches!(&saved, Effect::Message(message) if message.is_error());
     let told = || Effect::from(Message::success(drawing.t("Draft saved")));
@@ -234,7 +234,7 @@ async fn travel(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made, s
                 let next = steps.next(wizard, step);
                 if next.is_none() {
                     ensure_filled(drawing, &made, steps.applicable_until(&*made.page, step))?;
-                    exchange.about_to_run().await?;
+                    exchange.about_to_run(Some(made.page.meta()), &["finish", "next"]).await?;
                     let effect = made.page.steps().map_or(Ok(Effect::None), |w| w.finish())?;
                     return Ok(after(exchange, drawing, &made, effect, step));
                 }

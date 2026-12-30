@@ -32,6 +32,7 @@ use crate::Model;
 use crate::component::Json;
 use crate::core::access::{ensure_may_open, ensure_may_run, may_read};
 use crate::core::build::{obj, on, said};
+use crate::core::confirmed::policy_of;
 use crate::core::drawing::Drawing;
 use crate::core::increment::Increment;
 use crate::core::naming::humanize_constant;
@@ -40,7 +41,7 @@ use crate::core::request::{Answer, Exchange, Rq};
 use crate::core::validation::required_condition;
 use crate::core::way::{filled, text_of};
 use crate::effect::{ActionError, Forbidden};
-use crate::meta::TypeMeta;
+use crate::meta::{ActionMeta, TypeMeta};
 use proxy::{Proxy, data};
 pub(crate) use routes::Entry;
 use routes::{Match, norm};
@@ -105,6 +106,23 @@ impl Definitions {
             secrets: options.secrets,
             fetcher: options.fetcher,
         })
+    }
+
+    /// A call the browser makes itself cannot wait until the user confirms who they are.
+    pub fn ensure_can_wait(&self, registry: &Registry) -> Result<(), BuildError> {
+        let by_the_server = |call: &Json| is_proxied(&self.specs.sources.resolve(call));
+        for page in registry.types() {
+            let of_buttons = page.actions.iter().filter_map(|a| Some((a.id.to_string(), a.rest_action.as_ref()?.call().wire("POST"))));
+            let said = crate::core::view::calls_of(&*(page.create)()).into_iter().filter(|(kind, _, _)| *kind == "action");
+            let mut calls = of_buttons.chain(said.map(|(_, id, call)| (id.to_string(), call)));
+            if let Some((id, _)) = calls.find(|(id, call)| policy_of(page, &[id]).is_some() && !by_the_server(call)) {
+                return Err(BuildError(format!(
+                    "{}.{id}: step_up is of a call of the server, and the browser makes this one: say `proxy` in it or in its source",
+                    page.name
+                )));
+            }
+        }
+        Ok(())
     }
 
     fn secret(&self, name: &str) -> Option<String> {
@@ -325,11 +343,13 @@ fn required(node: &Value, out: &mut Vec<Value>) {
 }
 
 fn proxied<'c>(exchange: &Exchange<'_>, call: &'c Json, name: &str) -> Result<&'c Json, ActionError> {
-    if call.get("stepUp").is_some() {
-        exchange.mateu.log(&format!("The source of {name} declares stepUp, and the Rust backend cannot ask the user for that confirmation yet"));
-        return Err(denied("a source that asks for stepUp"));
+    if !is_proxied(call) {
+        return Err(denied(&format!("{name} is not a call of the server")));
     }
-    if is_proxied(call) { Ok(call) } else { Err(denied(&format!("{name} is not a call of the server"))) }
+    if let Some(asked) = call.get("stepUp") {
+        exchange.hold(&sources::step_up_of(asked))?;
+    }
+    Ok(call)
 }
 
 /// The call of a page the server makes. The request only says which one.
@@ -342,6 +362,8 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     let in_code = exchange.mateu.registry().resolve(rq.server_side_type.as_deref(), &rq.route).or_else(|| exchange.routed());
     let mut said_by_the_page = at.as_ref().map(|m| m.entry.fixed.clone()).unwrap_or_default();
     let mut each_row = false;
+    // The type whose button it is, and the names of it.
+    let (mut owner, mut names) = (in_code, vec![id]);
     let call = if let Some(page) = in_code {
         let own = exchange.kept.layout.as_ref().filter(|l| l.of.is(page));
         match own.and_then(|l| l.calls.iter().find(|d| d.kind == kind && d.id == id)) {
@@ -356,9 +378,13 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
                 ensure_may_open(exchange.who(), page)?;
                 let pressed = Rq { action_id: id.into(), ..rq.clone() };
                 let found = Exchange { rq: &pressed, ..exchange }.call_of_a_button(page)?;
-                each_row = found.as_ref().is_some_and(|action| action.for_each_selected_row);
+                each_row = found.is_some_and(|(_, _, call)| call.for_each_selected_row);
                 match found {
-                    Some(action) => Some(action.call().wire("POST")),
+                    Some((of, action, call)) => {
+                        owner = Some(of);
+                        names.push(action.id);
+                        Some(call.call().wire("POST"))
+                    }
                     None => said_in_code(exchange, page, kind, id)?,
                 }
             }
@@ -402,7 +428,7 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
         out
     };
     if kind == "action" {
-        exchange.about_to_run().await?;
+        exchange.about_to_run(owner, &names).await?;
     }
     let proxy = Proxy { mateu: exchange.mateu, route: at.map(|m| m.params).unwrap_or_default() };
     let asked = match rq.parameters.get("_forEachSelectedRow") {
@@ -442,11 +468,18 @@ fn said_in_code(exchange: Exchange<'_>, page: &TypeMeta, kind: &str, id: &str) -
 
 /// What a list in code asks another server, for whoever has the list: its rows, or what one of its buttons does. `None`:
 /// it is neither. `selected`: the rows the button is for.
-pub(crate) async fn of_a_list(exchange: Exchange<'_>, call: Json, each_row: bool, state: Json, route: Json, runs: bool) -> Result<Increment, ActionError> {
+pub(crate) async fn of_a_list(
+    exchange: Exchange<'_>,
+    call: Json,
+    each_row: bool,
+    state: Json,
+    route: Json,
+    runs: Option<(&TypeMeta, &ActionMeta)>,
+) -> Result<Increment, ActionError> {
     let call = exchange.mateu.definitions().specs.sources.resolve(&call);
     let call = proxied(&exchange, &call, "a list")?;
-    if runs {
-        exchange.about_to_run().await?;
+    if let Some((owner, action)) = runs {
+        exchange.about_to_run(Some(owner), &[action.id]).await?;
     }
     let proxy = Proxy { mateu: exchange.mateu, route };
     if !each_row {

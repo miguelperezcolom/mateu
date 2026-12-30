@@ -7,6 +7,7 @@ use super::{NO_LONGER_EXISTS, Offer, id_of};
 use crate::Model;
 use crate::component::Json;
 use crate::core::build::{Node, new_id, obj, on};
+use crate::core::confirmed::Unconfirmed;
 use crate::core::drawing::{Drawing, RecordMode, is_technical_id};
 use crate::core::errors;
 use crate::core::increment::Increment;
@@ -149,7 +150,7 @@ impl<'a> Served<'a> {
                 let commands = [UiCommand::mark_as_clean(), closed].iter().map(|c| Increment::command(c.wire(target))).fold(self.done("Saved"), Increment::and);
                 return Ok(commands);
             }
-            Err(passed) if passed.find::<Forbidden>().is_some() || passed.0.is::<Answered>() => return Err(passed),
+            Err(passed) if passed.find::<Forbidden>().is_some() || passed.0.is::<Answered>() || passed.0.is::<Unconfirmed>() => return Err(passed),
             Err(error) => error,
         };
         self.ex.once.failed();
@@ -214,7 +215,7 @@ impl<'a> Served<'a> {
             }
         }
         let mut next = self.base.clone();
-        self.ex.about_to_run().await?;
+        self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
         match (facets.crud, facets.editable, facets.creatable) {
             (Some(crud), ..) => crud.save(record).await?,
             (None, Some(edit), _) if !creating => {

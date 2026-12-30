@@ -55,6 +55,7 @@ pub mod probe;
 pub mod push;
 pub mod rest;
 pub mod saved_views;
+pub mod step_up;
 pub mod uploads;
 pub mod wire;
 pub mod wizard;

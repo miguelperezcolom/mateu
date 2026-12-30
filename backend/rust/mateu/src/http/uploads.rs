@@ -259,6 +259,7 @@ impl Http {
             locale: super::language(request.header("accept-language")),
             base_url: self.base_url.clone(),
             idempotency_key: request.header(IDEMPOTENCY_KEY).map(String::from),
+            step_up_proof: request.header(super::STEP_UP).map(String::from),
             session_id: request.header(super::SESSION).map(String::from),
             client_address: request.address.clone(),
             correlation_id: self.correlation(request),

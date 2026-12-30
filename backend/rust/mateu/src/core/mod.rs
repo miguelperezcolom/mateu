@@ -3,6 +3,7 @@
 pub(crate) mod access;
 pub(crate) mod app;
 pub(crate) mod build;
+pub(crate) mod confirmed;
 pub(crate) mod drawing;
 pub(crate) mod errors;
 pub(crate) mod expression;
@@ -41,8 +42,10 @@ use crate::live::{Change, InMemoryPresence, Live, PresenceStore};
 use crate::meta::TypeMeta;
 use crate::push::{ExpoPush, Push};
 use crate::saved_views::{InMemorySavedViews, SavedViewStore};
+use crate::step_up::{StepUpProvider, Totp, TotpSecrets};
 use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
+use confirmed::{Confirmed, StepUps, Unconfirmed};
 use increment::Increment;
 use live::Followed;
 use once::{Answered, Once};
@@ -96,6 +99,7 @@ struct Parts {
     /// None: they stay in the browser.
     saved_views: Option<Box<dyn SavedViewStore>>,
     push: Option<Push>,
+    step_ups: StepUps,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
     /// The texts already said to be missing.
@@ -130,6 +134,8 @@ pub struct MateuBuilder {
     views_in_browser: Option<bool>,
     push: Option<Push>,
     expo_push: Option<bool>,
+    step_ups: Vec<Box<dyn StepUpProvider>>,
+    step_up_secret: Option<String>,
 }
 
 impl MateuBuilder {
@@ -226,6 +232,21 @@ impl MateuBuilder {
         self.expo_push = Some(on);
         self
     }
+    /// A way for the users to confirm who they are before an action with `step_up`. The first one is for those that name none.
+    pub fn step_up_provider(mut self, provider: impl StepUpProvider + 'static) -> Self {
+        self.step_ups.push(Box::new(provider));
+        self
+    }
+    /// They confirm it with the code of an authenticator app.
+    pub fn totp_secrets(self, secrets: impl TotpSecrets + 'static) -> Self {
+        self.step_up_provider(Totp::new(secrets))
+    }
+    /// What signs the proofs (`MATEU_STEP_UP_SECRET`). Several instances must share it; without it, a new one each time the
+    /// process starts.
+    pub fn step_up_secret(mut self, secret: impl Into<String>) -> Self {
+        self.step_up_secret = Some(secret.into());
+        self
+    }
     pub fn http(mut self, options: crate::http::HttpOptions) -> Self {
         self.http = options;
         self
@@ -314,6 +335,15 @@ impl MateuBuilder {
             own => own,
         };
         let definitions = definitions::Definitions::load(self.definitions, &registry, &*log)?;
+        definitions.ensure_can_wait(&registry)?;
+        let methods: Vec<_> = self.step_ups.iter().map(|p| p.method().to_string()).collect();
+        if let Some(twice) = methods.iter().enumerate().find_map(|(n, m)| methods[..n].contains(m).then_some(m)) {
+            return Err(BuildError(format!("two StepUpProviders are called '{twice}'")));
+        }
+        let step_up_secret = self.step_up_secret.filter(|s| !s.trim().is_empty()).or_else(|| set("MATEU_STEP_UP_SECRET"));
+        if step_up_secret.is_none() && !self.step_ups.is_empty() {
+            log("MATEU_STEP_UP_SECRET is not set: what confirms the users is signed with a key of this process. Several instances must share one");
+        }
         let of_the_env = || env("MATEU_SAVED_VIEWS_STORAGE").is_some_and(|v| v.trim().eq_ignore_ascii_case("browser"));
         let in_browser = self.views_in_browser.unwrap_or_else(of_the_env);
         let saved_views = (!in_browser).then(|| self.saved_views.unwrap_or_else(|| Box::<InMemorySavedViews>::default()));
@@ -338,6 +368,7 @@ impl MateuBuilder {
             documents: Documents::default(),
             saved_views,
             push,
+            step_ups: StepUps::new(self.step_ups, step_up_secret),
             swept: AtomicU64::new(0),
             keys: self.keys.unwrap_or_else(|| Box::<InMemoryKeys>::default()),
             inbox: self.inbox.unwrap_or_else(|| Box::<InMemoryInbox>::default()),
@@ -385,6 +416,9 @@ impl Mateu {
     }
     pub(crate) fn push(&self) -> Option<&Push> {
         self.0.push.as_ref()
+    }
+    pub(crate) fn step_ups(&self) -> &StepUps {
+        &self.0.step_ups
     }
     pub(crate) fn swept(&self) -> &AtomicU64 {
         &self.0.swept
@@ -454,9 +488,13 @@ impl Mateu {
     pub(crate) async fn answered(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
         let rq = Rq::read(body);
         let once = Once::new(&*self.0.keys, &rq, request);
-        let answer = match errors::caught(self.handle(&rq, request, &once, followed)).await {
+        let confirmed = Confirmed::new(&rq);
+        let answer = match errors::caught(self.handle(&rq, request, (&once, &confirmed), followed)).await {
             Ok(increment) => Ok(increment.wire()),
             Err(ActionError(error)) if error.is::<Answered>() => return Ok(error.downcast::<Answered>().map(|a| a.0).unwrap_or_default()),
+            Err(ActionError(error)) if error.is::<Unconfirmed>() => {
+                Ok(error.downcast::<Unconfirmed>().map(|u| u.answer(&rq.initiator).wire()).unwrap_or_default())
+            }
             Err(error) => match error.find::<Forbidden>() {
                 Some(refused) => {
                     self.log(&format!("Refused: {refused} [ref {}]", request.correlation_id));
@@ -471,8 +509,17 @@ impl Mateu {
         answer
     }
 
-    async fn handle(&self, rq: &Rq, request: &RequestContext, once: &Once<'_>, followed: &OnceLock<Followed>) -> Result<Increment, ActionError> {
-        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once, followed };
+    async fn handle(
+        &self,
+        rq: &Rq,
+        request: &RequestContext,
+        (once, confirmed): (&Once<'_>, &Confirmed),
+        followed: &OnceLock<Followed>,
+    ) -> Result<Increment, ActionError> {
+        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once, confirmed, followed };
+        if rq.action_id == confirmed::VERIFY {
+            return exchange.verified().await;
+        }
         let page = exchange.of_the_page();
         let rq = page.as_ref().unwrap_or(rq);
         let exchange = Exchange { rq, ..exchange };
