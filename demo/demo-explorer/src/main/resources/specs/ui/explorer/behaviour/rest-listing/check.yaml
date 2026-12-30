@@ -1,0 +1,4 @@
+type: Form
+title: Orders
+content:
+  - {type: Partial, ref: specs/ui/explorer/behaviour/rest-listing/orders.yaml}

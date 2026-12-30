@@ -8,12 +8,23 @@ description: |
   REST source here), its toolbar sits over the data and its title heads the page. `end` and `bottom` are
   `DockedPanel`s (`id`, `title`, `content`, `size`, `open`) docked beside and under the data — shown
   while open, since a YAML page has no server to toggle them (the `DataManagement` Java archetype does).
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+  All five servers load the same YAML template at `/x/page-templates/data-management-page` without a view model. Run `python3 src/main/ports/page-templates/server/prepare.py`
+  from the demo directory before starting one of them. REST rows still come from MuseumApi.
 examples:
   - title: The whole page
     route: x/page-templates/data-management-page
 pages:
   - {route: x/page-templates/data-management-page, layout: explorer/page-templates/data-management-page/loans.yaml}
 code:
+  - {label: "C#", path: src/main/ports/page-templates/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/server/app.ts}
+  - {label: "Python", path: src/main/ports/page-templates/server/app.py}
+  - {label: "Rust", path: src/main/ports/page-templates/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Prepare routes", path: src/main/ports/page-templates/server/prepare.py}
   - {label: REST source (MuseumApi), path: src/main/java/io/mateu/explorer/examples/pagetemplates/data/MuseumApi.java}
+  - {label: "Java · layout test", path: src/main/ports/page-templates/data-management-page/DataManagementPageTest.java}
+  - {label: "C# · layout test", path: src/main/ports/page-templates/data-management-page/DataManagementPageTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/page-templates/data-management-page/data-management-page.ts}
+  - {label: "Python · layout test", path: src/main/ports/page-templates/data-management-page/data_management_page.py}
+  - {label: "Rust · layout test", path: src/main/ports/page-templates/data-management-page/data_management_page.rs}

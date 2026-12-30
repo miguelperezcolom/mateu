@@ -1,7 +1,4 @@
-# The Python twin (mateu-ui): steps are NUMBERED Step(n) fields of the wizard itself; the hooks are
-# step_skippable, before_step_navigate, Draftable and @wizard_completion_action(available_from_step).
-# No step_applies (branching) hook in Python yet: the insurance step always shows, so its insurer
-# is not required here.
+# Insurance applies to international loans only.
 from enum import Enum
 from typing import Annotated
 
@@ -22,19 +19,18 @@ class Scope(Enum):
 class LoanRequestWizard(Wizard, Draftable):
     artwork: Annotated[str, Step(1), Required()] = "Water Lilies"
     scope: Annotated[Scope, Step(1), Required()] = Scope.NATIONAL
-
     institution: Annotated[str | None, Step(2), Required()] = None
     contact_email: Annotated[str | None, Step(2)] = None
-
-    insurer: Annotated[str | None, Step(3)] = None
+    insurer: Annotated[str | None, Step(3), Required()] = None
     policy_number: Annotated[str | None, Step(3)] = None
-
     notes: Annotated[str | None, Step(4)] = None
-
     result: Annotated[str, Step(5), PlainText()] = ""
 
     def step_title(self, step):
         return {1: "Artwork", 2: "Borrower", 3: "Insurance", 4: "Notes", 5: "Done"}.get(step)
+
+    def step_applies(self, step):
+        return step != 3 or self.scope == Scope.INTERNATIONAL
 
     def step_skippable(self, step):
         return step == 4

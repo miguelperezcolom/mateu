@@ -15,11 +15,24 @@ description: |
   ,Unknown,1500
   The Great Wave,Hokusai,1831
   ```
+
+  The response tests check `stereotype` for `fileUpload` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript extends ImportWizard. Rust uses a Wizard to preview valid unquoted Title,Artist,Year rows with a header. It keeps the result in page state and omits file upload and column mapping.
 examples:
   - title: Import artworks
     java: io.mateu.explorer.examples.archetypes.importwizard.ArtworkImport
 pages:
   - {route: x/archetypes/import-wizard, viewModel: io.mateu.explorer.examples.archetypes.importwizard.ArtworkImport}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/import-wizard/import-wizard.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/import-wizard/import_wizard.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-import-wizard/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-import-wizard/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-import-wizard/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-import-wizard/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-import-wizard/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/archetypes/import-wizard/ArtworkImport.cs}
   - {label: Python, path: src/main/ports/archetypes/import-wizard/artwork_import.py}
+wireCheck: ["stereotype", "fileUpload"]

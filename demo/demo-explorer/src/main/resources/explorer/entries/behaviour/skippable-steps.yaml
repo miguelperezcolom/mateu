@@ -12,6 +12,20 @@ description: |
 
   **Try it:** type `admin` as user name and press **Next** — refused ("'admin' is reserved"); type
   another name, **Next**; on Interests press **Skip** with the field empty — you move on.
+
+  The loan tabs compare a second wizard in five languages. Notes is optional and a blocked borrower stops navigation.
+
+  The native examples use numbered step fields for the same wizard.
 examples:
   - title: "Sign up"
     java: io.mateu.explorer.examples.behaviour.skippablesteps.SignupWizard
+code:
+  - {label: "C#", path: src/main/ports/behaviour/skippable-steps/SignupWizard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/skippable-steps/skippable-steps.ts}
+  - {label: "Python", path: src/main/ports/behaviour/skippable-steps/signup_wizard.py}
+  - {label: "Rust", path: src/main/ports/behaviour/skippable-steps/signup_wizard.rs}
+  - {label: "Java · loan", path: src/main/java/io/mateu/explorer/examples/archetypes/wizard/LoanRequestWizard.java}
+  - {label: "C# · loan", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
+  - {label: "TypeScript · loan", path: src/main/ports/archetypes/wizard/loan-request-wizard.ts}
+  - {label: "Python · loan", path: src/main/ports/archetypes/wizard/loan_request_wizard.py}
+  - {label: "Rust · loan", path: src/main/ports/archetypes/wizard/loan_request_wizard.rs}

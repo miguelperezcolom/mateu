@@ -19,6 +19,11 @@ description: |
 
   > **Known issue (3.0-beta.64):** the failed first load (the 404) is silent — no error is shown,
   > although a failed call is documented to show what the service said. Reported.
+
+  The layout tests open the shared YAML and check for `Forecast` in the response.
+  They do not execute browser actions or call the demo API.
+
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/sample-data/forecast` from the demo directory. Run ExplorerDemoApi separately for live data.
 knownIssue: >-
   3.0-beta.64: a listing whose first load fails (404) shows no error.
 probeAllows: ["status of 404"]   # done on purpose (see the description)
@@ -28,4 +33,14 @@ examples:
 pages:
   - {route: x/behaviour/sample-data/forecast, layout: explorer/behaviour/sample-data/forecast.yaml}
 code:
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/sample-data/SampleDataTest.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/sample-data/SampleDataTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/sample-data/sample_data.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/sample-data/sample_data.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/sample-data/sample_data.rs}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}

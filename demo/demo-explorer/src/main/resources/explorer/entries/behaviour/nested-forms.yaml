@@ -11,6 +11,19 @@ description: |
 
   Try it: press **Validate** on the *Billing address* title row; change the *Email* of the contact
   and press **Save** — the parent sees the nested values.
+
+  [Compare the nested-form-action-deep test](/conformance/nested-form-action-deep) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: A customer with nested parts
     java: io.mateu.explorer.examples.behaviour.nestedforms.CustomerForm
+code:
+  - {label: "C#", path: src/main/ports/behaviour/nested-forms/CustomerForm.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/nested-forms/nested-forms.ts}
+  - {label: "Python", path: src/main/ports/behaviour/nested-forms/customer_form.py}
+  - {label: "Rust", path: src/main/ports/behaviour/nested-forms/customer_form.rs}
+  - {label: "Java · test", path: target/contract-sources/nested-form-action-deep/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/nested-form-action-deep/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/nested-form-action-deep/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/nested-form-action-deep/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/nested-form-action-deep/fixture.rs}

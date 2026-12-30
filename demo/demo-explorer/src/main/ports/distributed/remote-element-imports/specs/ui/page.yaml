@@ -1,0 +1,8 @@
+type: Form
+title: Remote element
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/inventory
+    route: "/element"
+    consumedRoute: ""
+    resolve: CLIENT

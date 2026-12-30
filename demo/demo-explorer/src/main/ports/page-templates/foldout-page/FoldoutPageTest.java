@@ -1,0 +1,15 @@
+// Check the template emitted for the shared YAML layout.
+import io.mateu.test.MateuTest;
+import java.nio.file.Path;
+import java.util.Map;
+
+public class FoldoutPageTest {
+  public static void main(String[] args) {
+    try (var app = MateuTest.builder().specs(Path.of("src/main/resources")).start()) {
+      var page = app.open("/explorer/page-templates/foldout-page/exhibition");
+      var metadata = (Map<?, ?>) page.component().get("metadata");
+      var template = (Map<?, ?>) metadata.get("template");
+      if (!"FoldoutPage".equals(template.get("type"))) throw new AssertionError(template);
+    }
+  }
+}

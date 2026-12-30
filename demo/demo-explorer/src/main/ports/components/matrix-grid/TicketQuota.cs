@@ -1,5 +1,4 @@
-// The C# twin (Mateu.NET): an editable quota row and clickable "sold" cells; both actions get
-// _rowId, _columnId and _value.
+// Keep the seven daily quotas in one text field between actions.
 using System.Text.Json;
 using Mateu.Dtos;
 using Mateu.Uidl;
@@ -10,13 +9,13 @@ public class TicketQuota : IComponentTreeSupplier
     static readonly DateOnly From = new(2026, 11, 9);
     static readonly int[] Sold = [120, 95, 140, 180, 210, 260, 240];
 
-    /// <summary>day (ISO date) → quota: the editable state.</summary>
-    public Dictionary<string, int> Quota { get; set; } = new();
+    public string Quota { get; set; } = "250,250,250,250,250,250,250";
 
     public IComponent Component()
     {
         var days = Enumerable.Range(0, Sold.Length).Select(i => From.AddDays(i)).ToList();
-        int QuotaOf(DateOnly d) => Quota.GetValueOrDefault(d.ToString("yyyy-MM-dd"), 250);
+        var quotas = Quota.Split(',').Select(int.Parse).ToArray();
+        int QuotaOf(DateOnly d) => quotas[d.DayNumber - From.DayNumber];
         return new MatrixGrid
         {
             RowHeaderLabel = "Timed entry · 10:00",
@@ -43,10 +42,14 @@ public class TicketQuota : IComponentTreeSupplier
         rq.Parameters.TryGetValue(key, out var v) && v is JsonElement e ? e.ToString() : null;
 
     [Action]
-    public Message QuotaEdited(RunActionRqDto rq)
+    public object QuotaEdited(RunActionRqDto rq)
     {
-        Quota[P(rq, "_columnId")!] = int.Parse(P(rq, "_value")!);
-        return new Message($"Quota for {P(rq, "_columnId")} is now {P(rq, "_value")}");
+        var index = DateOnly.Parse(P(rq, "_columnId")!).DayNumber - From.DayNumber;
+        var quotas = Quota.Split(',');
+        if (index < 0 || index >= quotas.Length) return new Message("Unknown day");
+        quotas[index] = int.Parse(P(rq, "_value")!).ToString();
+        Quota = string.Join(",", quotas);
+        return this;
     }
 
     [Action]

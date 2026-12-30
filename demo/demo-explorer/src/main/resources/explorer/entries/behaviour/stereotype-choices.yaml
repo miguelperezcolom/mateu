@@ -13,9 +13,21 @@ description: |
 
   Try it: open **Floor** — the last option is *Penthouse ✨* (its `@Label`); pick two **Extras** and
   press **Save** — the server receives the constants.
+
+  [Compare the small-enum-radio test](/conformance/small-enum-radio) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  Rust supplies labelled options from Page. TypeScript uses the default label for TOP.
 examples:
   - title: Room preferences
     java: io.mateu.explorer.examples.behaviour.stereotypechoices.RoomPreferences
 code:
   - {label: "C#", path: src/main/ports/behaviour/stereotype-choices/RoomPreferences.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/stereotype-choices/room-preferences.ts}
   - {label: Python, path: src/main/ports/behaviour/stereotype-choices/room_preferences.py}
+  - {label: "Rust", path: src/main/ports/behaviour/stereotype-choices/room_preferences.rs}
+  - {label: "Java · test", path: target/contract-sources/small-enum-radio/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/small-enum-radio/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/small-enum-radio/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/small-enum-radio/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/small-enum-radio/fixture.rs}

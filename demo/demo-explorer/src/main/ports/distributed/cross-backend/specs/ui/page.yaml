@@ -1,0 +1,8 @@
+type: Form
+title: Sales reports
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8644
+    route: "/reports/sales"
+    consumedRoute: ""
+    resolve: CLIENT

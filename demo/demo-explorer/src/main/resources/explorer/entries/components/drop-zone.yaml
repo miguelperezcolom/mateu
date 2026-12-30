@@ -11,6 +11,16 @@ description: |
   hold any content.
 
   Try: drag an artwork (or several checked ones) onto a crate.
+
+  All five languages build the DropZone through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.dropzone.DeclaredLoanCrate
   - title: In Java
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.dropzone.PackLoans
+code:
+  - {label: "C#", path: src/main/ports/components/drop-zone/LoanCrate.cs}
+  - {label: "TypeScript", path: src/main/ports/components/drop-zone/loan-crate.ts}
+  - {label: "Python", path: src/main/ports/components/drop-zone/loan_crate.py}
+  - {label: "Rust", path: src/main/ports/components/drop-zone/loan_crate.rs}

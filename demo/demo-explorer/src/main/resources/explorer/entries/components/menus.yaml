@@ -12,10 +12,20 @@ description: |
   - **ContextMenu** — wraps any component and opens on right click (`activateOnLeftClick` for a
     left click too).
   - **Directory** — sections of plain links, for a landing page.
+
+  All five languages build the MenuBar through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.menus.DeclaredExplorerMenu
   - title: In YAML
     yaml: specs/ui/explorer/components/menus/menus.yaml
   - title: In Java
+    tab: "Java · three menus"
     java: io.mateu.explorer.examples.components.menus.CollectionMenus
     embed: inline
 doc: https://mateu.io/java-ui-definition/components/directory/
+code:
+  - {label: "C#", path: src/main/ports/components/menus/ExplorerMenu.cs}
+  - {label: "TypeScript", path: src/main/ports/components/menus/explorer-menu.ts}
+  - {label: "Python", path: src/main/ports/components/menus/explorer_menu.py}
+  - {label: "Rust", path: src/main/ports/components/menus/explorer_menu.rs}

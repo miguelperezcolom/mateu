@@ -24,6 +24,16 @@ description: |
   below follows the same role (the browser keeps the choice and sends it with every request; reload
   it after switching), and so does the last example: a route with `access: {roles: [manager]}`,
   refused unless you are a manager.
+
+  [Compare the access-annotations test](/conformance/access-annotations) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  The layout tests open the shared YAML and check for `employeeName` in the response.
+  They do not execute browser actions or call the demo API.
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/permissions/yaml-payroll` from the demo directory. The Java role switcher is separate.
+
+  The native payroll forms use the roles supplied by the host. The Java demo adds a role picker and an identity display.
 probeAllows: ["status of 403"]   # done on purpose (see the description)
 examples:
   - title: The role switcher (an app with an @AppContext selector)
@@ -36,6 +46,24 @@ examples:
 pages:
   - {route: x/behaviour/permissions/yaml, layout: explorer/behaviour/permissions/yaml-payroll.yaml}
 code:
+  - {label: "C#", path: src/main/ports/behaviour/permissions/PayrollRecord.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/permissions/payroll_record.ts}
+  - {label: "Python", path: src/main/ports/behaviour/permissions/payroll_record.py}
+  - {label: "Rust", path: src/main/ports/behaviour/permissions/payroll_record.rs}
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · layout", path: src/main/ports/behaviour/permissions/PermissionsTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/permissions/PermissionsTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/permissions/permissions.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/permissions/permissions.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/permissions/permissions.rs}
+  - {label: "Java · test", path: target/contract-sources/access-annotations/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/access-annotations/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/access-annotations/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/access-annotations/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/access-annotations/fixture.rs}
   - {label: "Java · PermissionsDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/permissions/PermissionsDemoApp.java}
   - {label: "Java · PayrollRecord", path: src/main/java/io/mateu/explorer/examples/behaviour/permissions/PayrollRecord.java}
   - {label: "YAML · routes (access:)", path: src/main/resources/specs/ui/explorer/behaviour/permissions/routes.yaml}

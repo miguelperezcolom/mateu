@@ -10,9 +10,23 @@ description: |
 
   **Try it:** open the embedded app on its own (link above it), press **Ctrl+K**, type `acme` and pick
   **Acme Corp**, then type `order`.
+
+  [Compare the app-extras test](/conformance/app-extras) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  TypeScript and Rust build the menu in code. Rust advertises global search without a record provider. TypeScript exposes the search function, but the SDK only advertises the capability.
 examples:
   - title: "Records in the palette"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.globalsearch.GlobalSearchIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/global-search/GlobalSearchDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/global-search/global-search.ts}
+  - {label: "Python", path: src/main/ports/behaviour/global-search/global_search_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/global-search/global_search_demo_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-extras/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-extras/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-extras/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-extras/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-extras/fixture.rs}
   - {label: "Java · GlobalSearchDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/globalsearch/GlobalSearchDemoApp.java}

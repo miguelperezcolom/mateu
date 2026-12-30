@@ -1,0 +1,13 @@
+type: Form
+title: Welcome screens
+content:
+  - type: MicroFrontend
+    baseUrl: /fed
+    route: "/welcome"
+    consumedRoute: ""
+    resolve: CLIENT
+  - type: MicroFrontend
+    baseUrl: /yaml-mount
+    route: "/welcome"
+    consumedRoute: ""
+    resolve: CLIENT

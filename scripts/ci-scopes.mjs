@@ -85,6 +85,9 @@ export const RULES = [
   ['e2e/', BROWSER],
 
   // demos: built by examples.yml; these few are read here too
+  // the Explorer's examples in the other languages: each port's suite compiles and answers its own
+  // (.NET's is dotnet-tests, on the java scope)
+  ['demo/demo-explorer/src/main/ports/', ['python', 'typescript', 'rust', 'java']],
   ['demo/demo-vb/', ['vb']],
   ['demo/sites/', ['frontend']], // libs/mateu's pageIcons test, the notices check
   ['demo/demo-starwars/', ['frontend']], // the visual editor's tests read its specs/ui

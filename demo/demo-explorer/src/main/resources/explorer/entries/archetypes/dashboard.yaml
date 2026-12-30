@@ -9,6 +9,11 @@ description: |
   Extend `Dashboard` and declare fields: consecutive `MetricCard`s become the KPI band, `@Panel`
   component fields become titled tiles on a responsive grid. No layout code. A card with an
   `actionId` is clickable and runs the `@Action` of that name.
+
+  [Compare the dashboard test](/conformance/dashboard) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  Rust infers the dashboard from the metrics and panel. Both Rust and TypeScript build the chart with the SDK wire types.
 examples:
   - title: Museum operations
     java: io.mateu.explorer.examples.archetypes.dashboard.MuseumDashboard
@@ -16,4 +21,11 @@ pages:
   - {route: x/archetypes/dashboard, viewModel: io.mateu.explorer.examples.archetypes.dashboard.MuseumDashboard}
 code:
   - {label: "C#", path: src/main/ports/archetypes/dashboard/MuseumDashboard.cs}
+  - {label: "TypeScript", path: src/main/ports/archetypes/dashboard/dashboard.ts}
   - {label: Python, path: src/main/ports/archetypes/dashboard/museum_dashboard.py}
+  - {label: "Rust", path: src/main/ports/archetypes/dashboard/museum_dashboard.rs}
+  - {label: "Java · test", path: target/contract-sources/dashboard/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/dashboard/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/dashboard/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/dashboard/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/dashboard/fixture.rs}

@@ -11,9 +11,19 @@ description: |
 
   Try it: press **Error** — the toast stays until you close it. Press **Mark clean**: *Room 214*
   reads *Clean*; press **Undo** on the toast and it is *Dirty* again.
+
+  [Compare the action-effects test](/conformance/action-effects) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: The housekeeping board
     java: io.mateu.explorer.examples.behaviour.messages.HousekeepingBoard
 code:
   - {label: "C#", path: src/main/ports/behaviour/messages/HousekeepingBoard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/messages/housekeeping.ts}
   - {label: Python, path: src/main/ports/behaviour/messages/housekeeping_board.py}
+  - {label: "Rust", path: src/main/ports/behaviour/messages/housekeeping_board.rs}
+  - {label: "Java · test", path: target/contract-sources/action-effects/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/action-effects/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/action-effects/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/action-effects/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/action-effects/fixture.rs}

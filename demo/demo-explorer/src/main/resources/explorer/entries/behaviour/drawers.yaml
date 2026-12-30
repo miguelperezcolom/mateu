@@ -15,6 +15,21 @@ description: |
   Try it: open the general drawer and press ⤢ — it widens; press › — you land on the next entry.
   Open the bottom drawer and fold it with its handle. Open the modeless one and type in *Note*
   on the page behind it.
+
+  [Compare the drawer test](/conformance/drawer) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  The four port examples use one text block for the order details and omit the cross-page peer links.
 examples:
   - title: Drawers
     java: io.mateu.explorer.examples.behaviour.drawers.DrawersDemo
+code:
+  - {label: "C#", path: src/main/ports/behaviour/drawers/DrawersDemo.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/drawers/drawers.ts}
+  - {label: "Python", path: src/main/ports/behaviour/drawers/drawers_demo.py}
+  - {label: "Rust", path: src/main/ports/behaviour/drawers/drawers_demo.rs}
+  - {label: "Java · test", path: target/contract-sources/drawer/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/drawer/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/drawer/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/drawer/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/drawer/fixture.rs}

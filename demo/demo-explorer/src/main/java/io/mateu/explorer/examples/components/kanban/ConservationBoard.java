@@ -79,8 +79,8 @@ public class ConservationBoard implements ComponentTreeSupplier {
 
   /** Runs when a card is clicked (its actionId). */
   public Message openTask(HttpRequest httpRequest) {
-    var p = httpRequest.runActionRq().parameters();
-    return new Message("Opened " + p);
+    var card = (Map<?, ?>) httpRequest.runActionRq().parameters().get("_clickedCard");
+    return new Message("Opened " + title((String) card.get("id")));
   }
 
   static String title(String cardId) {

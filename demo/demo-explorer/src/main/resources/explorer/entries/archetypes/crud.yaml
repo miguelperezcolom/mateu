@@ -9,6 +9,9 @@ description: |
   `Creatable` (New + `/new`), `Deletable` (selection + Delete). `Crud<…>` is the full pack; this one
   declares search, view, create and delete only — so there is no Edit button and no edit route. A plain
   class declaring an interaction capability is promoted to the CRUD mediator: no orchestrator to extend.
+
+  [Compare the crud test](/conformance/crud) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: The whole CRUD
     description: Try it — search, open a record, create one. It is a whole page, so it runs embedded here and opens on its own too.
@@ -17,4 +20,11 @@ pages:
   - {route: x/archetypes/crud, viewModel: io.mateu.explorer.examples.archetypes.crud.LenderListing}
 code:
   - {label: "C#", path: src/main/ports/archetypes/crud/LenderListing.cs}
+  - {label: "TypeScript", path: src/main/ports/archetypes/crud/crud.ts}
   - {label: Python, path: src/main/ports/archetypes/crud/lender_listing.py}
+  - {label: "Rust", path: src/main/ports/archetypes/crud/lender_listing.rs}
+  - {label: "Java · test", path: target/contract-sources/crud/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/crud/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/crud/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/crud/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/crud/fixture.rs}

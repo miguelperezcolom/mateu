@@ -16,11 +16,25 @@ description: |
   **Try it:** in the embedded app pick a **Year**, then open **Hotel**, type `lis` (the server
   answers the search) and pick one. The screen shows both values, read on the server; **Ask the
   server** echoes what the request carried.
+
+  [Compare the app-context test](/conformance/app-context) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  The ports supply all forty hotel options at once. Java also demonstrates server-side lookup and request context.
 examples:
   - title: "Hotel + year selectors"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.appcontext.AppContextIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/app-context/AppContextDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/app-context/app-context.ts}
+  - {label: "Python", path: src/main/ports/behaviour/app-context/app_context_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/app-context/app_context_demo_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-context/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-context/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-context/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-context/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-context/fixture.rs}
   - {label: "Java · AppContextDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/appcontext/AppContextDemoApp.java}
   - {label: "Java · Hotels (searchable)", path: src/main/java/io/mateu/explorer/examples/behaviour/appcontext/Hotels.java}
   - {label: "Java · FiscalYear", path: src/main/java/io/mateu/explorer/examples/behaviour/appcontext/FiscalYear.java}

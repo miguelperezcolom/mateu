@@ -15,11 +15,30 @@ description: |
 
   Try it: open the links — `?currency=USD&nights=3` overrides the defaults, but `?channel=staff`
   cannot move the pinned *web* channel.
+
+  [Compare the definition-path-params test](/conformance/definition-path-params) with its shared YAML and expected response.
+
+  The response tests check `url` for `/x/behaviour/route-params/web/palma?currency=USD&nights=3` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  Rust reads fixed parameters from the route table and repeats the defaults in RateQuote because code-bound routes skip defaultParams. The other four examples declare the routes in code.
 examples:
   - title: The links to try
     java: io.mateu.explorer.examples.behaviour.routeparams.RateLinks
 code:
+  - {label: "C#", path: src/main/ports/behaviour/route-params/RateRoutes.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/route-params/rate-routes.ts}
+  - {label: Python, path: src/main/ports/behaviour/route-params/rate_routes.py}
+  - {label: "Rust", path: src/main/ports/behaviour/route-params/rate_quote.rs}
+  - {label: "Rust · routes", path: src/main/ports/behaviour/route-params/specs/rust/routes.yaml}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/route-params/rate_routes.rs}
+  - {label: "YAML · routes", path: src/main/ports/behaviour/route-params/specs/ui/routes.yaml}
+  - {label: "YAML · rate", path: src/main/ports/behaviour/route-params/specs/ui/rate.yaml}
+  - {label: "Java · response", path: target/contract-sources/wire-route-params/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-route-params/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-route-params/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-route-params/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-route-params/ResponseTest.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/routeparams/RateRoutes.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/routeparams/RateQuote.java}
-  - {label: "C#", path: src/main/ports/behaviour/route-params/RateRoutes.cs}
-  - {label: Python, path: src/main/ports/behaviour/route-params/rate_routes.py}
+wireCheck: ["url", "/x/behaviour/route-params/web/palma?currency=USD&nights=3"]

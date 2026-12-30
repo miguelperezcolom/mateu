@@ -13,10 +13,24 @@ description: |
 
   Try it: in the framed app open **Hotels (3)** and pick *Lisbon* — the page reads *Hotel Lisbon*
   and its URL ends in `/hotels/lisbon`.
+
+  [Compare the app-in-code test](/conformance/app-in-code) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  Rust declares the parameterized route on the page. The other ports use route suppliers.
 examples:
   - title: A chain whose hotels come from data
     java: io.mateu.explorer.examples.behaviour.menusincode.HotelChainPreview
 code:
+  - {label: "C#", path: src/main/ports/behaviour/menus-in-code/HotelChainApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/menus-in-code/menus-in-code.ts}
+  - {label: "Python", path: src/main/ports/behaviour/menus-in-code/hotel_chain_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/menus-in-code/hotel_chain_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-in-code/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-in-code/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-in-code/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-in-code/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-in-code/fixture.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/menusincode/HotelChainApp.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/menusincode/HotelRoutes.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/menusincode/HotelPage.java}

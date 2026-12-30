@@ -10,10 +10,27 @@ description: |
 
   Try it: the first frame (no home declared) opens on *Rooms*; the second, whose app returns
   `"guests"`, opens on *Guests* although it is the second entry.
+
+  The response tests check `src` for `/x/behaviour/shell-variants/top` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  The C# and Python apps use the shared pages below. Put pages.py next to the Python app in the same package.
+
+  TypeScript and Rust build the menu and home route with AppShell.
 examples:
   - title: Default vs declared home
     java: io.mateu.explorer.examples.behaviour.homeroutes.HomePreviews
 code:
+  - {label: "TypeScript", path: src/main/ports/behaviour/home-routes/home-routes.ts}
+  - {label: "Rust", path: src/main/ports/behaviour/home-routes/concierge_app.rs}
+  - {label: "C# · pages", path: src/main/ports/behaviour/shell-variants/Pages.cs}
+  - {label: "Python · pages", path: src/main/ports/behaviour/shell-variants/pages.py}
+  - {label: "Java · response", path: target/contract-sources/wire-home-routes/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-home-routes/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-home-routes/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-home-routes/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-home-routes/ResponseTest.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/homeroutes/ConciergeApp.java}
   - {label: "C#", path: src/main/ports/behaviour/home-routes/ConciergeApp.cs}
   - {label: Python, path: src/main/ports/behaviour/home-routes/concierge_app.py}
+wireCheck: ["src", "/x/behaviour/shell-variants/top"]

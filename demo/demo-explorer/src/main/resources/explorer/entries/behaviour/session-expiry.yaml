@@ -14,12 +14,27 @@ description: |
 
   **Try it:** type something in **Notes**, press **1. Expire my session**, then **2. Save**: a dialog
   asks you to sign in again (OK); the save then completes with what you typed.
+
+  The response tests check `baseUrl` for `/apps/session-expiry` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  Each SDK builds the micro frontend in code and loads the Java demo from the same origin.
 examples:
   - title: "Expire, then save"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.sessionexpiry.SessionExpiryIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/session-expiry/SessionExpiryIsland.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/session-expiry/session-expiry.ts}
+  - {label: "Python", path: src/main/ports/behaviour/session-expiry/session_expiry_island.py}
+  - {label: "Rust", path: src/main/ports/behaviour/session-expiry/session_expiry_island.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-session-expiry/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-session-expiry/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-session-expiry/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-session-expiry/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-session-expiry/ResponseTest.rs}
   - {label: "Java · LongForm", path: src/main/java/io/mateu/explorer/examples/behaviour/sessionexpiry/LongForm.java}
   - {label: "JS · handler.js (the re-auth flow)", path: src/main/resources/specs/ui/explorer/behaviour/session-expiry/handler.js}
   - {label: "Java · DemoTokenGuard (demo 401)", path: src/main/java/io/mateu/explorer/examples/behaviour/sessionexpiry/DemoTokenGuard.java}
   - {label: "Java · SessionExpiryDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/sessionexpiry/SessionExpiryDemoApp.java}
+wireCheck: ["baseUrl", "/apps/session-expiry"]

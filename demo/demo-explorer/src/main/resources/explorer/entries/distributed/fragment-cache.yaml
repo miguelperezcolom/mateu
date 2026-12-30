@@ -19,10 +19,25 @@ description: |
 
   **Try it:** each remote counts its renders. Reload this page a few times: *render* of the
   uncached island grows on every load; the shared one stays the same for 30 s.
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
+
+  C#, TypeScript and Python request server resolution through the host’s remote registry. Register the C# catalog as an IRemoteCatalogSupplier service and load the entire TypeScript or Python module so the SDK discovers the registered URLs. Unreachable registered services fall back to client resolution. Rust emits client placeholders only.
 examples:
   - title: Three cache policies
     java: io.mateu.explorer.examples.distributed.fragmentcache.FragmentCaches
 code:
+  - {label: "C#", path: src/main/ports/distributed/fragment-cache/FragmentCaches.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/fragment-cache/fragment-cache-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/fragment-cache/fragment_caches_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/fragment-cache/fragment_caches_page.rs}
+  - {label: "YAML · layout", path: src/main/ports/distributed/fragment-cache/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/fragment-cache/FragmentCacheTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/fragment-cache/FragmentCacheTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/fragment-cache/fragment_cache.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/fragment-cache/fragment_cache.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/fragment-cache/fragment_cache.rs}
   - {label: "Java · shared", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/fragments/SharedCachedFragment.java}
   - {label: "Java · per user", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/fragments/PerUserCachedFragment.java}
   - {label: "Java · uncached", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/fragments/UncachedFragment.java}

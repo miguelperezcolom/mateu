@@ -8,11 +8,24 @@ description: |
   `recordLabel()`; the first record is selected), the selected record's `overview(row)` below and its
   contextual `info(row)` panel beside it (`infoWidth()`; `display()` can switch the info slot off or
   promote it). Switching records re-renders in place.
+
+  The response tests check `actionId` for `switchRecord` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript uses GeneralOverview. Rust builds the header and cards and uses three buttons to switch museums.
 examples:
   - title: Museums
     java: io.mateu.explorer.examples.archetypes.generaloverview.MuseumOverview
 pages:
   - {route: x/archetypes/general-overview, viewModel: io.mateu.explorer.examples.archetypes.generaloverview.MuseumOverview}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/general-overview/general-overview.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/general-overview/general_overview.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-general-overview/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-general-overview/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-general-overview/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-general-overview/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-general-overview/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/archetypes/general-overview/MuseumOverview.cs}
   - {label: Python, path: src/main/ports/archetypes/general-overview/museum_overview.py}
+wireCheck: ["actionId", "switchRecord"]

@@ -10,6 +10,28 @@ description: |
   **Try it:** type a guest name, **Next**, change the room to Suite and the nights to 4, **Back** — the
   name is still there; **Next**, **Next**, tick breakfast and **Book**: the confirmation sums up all
   three steps.
+
+  [Compare the wizard-step-2 test](/conformance/wizard-step-2) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  The loan tabs compare a second wizard in five languages. The final step uses the artwork and institution entered earlier.
+
+  The native examples use numbered step fields for the same wizard.
 examples:
   - title: "Room booking"
     java: io.mateu.explorer.examples.behaviour.crossstepstate.BookingWizard
+code:
+  - {label: "C#", path: src/main/ports/behaviour/cross-step-state/BookingWizard.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/cross-step-state/cross-step-state.ts}
+  - {label: "Python", path: src/main/ports/behaviour/cross-step-state/booking_wizard.py}
+  - {label: "Rust", path: src/main/ports/behaviour/cross-step-state/booking_wizard.rs}
+  - {label: "Java · loan", path: src/main/java/io/mateu/explorer/examples/archetypes/wizard/LoanRequestWizard.java}
+  - {label: "C# · loan", path: src/main/ports/archetypes/wizard/LoanRequestWizard.cs}
+  - {label: "TypeScript · loan", path: src/main/ports/archetypes/wizard/loan-request-wizard.ts}
+  - {label: "Python · loan", path: src/main/ports/archetypes/wizard/loan_request_wizard.py}
+  - {label: "Rust · loan", path: src/main/ports/archetypes/wizard/loan_request_wizard.rs}
+  - {label: "Java · test", path: target/contract-sources/wizard-step-2/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/wizard-step-2/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/wizard-step-2/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/wizard-step-2/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/wizard-step-2/fixture.rs}

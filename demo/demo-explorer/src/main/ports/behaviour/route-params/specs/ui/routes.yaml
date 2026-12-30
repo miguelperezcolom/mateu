@@ -1,0 +1,10 @@
+type: Routes
+routes:
+  - route: rates/web/:hotel
+    layout: rate.yaml
+    fixedParams: {channel: web}
+    defaultParams: {currency: EUR, nights: 1}
+  - route: rates/agents/:hotel
+    layout: rate.yaml
+    fixedParams: {channel: travel agents}
+    defaultParams: {currency: EUR, nights: 1}

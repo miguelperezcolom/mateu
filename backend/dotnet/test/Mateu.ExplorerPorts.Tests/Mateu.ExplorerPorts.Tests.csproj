@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The C# examples of the Explorer, compiled by the tests, each folder on its own (two examples may
+       have a class of the same name), and answered. No coverlet: what this project runs of Mateu must
+       not count towards (or against) the packages' coverage floors. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Mateu.Core/Mateu.Core.csproj" />
+    <ProjectReference Include="../../src/Mateu.AspNetCore/Mateu.AspNetCore.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

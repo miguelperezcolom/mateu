@@ -1,0 +1,8 @@
+type: Form
+title: Stock monitor
+content:
+  - type: MicroFrontend
+    baseUrl: http://localhost:8641/inventory
+    route: "/stock"
+    consumedRoute: ""
+    resolve: CLIENT

@@ -13,6 +13,20 @@ description: |
   **Try it:** click the browser's address bar, press **Tab** once: "Skip to content" appears top-left;
   press **Enter** and **Tab** again — you are in the content, not the menu. A screen reader's landmarks
   list (VoiceOver: ⌃⌥U) shows "main".
+
+  The response tests check `actionId` for `iAmInTheContent` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
 examples:
   - title: "Content after the menu"
     java: io.mateu.explorer.examples.behaviour.skiplink.Landmarks
+wireCheck: ["actionId", "iAmInTheContent"]
+code:
+  - {label: "C#", path: src/main/ports/behaviour/skip-link/Landmarks.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/skip-link/skip-link.ts}
+  - {label: "Python", path: src/main/ports/behaviour/skip-link/landmarks.py}
+  - {label: "Rust", path: src/main/ports/behaviour/skip-link/landmarks.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-skip-link/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-skip-link/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-skip-link/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-skip-link/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-skip-link/ResponseTest.rs}

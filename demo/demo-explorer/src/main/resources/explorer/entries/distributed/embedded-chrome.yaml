@@ -15,8 +15,23 @@ description: |
 
   **Try it:** the same remote page three times below — the window title stays the Explorer's; press
   *Refresh* in the COMPACT one (it runs on the remote).
+
+  The five layout tests check the shared CLIENT declaration at the default demo URLs.
+  Only the live setup exercises the remote and its browser or server policies.
+
+  C#, TypeScript and Python request server resolution through the host’s remote registry. Register the C# catalog as an IRemoteCatalogSupplier service and load the entire TypeScript or Python module so the SDK discovers the registered URLs. Unreachable registered services fall back to client resolution. Rust emits client placeholders only.
 examples:
   - title: One remote page, three chromes
     java: io.mateu.explorer.examples.distributed.embeddedchrome.EmbeddedChromes
 code:
+  - {label: "C#", path: src/main/ports/distributed/embedded-chrome/EmbeddedChromes.cs}
+  - {label: "TypeScript", path: src/main/ports/distributed/embedded-chrome/embedded-chrome-page.ts}
+  - {label: "Python", path: src/main/ports/distributed/embedded-chrome/embedded_chromes_page.py}
+  - {label: "Rust", path: src/main/ports/distributed/embedded-chrome/embedded_chromes_page.rs}
+  - {label: "YAML · layout", path: src/main/ports/distributed/embedded-chrome/specs/ui/page.yaml}
+  - {label: "Java · layout", path: src/main/ports/distributed/embedded-chrome/EmbeddedChromeTest.java}
+  - {label: "C# · layout", path: src/main/ports/distributed/embedded-chrome/EmbeddedChromeTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/distributed/embedded-chrome/embedded_chrome.ts}
+  - {label: "Python · layout", path: src/main/ports/distributed/embedded-chrome/embedded_chrome.py}
+  - {label: "Rust · layout", path: src/main/ports/distributed/embedded-chrome/embedded_chrome.rs}
   - {label: "Java · the remote page", path: remotes/java-remote/src/main/java/io/mateu/explorer/remote/fragments/ChromePage.java}

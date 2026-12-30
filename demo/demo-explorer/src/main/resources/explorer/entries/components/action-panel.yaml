@@ -13,9 +13,18 @@ description: |
   depends on the record's state.
 
   Try: open the panel (or press Ctrl+I) and pick an action.
+
+  All five languages build the ActionPanel through its component API because none has a dedicated annotation.
 examples:
+  - title: In Java — with components
+    java: io.mateu.explorer.examples.components.actionpanel.DeclaredLoanActions
   - title: In Java
+    tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.actionpanel.ArtworkActions
 code:
-  - {label: "C#", path: src/main/ports/components/action-panel/ArtworkActions.cs}
-  - {label: Python, path: src/main/ports/components/action-panel/artwork_actions.py}
+  - {label: "C#", path: src/main/ports/components/action-panel/LoanActions.cs}
+  - {label: "TypeScript", path: src/main/ports/components/action-panel/loan-actions.ts}
+  - {label: "Python", path: src/main/ports/components/action-panel/loan_actions.py}
+  - {label: "Rust", path: src/main/ports/components/action-panel/loan_actions.rs}
+  - {label: "C# · actions", path: src/main/ports/components/action-panel/ArtworkActions.cs}
+  - {label: "Python · actions", path: src/main/ports/components/action-panel/artwork_actions.py}

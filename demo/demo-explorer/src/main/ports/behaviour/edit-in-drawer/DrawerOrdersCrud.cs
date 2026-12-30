@@ -2,7 +2,7 @@
 // Display turns on "Save and next"; a UserFacingException from Save shows inside the drawer.
 using Mateu.Uidl;
 
-public class Order
+public class DrawerOrder
 {
     public string Id { get; set; } = "";
     public string Customer { get; set; } = "";
@@ -10,20 +10,20 @@ public class Order
 }
 
 [UI("orders"), Title("Orders — edit in a drawer")]
-public class DrawerOrdersCrud : Crud<Order>
+public class DrawerOrdersCrud : Crud<DrawerOrder>
 {
-    static readonly List<Order> Store = Enumerable.Range(0, 50)
-        .Select(i => new Order { Id = $"ORD-{1001 + i}", Customer = $"Customer {i}", Amount = 25 + i * 37 % 480 }).ToList();
+    static readonly List<DrawerOrder> Store = Enumerable.Range(0, 50)
+        .Select(i => new DrawerOrder { Id = $"ORD-{1001 + i}", Customer = $"Customer {i}", Amount = 25 + i * 37 % 480 }).ToList();
 
     public override bool EditInDrawer => true;
 
     public override CrudDisplay Display => CrudDisplay.Defaults with { SaveAndNext = Toggle.On };
 
-    public override IEnumerable<Order> Fetch(string? search) => Store;
+    public override IEnumerable<DrawerOrder> Fetch(string? search) => Store;
 
-    public override Order? Get(string id) => Store.FirstOrDefault(o => o.Id == id);
+    public override DrawerOrder? Get(string id) => Store.FirstOrDefault(o => o.Id == id);
 
-    public override void Save(Order order)
+    public override void Save(DrawerOrder order)
     {
         if (order.Amount > 10_000)
             throw new UserFacingException("Over the credit limit", "An order cannot exceed 10,000.");

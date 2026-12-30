@@ -8,11 +8,24 @@ description: |
   toolbar switches between them (`gridLabel()`/`ganttLabel()`), and the active view lives in the page.
   `endPanel()` and `bottomPanel()` return `DockedPanel`s docked beside and under the data — the toolbar
   toggles them (`open` is the initial state). Full width.
+
+  The response tests check `actionId` for `switchToGantt` in the Java demo response.
+  Run `node e2e/capture.mjs` first. These tests do not recreate the screen in another SDK.
+
+  TypeScript extends DataManagement. Rust uses tabs and cards in place of the toolbar switch and docked panels.
 examples:
   - title: Loan plan
     java: io.mateu.explorer.examples.archetypes.datamanagement.LoanPlan
 pages:
   - {route: x/archetypes/data-management, viewModel: io.mateu.explorer.examples.archetypes.datamanagement.LoanPlan}
 code:
+  - {label: "TypeScript", path: src/main/ports/archetypes/data-management/data-management.ts}
+  - {label: "Rust", path: src/main/ports/archetypes/data-management/data_management.rs}
+  - {label: "Java · response", path: target/contract-sources/wire-data-management/ResponseTest.java}
+  - {label: "C# · response", path: target/contract-sources/wire-data-management/ResponseTest.cs}
+  - {label: "TypeScript · response", path: target/contract-sources/wire-data-management/ResponseTest.ts}
+  - {label: "Python · response", path: target/contract-sources/wire-data-management/ResponseTest.py}
+  - {label: "Rust · response", path: target/contract-sources/wire-data-management/ResponseTest.rs}
   - {label: "C#", path: src/main/ports/archetypes/data-management/LoanPlan.cs}
   - {label: Python, path: src/main/ports/archetypes/data-management/loan_plan.py}
+wireCheck: ["actionId", "switchToGantt"]

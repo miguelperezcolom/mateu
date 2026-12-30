@@ -10,9 +10,21 @@ description: |
   the app method named by its `actionId`.
 
   **Try it:** press **Sync** on the embedded app's header, then open **Export** and pick **As CSV**.
+
+  [Compare the app-header-actions test](/conformance/app-header-actions) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "Sync + an Export menu"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.headeractions.HeaderActionsIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/header-actions/HeaderActionsDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/header-actions/header-actions.ts}
+  - {label: "Python", path: src/main/ports/behaviour/header-actions/header_actions_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/header-actions/header_actions_demo_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-header-actions/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-header-actions/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-header-actions/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-header-actions/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-header-actions/fixture.rs}
   - {label: "Java · HeaderActionsDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/headeractions/HeaderActionsDemoApp.java}

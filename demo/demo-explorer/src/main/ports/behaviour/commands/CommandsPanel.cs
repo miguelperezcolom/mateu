@@ -5,6 +5,8 @@ using Mateu.Uidl;
 [UI("commands"), Title("Commands")]
 public class CommandsPanel
 {
+    [Button("Return a URI")] public FlowStep GoToValidation() => new Navigate("/behaviour/forms/validation");
+
     [Button("navigateTo")] public FlowStep Navigate() => new Navigate("/behaviour/forms/rules");
 
     [Button("Announce")]

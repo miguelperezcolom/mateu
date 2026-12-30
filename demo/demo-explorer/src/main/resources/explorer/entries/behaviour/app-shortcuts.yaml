@@ -10,9 +10,23 @@ description: |
 
   **Try it:** click inside the embedded app, press **Alt+2** (→ Departures), **Alt+1** (→ Arrivals),
   **Alt+S** (runs Sync) and **?** for the list. In the command center (round button) type `DEP`.
+
+  [Compare the app-in-code-full test](/conformance/app-in-code-full) in five languages.
+  The test tabs show excerpts from a separate conformance example.
+
+  TypeScript and Rust build the menu in code.
 examples:
   - title: "Alt+1, Alt+2, Alt+S, ?"
     description: "The demo app runs as its own mount, embedded here with its own header."
     java: io.mateu.explorer.examples.behaviour.appshortcuts.ShortcutsIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/app-shortcuts/ShortcutsDemoApp.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/app-shortcuts/app-shortcuts.ts}
+  - {label: "Python", path: src/main/ports/behaviour/app-shortcuts/shortcuts_demo_app.py}
+  - {label: "Rust", path: src/main/ports/behaviour/app-shortcuts/shortcuts_demo_app.rs}
+  - {label: "Java · test", path: target/contract-sources/app-in-code-full/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/app-in-code-full/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/app-in-code-full/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/app-in-code-full/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/app-in-code-full/fixture.rs}
   - {label: "Java · ShortcutsDemoApp", path: src/main/java/io/mateu/explorer/examples/behaviour/appshortcuts/ShortcutsDemoApp.java}

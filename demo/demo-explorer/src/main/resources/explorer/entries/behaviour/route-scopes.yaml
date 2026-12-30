@@ -12,10 +12,32 @@ description: |
 
   **Try it:** the page shows planet #1 fetched by the route's `data:` (its `:id` is in the state), plus
   a line seeded by `state:`; press **Next planet ›** — the same route with another id.
+
+  [Compare the definition-path-params-seeded test](/conformance/definition-path-params-seeded) with its shared YAML and expected response.
+
+  The layout tests open the shared YAML and check for `state.climate` in the response.
+  They do not execute browser actions or call the demo API.
+
+  The four SDK servers load this shared definition at `/explorer/behaviour/route-scopes/planet` from the demo directory. Run ExplorerDemoApi separately for live data.
+
+  The ports build the navigation controls in code and embed the scoped route from the shared YAML.
 examples:
   - title: "A route that seeds its page"
     java: io.mateu.explorer.examples.behaviour.routescopes.RouteScopesIsland
 code:
+  - {label: "C#", path: src/main/ports/behaviour/route-scopes/RouteScopesIsland.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/route-scopes/route_scopes_island.ts}
+  - {label: "Python", path: src/main/ports/behaviour/route-scopes/route_scopes_island.py}
+  - {label: "Rust", path: src/main/ports/behaviour/route-scopes/route_scopes_island.rs}
+  - {label: "C# · server", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "Python · server", path: src/main/ports/definitions/server/app.py}
+  - {label: "TypeScript · server", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Rust · server", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · layout", path: src/main/ports/behaviour/route-scopes/RouteScopesTest.java}
+  - {label: "C# · layout", path: src/main/ports/behaviour/route-scopes/RouteScopesTest.cs}
+  - {label: "TypeScript · layout", path: src/main/ports/behaviour/route-scopes/route_scopes.ts}
+  - {label: "Python · layout", path: src/main/ports/behaviour/route-scopes/route_scopes.py}
+  - {label: "Rust · layout", path: src/main/ports/behaviour/route-scopes/route_scopes.rs}
   - {label: "YAML · routes.yaml (the scopes)", path: src/main/resources/specs/ui/explorer/behaviour/route-scopes/routes.yaml}
   - {label: "YAML · planet.yaml (the page)", path: src/main/resources/specs/ui/explorer/behaviour/route-scopes/planet.yaml}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}

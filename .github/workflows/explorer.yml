@@ -97,6 +97,10 @@ jobs:
           [ -f "$PROBE_REPORT" ] && cat "$PROBE_REPORT" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+      - name: Gallery and conformance cases
+        working-directory: demo/demo-explorer
+        run: node e2e/gallery-probe.mjs
+
       - name: Server logs
         if: failure()
         working-directory: demo/demo-explorer/remotes

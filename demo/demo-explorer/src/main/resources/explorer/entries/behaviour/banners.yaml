@@ -10,9 +10,19 @@ description: |
   annotations. (Banners returned by an action: see *Banners from actions*.)
 
   Try it: close the amber banner with its ✕; wait five seconds and the green one goes away.
+
+  [Compare the banner test](/conformance/banner) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: Front-desk notices
     java: io.mateu.explorer.examples.behaviour.banners.MaintenanceNotices
 code:
   - {label: "C#", path: src/main/ports/behaviour/banners/MaintenanceNotices.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/banners/front-desk.ts}
   - {label: Python, path: src/main/ports/behaviour/banners/maintenance_notices.py}
+  - {label: "Rust", path: src/main/ports/behaviour/banners/maintenance_notices.rs}
+  - {label: "Java · test", path: target/contract-sources/banner/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/banner/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/banner/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/banner/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/banner/fixture.rs}

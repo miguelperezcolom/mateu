@@ -13,6 +13,11 @@ description: |
   **Try it:** press **Ping the API** — a catalogue restAction: "Pong!", and the answer merged into
   the page's state ("Last answer: pong at …"); the page declares no actions. Press **Ping (from Java)**
   in the Java view, which has no such method either. **Go to the Explorer home** runs a catalogue flow.
+
+  The layout tests open the shared YAML and check for `behaviourPing` in the response.
+  They do not execute browser actions or call the demo API.
+
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/action-catalogue/page` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: "A YAML page naming catalogue ids"
     route: x/behaviour/action-catalogue/page
@@ -21,5 +26,15 @@ examples:
 pages:
   - {route: x/behaviour/action-catalogue/page, layout: explorer/behaviour/action-catalogue/page.yaml}
 code:
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/action-catalogue/ActionCatalogueTest.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/action-catalogue/ActionCatalogueTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/action-catalogue/action_catalogue.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/action-catalogue/action_catalogue.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/action-catalogue/action_catalogue.rs}
   - {label: "YAML · actions.yaml (the catalogue)", path: src/main/resources/specs/ui/explorer/behaviour/action-catalogue/actions.yaml}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}

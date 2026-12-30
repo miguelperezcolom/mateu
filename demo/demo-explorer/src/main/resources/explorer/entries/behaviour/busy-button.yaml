@@ -14,9 +14,19 @@ description: |
   **Try it:** press **Save changes** — it says *Saving…* with a spinner for 3 s. Meanwhile type in *Notes*
   and press **Ping**: both answer at once. **Publish** shows its own label beside the spinner;
   **Export**'s long busy label is cut short instead of widening the button.
+
+  [Compare the action-extras test](/conformance/action-extras) in five languages.
+  The test tabs show excerpts from a separate conformance example.
 examples:
   - title: "Busy buttons"
     java: io.mateu.explorer.examples.behaviour.busybutton.BusyButtons
 code:
   - {label: "C#", path: src/main/ports/behaviour/busy-button/BusyButtons.cs}
+  - {label: "TypeScript", path: src/main/ports/behaviour/busy-button/busy-buttons.ts}
   - {label: Python, path: src/main/ports/behaviour/busy-button/busy_buttons.py}
+  - {label: "Rust", path: src/main/ports/behaviour/busy-button/busy_buttons.rs}
+  - {label: "Java · test", path: target/contract-sources/action-extras/fixture.java}
+  - {label: "C# · test", path: target/contract-sources/action-extras/fixture.cs}
+  - {label: "TypeScript · test", path: target/contract-sources/action-extras/fixture.ts}
+  - {label: "Python · test", path: target/contract-sources/action-extras/fixture.py}
+  - {label: "Rust · test", path: target/contract-sources/action-extras/fixture.rs}

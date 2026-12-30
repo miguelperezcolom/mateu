@@ -8,10 +8,26 @@ description: |
   `description` and `content`. All the steps are **one form**: moving between them keeps what was typed,
   with no round trip. The toolbar's primary is the process's primary action (`send` runs
   `LoanRequest.send()` on the route's view model), its cancel the way out.
-  
-  YAML only for now: the .NET and Python YAML builders do not read `template:` yet.
+  The native servers use this YAML template. Run `python3 src/main/ports/page-templates/server/prepare.py`
+  from the demo directory before starting one of them. REST rows still come from MuseumApi.
+  Rust serves the model at `/models/guided-process-page` separately because the SDK cannot bind a model and a YAML layout to the same route.
 examples:
   - title: The whole page
     route: x/page-templates/guided-process-page
 pages:
   - {route: x/page-templates/guided-process-page, layout: explorer/page-templates/guided-process-page/loan-new.yaml, viewModel: io.mateu.explorer.examples.pagetemplates.guidedprocesspage.LoanRequest}
+code:
+  - {label: "C#", path: src/main/ports/page-templates/guided-process-page/LoanRequest.cs}
+  - {label: "TypeScript", path: src/main/ports/page-templates/guided-process-page/loan-request.ts}
+  - {label: "Python", path: src/main/ports/page-templates/guided-process-page/loan_request.py}
+  - {label: "Rust", path: src/main/ports/page-templates/guided-process-page/loan_request.rs}
+  - {label: "C# · server", path: src/main/ports/page-templates/server/Program.cs}
+  - {label: "TypeScript · server", path: src/main/ports/page-templates/server/app.ts}
+  - {label: "Python · server", path: src/main/ports/page-templates/server/app.py}
+  - {label: "Rust · server", path: src/main/ports/page-templates/server/main.rs}
+  - {label: "Prepare routes", path: src/main/ports/page-templates/server/prepare.py}
+  - {label: "Java · layout test", path: src/main/ports/page-templates/guided-process-page/GuidedProcessPageTest.java}
+  - {label: "C# · layout test", path: src/main/ports/page-templates/guided-process-page/GuidedProcessPageTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/page-templates/guided-process-page/guided-process-page.ts}
+  - {label: "Python · layout test", path: src/main/ports/page-templates/guided-process-page/guided_process_page.py}
+  - {label: "Rust · layout test", path: src/main/ports/page-templates/guided-process-page/guided_process_page.rs}

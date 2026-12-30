@@ -4,8 +4,15 @@ group: display
 title: Notices, callouts & empty states
 covers: [component:Notice, component:CalloutCard, component:EmptyState, component:Skeleton, component:NotFound]
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.notices.DeclaredDeskNotices
   - title: In YAML
     yaml: specs/ui/explorer/components/notices/notices.yaml
   - title: "With their actions wired — in Java"
     description: "Press **Review**, **Offer the upgrade** or **New walk-in booking**."
     java: io.mateu.explorer.examples.components.notices.ActionableNotices
+code:
+  - {label: "C#", path: src/main/ports/components/notices/DeskNotices.cs}
+  - {label: "TypeScript", path: src/main/ports/components/notices/desk-notices.ts}
+  - {label: "Python", path: src/main/ports/components/notices/desk_notices.py}
+  - {label: "Rust", path: src/main/ports/components/notices/desk_notices.rs}

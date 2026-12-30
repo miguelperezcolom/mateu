@@ -13,11 +13,28 @@ description: |
   **Try it:** press **Save** with the note empty (refused: the field is required); type a note and
   press **Save** — "Note saved", and the endpoint's answer (`resultPath: saved`, merged into the page
   state) shows under the button; press Enter in the list's search box to re-read the list.
+
+  [Compare the definition-actions test](/conformance/definition-actions) with its shared YAML and expected response.
+
+  The layout tests open the shared YAML and check for `saveNote` in the response.
+  They do not execute browser actions or call the demo API.
+
+  The four SDK servers use the shared YAML as the complete screen definition at `/explorer/behaviour/rest-actions/notes` from the demo directory. Run ExplorerDemoApi separately for live data.
 examples:
   - title: "Notes, written by a YAML page"
     route: x/behaviour/rest-actions/notes
 pages:
   - {route: x/behaviour/rest-actions/notes, layout: explorer/behaviour/rest-actions/notes.yaml}
 code:
+  - {label: "C#", path: src/main/ports/definitions/server/Program.cs}
+  - {label: "TypeScript", path: src/main/ports/definitions/server/app.ts}
+  - {label: "Python", path: src/main/ports/definitions/server/app.py}
+  - {label: "Rust", path: src/main/ports/definitions/server/main.rs}
+  - {label: "Java · routes", path: src/main/java/io/mateu/explorer/ExplorerRoutes.java}
+  - {label: "Java · layout test", path: src/main/ports/behaviour/rest-actions/RestActionsTest.java}
+  - {label: "C# · layout test", path: src/main/ports/behaviour/rest-actions/RestActionsTest.cs}
+  - {label: "TypeScript · layout test", path: src/main/ports/behaviour/rest-actions/rest_actions.ts}
+  - {label: "Python · layout test", path: src/main/ports/behaviour/rest-actions/rest_actions.py}
+  - {label: "Rust · layout test", path: src/main/ports/behaviour/rest-actions/rest_actions.rs}
   - {label: "YAML · sources.yaml (the catalogue)", path: src/main/resources/specs/ui/sources.yaml}
   - {label: "Java · ExplorerDemoApi (the local endpoint)", path: src/main/java/io/mateu/explorer/examples/behaviour/restsources/ExplorerDemoApi.java}

@@ -4,7 +4,14 @@ group: display
 title: Images, icons, avatars & badges
 covers: [component:Image, component:Icon, component:Avatar, component:AvatarGroup, component:Badge]
 examples:
+  - title: In Java — with annotations
+    java: io.mateu.explorer.examples.components.mediaandbadges.DeclaredGuestPortrait
   - title: In YAML
     yaml: specs/ui/explorer/components/media-and-badges/media.yaml
   - title: "In Java"
     java: io.mateu.explorer.examples.components.media.FluentMedia
+code:
+  - {label: "C#", path: src/main/ports/components/media-and-badges/GuestPortrait.cs}
+  - {label: "TypeScript", path: src/main/ports/components/media-and-badges/guest-portrait.ts}
+  - {label: "Python", path: src/main/ports/components/media-and-badges/guest_portrait.py}
+  - {label: "Rust", path: src/main/ports/components/media-and-badges/guest_portrait.rs}

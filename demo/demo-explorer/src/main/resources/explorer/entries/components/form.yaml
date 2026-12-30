@@ -6,8 +6,16 @@ covers: [component:Form]
 examples:
   - title: A whole page, authored in YAML
     route: x/components/form/booking
+  - title: Declared in Java — fields and annotations
+    description: "Press **Send confirmation** — a `@Toolbar` method is the toolbar button."
+    java: io.mateu.explorer.examples.components.form.DeclaredBookingPage
   - title: "The same page in Java (fluent Form)"
     description: "Press **Send confirmation** — the toolbar button runs its own handler."
     java: io.mateu.explorer.examples.components.form.BookingPage
 pages:
   - {route: x/components/form/booking, layout: explorer/components/form/booking-page.yaml}
+code:
+  - {label: "C#", path: src/main/ports/components/form/BookingPage.cs}
+  - {label: "TypeScript", path: src/main/ports/components/form/booking-page.ts}
+  - {label: "Python", path: src/main/ports/components/form/booking_page.py}
+  - {label: "Rust", path: src/main/ports/components/form/booking_page.rs}
