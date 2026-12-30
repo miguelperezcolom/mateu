@@ -187,7 +187,8 @@ export class MateuVisualEditor extends LitElement {
             --ve-note-border: hsl(45, 45%, 38%);
             --ve-checkerboard: repeating-conic-gradient(hsl(214, 30%, 28%) 0% 25%, hsl(214, 30%, 22%) 0% 50%) 50% / 12px 12px;
         }
-        .app { display: grid; grid-template-rows: auto auto 1fr; height: 100%; background: var(--ve-base); }
+        .toolbar .shape { display: inline-block; height: auto; }
+        div.app { display: grid; grid-template-rows: auto auto 1fr; height: 100%; background: var(--ve-base); }
         button { font: 500 12px var(--ve-font); color: var(--ve-text); background: var(--ve-base);
                  border: 1px solid var(--ve-input-border); border-radius: var(--ve-radius); padding: 0.3rem 0.65rem;
                  cursor: pointer; line-height: 1.3; }
@@ -213,6 +214,17 @@ export class MateuVisualEditor extends LitElement {
         .toolbar .hint { color: var(--ve-tertiary); font-size: 12px; }
         .toolbar .preview-source { display: flex; align-items: center; gap: 0.35rem; }
         .toolbar .preview-source input { width: 13rem; }
+        /* in an IDE the editor shares the window: the bar gives up its words before a second row */
+        :host { container-type: inline-size; }
+        @container (max-width: 1500px) { .toolbar .preview-source input { width: 8rem; } }
+        @container (max-width: 1250px) { .toolbar .brand, .toolbar .word { display: none; } }
+        @container (max-width: 1000px) {
+            .toolbar { gap: 0.3rem; padding: 0.4rem 0.5rem; }
+            .toolbar .sep, .toolbar .renderer { display: none; }
+            .toolbar .preview-source input { width: 5.5rem; }
+            .app .panes { grid-template-columns: 170px minmax(0, 1fr) 220px; }
+            .toolbar button { padding: 0.3rem 0.4rem; }
+        }
         .toolbar .fixtures { display: flex; align-items: center; gap: 0.3rem; padding-left: 0.3rem;
             margin-left: 0.3rem; border-left: 1px solid var(--ve-border); }
         .toolbar .fixtures .chip { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 11px;
@@ -682,8 +694,8 @@ export class MateuVisualEditor extends LitElement {
                 ${page ? this.shapeBadge() : ''}
                 <span class="sep"></span>
                 ${this.view === 'board' ? '' : html`<span class="group">
-                    <button class="ghost" title="Undo (⌘Z / Ctrl+Z)" ?disabled=${!this.history.canUndo} @click=${this.undo}>${ICON_UNDO} Undo</button>
-                    <button class="ghost" title="Redo (⇧⌘Z / Ctrl+Y)" ?disabled=${!this.history.canRedo} @click=${this.redo}>${ICON_REDO} Redo</button>
+                    <button class="ghost" title="Undo (⌘Z / Ctrl+Z)" aria-label="Undo" ?disabled=${!this.history.canUndo} @click=${this.undo}>${ICON_UNDO} <span class="word">Undo</span></button>
+                    <button class="ghost" title="Redo (⇧⌘Z / Ctrl+Y)" aria-label="Redo" ?disabled=${!this.history.canRedo} @click=${this.redo}>${ICON_REDO} <span class="word">Redo</span></button>
                 </span>
                 <span class="sep"></span>`}
                 <span class="group views" role="tablist" title="The open file, or the whole mount">
@@ -956,7 +968,7 @@ export class MateuVisualEditor extends LitElement {
             const keys = Object.keys(catalogue.messages)
             return html`<div style=${box}>
                 <h3 style="margin:0 0 .25rem">Translations · ${catalogue.locale}</h3>
-                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${keys.length} key${keys.length === 1 ? '' : 's'} — labels say <code>\${i18n.&lt;key&gt;}</code>; the server resolves them for the visitor's language. Edit this file as YAML.</div>
+                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${keys.length} key${keys.length === 1 ? '' : 's'} — labels say <code>\${i18n.&lt;key&gt;}</code>; the server resolves them for the visitor's language. To change it, open the file as text.</div>
                 <table style="border-collapse:collapse; width:100%">${keys.map((k) => html`<tr>
                     <td style="padding:.2rem .6rem .2rem 0; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap">${k}</td>
                     <td style="padding:.2rem 0; border-bottom:1px solid var(--ve-border,#eceef1)">${catalogue.messages[k]}</td></tr>`)}</table>
@@ -966,7 +978,7 @@ export class MateuVisualEditor extends LitElement {
         if (components) {
             return html`<div style=${box}>
                 <h3 style="margin:0 0 .25rem">Business components</h3>
-                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${components.length} named composition${components.length === 1 ? '' : 's'} — a page uses one with <code>type: ComponentRef</code>, <code>ref: &lt;name&gt;</code>. Edit this file as YAML.</div>
+                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${components.length} named composition${components.length === 1 ? '' : 's'} — a page uses one with <code>type: ComponentRef</code>, <code>ref: &lt;name&gt;</code>. To change it, open the file as text.</div>
                 <table style="border-collapse:collapse; width:100%">${components.map((c) => html`<tr>
                     <td style="padding:var(--lumo-space-xs, .2rem) var(--lumo-space-s, .6rem) var(--lumo-space-xs, .2rem) 0; font-family:ui-monospace,monospace; font-size:var(--lumo-font-size-xs, 12px); white-space:nowrap">${c.name}</td>
                     <td style="padding:var(--lumo-space-xs, .2rem) 0; border-bottom:1px solid var(--ve-border,#eceef1)">${c.rootType}</td></tr>`)}</table>
@@ -974,7 +986,7 @@ export class MateuVisualEditor extends LitElement {
         }
         return html`<div style=${box}>
             <h3 style="margin:0 0 .25rem">Environment · ${environmentName(this.currentPath ?? '', yaml)}</h3>
-            <div style="color:var(--ve-secondary,#6b7280)">Re-points named REST sources (baseUrl, url, headers, proxy) when this environment is active (<code>MATEU_ENVIRONMENT</code>, or the bundle goal's <code>environment</code>). Never put a secret here — use <code>\${secret.X}</code>. Edit this file as YAML.</div>
+            <div style="color:var(--ve-secondary,#6b7280)">Re-points named REST sources (baseUrl, url, headers, proxy) when this environment is active (<code>MATEU_ENVIRONMENT</code>, or the bundle goal's <code>environment</code>). Never put a secret here — use <code>\${secret.X}</code>. To change it, open the file as text.</div>
         </div>`
     }
 
