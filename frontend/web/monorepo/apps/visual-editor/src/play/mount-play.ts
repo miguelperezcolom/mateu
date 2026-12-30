@@ -77,6 +77,8 @@ export class MountPlay extends LitElement {
     /** The width play frames the app at; starts at the canvas's. */
     @property() viewport: ViewportId = 'fill'
     @state() private ready = false
+    /** The preview backend answered on the canvas: a route's view model is asked there. */
+    @property({ type: Boolean }) live = false
     /** Bumped to mount the screen afresh (a reload, a back/forward). */
     @state() private navKey = nanoid()
     @state() private instant = nanoid()
@@ -111,7 +113,7 @@ export class MountPlay extends LitElement {
     }
 
     protected willUpdate(changed: PropertyValues) {
-        if (changed.has('files') || changed.has('images') || changed.has('baseUrl')) this.loadManifest()
+        if (changed.has('files') || changed.has('images') || changed.has('baseUrl') || changed.has('live')) this.loadManifest()
         if (changed.has('start') && this.at < 0) { this.history = [clean(this.start)]; this.at = 0 }
     }
 
@@ -120,6 +122,8 @@ export class MountPlay extends LitElement {
 
     private loadManifest() {
         const built = buildPlayManifest(this.files, undefined, true)
+        // the page alone has nobody behind its buttons: with the app running, the app answers for it
+        if (this.live) for (const r of built.routes.routes) if (r.viewModel) delete r.definition
         built.definitions = withPreviewImages(built.definitions, this.images)
         const manifest = JSON.stringify(built)
         // The same files arriving again (the editor re-rendering, the IDE pushing the file or image

@@ -675,6 +675,10 @@ function onThePage(node: any): any {
     if (Array.isArray(node)) return node.map(onThePage)
     const out: any = {}
     for (const [k, v] of Object.entries(node)) out[k] = v && typeof v === 'object' ? onThePage(v) : v
+    // with no address it would load the editor itself, inside the editor
+    if (out.type === 'MicroFrontend' && !out.baseUrl) {
+        return { type: 'Card', id: out.id, title: { type: 'Text', text: 'Micro frontend' }, content: { type: 'Text', text: 'Set its baseUrl to see it here.' }, variants: ['outlined'] }
+    }
     if (!OVERLAYS.has(out.type)) return out
     const text = (t: unknown) => (typeof t === 'string' && t ? { type: 'Text', text: t } : undefined)
     const buttons = [out.canCancel ? out.cancelText || 'Cancel' : undefined, out.confirmText].filter(Boolean)

@@ -14,6 +14,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   kinds of field already set.
 - Visual editor: a page written only in YAML is drawn with no warning when no app is running.
 - Visual editor: an empty page offers the templates.
+- Visual editor: a new component comes with something to see, and the palette leaves out what is not placed on a page.
+- Visual editor: dialogs, drawers and notices are drawn as a card on the canvas, so they and their parts can be selected.
+- Visual editor: names and confirmations are asked inside the editor. VS Code blocks the browser's own questions.
+- Visual editor: menu entries move up and down, in and out of a group, and the header switches of the app shell can say
+  "off" as well as leave it to the class.
+- Visual editor: the project settings know the six renderers.
+- Visual editor: Layers works with the keyboard alone.
+- Visual editor: ▶ Play asks the running app for a screen that has both a page and a view model, so its buttons work.
 
 ### Fixed
 
@@ -22,6 +30,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Visual editor: a type or a property that Mateu does not know is said, with the right name when there is one close to it.
   It disappeared with no notice.
 - Visual editor: every field of the panels has a name for screen readers.
+- Visual editor: adding a trigger or a view model to a page leaves its actions, its triggers and its comments where they
+  were. They moved to a place where Mateu does not read them.
+- Visual editor: editing an app shell, the routes or the sources keeps `false`, empty values and comments, and route
+  parameters keep their lists, objects and texts with commas.
+- Visual editor: a component added inside tabs, panels, a split or a board goes to the list its parent reads.
+- Visual editor: the board does not create a second screen on an address that has one, and two arrows between the same
+  screens are drawn apart.
+- Visual editor: **Add to page** in Sync brings the field's label and type, and puts it before the buttons.
 - Visual editor: the buttons over a small selected component no longer cover its name.
 
 ## [3.10.0] - 2026-12-31

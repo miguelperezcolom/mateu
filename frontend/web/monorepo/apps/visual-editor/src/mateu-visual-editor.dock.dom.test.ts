@@ -217,6 +217,19 @@ describe('a page with its own actions and triggers', () => {
     })
 })
 
+describe('the keyboard alone', () => {
+    it('goes into the page from nothing selected, and Enter selects the row it is on', async () => {
+        const el = await mount('type: Form\ncontent:\n  - {type: Text, text: a}\n  - {type: Text, text: b}\n')
+        const press = async (key: string, on: EventTarget = window) => { on.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true })); await el.updateComplete }
+        await press('ArrowDown'); expect(el.selectedPath).toEqual([])
+        await press('ArrowDown'); expect(el.selectedPath).toEqual([0])
+        await press('ArrowDown'); expect(el.selectedPath).toEqual([1])
+        const rows = root(el).querySelector('editor-outline')!.shadowRoot!.querySelectorAll('.row')
+        expect([...rows].map((r) => (r as HTMLElement).tabIndex)).toEqual([-1, -1, 0])
+        await press('Enter', rows[1]); expect(el.selectedPath).toEqual([0])
+    })
+})
+
 describe('Quick start and Templates', () => {
     it('Turn into listing replaces the page with a table; Wire an action adds a button running it', async () => {
         const el = await mount('type: VerticalLayout\ncontent:\n  - {type: FormField, id: name, label: Name}\n')

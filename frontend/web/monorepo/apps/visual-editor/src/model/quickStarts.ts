@@ -45,7 +45,10 @@ export function scaffoldFieldsFromContract(doc: PageDoc, fields: InferredField[]
         const node: PageNode = { type: 'FormField', id: f.id }
         if (f.label) (node as Record<string, unknown>).label = f.label
         if (f.dataType) (node as Record<string, unknown>).dataType = f.dataType
-        content.push(node)
+        // after the last field, or before the buttons that close the page: not under its Save
+        let at = content.map((c) => c.type).lastIndexOf('FormField') + 1
+        if (!at) for (at = content.length; at > 0 && content[at - 1].type === 'Button'; at--);
+        content.splice(at, 0, node)
     }
     return { ...doc, layout: { ...root, content } }
 }

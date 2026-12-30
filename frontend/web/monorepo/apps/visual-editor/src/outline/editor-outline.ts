@@ -61,6 +61,8 @@ export class EditorOutline extends LitElement {
         if (changed.has('selectedPath') && this.selectedPath) {
             const row = this.renderRoot.querySelector('.row.sel') as HTMLElement | null
             row?.scrollIntoView?.({ block: 'nearest' })
+            // the arrows walk the tree: the keyboard stays on the row they are on
+            if (row && this.renderRoot instanceof ShadowRoot && this.renderRoot.activeElement?.classList.contains('row')) row.focus()
         }
     }
 
@@ -68,7 +70,7 @@ export class EditorOutline extends LitElement {
         const root = this.doc?.layout
         return html`
             <div class="head">Layers</div>
-            <div class="tree">
+            <div class="tree" role="tree" aria-label="Layers">
                 ${root ? this.renderNode(root, []) : html`<div class="empty">No page loaded.</div>`}
             </div>
         `
@@ -86,7 +88,9 @@ export class EditorOutline extends LitElement {
         // Slot items sit one level deeper than their group header.
         const depth = path.length + path.filter((p) => typeof p === 'string').length
         return html`
-            <div class="row ${isSel ? 'sel' : ''}" data-path=${key} aria-selected=${isSel ? 'true' : 'false'} style="padding-left:${0.4 + depth * 0.85}rem"
+            <div class="row ${isSel ? 'sel' : ''}" data-path=${key} role="treeitem" aria-level=${depth + 1} aria-selected=${isSel ? 'true' : 'false'}
+                 aria-expanded=${hasChildren ? String(!isCollapsed) : nothing} tabindex=${isSel || (!path.length && !this.selectedPath) ? 0 : -1}
+                 @keydown=${(e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.select(path) } }} style="padding-left:${0.4 + depth * 0.85}rem"
                  @click=${(e: Event) => { e.stopPropagation(); this.select(path) }}>
                 <span class="caret ${hasChildren ? '' : 'leaf'}"
                       @click=${(e: Event) => { e.stopPropagation(); this.toggle(key) }}

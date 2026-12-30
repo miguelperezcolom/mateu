@@ -500,6 +500,9 @@ export class MateuVisualEditor extends LitElement {
         if (this.view !== 'edit') return
         if (this.mode !== 'page' || !this.doc || this.parseError) return
         const sel = this.selectedPath
+        // from nothing selected, or from the page itself, down goes into the page: the keyboard's way in
+        if (e.key === 'ArrowDown' && !sel) { e.preventDefault(); this.selectedPath = []; return }
+        if (e.key === 'ArrowDown' && !sel!.length) { e.preventDefault(); this.selectRelative('child'); return }
         if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); this.onDelete() }
         else if ((e.metaKey || e.ctrlKey) && (e.key === 'd' || e.key === 'D') && sel) { e.preventDefault(); this.onDuplicate() }
         else if (e.key === 'Escape') { e.preventDefault(); this.selectedPath = parentSelection(sel) }
@@ -603,7 +606,7 @@ export class MateuVisualEditor extends LitElement {
                                         ?canOpen=${!!this.host.openFile} ?canEdit=${!!this.host.writeFile}></mount-board>`
                     : this.view === 'play'
                     ? html`<mount-play .files=${this.mountFiles()} .start=${this.playStart} .baseUrl=${renderBaseUrl(this.previewSource)}
-                                       .theme=${this.theme} .viewport=${this.viewport} .renderer=${this.projectRenderer}
+                                       .theme=${this.theme} .viewport=${this.viewport} .renderer=${this.projectRenderer} ?live=${this.previewStatus?.kind === 'ok'}
                                        .editorSources=${this.project?.sources ?? []} .images=${this.images}></mount-play>`
                     : this.mode === 'mount'
                     ? html`<mount-editor .yaml=${this.structuredYaml}></mount-editor>`
@@ -1470,8 +1473,11 @@ export class MateuVisualEditor extends LitElement {
             </div>`
     }
 
-    private syncAddField(id: string) {
-        this.doc = scaffoldFieldsFromContract(this.doc!, [{ id }])
+    private async syncAddField(id: string) {
+        const vm = this.boundViewModel()
+        const known = this.doc?.inferred ?? (vm ? await this.inferredFieldsFor(vm) : null)
+        if (!this.doc) return
+        this.doc = scaffoldFieldsFromContract(this.doc, [known?.find((f) => f.id === id) ?? { id }])
         this.notifyChanged()
     }
 
@@ -1667,7 +1673,9 @@ export class MateuVisualEditor extends LitElement {
         const link = await encodeShareLink(design, editorLinkBase())
         await navigator.clipboard?.writeText(link).catch(() => {})
         const what = others.length ? `this file and ${others.length} other file(s) of the mount` : 'this file'
-        this.notice = `Link copied (${Math.ceil(link.length / 1024)} KB) — it carries ${what}; nothing was uploaded.`
+        // inside an IDE the page's address is this computer's own: the link is good where it can be pasted
+        const how = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/.test(link) ? ' Whoever gets it pastes it in “Open…”, in their own editor.' : ''
+        this.notice = `Link copied (${Math.ceil(link.length / 1024)} KB) — it carries ${what}; nothing was uploaded.${how}`
     }
 
     private renderOpenLink() {

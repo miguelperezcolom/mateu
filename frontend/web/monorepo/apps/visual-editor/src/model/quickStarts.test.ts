@@ -36,6 +36,13 @@ describe('quickStarts', () => {
         expect(email).toMatchObject({ type: 'FormField', id: 'email', label: 'Email', dataType: 'string' })
     })
 
+    it('scaffoldFieldsFromContract puts a field after the last one, or before the closing buttons', () => {
+        const types = (yaml: string) => scaffoldFieldsFromContract(page(yaml), [{ id: 'age' }]).layout.content!.map((n) => n.id ?? n.type)
+        expect(types('type: Form\ncontent:\n  - {type: FormField, id: name}\n  - {type: Text, text: x}\n  - {type: Button, label: Save}\n')).toEqual(['name', 'age', 'Text', 'Button'])
+        expect(types('type: Form\ncontent:\n  - {type: Text, text: x}\n  - {type: Button, label: Save}\n')).toEqual(['Text', 'age', 'Button'])
+        expect(types('type: Form\ncontent: []\n')).toEqual(['age'])
+    })
+
     it('scaffoldFieldsFromContract wraps a non-container root in a VerticalLayout', () => {
         const doc = page('type: Text\ntext: hi\n')
         const out = scaffoldFieldsFromContract(doc, [{ id: 'name' }])
