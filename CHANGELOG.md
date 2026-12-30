@@ -13,8 +13,9 @@ TypeScript, .NET, Python and Rust closer to what the Java backend does. Rust is 
 
 ### Added
 
-- Browser extension (preview, not in the stores yet): a Mateu tab in the developer tools of Chrome, Edge and Firefox, with
-  the JSON of each component, the data of each view, what each view does and every request.
+- Browser extension (preview): a Mateu tab in the browser's developer tools, with the JSON of each component, the data of
+  each view, what each view does and every request. It is in the
+  [Chrome Web Store](https://chromewebstore.google.com/detail/mateu-developer-tools/jgcncabldamfmfpjgoodiceemjjbcjhk).
 - Mateu Explorer: every example shows its code in Java, C#, TypeScript, Python and Rust, tested in its own language; a
   selector draws the same page with each renderer; the conformance cases can be searched and compared side by side.
 - Rust: `UiCommand::announce_assertive` sends urgent updates to the assertive live region.

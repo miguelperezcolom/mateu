@@ -6,8 +6,10 @@ description: A Mateu tab in the developer tools of Chrome, Edge and Firefox, wit
 The Mateu extension adds a **Mateu** tab to the browser's developer tools. Open it on any page drawn by Mateu to see what
 the server sent, what the page holds and what each action does.
 
+**[Install it from the Chrome Web Store](https://chromewebstore.google.com/detail/mateu-developer-tools/jgcncabldamfmfpjgoodiceemjjbcjhk)**. Edge can install it from there too.
+
 :::note[Preview]
-Version 0.1. It is not in the stores yet.
+Version 0.1. It is not in the stores of Edge and Firefox yet.
 :::
 
 | Tab | What it shows |
