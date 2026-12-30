@@ -18,7 +18,7 @@ use crate::core::registry::normalize_route;
 use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
 use crate::core::sync::Outcome;
-use crate::definitions::{REST_FETCH, of_a_list, options_of_a_record};
+use crate::definitions::{REST_FETCH, button_of_a_record, field_in, of_a_list, options_of_a_record};
 use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
@@ -333,10 +333,12 @@ impl<'a> Served<'a> {
                 allowed(abilities.remove == Offer::On)?;
                 self.delete(&*list, at, &state).await
             }
-            (REST_FETCH, _) if matches!(self.ex.rq.parameter("_sourceKind"), Some("rows" | "action")) => self.asked_elsewhere(&*list, &state).await,
+            (REST_FETCH, _) if matches!(self.ex.rq.parameter("_sourceKind"), Some("rows" | "action")) && !self.is_of_the_form() => {
+                self.asked_elsewhere(&*list, &state).await
+            }
             (REST_FETCH, at) => {
                 let field = self.ex.rq.parameter("_sourceId").unwrap_or_default();
-                let has = |t: &&TypeMeta| t.field(field).is_some_and(|f| f.rest_options.is_some());
+                let has = |t: &&'static TypeMeta| field_in(t, field).is_some_and(|path| path.last().is_some_and(|f| f.rest_options.is_some()));
                 let filters = list.facets().listing.map(|l| l.filters()).filter(has).filter(|_| matches!(at, At::List) && !self.is_from_drawer());
                 if filters.is_none() {
                     let (id, is_new) = self.which(&at);
@@ -353,10 +355,19 @@ impl<'a> Served<'a> {
                     _ => None,
                 };
                 let on_screen = on_screen.as_ref().map(|(drawing, record)| (drawing, &**record));
+                if self.is_of_the_form() {
+                    let on_screen = on_screen.ok_or_else(|| Forbidden(format!("no such call on {}", self.meta.name)))?;
+                    return button_of_a_record(self.ex, on_screen, &said, self.params.clone()).await;
+                }
                 options_of_a_record(self.ex, holder, on_screen, &said, self.params.clone()).await
             }
             (_, at) => self.other(&mut *list, abilities, at, &state).await,
         }
+    }
+
+    /// Whether the call is of a button inside the form of a record.
+    fn is_of_the_form(&self) -> bool {
+        self.ex.rq.parameter("_sourceKind") == Some("action") && self.ex.rq.parameter("_sourceId").is_some_and(|id| id.starts_with(NESTED_ACTION))
     }
 
     /// The rows another server has, or a button that calls it: the server makes the call.

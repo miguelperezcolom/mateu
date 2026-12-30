@@ -42,7 +42,7 @@ use crate::core::request::{Answer, Exchange, Rq};
 use crate::core::validation::required_condition;
 use crate::core::way::{filled, text_of};
 use crate::effect::{ActionError, Forbidden};
-use crate::meta::{ActionMeta, TypeMeta};
+use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
 use proxy::{Proxy, data};
 pub(crate) use routes::Entry;
 use routes::{Match, norm};
@@ -532,6 +532,22 @@ pub(crate) async fn options_of_a_record(
     Ok(Proxy { mateu: exchange.mateu, route }.answer(proxied(&exchange, &call, &format!("{kind}/{id}"))?, &state).await)
 }
 
+/// What a button of a form inside a record calls, for who may press it.
+pub(crate) async fn button_of_a_record(
+    exchange: Exchange<'_>,
+    (drawing, record): (&Drawing<'_>, &dyn Model),
+    said: &Json,
+    route: Json,
+) -> Result<Increment, ActionError> {
+    let id = exchange.rq.parameter("_sourceId").unwrap_or_default();
+    let pressed = Rq { action_id: id.into(), ..exchange.rq.clone() };
+    let found = Exchange { rq: &pressed, ..exchange }.call_of_a_button_in(drawing, record, &exchange.rq.component_state)?;
+    let (owner, action, call) = found.ok_or_else(|| denied("the record has no such call"))?;
+    let mut state = drawing.asked_with(record, asked_with(exchange.rq));
+    state.extend(said.clone());
+    of_a_list(exchange, call.call().wire("POST"), false, state, route, Some((owner, action))).await
+}
+
 /// The values a call is asked with: what the page has, and what the request adds.
 fn asked_with(rq: &Rq) -> Json {
     let mut state = rq.component_state.clone();
@@ -539,14 +555,30 @@ fn asked_with(rq: &Rq) -> Json {
     state
 }
 
+/// The field an id is of, after the forms it is inside: `address-city`.
+pub(crate) fn field_in(page: &'static TypeMeta, id: &str) -> Option<Vec<&'static FieldMeta>> {
+    let (mut page, mut rest, mut path) = (page, id, vec![]);
+    while page.field(rest).is_none() {
+        let (segment, after) = rest.split_once('-')?;
+        let field = page.field(segment)?;
+        path.push(field);
+        (page, rest) = (field.nested()?, after);
+    }
+    path.extend(page.field(rest));
+    Some(path)
+}
+
 /// What a field of a screen in code takes its options from, for a caller who may see both.
 fn options_of(exchange: Exchange<'_>, page: &'static TypeMeta, kind: &str, id: &str) -> Result<Option<Json>, ActionError> {
     let who = exchange.who();
     ensure_may_open(who, page)?;
-    let Some(field) = page.fields.iter().find(|f| f.id == id && kind == "options") else { return Ok(None) };
-    let Some(options) = &field.rest_options else { return Ok(None) };
-    if !may_read(who, field) {
-        return Err(denied(&format!("field {id} denied")));
+    let Some(path) = field_in(page, id).filter(|_| kind == "options") else { return Ok(None) };
+    let Some(options) = path.last().and_then(|field| field.rest_options.as_ref()) else { return Ok(None) };
+    for field in path {
+        if !may_read(who, field) {
+            return Err(denied(&format!("field {id} denied")));
+        }
+        field.nested().map_or(Ok(()), |inside| ensure_may_open(who, inside))?;
     }
     Ok(Some(options.call().wire("GET")))
 }

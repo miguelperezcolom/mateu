@@ -16,10 +16,10 @@ use crate::core::once::Answered;
 use crate::core::state::{SEAL, Unread, flattened};
 use crate::core::validation::{REQUIRED, is_blank};
 use crate::core::view::titled_by_data;
+use crate::definitions::REST_FETCH;
 use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
-
 const FORM: &str = "max-width:900px;margin: auto;";
 /// What the drawer says when it closes, for the list to search again.
 pub const SAVED_IN_DRAWER: &str = "mateu-crud:saved-in-drawer";
@@ -285,6 +285,9 @@ impl<'a> Served<'a> {
         let (toolbar, buttons) = self.form_buttons(&drawing, list, form);
         let mut actions = drawing.member_actions(record).into_actions();
         actions.extend(buttons);
+        if drawing.asks_the_server(record) {
+            actions.push(json!({"id": REST_FETCH, "validationRequired": false}));
+        }
         let props = json!({
             "title": title, "toolbar": toolbar, "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
         });

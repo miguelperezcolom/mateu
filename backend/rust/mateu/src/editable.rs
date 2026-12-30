@@ -33,6 +33,7 @@ use crate::core::state::SEAL;
 use crate::core::sync::{Made, Outcome, assign};
 use crate::core::validation::{TITLE, described};
 use crate::core::{access, registry::normalize_route};
+use crate::definitions::{REST_FETCH, button_of_a_record, options_of_a_record};
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::meta::TypeMeta;
 use crate::{Model, RequestContext};
@@ -146,6 +147,16 @@ impl Page<'_> {
                 out.messages.push(json!({"variant": "success", "position": "middle", "title": "", "text": drawing.t("Saved successfully"), "duration": 3000}));
                 Ok(out)
             }
+            REST_FETCH => {
+                let drawing = self.drawing(!self.read_only && under.ends_with("/edit"));
+                let made = self.filled(record, &drawing)?;
+                let said = &self.drawing.scope;
+                let on_screen = (&drawing, &*made.page);
+                if rq.parameter("_sourceKind") == Some("action") {
+                    return button_of_a_record(self.exchange, on_screen, said, said.clone()).await;
+                }
+                options_of_a_record(self.exchange, made.page.meta(), Some(on_screen), said, said.clone()).await
+            }
             // The record's own: the search of a lookup, the button of a field, a row of a list.
             _ => {
                 let editing = !self.read_only && under.ends_with("/edit");
@@ -203,6 +214,9 @@ impl Page<'_> {
         let mut actions = drawing.inner_actions(record);
         let own = if self.read_only { &["cancel-edit"][..] } else { &["edit", "save", "cancel-edit"] };
         actions.extend(own.iter().map(|id| obj(json!({"id": id, "validationRequired": *id == "save"}))));
+        if drawing.asks_the_server(record) {
+            actions.push(obj(json!({"id": REST_FETCH, "validationRequired": false})));
+        }
         let title = drawing.title_of(record);
         let head = Node::new("Page", json!({"title": title, "toolbar": toolbar, "toc": on(meta.toc || self.owner.toc)}));
         let component = obj(json!({

@@ -313,7 +313,10 @@ impl Served<'_> {
         if list.facets().audited.is_some() {
             out.push(plain(HISTORY));
         }
-        if drawing.asks_the_server(list) {
+        // The filters are fields of a type of their own, or of the records.
+        let filters = list.facets().listing.map(|l| l.filters());
+        let of_the_filters = filters.into_iter().chain(self.meta.records()).any(|t| drawing.asks_the_server(&*(t.create)()));
+        if of_the_filters || drawing.asks_the_server(list) {
             out.push(plain(REST_FETCH));
         }
         out

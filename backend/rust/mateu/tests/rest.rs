@@ -1,6 +1,6 @@
 //! Calls to other servers written in code: what the browser knows of them, and what the server makes.
 
-use mateu::component::{FormField, Listing, VerticalLayout};
+use mateu::component::{Dialog, Drawer, FormField, Listing, VerticalLayout};
 use mateu::definitions::{Fetch, Fetched};
 use mateu::prelude::*;
 use mateu::rest::{DeclaredCall, RestCall, RestSource, RestUse};
@@ -239,4 +239,146 @@ fn a_call_nobody_would_make_stops_the_build() {
     assert!(why(Mateu::new().page::<Nowhere>().build()).contains("needs a source or a url"));
     let twice = Mateu::new().rest_source(RestSource::new("a", RestCall::get("/a"))).rest_source(RestSource::new("a", RestCall::get("/b")));
     assert!(why(twice.build()).contains("declared twice"));
+}
+
+#[model]
+#[derive(Default, Clone)]
+struct Place {
+    #[field(rest_options(url = "/towns/${state.region}", proxy = true))]
+    town: String,
+    #[field(eyes_only(roles = ["boss"]), rest_options(url = "/secret-towns", proxy = true))]
+    hidden: String,
+}
+#[model]
+#[derive(Default, Clone)]
+struct Stay {
+    id: String,
+    #[field(read_only)]
+    region: String,
+    #[field(rest_options(url = "/rooms/${state.region}", proxy = true))]
+    room: String,
+    place: Place,
+}
+#[actions]
+impl Place {
+    #[button]
+    #[rest_action(url = "/book/${state.region}", proxy = true)]
+    fn book(&self) {}
+    #[button]
+    #[eyes_only(roles = ["boss"])]
+    #[rest_action(url = "/free", proxy = true)]
+    fn free(&self) {}
+}
+fn stay() -> Stay {
+    Stay { id: "1".into(), region: "north".into(), ..Stay::default() }
+}
+
+#[ui("/stay")]
+#[derive(Default)]
+struct StayPage;
+impl EditableView for StayPage {
+    type Record = Stay;
+    async fn load(&self, _: &RequestContext) -> Result<Stay, ActionError> {
+        Ok(stay())
+    }
+    async fn save(&self, _: Stay, _: &RequestContext) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+#[ui("/stays")]
+#[derive(Default)]
+struct Stays;
+impl Crud for Stays {
+    type Row = Stay;
+    async fn fetch(&self, _: &str) -> Result<Vec<Stay>, ActionError> {
+        Ok(vec![stay()])
+    }
+    async fn get(&self, _: &str) -> Result<Option<Stay>, ActionError> {
+        Ok(Some(stay()))
+    }
+    async fn save(&self, _: Stay) -> Result<(), ActionError> {
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+#[ui("/form")]
+#[derive(Default)]
+struct StayForm {
+    region: String,
+    place: Place,
+}
+
+#[tokio::test]
+async fn the_options_of_a_field_are_asked_for_wherever_it_is() {
+    let calls = Calls::default();
+    let kept = calls.clone();
+    let mateu = Mateu::new()
+        .page::<StayPage>()
+        .page::<Stays>()
+        .page::<StayForm>()
+        .self_base_url("http://me.test")
+        .fetcher(move |fetch| {
+            kept.lock().unwrap().push(fetch);
+            async { Ok(Fetched { status: 200, body: r#"[{"value": "1"}]"#.into() }) }
+        })
+        .log(|_| {})
+        .build()
+        .unwrap();
+    let declared = |answer: &Value| has(&answer.to_string(), json!({"id": "__restfetch__", "validationRequired": false}));
+    for (route, page, field, url) in [
+        ("/stay/edit", "StayPage", "room", "rooms/north"),
+        ("/stay/edit", "StayPage", "place-town", "towns/north"),
+        ("/stays/1/edit", "Stays", "room", "rooms/north"),
+        ("/stays/1/edit", "Stays", "place-town", "towns/north"),
+        ("/form", "StayForm", "place-town", "towns/south"),
+    ] {
+        assert!(declared(&ask(&mateu, json!({"route": route})).await.unwrap()), "{route}");
+        // What the record says and the caller may not change is what the call is made with.
+        let state = json!({"region": "south", "id": "1"});
+        let of = |field: &str| json!({"route": route, "serverSideType": page, "actionId": "__restfetch__", "componentState": state, "parameters": {"_sourceKind": "options", "_sourceId": field}});
+        let answer = ask(&mateu, of(field)).await.unwrap();
+        assert_eq!(answer["appData"]["_restfetch"][0]["value"], "1", "{route} {field}: {answer}");
+        assert_eq!(made(&calls), [(format!("http://me.test/{url}"), None)], "{route} {field}");
+        assert!(ask(&mateu, of("place-hidden")).await.is_err() && made(&calls).is_empty(), "{route}");
+        let press = |button: &str| {
+            let mut body = of("");
+            body["parameters"] = json!({"_sourceKind": "action", "_sourceId": format!("nested-form-action-place-{button}")});
+            body
+        };
+        let answer = ask(&mateu, press("book")).await.unwrap();
+        let region = url.rsplit('/').next().unwrap();
+        assert_eq!(made(&calls), [(format!("http://me.test/book/{region}"), None)], "{route}: {answer}");
+        assert!(ask(&mateu, press("free")).await.is_err() && made(&calls).is_empty(), "{route}");
+    }
+}
+
+#[ui("/shown")]
+#[derive(Default)]
+struct Shown {}
+#[actions]
+impl Shown {
+    #[button]
+    fn dialog(&self) -> Component {
+        Dialog::new("d", FormField::new("z").options_source(written())).into()
+    }
+    #[button]
+    fn view(&self) -> Component {
+        Drawer::new("d", Component::view(Tree::default())).into()
+    }
+    #[button]
+    fn command(&self) -> UiCommand {
+        UiCommand::dispatch_event("open", json!({"component": {"optionsSource": Value::from(written())}}))
+    }
+}
+
+#[tokio::test]
+async fn what_an_action_shows_has_no_secrets_either() {
+    let mateu =
+        Mateu::new().page::<Shown>().page::<Tree>().rest_source(RestSource::new("countries", RestCall::get("/c").proxied())).log(|_| {}).build().unwrap();
+    for action in ["dialog", "view", "command"] {
+        let answer = ask(&mateu, json!({"route": "shown", "serverSideType": "Shown", "actionId": action})).await.unwrap().to_string();
+        assert!(answer.contains(r#""proxy":true"#) && !answer.contains("written-here"), "{action}: {answer}");
+    }
 }

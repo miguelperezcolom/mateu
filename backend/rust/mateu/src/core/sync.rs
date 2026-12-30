@@ -129,16 +129,27 @@ impl<'a> Exchange<'a> {
 
     /// The call the button the request names makes, for a caller who may press it now. `None`: it runs a method.
     pub fn call_of_a_button(&self, meta: &'static TypeMeta) -> Result<Option<(&'static TypeMeta, &'static ActionMeta, &'static RestAction)>, ActionError> {
+        let mut drawing = self.drawing();
+        let made = self.made(meta, &mut drawing)?;
+        self.call_of_a_button_in(&drawing, &*made.page, &made.state)
+    }
+
+    /// The same for a page, or a record, that is made.
+    pub fn call_of_a_button_in(
+        &self,
+        drawing: &Drawing<'_>,
+        page: &dyn Model,
+        state: &Json,
+    ) -> Result<Option<(&'static TypeMeta, &'static ActionMeta, &'static RestAction)>, ActionError> {
+        let meta = page.meta();
         let owner = |at: &'static TypeMeta, segment: &str| at.field(segment).and_then(FieldMeta::nested);
         let id = self.rq.action_id.strip_prefix(NESTED_ACTION).unwrap_or(&self.rq.action_id);
         let (of, name) = id.rsplit_once('-').map_or((Some(meta), id), |(path, name)| (path.split('-').try_fold(meta, owner), name));
         let found = of.and_then(|of| of.action(name).and_then(|a| Some((of, a, a.rest_action.as_ref()?))));
         let Some(found) = found else { return Ok(None) };
-        let mut drawing = self.drawing();
-        let made = self.made(meta, &mut drawing)?;
-        let target = self.target(&drawing, &*made.page)?;
-        let part = part(&*made.page, &target.path).ok_or_else(|| no_such(&self.rq.action_id, meta))?;
-        self.ensure_offered(&drawing, &*made.page, part, &target, &made.state)?;
+        let target = self.target(drawing, page)?;
+        let part = part(page, &target.path).ok_or_else(|| no_such(&self.rq.action_id, meta))?;
+        self.ensure_offered(drawing, page, part, &target, state)?;
         Ok(Some(found))
     }
 
