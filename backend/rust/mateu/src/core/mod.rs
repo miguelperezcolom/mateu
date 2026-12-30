@@ -292,13 +292,17 @@ impl Mateu {
     }
 
     async fn handle(&self, rq: &Rq, request: &RequestContext) -> Result<Increment, ActionError> {
-        let page = Exchange { mateu: self, request, rq }.of_the_page();
+        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING };
+        let page = exchange.of_the_page();
         let rq = page.as_ref().unwrap_or(rq);
+        let exchange = Exchange { rq, ..exchange };
         if access::has_unsafe_segments(&rq.route) || rq.consumed_route.as_deref().is_some_and(access::has_unsafe_segments) {
             return Err(Forbidden("route with a dot segment or a backslash".into()).into());
         }
-        let routed = definitions::routed(Exchange { mateu: self, request, rq })?;
-        let exchange = Exchange { mateu: self, request, rq: routed.as_ref().unwrap_or(rq) };
+        let routed = definitions::routed(exchange)?;
+        let exchange = Exchange { rq: routed.as_ref().unwrap_or(rq), ..exchange };
+        let kept = definitions::kept(exchange);
+        let exchange = Exchange { kept: &kept, ..exchange };
         exchange.ensure_open_route(&exchange.rq.route)?;
         exchange.ensure_open_pages()?;
         let answer = self.dispatch(exchange).await?;
@@ -306,7 +310,7 @@ impl Mateu {
     }
 
     async fn dispatch(&self, exchange: Exchange<'_>) -> Result<Increment, ActionError> {
-        let (rq, request) = (exchange.rq, exchange.request);
+        let rq = exchange.rq;
         if let Some(answer) = exchange.master() {
             return Ok(answer);
         }
@@ -328,7 +332,7 @@ impl Mateu {
         let Some(page) = exchange.routed().or_else(|| self.registry().resolve(rq.server_side_type.as_deref(), &rq.route)) else {
             return Err(UserError::new(format!("Route not found: {}", rq.route)).into());
         };
-        access::ensure_may_open(request.identity.as_ref(), page)?;
+        access::ensure_may_open(exchange.who(), page)?;
         if let Some(answer) = wizard::for_type(exchange, page).await? {
             return Ok(answer);
         }

@@ -93,8 +93,7 @@ impl<'a> Served<'a> {
     }
 
     pub fn drawing(&self) -> Drawing<'a> {
-        let Exchange { mateu, request, rq } = self.ex;
-        let mut drawing = Drawing::new(mateu, request, &rq.route);
+        let mut drawing = self.ex.drawing();
         drawing.scope = self.params.clone();
         drawing
     }
@@ -233,7 +232,7 @@ impl<'a> Served<'a> {
     }
 
     pub async fn answered(&self) -> Result<Increment, ActionError> {
-        access::ensure_may_open(self.ex.request.identity.as_ref(), self.meta)?;
+        access::ensure_may_open(self.ex.who(), self.meta)?;
         if let Some(island) = &self.island
             && let Some(why) = &island.without
             && !(self.ex.rq.is_load() && island.inner.is_empty())

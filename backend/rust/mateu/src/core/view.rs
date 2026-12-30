@@ -123,7 +123,8 @@ impl Drawing<'_> {
     fn view_inside(&self, page: &dyn Model) -> Value {
         let (meta, hooks) = (page.meta(), page.hooks());
         let title = self.t(&title_of(page));
-        let tree = self.tree_of(page);
+        let authored = self.authored_for(page);
+        let tree = if authored.is_some() { None } else { self.tree_of(page) };
         let (toolbar, buttons, header_actions) = self.page_actions(page);
         let fabs = self.fabs(meta);
         let mut actions = self.member_actions(page);
@@ -135,25 +136,32 @@ impl Drawing<'_> {
             let id = fab["actionId"].as_str().unwrap_or_default();
             actions.add(wire_action(id, meta.action(id), false));
         }
-        for id in tree.iter().flat_map(Component::action_ids).chain(triggered(meta)) {
+        if authored.is_some_and(|a| a.calls_the_server(&self.mateu.definitions().specs)) {
+            actions.plain(crate::definitions::REST_FETCH);
+        }
+        let of_the_layout = authored.map(|a| a.action_ids()).unwrap_or_default();
+        for id in tree.iter().flat_map(Component::action_ids).chain(of_the_layout).chain(triggered(meta)) {
             if self.offered(meta, |a| a.id == id).next().is_some() {
                 actions.plain(&id);
             }
         }
-        let mut children = match &tree {
-            Some(tree) => vec![self.map_component(tree)],
-            None => self.form_cards(page, false),
+        let mut children = match (&tree, authored) {
+            (_, Some(authored)) => vec![self.drawn_by(authored, page)],
+            (Some(tree), _) => vec![self.map_component(tree)],
+            _ => self.form_cards(page, false),
         };
-        if let Some(banner) = &meta.welcome_banner {
+        if let Some(banner) = meta.welcome_banner.as_ref().filter(|_| authored.is_none()) {
             let hero = super::forms::hero(json!({
                 "title": self.opt_t(said(banner.title.as_deref())).unwrap_or_else(|| title.clone()), "subtitle": self.opt_t(banner.subtitle.as_deref()),
                 "image": said(banner.image.as_deref()), "centered": true, "tone": banner.tone, "overline": self.opt_t(said(banner.overline.as_deref())),
             }));
             children.insert(0, hero);
         }
-        let page_type = page_type(page);
+        let page_type = authored.and_then(|a| a.page_type.as_deref()).unwrap_or_else(|| page_type(page));
         let page_width = meta.page_width.clone().or_else(|| hooks.page_width());
-        let (children, style) = if tree.is_some() {
+        let (children, style) = if authored.is_some() {
+            (children, None)
+        } else if tree.is_some() {
             let own = if hooks.component().is_some() { hooks.component_style() } else { meta.style.clone() };
             (children, own)
         } else {
@@ -184,19 +192,24 @@ impl Drawing<'_> {
         if let Some(seal) = self.sealed(page) {
             initial.insert(SEAL.into(), seal.into());
         }
+        let mut validations = if tree.is_some() { vec![] } else { self.client_validations(page) };
+        if let Some(authored) = authored {
+            authored.validations(&mut validations);
+        }
+        let asks_to_leave = meta.confirm_on_navigation_if_dirty || authored.is_some_and(|a| a.asks_to_leave);
         obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": meta.name, "route": self.host_route, "children": children, "style": style,
             "initialData": initial, "actions": actions.0, "triggers": self.triggers(meta), "emitsName": meta.emits,
-            "confirmOnNavigationIfDirty": on(meta.confirm_on_navigation_if_dirty), "rules": self.rules(page), "pageWidth": page_width,
+            "confirmOnNavigationIfDirty": on(asks_to_leave), "rules": self.rules(page), "pageWidth": page_width,
             "pageType": page_type, "staticView": on(meta.static_view),
-            "validations": if tree.is_some() { vec![] } else { self.client_validations(page) },
+            "validations": validations,
         }))
         .into()
     }
 
     /// A page inside another one: an island with its own state.
     pub fn embedded(&self, page: &dyn Model) -> Value {
-        if self.owners.iter().any(|o| o.is(page.meta())) || !access::holds(self.who(), page.meta().eyes_only.as_ref()) {
+        if self.owners.iter().any(|o| o.is(page.meta())) || !access::may_open(self.who(), page.meta()) {
             return Node::new("Div", json!({})).done();
         }
         let mut inside = self.over(page);
@@ -402,7 +415,7 @@ impl Drawing<'_> {
         let mut drawing = self.over(page);
         drawing.host_route = rq.consumed_route.clone().unwrap_or_else(|| "_empty".into());
         let component = drawing.view(page);
-        let names_window = !self.island && (self.tree_of(page).is_none() || page.meta().title.is_some());
+        let names_window = !self.island && (self.is_authored(page) || self.tree_of(page).is_none() || page.meta().title.is_some());
         let mut out = self.fragment(page, component, rq);
         if !names_window {
             out.commands.clear();

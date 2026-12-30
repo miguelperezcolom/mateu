@@ -82,7 +82,7 @@ impl Drawing<'_> {
     pub fn editable(&self, owner: &TypeMeta, field: &FieldMeta) -> bool {
         !(field.read_only || field.plain_text || owner.read_only || owner.plain_text)
             && access::left_open(self.who(), owner, field)
-            && access::holds(self.who(), field.disabled_unless.as_ref())
+            && access::holds(self.who().identity, field.disabled_unless.as_ref())
     }
 
     fn validated<'t>(&'t self, owner: &'t TypeMeta) -> impl Iterator<Item = &'t FieldMeta> {

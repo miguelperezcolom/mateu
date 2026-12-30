@@ -188,7 +188,7 @@ impl Served<'_> {
             let mut button = obj(json!({
                 "type": "Button", "label": label, "actionId": id, "buttonStyle": set(&look.button_style), "color": set(&look.color),
                 "size": set(&look.size), "separatorBefore": on(look.separator_before), "rowsSelectedRequired": needs_rows,
-                "disabled": on(!access::holds(drawing.who(), action.disabled_unless.as_ref())),
+                "disabled": on(!access::may_run(drawing.who(), action)),
             }))
             .into();
             add_look(&mut button, action);

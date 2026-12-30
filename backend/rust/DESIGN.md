@@ -38,6 +38,7 @@ TRYBUILD=overwrite cargo test --test macros  # after a change in the macros' err
 | `mateu/src/matrix.rs` | The grid of cells: its builders and what an action reads of it (`MatrixChanges`). |
 | `mateu/src/definitions/{files,access,specs}.rs` | The YAML files, their access keys, and a page as one caller sees it. |
 | `mateu/src/definitions/{routes,sources,url,proxy}.rs` | The route table; the catalogue of sources and the calls the server makes. |
+| `mateu/src/definitions/over.rs` | A definition over a screen in code: which one applies, what it keeps from the caller, and how it is drawn. |
 | `mateu/src/definitions/translations.rs` | The texts by language, and `${i18n.key}`. Resolved after the access keys, in each answer. |
 | `mateu/src/definitions/{nodes,steps,header,templates,shell}.rs` | From a YAML node to the wire. |
 | `mateu/src/{editable,collection}.rs` | A view with its edition; a collection beside the detail of one of its rows. |
@@ -96,8 +97,13 @@ works in its own folder and reads the core; it changes the core only to fix it.
   the id the store gives it too, since `07` may find 7. An action over ticked rows is the list's, not the record's.
 - **A row keeps what its form does not say.** The rows of a list in a record are laid over the stored ones. When
   nobody can tell which one a row is, the save is refused and nothing is lost. An `id` the caller sees avoids it.
-- **A definition over a screen in code does not start.** A `viewModel` with a layout, or a file with the name of the
-  screen's route, stops `build()`: its rules would be ignored.
+- **A definition over a screen in code draws it, and the rules of both hold.** A `viewModel` with a layout says how a
+  form is drawn; `Kept` (`core/access.rs`) has what the definitions hide, lock or refuse to the caller, and `Who` takes
+  it to every access check, so no check can forget it. At a route of the definition its own rules count; anywhere else
+  the screen is asked for, those of all its definitions. They are of the type: what a file closes of a form inside
+  (`supplier-name`) is closed in every form of that type of the answer. `build()` still stops for what would be ignored:
+  a `layoutDelta`, triggers, a field or an action the screen does not have, a layout over an app, a list, a wizard or
+  a page that draws itself, and a file with the name of the screen's route that does not say `viewModel`.
 - **The store says what a record is.** A form is laid over the stored record, and the buttons of a list get the
   selected rows and the open record as `get` answers them; the browser only says which ones. A plain `List` has no
   `get`: its selected rows are the posted ones, to be looked up again by the action.

@@ -451,3 +451,207 @@ async fn a_button_keeps_its_shortcut_and_a_confirmation_it_answers_opens_over_th
     assert_eq!((&fragment["action"], &fragment["component"]["metadata"]["type"]), (&json!("Add"), &json!("ConfirmDialog")), "{answer}");
     assert_eq!(fragment["component"]["metadata"]["openedCondition"], "true");
 }
+
+/// A screen with rules of its own, drawn by a file.
+#[model]
+struct Loan {
+    #[field(required)]
+    borrower: String,
+    #[field(eyes_only(roles = ["desk"]))]
+    salary: i64,
+    #[field(read_only)]
+    fee: i64,
+    copies: i64,
+    branch: Branch,
+}
+#[model]
+#[derive(Default)]
+struct Branch {
+    #[field(required)]
+    town: String,
+    phone: String,
+}
+impl Default for Loan {
+    fn default() -> Self {
+        Self { borrower: String::new(), salary: 900, fee: 5, copies: 1, branch: Branch { town: "Alcudia".into(), phone: "11".into() } }
+    }
+}
+#[actions]
+impl Loan {
+    #[button("Lend")]
+    fn lend(&mut self) -> Effect {
+        self.copies += 1;
+        Effect::Refresh
+    }
+    #[button("Forgive")]
+    #[disabled_unless(roles = ["desk"])]
+    fn forgive(&self) -> Message {
+        Message::info("forgiven")
+    }
+    #[button("Burn")]
+    #[eyes_only(roles = ["desk"])]
+    fn burn(&self) -> Message {
+        Message::info("burnt")
+    }
+    #[action]
+    fn peek(&self) -> Message {
+        Message::info(format!("fee {} phone {}", self.fee, self.branch.phone))
+    }
+}
+
+const LOAN: &str = "
+pageType: detail
+layout:
+  type: VerticalLayout
+  content:
+    - {type: Text, text: 'Loans of ${i18n.town}'}
+    - {type: FormField, id: borrower, label: Who}
+    - {type: FormField, id: salary, label: Salary}
+    - {type: FormField, id: fee, label: Fee}
+    - {type: FormField, id: branch-town, label: Town}
+    - {type: FormField, id: branch-phone, label: Phone, readOnlyUnless: {roles: [desk]}}
+    - {type: FormField, id: copies, required: true}
+    - {type: Button, label: Lend it, actionId: lend}
+    - {type: Button, label: Forgive, actionId: forgive}
+    - {type: Button, label: Burn, actionId: burn}
+    - {type: Button, label: Peek, actionId: peek, enabledWhen: 'state.copies > 1', disabledReason: Only one}
+";
+
+fn loans(name: &str, page: &str) -> Folder {
+    let routes = "routes:\n  - {route: 'loans/:id', viewModel: Loan, layout: loan.yaml}\n  - {route: plain, viewModel: Loan}\n";
+    Folder::with(name, &[("routes.yaml", routes), ("loan.yaml", page), ("translations/en.yaml", "messages: {town: Alcudia}")])
+}
+
+fn node<'a>(tree: &'a Value, member: &str, id: &str) -> Option<&'a Value> {
+    match tree {
+        Value::Array(items) => items.iter().find_map(|n| node(n, member, id)),
+        Value::Object(members) if tree[member] == id && tree["type"] != "SetDataValue" && members.contains_key("type") => Some(tree),
+        Value::Object(members) => members.values().find_map(|n| node(n, member, id)),
+        _ => None,
+    }
+}
+
+#[tokio::test]
+async fn a_file_draws_a_screen_in_code_and_the_rules_of_the_code_hold() {
+    let folder = loans("over", LOAN);
+    let mateu = folder.server().page::<Loan>().build().unwrap();
+    let body = |action: &str, state: Value| json!({"route": "/loans/7", "serverSideType": "Loan", "actionId": action, "componentState": state});
+    let opened = ask(&mateu, &who(&["staff"]), json!({"route": "/loans/7"})).await.unwrap();
+    let component = &opened["fragments"][0]["component"];
+    assert_eq!((&component["serverSideType"], &component["pageType"]), (&json!("Loan"), &json!("detail")));
+    let tree = &component["children"];
+    assert_eq!(tree[0]["metadata"]["type"], "VerticalLayout");
+    assert_eq!(tree[0]["children"][0]["metadata"]["text"], "Loans of Alcudia");
+    let field = |id: &str| node(tree, "fieldId", id);
+    assert_eq!(field("borrower").unwrap()["label"], "Who");
+    assert_eq!(field("borrower").unwrap()["required"], true);
+    assert_eq!(field("fee").unwrap()["readOnly"], true);
+    assert_eq!(field("branch-phone").unwrap()["readOnly"], true);
+    assert!(field("copies").unwrap()["readOnly"].is_null() && field("branch-town").unwrap()["readOnly"].is_null());
+    assert!(field("salary").is_none() && !opened.to_string().contains("900"));
+    let button = |id: &str| node(tree, "actionId", id);
+    assert_eq!(button("lend").unwrap()["label"], "Lend it");
+    assert_eq!(button("forgive").unwrap()["disabled"], true);
+    assert!(button("burn").is_none());
+    let state = &component["initialData"];
+    assert_eq!((&state["branch"]["town"], &opened["fragments"][0]["state"]["branch-town"]), (&json!("Alcudia"), &json!("Alcudia")));
+    let checked = component["validations"].as_array().unwrap();
+    for id in ["borrower", "copies"] {
+        assert!(checked.iter().any(|v| v["fieldId"] == id), "{id} in {checked:?}");
+    }
+
+    // After an action the file still draws it, and the rules of the screen say what is taken of the request.
+    let mut posted = state.clone();
+    (posted["borrower"], posted["fee"], posted["branch"]["phone"]) = ("Ada".into(), 0.into(), "forged".into());
+    let lent = ask(&mateu, &who(&["staff"]), body("lend", posted.clone())).await.unwrap();
+    let component = &lent["fragments"][0]["component"];
+    assert_eq!(component["children"][0]["metadata"]["type"], "VerticalLayout");
+    assert_eq!((&component["initialData"]["copies"], &component["initialData"]["fee"]), (&json!(2), &json!(5)));
+    assert_eq!(component["initialData"]["branch"]["phone"], "11");
+    let blank = ask(&mateu, &who(&["staff"]), body("lend", state.clone())).await.unwrap();
+    assert!(blank["messages"].to_string().contains("Borrower"), "{blank}");
+    for action in ["forgive", "burn"] {
+        assert!(ask(&mateu, &who(&["staff"]), body(action, posted.clone())).await.is_err(), "{action}");
+        assert!(ask(&mateu, &who(&["desk"]), body(action, posted.clone())).await.is_ok(), "{action}");
+    }
+    // The button of the file says when.
+    let peeked = ask(&mateu, &who(&["staff"]), body("peek", posted.clone())).await.unwrap();
+    assert_eq!(peeked["messages"][0]["text"], "Only one");
+    posted["copies"] = 3.into();
+    let peeked = ask(&mateu, &who(&["staff"]), body("peek", posted)).await.unwrap();
+    assert_eq!(peeked["messages"][0]["text"], "fee 5 phone 11");
+
+    let plain = ask(&mateu, &who(&["staff"]), json!({"route": "/plain"})).await.unwrap();
+    assert_eq!(plain["fragments"][0]["component"]["children"][0]["metadata"]["type"], "Page");
+}
+
+#[tokio::test]
+async fn a_call_of_the_file_is_made_for_whoever_sees_its_field() {
+    let calls = Arc::new(Mutex::new(vec![]));
+    let layout = "
+layout:
+  type: VerticalLayout
+  content:
+    - {type: FormField, id: borrower, optionsSource: {url: 'https://x.example/${state.fee}', proxy: true}}
+    - {type: FormField, id: salary, optionsSource: {url: 'https://x.example/salaries', proxy: true}}
+    - {type: FormField, id: copies, eyesOnly: {roles: [desk]}, optionsSource: {url: 'https://x.example/copies', proxy: true}}
+";
+    let folder = loans("over-calls", layout);
+    let seen = calls.clone();
+    let server = folder.server().page::<Loan>().fetcher(move |fetch: Fetch| {
+        seen.lock().unwrap().push(fetch.url.clone());
+        async { Ok::<_, String>(Fetched { status: 200, body: "[]".into() }) }
+    });
+    let mateu = server.build().unwrap();
+    let ask_for = |id: &str| json!({"route": "/loans/7", "serverSideType": "Loan", "actionId": "__restfetch__", "componentState": {"fee": 99}, "parameters": {"_sourceKind": "options", "_sourceId": id}});
+    let opened = ask(&mateu, &who(&["staff"]), json!({"route": "/loans/7"})).await.unwrap();
+    assert!(opened["fragments"][0]["component"]["actions"].as_array().unwrap().iter().any(|a| a["id"] == "__restfetch__"));
+    ask(&mateu, &who(&["staff"]), ask_for("borrower")).await.unwrap();
+    assert_eq!(*calls.lock().unwrap(), ["https://x.example/5"]);
+    for hidden in ["salary", "copies"] {
+        let _ = ask(&mateu, &who(&["staff"]), ask_for(hidden)).await;
+    }
+    assert_eq!(calls.lock().unwrap().len(), 1);
+    ask(&mateu, &who(&["desk"]), ask_for("copies")).await.unwrap();
+    assert_eq!(calls.lock().unwrap().len(), 2);
+}
+
+#[ui("/hall")]
+#[derive(Default)]
+struct Hall {
+    seats: i64,
+}
+#[ui("/drawn")]
+#[derive(Default)]
+struct Drawn {
+    seats: i64,
+}
+impl Page for Drawn {
+    fn component(&self) -> Option<Component> {
+        Some(Component::view(Hall::default()))
+    }
+}
+
+#[test]
+fn a_file_that_a_screen_in_code_would_ignore_does_not_start() {
+    let layout = |rest: &str| format!("viewModel: Hall\n{rest}\nlayout: {{type: VerticalLayout, content: [{{type: FormField, id: seats}}]}}\n");
+    let with = |node: &str| format!("viewModel: Hall\nlayout: {{type: VerticalLayout, content: [{node}]}}\n");
+    let cases = [
+        ("hall.yaml", layout("").replace("viewModel: Hall\n", ""), "write viewModel: Hall"),
+        ("other.yaml", "{viewModel: Hall, eyesOnly: {roles: [x]}}".into(), "no layout"),
+        ("other.yaml", layout("layoutDelta: {hide: [seats]}"), "'layoutDelta' is not supported"),
+        ("other.yaml", layout("triggers: [{type: OnLoad, actionId: count}]"), "its triggers would not run"),
+        ("other.yaml", layout("actions: [{id: count}]"), "the action 'count' is not one of Hall"),
+        ("other.yaml", with("{type: FormField, id: chairs}"), "the field 'chairs' is not one of Hall"),
+        ("other.yaml", with("{type: Button, label: Count, actionId: count}"), "the action 'count' is not one of Hall"),
+        ("other.yaml", "viewModel: Hall\nlayout: {type: AppShell}\n".into(), "AppShell"),
+        ("other.yaml", layout("").replace("Hall", "Drawn"), "only a form takes a layout"),
+    ];
+    for (i, (file, text, expected)) in cases.iter().enumerate() {
+        let folder = Folder::with(&format!("over-wrong-{i}"), &[(file, text)]);
+        let BuildError(why) = folder.server().page::<Hall>().page::<Drawn>().build().map(|_| ()).expect_err(expected);
+        assert!(why.contains(expected), "{expected}: {why}");
+    }
+    let folder = Folder::with("over-right", &[("hall.yaml", &layout(""))]);
+    assert!(folder.server().page::<Hall>().build().is_ok());
+}

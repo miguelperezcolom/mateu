@@ -661,6 +661,21 @@ and a file for each page), as the other servers do.
 cannot be read, or that says something that would be ignored, stops the start: what it says may be who
 can open a page.
 
+A file can **draw a screen in code**: name it in the route, or write `viewModel: Loan` in the file.
+
+```yaml
+# routes.yaml
+routes:
+  - {route: loan, viewModel: Loan, layout: loan.yaml}
+```
+
+The fields and the actions are the ones of the struct, with its validation and its access rules; the
+access keys of the file are added to them, wherever the screen is shown. The file needs a form: over a
+list, a wizard or a shell it stops the start, and so does a `layoutDelta`.
+
+The texts of each language are in `translations/<locale>.yaml`, and are named as
+`${i18n.orders.title}` in a file or in the code. `MATEU_I18N_FALLBACK` is the language for what one lacks.
+
 A source with `proxy: true` is called by the server, so that its headers never reach the browser. The
 crate has **no HTTP client**: give it your application's with `fetcher`. This one uses `reqwest`:
 

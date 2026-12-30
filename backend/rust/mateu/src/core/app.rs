@@ -108,13 +108,13 @@ impl Exchange<'_> {
         let app = registry.by_name(self.rq.server_side_type.as_deref()?).filter(|p| p.app.is_some() && self.rq.is_load())?;
         let (owner, _) = registry.resolve_by_prefix(&self.rq.route).filter(|(o, _)| !o.is(app))?;
         // The shell and its access come first, whatever page is inside.
-        access::holds(self.request.identity.as_ref(), app.eyes_only.as_ref()).then(|| Rq { server_side_type: Some(owner.name.into()), ..self.rq.clone() })
+        access::may_open(self.who(), app).then(|| Rq { server_side_type: Some(owner.name.into()), ..self.rq.clone() })
     }
 
     /// What the shell answers: itself, with the page it starts with.
     pub fn app(&self) -> Answer {
         let (rq, registry) = (self.rq, self.mateu.registry());
-        let (who, wanted) = (self.request.identity.as_ref(), rq.server_side_type.as_deref());
+        let (who, wanted) = (self.who(), rq.server_side_type.as_deref());
         let named = [wanted.and_then(|t| registry.by_name(t)), registry.resolve(None, &rq.route)];
         for app in named.into_iter().flatten().filter(|p| p.app.is_some()) {
             access::ensure_may_open(who, app)?;
@@ -315,7 +315,7 @@ impl Drawing<'_> {
         for action in self.offered(app, |a| a.menu_item.is_some()) {
             let Some(item) = &action.menu_item else { continue };
             let view = item.view.map(|describe| describe());
-            if view.is_some_and(|v| !access::holds(self.who(), v.eyes_only.as_ref())) {
+            if view.is_some_and(|v| !access::may_open(self.who(), v)) {
                 continue;
             }
             let route = match view {

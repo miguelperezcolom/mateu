@@ -62,7 +62,7 @@ fn marked(rq: &Rq, name: &str) -> bool {
 impl<'a> Served<'a> {
     /// The list of a request that comes from a page that embeds it. Without the seal of that page nothing is answered.
     pub fn in_a_page(ex: Exchange<'a>) -> Result<Option<Self>, ActionError> {
-        let (rq, who) = (ex.rq, ex.request.identity.as_ref());
+        let (rq, who) = (ex.rq, ex.who());
         let path = rq.path();
         let refused = |why: &str| ActionError::from(Forbidden(format!("{why}: /{path}")));
         let mut of_a_page = true;
@@ -75,7 +75,7 @@ impl<'a> Served<'a> {
             ex.ensure_open_page(owner)?;
             // Who may open the record that has the list, only its own list knows.
             of_a_page = ex.mateu.registry().by_name(host).is_some_and(|page| page.is(owner));
-            let drawing = Drawing::new(ex.mateu, ex.request, &rq.route);
+            let drawing = ex.drawing();
             let of = owner.field(field).filter(|f| drawing.offers_list(f)).and_then(FieldMeta::embedded_list);
             (of.ok_or_else(|| refused("no such list"))?, Some(format!("{host}.{field}")), format!("_subresource/{host}/{field}"))
         } else if is_marked || !seal.is_empty() {
@@ -85,7 +85,7 @@ impl<'a> Served<'a> {
             return Ok(None);
         };
         let of_a_field = from.is_some();
-        let sealed = ex.mateu.sealer().open(&about(list, who), seal).filter(|sealed| {
+        let sealed = ex.mateu.sealer().open(&about(list, who.identity), seal).filter(|sealed| {
             let of_another = from.is_some_and(|from| sealed.get("from").and_then(Value::as_str) != Some(&from));
             !of_another && sealed.get("until").and_then(Value::as_u64).is_some_and(|until| until >= now())
         });
@@ -145,7 +145,7 @@ impl<'a> Served<'a> {
             answer = answer.and(page);
         }
         answer.commands.retain(|c| !matches!(c["type"].as_str(), Some("SetWindowTitle" | "PushStateToHistory")));
-        let readable = |name: &str| self.meta.field(name).is_none_or(|f| access::may_read(self.ex.request.identity.as_ref(), f));
+        let readable = |name: &str| self.meta.field(name).is_none_or(|f| access::may_read(self.ex.who(), f));
         let shown: Json = self.scope.iter().filter(|(k, _)| readable(k)).map(|(k, v)| (k.clone(), v.clone())).collect();
         let mut carried = json!({EMBEDDED: true, SEAL: island.seal, INNER: inner});
         if island.hides_title {
@@ -199,7 +199,7 @@ impl Drawing<'_> {
     /// Whether the caller has the list of a field on their screen.
     pub fn offers_list(&self, field: &FieldMeta) -> bool {
         let shown = field.subresource.as_ref().is_none_or(|s| self.mateu.shows(s.show.as_deref()));
-        shown && access::may_read(self.who(), field) && field.embedded_list().is_none_or(|l| access::holds(self.who(), l.eyes_only.as_ref()))
+        shown && access::may_read(self.who(), field) && field.embedded_list().is_none_or(|l| access::may_open(self.who(), l))
     }
 
     /// The value of a field a list depends on; nothing when it could be the browser's word on a record.
@@ -290,7 +290,7 @@ impl Drawing<'_> {
             self.mateu.log(&format!("{} is shown by code and has no route of its own, so nobody can ask it for its rows: give it one with #[ui]", list.name));
             return nothing();
         };
-        if !access::holds(self.who(), list.eyes_only.as_ref()) {
+        if !access::may_open(self.who(), list) {
             return nothing();
         }
         let mut scope = Scope { values: Json::new(), without: None };
@@ -319,7 +319,7 @@ impl Drawing<'_> {
         let mut held = obj(json!({EMBEDDED: true, HIDE_TITLE: true}));
         if let Some(from) = from {
             let sealed = json!({"from": from, "until": now() + EIGHT_HOURS, "scope": scope.values, "without": scope.without});
-            held.insert(SEAL.into(), self.mateu.sealer().seal(&about(list, self.who()), &obj(sealed)).into());
+            held.insert(SEAL.into(), self.mateu.sealer().seal(&about(list, self.who().identity), &obj(sealed)).into());
         }
         let mut initial = scope.values;
         initial.retain(|name, _| list.field(name).is_none_or(|f| access::may_read(self.who(), f)));

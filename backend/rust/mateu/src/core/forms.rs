@@ -522,7 +522,7 @@ impl Drawing<'_> {
                 let mut props = json!({
                     "label": self.t(&label.map_or_else(|| humanize(action.id), String::from)), "actionId": format!("{prefix}{}", action.id),
                     "color": "normal", "size": "small", "shortcut": action.shortcut(), "buttonStyle": style.filter(|s| *s != "none"),
-                    "disabled": on(!access::holds(self.who(), action.disabled_unless.as_ref())),
+                    "disabled": on(!access::may_run(self.who(), action)),
                 });
                 super::header::add_look(&mut props, action);
                 Node::new("Button", props).done()

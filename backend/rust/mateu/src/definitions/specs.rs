@@ -36,7 +36,7 @@ pub struct Specs {
     pub routes: Routes,
     pub sources: Sources,
     pub translations: Translations,
-    pages: BTreeMap<String, Page>,
+    pub pages: BTreeMap<String, Page>,
     actions: HashMap<String, Vec<Gate>>,
 }
 
@@ -58,6 +58,8 @@ pub struct Seen<'s> {
     pub hidden: Vec<String>,
     /// What the caller cannot change, seen or not: the server says its value.
     pub locked: Vec<String>,
+    /// The actions the caller cannot run.
+    pub refused: Vec<String>,
     pub calls: Vec<Declared>,
 }
 
@@ -355,7 +357,21 @@ impl Specs {
     }
 
     pub fn seen(&self, route: &str, who: Option<&Identity>) -> Asked<'_> {
-        let Some(page) = self.page_of(route).filter(|p| !p.layout.is_null()) else { return Asked::Nothing };
+        match self.page_of(route).filter(|p| !p.layout.is_null()) {
+            Some(page) => self.seen_of(page, route, who),
+            None => Asked::Nothing,
+        }
+    }
+
+    /// Whether the catalogue says who may run some action a layout names.
+    pub fn closes_actions(&self, layout: &Value) -> bool {
+        let mut named = BTreeSet::new();
+        action_ids(layout, &mut named);
+        named.into_iter().any(|id| self.actions.get(id).is_some_and(|gates| !gates.is_empty()))
+    }
+
+    /// The page of a route as the caller sees it.
+    pub fn seen_of<'s>(&'s self, page: &'s Page, route: &str, who: Option<&Identity>) -> Asked<'s> {
         let file = &page.file;
         if !shows(who, file) || !shows(who, &page.layout) {
             return Asked::Refused;
@@ -389,7 +405,7 @@ impl Specs {
         calls_in(&layout, &mut calls);
         locked.extend(hidden.iter().cloned());
         let actions = open.into_iter().cloned().collect();
-        Asked::Page(Box::new(Seen { page: Some(page), layout, actions, triggers, hidden, locked, calls }))
+        Asked::Page(Box::new(Seen { page: Some(page), layout, actions, triggers, hidden, locked, refused, calls }))
     }
 }
 
@@ -411,7 +427,7 @@ fn ids_in(node: &Value, out: &mut Vec<String>) {
 }
 
 /// The actions named in a tree.
-fn action_ids<'v>(node: &'v Value, out: &mut BTreeSet<&'v str>) {
+pub fn action_ids<'v>(node: &'v Value, out: &mut BTreeSet<&'v str>) {
     match node {
         Value::Array(items) => items.iter().for_each(|n| action_ids(n, out)),
         Value::Object(members) => members.iter().for_each(|(name, value)| match value.as_str() {

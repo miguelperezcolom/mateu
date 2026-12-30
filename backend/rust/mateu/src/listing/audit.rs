@@ -91,7 +91,7 @@ impl Kept {
     fn note(&mut self, list: &Served, record: &TypeMeta, hidden: bool, above: &mut Vec<&'static str>) {
         const DEEPEST: usize = 6;
         for field in &record.fields {
-            let hides = hidden || !access::may_read(list.ex.request.identity.as_ref(), field);
+            let hides = hidden || !access::may_read(list.ex.who(), field);
             let label = field.label.clone().unwrap_or_else(|| humanize(field.id));
             let names = [plain(field.id), plain(&label), plain(&list.drawing().t(&label))];
             if hides && above.is_empty() {

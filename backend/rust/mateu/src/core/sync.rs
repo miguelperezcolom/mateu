@@ -50,9 +50,9 @@ struct Target<'t> {
     prefix: String,
 }
 
-impl Exchange<'_> {
-    pub fn drawing(&self) -> Drawing<'_> {
-        Drawing::new(self.mateu, self.request, &self.rq.route)
+impl<'a> Exchange<'a> {
+    pub fn drawing(&self) -> Drawing<'a> {
+        Drawing { kept: self.kept, ..Drawing::new(self.mateu, self.request, &self.rq.route) }
     }
 
     /// The answer of an ordinary page.
@@ -76,7 +76,7 @@ impl Exchange<'_> {
     }
 
     pub fn made(&self, meta: &'static TypeMeta, drawing: &mut Drawing<'_>) -> Result<Made, ActionError> {
-        access::ensure_may_open(self.request.identity.as_ref(), meta)?;
+        access::ensure_may_open(self.who(), meta)?;
         let state = with_islands(&self.rq.component_state, meta);
         let mut page = (meta.create)();
         self.locate(drawing, meta, &self.rq.route);
@@ -92,7 +92,7 @@ impl Exchange<'_> {
     /// The fields the address gives a value and the caller may not change. Anybody writes an address, so an action does
     /// not take it. But what a list of the page is about does come from it, while the page says nothing of its own.
     fn is_shown_only(&self, drawing: &mut Drawing<'_>, page: &mut dyn Model) -> Vec<String> {
-        let (meta, who) = (page.meta(), self.request.identity.as_ref());
+        let (meta, who) = (page.meta(), self.who());
         let fresh = (meta.create)();
         let mut shown = vec![];
         for field in meta.fields.iter().filter(|f| !access::left_open(who, meta, f) && !drawing.fixed.iter().any(|name| name == f.id)) {
@@ -230,7 +230,7 @@ impl Exchange<'_> {
     /// `page`: what the request is for; `of`: it, or the form inside it whose action it is.
     fn ensure_offered(&self, drawing: &Drawing, page: &dyn Model, of: &dyn Model, target: &Target, state: &Json) -> Result<(), ActionError> {
         let id = target.action.id;
-        access::ensure_may_run(self.request.identity.as_ref(), target.action)?;
+        access::ensure_may_run(self.who(), target.action)?;
         if of.hooks().is_hidden(id) {
             return Err(no_such(id, target.page));
         }
@@ -247,6 +247,11 @@ impl Exchange<'_> {
                     when.disabled_reason = c.text("disabledReason").map(String::from);
                 }
             });
+        }
+        if when.enabled_when.is_none()
+            && let Some((condition, reason)) = self.kept.layout.as_ref().filter(|l| l.of.is(page.meta())).and_then(|l| l.enablement(&self.rq.action_id))
+        {
+            (when.enabled_when, when.disabled_reason) = (Some(condition), reason);
         }
         let Some(condition) = when.enabled_when.filter(|w| !w.trim().is_empty() && !is_of_the_browser(w)) else { return Ok(()) };
         // Outside the subset, only the browser decides.
@@ -270,10 +275,8 @@ impl Exchange<'_> {
         if drawing.record.is_some() && condition_read.holds(&over(state)).unwrap_or(false) {
             return Err(UserError::new(NO_LONGER_POSSIBLE).into());
         }
-        let reason = when
-            .disabled_reason
-            .map(|r| filled(&r, &over(&access::readable(self.request.identity.as_ref(), page.meta(), checked.clone()))))
-            .filter(|r| !r.trim().is_empty());
+        let reason =
+            when.disabled_reason.map(|r| filled(&r, &over(&access::readable(self.who(), page.meta(), checked.clone())))).filter(|r| !r.trim().is_empty());
         Err(UserError::new(reason.unwrap_or_else(|| NOT_AVAILABLE.into())).into())
     }
 
@@ -284,7 +287,7 @@ impl Exchange<'_> {
         Call {
             action_id: rq.action_id.clone(),
             parameters: rq.parameters.clone(),
-            component_state: access::readable(self.request.identity.as_ref(), target.page, nested.clone()),
+            component_state: access::readable(self.who(), target.page, nested.clone()),
             app_state: rq.app_state.clone(),
             identity: self.request.identity.clone(),
             event: Event {

@@ -1,5 +1,6 @@
 //! What the browser posts, and what answering it needs at hand.
 
+use super::access::{Kept, Who};
 use super::registry::normalize_route;
 use crate::component::Json;
 use crate::context::RequestContext;
@@ -75,6 +76,13 @@ pub struct Exchange<'a> {
     pub mateu: &'a Mateu,
     pub request: &'a RequestContext,
     pub rq: &'a Rq,
+    pub kept: &'a Kept,
+}
+
+impl<'a> Exchange<'a> {
+    pub fn who(&self) -> Who<'a> {
+        Who { identity: self.request.identity.as_ref(), kept: self.kept }
+    }
 }
 
 /// `None`: it is not for this family, the next one is asked.

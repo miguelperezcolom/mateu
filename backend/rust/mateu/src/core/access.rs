@@ -2,8 +2,35 @@
 
 use crate::component::Json;
 use crate::context::Identity;
+use crate::definitions::Authored;
 use crate::effect::Forbidden;
 use crate::meta::{ActionMeta, FieldMeta, Gate, TypeMeta};
+
+/// What the definitions drawn over the screens in code keep from whoever asks.
+#[derive(Default)]
+pub struct Kept {
+    /// The pages that are not for them.
+    pub pages: Vec<&'static TypeMeta>,
+    pub hidden: Vec<&'static FieldMeta>,
+    /// What they cannot change, seen or not.
+    pub locked: Vec<&'static FieldMeta>,
+    pub actions: Vec<&'static ActionMeta>,
+    /// The definition the page of the route is drawn by.
+    pub layout: Option<Authored>,
+}
+
+pub static NOTHING: Kept = Kept { pages: vec![], hidden: vec![], locked: vec![], actions: vec![], layout: None };
+
+/// Who asks, with what is kept from them.
+#[derive(Clone, Copy)]
+pub struct Who<'a> {
+    pub identity: Option<&'a Identity>,
+    pub kept: &'a Kept,
+}
+
+fn among<T>(those: &[&T], one: &T) -> bool {
+    those.iter().any(|other| std::ptr::eq(*other, one))
+}
 
 /// At least one of the names of EACH list the gate declares. A gate with no names lets everybody pass.
 pub fn holds(identity: Option<&Identity>, gate: Option<&Gate>) -> bool {
@@ -17,31 +44,41 @@ pub fn holds(identity: Option<&Identity>, gate: Option<&Gate>) -> bool {
     wanted.iter().zip(held).all(|(wanted, held)| wanted.is_empty() || wanted.iter().any(|w| held.contains(w)))
 }
 
-pub fn may_read(identity: Option<&Identity>, field: &FieldMeta) -> bool {
-    holds(identity, field.eyes_only.as_ref())
+pub fn may_read(who: Who, field: &FieldMeta) -> bool {
+    holds(who.identity, field.eyes_only.as_ref()) && !among(&who.kept.hidden, field)
+}
+
+/// Whether an action is shown to the caller.
+pub fn may_see(who: Who, action: &ActionMeta) -> bool {
+    holds(who.identity, action.eyes_only.as_ref())
+}
+
+/// Whether an action they see is one they can run.
+pub fn may_run(who: Who, action: &ActionMeta) -> bool {
+    holds(who.identity, action.disabled_unless.as_ref()) && !among(&who.kept.actions, action)
+}
+
+pub fn may_open(who: Who, page: &TypeMeta) -> bool {
+    holds(who.identity, page.eyes_only.as_ref()) && !among(&who.kept.pages, page)
 }
 
 /// Neither its gates nor its type's keep the caller from changing it.
-pub fn left_open(identity: Option<&Identity>, owner: &TypeMeta, field: &FieldMeta) -> bool {
-    holds(identity, field.read_only_unless.as_ref()) && holds(identity, owner.read_only_unless.as_ref())
+pub fn left_open(who: Who, owner: &TypeMeta, field: &FieldMeta) -> bool {
+    holds(who.identity, field.read_only_unless.as_ref()) && holds(who.identity, owner.read_only_unless.as_ref()) && !among(&who.kept.locked, field)
 }
 
 /// What an action shows is what it takes: one that is not offered to the caller cannot be run by them.
-pub fn ensure_may_run(identity: Option<&Identity>, action: &ActionMeta) -> Result<(), Forbidden> {
-    if holds(identity, action.eyes_only.as_ref()) && holds(identity, action.disabled_unless.as_ref()) {
-        Ok(())
-    } else {
-        Err(Forbidden(format!("action '{}' denied", action.id)))
-    }
+pub fn ensure_may_run(who: Who, action: &ActionMeta) -> Result<(), Forbidden> {
+    if may_see(who, action) && may_run(who, action) { Ok(()) } else { Err(Forbidden(format!("action '{}' denied", action.id))) }
 }
 
-pub fn ensure_may_open(identity: Option<&Identity>, page: &TypeMeta) -> Result<(), Forbidden> {
-    if holds(identity, page.eyes_only.as_ref()) { Ok(()) } else { Err(Forbidden(format!("view {} denied by its eyes_only", page.name))) }
+pub fn ensure_may_open(who: Who, page: &TypeMeta) -> Result<(), Forbidden> {
+    if may_open(who, page) { Ok(()) } else { Err(Forbidden(format!("view {} is not for the caller", page.name))) }
 }
 
 /// `state` without what the caller may not read.
-pub fn readable(identity: Option<&Identity>, page: &TypeMeta, mut state: Json) -> Json {
-    for field in page.fields.iter().filter(|f| !may_read(identity, f)) {
+pub fn readable(who: Who, page: &TypeMeta, mut state: Json) -> Json {
+    for field in page.fields.iter().filter(|f| !may_read(who, f)) {
         state.remove(field.id);
     }
     state

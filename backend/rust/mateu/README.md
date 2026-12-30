@@ -73,6 +73,10 @@ let server = mateu::Mateu::new()
 
 `${secret.API_KEY}` that `secrets` does not know is read from `MATEU_SECRET_API_KEY`.
 
+A file can also draw a screen in code: `{route: loan, viewModel: Loan, layout: loan.yaml}` in `routes.yaml`, or
+`viewModel: Loan` in the file. The fields and the actions are those of the struct, with its rules; the access keys of
+the file are added to them, wherever the screen is shown. A `layoutDelta` is not supported.
+
 The texts of each language are in `translations/<locale>.yaml` (or in any file with `type: Translations` and `locale:`),
 and a page or a screen in code names one as `${i18n.orders.title}`. The language is the one the browser asks for first.
 

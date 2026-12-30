@@ -8,6 +8,7 @@ mod archetypes;
 mod files;
 mod header;
 mod nodes;
+mod over;
 mod proxy;
 mod routes;
 mod shell;
@@ -20,6 +21,8 @@ mod url;
 pub(crate) use url::encoded;
 
 pub(crate) use archetypes::composed;
+use over::Over;
+pub(crate) use over::{Authored, kept};
 pub(crate) use proxy::Fetcher;
 pub use proxy::{Fetch, Fetched, Fetching};
 
@@ -65,6 +68,7 @@ pub(crate) struct Options {
 
 pub(crate) struct Definitions {
     pub specs: Specs,
+    over: Vec<Over>,
     self_base_url: Option<String>,
     secrets: Option<Box<Secrets>>,
     fetcher: Option<Box<Fetcher>>,
@@ -76,30 +80,19 @@ impl Definitions {
         let folder = options.folder.or_else(|| env("MATEU_SPECS_DIR").map(PathBuf::from));
         let environment = options.environment.or_else(|| env("MATEU_ENVIRONMENT"));
         let mut warnings = vec![];
-        let specs = folder.map(|f| Specs::load(&f, environment.as_deref(), env("MATEU_I18N_FALLBACK"), &mut warnings)).transpose()?.unwrap_or_default();
-        const OVER_A_SCREEN: &str = "a definition over a screen in code (viewModel with a layout or a layoutDelta) is not supported in Rust yet: bind the screen with viewModel in routes.yaml, with no layout";
-        for entry in specs.routes.entries.iter().filter(|e| e.layout.is_some()) {
-            if entry.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some()) {
-                return Err(BuildError(format!("the route '{}': {OVER_A_SCREEN}", entry.route)));
-            }
-        }
-        for (name, page) in specs.pages() {
-            let of_a_screen = page.view_model.as_deref().is_some_and(|v| registry.by_name(v).is_some());
-            let route = name.rsplit_once('.').map_or(name, |(route, _)| route);
-            if registry.pages().any(|p| p.route.as_deref().is_some_and(|at| normalize_route(at) == route)) {
-                return Err(BuildError(format!(
-                    "{name}: a screen in code has the route /{route}, and a definition over a screen in code is not supported in Rust yet: give the file another name"
-                )));
-            }
-            if of_a_screen || !page.file["layoutDelta"].is_null() {
-                return Err(BuildError(format!("{name}: {OVER_A_SCREEN}")));
-            }
-        }
+        let mut specs = folder.map(|f| Specs::load(&f, environment.as_deref(), env("MATEU_I18N_FALLBACK"), &mut warnings)).transpose()?.unwrap_or_default();
+        let over = over::read(&mut specs, registry)?;
         if options.fetcher.is_none() && specs.sources.has_proxied() {
             warnings.push("some sources are called by the server (proxy: true) and nothing makes the calls: set MateuBuilder::fetcher".into());
         }
         warnings.iter().for_each(|w| log(w));
-        Ok(Self { specs, self_base_url: options.self_base_url.or_else(|| env("MATEU_SELF_BASE_URL")), secrets: options.secrets, fetcher: options.fetcher })
+        Ok(Self {
+            specs,
+            over,
+            self_base_url: options.self_base_url.or_else(|| env("MATEU_SELF_BASE_URL")),
+            secrets: options.secrets,
+            fetcher: options.fetcher,
+        })
     }
 
     fn secret(&self, name: &str) -> Option<String> {
@@ -320,7 +313,17 @@ async fn rest_fetch(exchange: Exchange<'_>) -> Result<Increment, ActionError> {
     let mut said_by_the_page = at.as_ref().map(|m| m.entry.fixed.clone()).unwrap_or_default();
     let mut each_row = false;
     let call = if let Some(page) = in_code {
-        options_of(exchange, page, kind, id)?
+        let own = exchange.kept.layout.as_ref().filter(|l| l.of.is(page));
+        match own.and_then(|l| l.calls.iter().find(|d| d.kind == kind && d.id == id)) {
+            Some(declared) => {
+                ensure_may_open(exchange.who(), page)?;
+                if page.field(id).is_some_and(|f| kind == "options" && !may_read(exchange.who(), f)) {
+                    return Err(denied(&format!("field {id} denied")));
+                }
+                Some(declared.call.clone())
+            }
+            None => options_of(exchange, page, kind, id)?,
+        }
     } else if let Some(seen) = exchange.seen(&rq.route)?.filter(|_| kind != "data") {
         let seeds = at.as_ref().map(|m: &Match<'_>| m.state(&Json::new())).unwrap_or_default();
         for field in &seen.locked {
@@ -389,7 +392,7 @@ fn asked_with(rq: &Rq) -> Json {
 
 /// What a field of a screen in code takes its options from, for a caller who may see both.
 fn options_of(exchange: Exchange<'_>, page: &'static TypeMeta, kind: &str, id: &str) -> Result<Option<Json>, ActionError> {
-    let who = exchange.request.identity.as_ref();
+    let who = exchange.who();
     ensure_may_open(who, page)?;
     let Some(field) = page.fields.iter().find(|f| f.id == id && kind == "options") else { return Ok(None) };
     let Some(options) = &field.rest_options else { return Ok(None) };

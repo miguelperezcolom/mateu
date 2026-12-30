@@ -92,7 +92,7 @@ pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
     if view.facets().editable_view.is_none() {
         return Ok(None);
     }
-    access::ensure_may_open(exchange.request.identity.as_ref(), meta)?;
+    access::ensure_may_open(exchange.who(), meta)?;
     let base = found.filter(|(page, _)| page.is(meta)).map_or_else(|| normalize_route(meta.route.as_deref().unwrap_or_default()).to_string(), |(_, base)| base);
     let mut drawing = exchange.drawing();
     exchange.locate(&mut drawing, meta, &base);
@@ -101,7 +101,7 @@ pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
     view.open(exchange.request);
     let Some(editable) = view.facets().editable_view else { return Ok(None) };
     let record = editable.load(exchange.request).await?;
-    access::ensure_may_open(exchange.request.identity.as_ref(), record.meta())?;
+    access::ensure_may_open(exchange.who(), record.meta())?;
     let page = Page { exchange, drawing, owner: meta, base: format!("/{base}"), read_only: editable.read_only() || meta.read_only };
     page.answer(editable, record).await.map(Some)
 }
