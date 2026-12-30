@@ -3,6 +3,24 @@
 
 export interface WizardDisplay {
   skip?: "on" | "off" | "disabled";
+  /** The "Save" button of a draftable wizard. */
+  saveDraft?: "on" | "off" | "disabled";
+  /** The "Save and close" button of a draftable wizard. */
+  saveAndClose?: "on" | "off" | "disabled";
+}
+
+/**
+ * A wizard that can be saved half-way and resumed (Java's Draftable): declaring `saveDraft` adds "Save" and "Save and
+ * close" to every step but the result. The state is bound but NOT validated: a draft may be incomplete. Its answer is
+ * the response (nothing = a "Draft saved" message).
+ */
+export interface Draftable {
+  saveDraft(): unknown;
+  /** Where "Save and close" goes after saving: a route navigates there, nothing lands on "/", a Message replaces the
+   *  "Draft saved" one (then "/"), a UICommand or anything else is the answer. */
+  closeDraft?(): unknown;
+  /** The step (1-based) a wizard opened afresh resumes on: the one the user left. */
+  resumeStep?(): number | null | undefined | Promise<number | null | undefined>;
 }
 
 export abstract class Wizard {
