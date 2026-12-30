@@ -1,5 +1,6 @@
 // Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
 // handle_wizard).
+import * as idempotency from "./idempotency.js";
 import { proxyActions, refuseRestMarker } from "./declaredSources.js";
 import { gridRows, readable, ROW_CLASS } from "./heldValues.js";
 import { ensureEnabled } from "./actionEnablement.js";
@@ -378,6 +379,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   } else if (aid === "saveDraft" || aid === "saveAndClose") {
     // not Draftable, or the button is off or disabled: the wizard just stays where it is
     if (drafts && (wizard.display()[aid] ?? "on") === "on") {
+      idempotency.checkpoint();
       const saved = await drafts.saveDraft();
       const toast = () => new Message(handler.mapper.T("Draft saved"));
       if (aid === "saveDraft") return handler.mapResult(saved ?? toast(), rq);

@@ -1,6 +1,7 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { COMMAND, REQUIRED_TEXT, REQUIRED_TITLE, StepUpRequired, VERIFY_ACTION, verifyStepUp, withStepUp, type StepUpSettings } from "./stepUp.js";
 import { deliverPush, PUSH_ACTIONS, pushAction, pushOwner } from "./push.js";
 import { InMemoryPushTokenStore, PushNotifications, type PushMessage, type PushSender, type PushTokenStore } from "../uidl/push.js";
 import { toFileDownload } from "./documents.js";
@@ -288,7 +289,27 @@ export class SyncHandler {
   /** Whether the reserved `__content_slots__` action answers the content slot descriptor. */
   contentSlotsDescriptorEnabled = false;
 
+  /** Step-up authentication (`stepUpProviders`, `totpSecrets`, `stepUpSecret`). */
+  stepUp: StepUpSettings = { providers: [] };
+
   async handle(rq: RunActionRq): Promise<Increment> {
+    if (rq.actionId === VERIFY_ACTION) {
+      const data = { _stepUp: await verifyStepUp(rq, this.stepUp) };
+      return increment({ fragments: [{ targetComponentId: rq.initiatorComponentId ?? "", data, action: "Replace" }] });
+    }
+    try {
+      return await withStepUp(rq, [...this.typesThatMayRun(rq)], this.stepUp, () => this.answer(rq));
+    } catch (held) {
+      if (!(held instanceof StepUpRequired)) throw held;
+      // a held action did not run: the renderer asks the user (the message is for one that cannot)
+      return increment({
+        commands: [{ targetComponentId: rq.initiatorComponentId ?? "", type: COMMAND, data: held.challenge }],
+        messages: [wireMessage({ variant: "warning", position: "middle", title: REQUIRED_TITLE, text: REQUIRED_TEXT, duration: 0 })],
+      });
+    }
+  }
+
+  private async answer(rq: RunActionRq): Promise<Increment> {
     if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
     // the addresses in their final form, before anything reads them
     rq = { ...rq, route: finalAddress(rq.route), consumedRoute: finalAddress(rq.consumedRoute), serverSideComponentRoute: finalAddress(rq.serverSideComponentRoute) };

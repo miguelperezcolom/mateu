@@ -1,4 +1,6 @@
 // Builds the sync handler with every request kind wired in.
+import { totpProvider } from "./stepUp.js";
+import type { StepUpProvider, TotpSecrets } from "../uidl/stepUp.js";
 import { ExpoPushSender } from "./push.js";
 import type { PushSender, PushTokenStore } from "../uidl/push.js";
 import { declaredSources } from "./declaredSources.js";
@@ -86,6 +88,14 @@ export interface HandlerOptions {
   /** Mateu's Expo sender when no `pushSender` is given (env MATEU_PUSH_EXPO_ENABLED; token in
    *  MATEU_PUSH_EXPO_ACCESS_TOKEN). */
   expoPush?: boolean;
+  /** Step-up authentication (`@stepUp`, a source's `stepUp:`): how the user confirms who they are. */
+  stepUpProviders?: StepUpProvider[];
+  /** With these, Mateu's TOTP provider is on. */
+  totpSecrets?: TotpSecrets;
+  /** Signs challenges and proofs (else MATEU_STEP_UP_SECRET, else a random key of this process). */
+  stepUpSecret?: string;
+  /** Seconds since the epoch, for step-up (tests). */
+  stepUpClock?: () => number;
   /** Where signed-in users' saved listing views are kept. Default: this process's memory, lost on restart. */
   savedViewStore?: SavedViewStore;
   /** "browser" keeps saved views in the browser (default "server"; env MATEU_SAVED_VIEWS_STORAGE). */
@@ -169,6 +179,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.contentSlotsDescriptorEnabled = options.contentSlotsDescriptorEnabled ?? ["1", "true", "yes", "on"].includes((process.env["MATEU_CONTENT_SLOTS_DESCRIPTOR_ENABLED"] ?? "").trim().toLowerCase());
   if (options.presenceStore) handler.presenceStore = options.presenceStore;
   if (options.inboxStore) handler.inboxStore = options.inboxStore;
+  const providers = [...(options.stepUpProviders ?? [])];
+  if (options.totpSecrets && !providers.some((p) => p.method === "totp")) providers.push(totpProvider(options.totpSecrets, options.stepUpClock));
+  handler.stepUp = { providers, secret: options.stepUpSecret, clock: options.stepUpClock };
   if (options.pushTokenStore) handler.pushTokenStore = options.pushTokenStore;
   const expo = options.expoPush ?? /^(true|1|yes)$/i.test(process.env["MATEU_PUSH_EXPO_ENABLED"] ?? "");
   const pushSender = options.pushSender ?? (expo ? new ExpoPushSender({ url: process.env["MATEU_PUSH_EXPO_URL"], accessToken: process.env["MATEU_PUSH_EXPO_ACCESS_TOKEN"] }) : undefined);

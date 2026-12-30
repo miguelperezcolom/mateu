@@ -24,7 +24,7 @@ export interface RestDataSource {
   forEachSelectedRow?: boolean;
   /** Set from the catalogue entry it names, never read from a page: its calls wait for the user to confirm who
    *  they are (`RestSourceEntry.stepUp`). */
-  stepUp?: boolean;
+  stepUp?: { maxAge: string; method: string };
   /** Set when the file that declares the sources cannot be read: none is called. */
   unreadable?: string;
 }
@@ -41,15 +41,20 @@ export interface RestSourceEntry {
   description?: string;
   sample?: unknown;
   /**
-   * Every call of this source waits for the user to confirm who they are (`stepUp:`). This backend cannot ask
-   * for it yet, so it refuses the call and logs why. Such a source is always proxied: a call the browser made
-   * itself could not be held.
+   * Every call of this source waits for the user to confirm who they are (`stepUp: true`, or `{maxAge, method}`).
+   * Such a source is always proxied: a call the browser made itself could not be held.
    */
   stepUp?: unknown;
 }
 
 /** Whether an entry declares step-up: `true`, or `{maxAge, method}`. */
 const stepsUp = (e: RestSourceEntry): boolean => e.stepUp !== undefined && e.stepUp !== null && e.stepUp !== false;
+
+function policyOf(e: RestSourceEntry): { maxAge: string; method: string } | undefined {
+  if (!stepsUp(e)) return undefined;
+  const d = (typeof e.stepUp === "object" ? e.stepUp : {}) as { maxAge?: string; max_age?: string; method?: string };
+  return { maxAge: d.maxAge || d.max_age || "PT5M", method: d.method || "" };
+}
 
 /** What a deployment environment changes about one source (never a secret). */
 export interface SourceOverride {
@@ -249,7 +254,7 @@ export class RestSourceRegistry {
     // the file that cannot be read may say more of it
     if (this.unread) declared = { ...declared, unreadable: this.unread };
     if (!entry) return declared;
-    const stepUp = stepsUp(entry) || undefined;
+    const stepUp = policyOf(entry);
     const src = entry.source;
     const pick = <T>(mine: T | undefined, theirs: T | undefined) => (mine === undefined || mine === null || (typeof mine === "string" && !mine.trim()) ? theirs : mine);
     return {

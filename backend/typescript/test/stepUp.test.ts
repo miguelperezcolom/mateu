@@ -1,7 +1,5 @@
-// `stepUp:` on an entry of the source catalogue: its calls wait for the user to confirm who they are. The
-// TypeScript backend cannot ask for it yet, so it makes none of them, from whatever names the source, and says
-// why in its log. There is no @stepUp decorator here, so the catalogue (YAML or code) is every place it can be
-// declared in; Java, .NET and Python ask for the confirmation (StepUpGate, StepUp.cs, step_up.py).
+// `stepUp:` on an entry of the source catalogue: its calls wait for the user to confirm who they are, from
+// whatever names the source (@stepUp on methods and classes: stepUpActions.test.ts).
 import { createServer, type Server } from "node:http";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -74,9 +72,12 @@ actions:
     createSyncHandler(new MateuRegistry([Picker] as never), {
       specsDirectory: dir,
       environment,
+      stepUpProviders: [{ method: "totp", verify: () => true }],
       restSources: inCode ? [{ name: "held", source: { url: base + "/held", proxy }, stepUp: { maxAge: "PT5M" } } as never] : [],
     });
 }
+/** Held: the answer asks for the confirmation instead of the call's. */
+const HELD = /"type":"StepUpRequired"/;
 const call = async (handler: ReturnType<typeof createSyncHandler>, rq: Record<string, unknown>): Promise<string> =>
   JSON.stringify(await withRequest({ identity: { name: "ann", roles: [] } }, () => handler.handle({ consumedRoute: "", componentState: {}, ...rq } as never)));
 const fetchOf = (route: string, kind: string, id: string, more = {}, type?: string) => ({ route, serverSideType: type, actionId: "__restfetch__", parameters: { _sourceKind: kind, _sourceId: id, ...more } });
@@ -100,7 +101,7 @@ const SURFACES: [string, Record<string, unknown>, Record<string, unknown>?][] = 
 describe("a source with stepUp:", () => {
   test.each(SURFACES)("is not called for %s", async (_what, held, free) => {
     const handler = handlerOf("stepUp: true")();
-    await expect(call(handler, held)).rejects.toThrow(/'held' declares stepUp.*confirmation/); // what the server logs
+    expect(await call(handler, held)).toMatch(HELD);
     expect(calls).toBe(0);
     if (free) {
       expect(await call(handler, free)).toContain("ANSWERED");
@@ -109,19 +110,19 @@ describe("a source with stepUp:", () => {
   });
 
   test.each(["stepUp: true", "stepUp: {}", "stepUp: {maxAge: PT1M}", "stepUp: {method: totp}", "step_up: true"])("however it is written: %s", async (form) => {
-    await expect(call(handlerOf(form)(), SURFACES[0]![1])).rejects.toThrow(/confirmation/);
+    expect(await call(handlerOf(form)(), SURFACES[0]![1])).toMatch(HELD);
     expect(calls).toBe(0);
   });
 
   test("declared in code", async () => {
-    await expect(call(handlerOf("", true, true)(), SURFACES[0]![1])).rejects.toThrow(/confirmation/);
+    expect(await call(handlerOf("", true, true)(), SURFACES[0]![1])).toMatch(HELD);
     expect(calls).toBe(0);
   });
 
   test.each([["its entry", undefined], ["the environment", "other"]])("is never the browser's to call, whatever %s says", async (_who, environment) => {
     const handler = handlerOf("stepUp: true", environment !== undefined)(environment);
     expect(await call(handler, { route: "/page" })).toMatch(/"name":"held","source":\{[^}]*"proxy":true/);
-    await expect(call(handler, SURFACES[0]![1])).rejects.toThrow(/confirmation/);
+    expect(await call(handler, SURFACES[0]![1])).toMatch(HELD);
     expect(calls).toBe(0);
   });
 

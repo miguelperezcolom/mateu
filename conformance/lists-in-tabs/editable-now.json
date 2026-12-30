@@ -347,6 +347,7 @@
       "groupAction",
       "linkTo",
       "splitCrud",
+      "stepUp",
       "drawerClosed",
       "editInDrawer",
       "emits",

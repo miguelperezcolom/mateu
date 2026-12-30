@@ -19,6 +19,8 @@ export * from "./uidl/documents.js";
 export * from "./uidl/savedViews.js";
 export * from "./uidl/restSources.js";
 export * from "./uidl/push.js";
+export * from "./uidl/stepUp.js";
+export { totpCode } from "./core/stepUp.js";
 export * from "./uidl/liveNotifications.js";
 export { ExpoPushSender } from "./core/push.js";
 export { InMemorySavedViewStore } from "./core/savedViews.js";
