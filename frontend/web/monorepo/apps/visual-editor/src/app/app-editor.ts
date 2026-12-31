@@ -129,11 +129,11 @@ export class AppEditor extends LitElement {
                 <ve-combo .options=${this.routeOptions} placeholder="route" empty-text="No routes yet — add them in a routes file"
                     .value=${(f.homeRoute as string) ?? ''}
                     @change=${(e: Event) => this.setField('homeRoute', (e.target as HTMLInputElement).value)} ></ve-combo>
-                <div class="check">
+                <label class="check">
                     <input type="checkbox" .checked=${f.drawerClosed === true}
                         @change=${(e: Event) => this.setField('drawerClosed', (e.target as HTMLInputElement).checked)} />
                     Drawer closed
-                </div>
+                </label>
 
                 <div class="section">Header</div>
                 <div class="checks">

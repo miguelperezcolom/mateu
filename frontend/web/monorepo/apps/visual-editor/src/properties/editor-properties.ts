@@ -236,11 +236,11 @@ export class EditorProperties extends LitElement {
                 </div>`
         }
         if (p.kind === 'boolean') {
-            return html`<div class="check">
+            return html`<label class="check">
                 <input type="checkbox" aria-label=${p.name} .checked=${value === true}
                     @change=${(e: Event) => this.emit(p.name, (e.target as HTMLInputElement).checked ? true : '')} />
                 ${p.name}${req}
-            </div>`
+            </label>`
         }
         if (p.kind === 'enum') {
             return html`
