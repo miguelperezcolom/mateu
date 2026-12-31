@@ -135,9 +135,11 @@ class MateuAppState(
             plan.command, plan.workDir, File(environment.project.basePath ?: plan.workDir.path),
             onPath(mvn), File(PathManager.getPreInstalledPluginsPath(), "maven/lib/maven3/bin/$mvn"),
         ) ?: throw ExecutionException("Maven was not found: install it, or add its wrapper (mvnw) to the project.")
-        // Maven needs a JDK: with none in the environment, the project's
+        // Maven compiles, so it needs a JDK: when the environment has none (or only a JRE), the project's
+        val javac = if (SystemInfo.isWindows) "javac.exe" else "javac"
+        val compiles = console["JAVA_HOME"]?.takeIf { it.isNotBlank() }?.let { File(it, "bin/$javac").isFile } ?: (onPath(javac) != null)
         val jdk = ProjectRootManager.getInstance(environment.project).projectSdk?.homePath
-            ?.takeIf { console["JAVA_HOME"].isNullOrBlank() && onPath(if (SystemInfo.isWindows) "java.exe" else "java") == null }
+            ?.takeIf { !compiles && File(it, "bin/$javac").isFile }
         val commandLine = GeneralCommandLine(command)
             .withWorkDirectory(plan.workDir)
             .withEnvironment(plan.environment + (jdk?.let { mapOf("JAVA_HOME" to it) } ?: emptyMap()))

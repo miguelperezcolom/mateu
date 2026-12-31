@@ -21,6 +21,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   "off" as well as leave it to the class.
 - Visual editor: the project settings know the six renderers.
 - Visual editor: ▶ Play opens a page that no route serves yet. It said "Not found".
+- Visual editor: ▶ Play says when there are no routes yet.
+- IntelliJ: "Run Mateu App (Live)" uses the project's Maven wrapper, the installed Maven or the one IntelliJ brings, in that order. It
+  needed an installed one.
+- IntelliJ: the notes of the New Project wizard fit its window.
 - Visual editor: the toolbar and the side panels fit a narrow IDE window.
 - Visual editor: Layers works with the keyboard alone.
 - Visual editor: ▶ Play asks the running app for a screen that has both a page and a view model, so its buttons work.
@@ -33,6 +37,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Import from Figma: the entries drawn in an app's menu are its menu, and each opens the screen of that name. They were lost.
 - Import from Figma: a step or a docked panel dropped outside its page template no longer breaks the page: its content is read, with a warning.
 - Import from Figma: it says when an action has a text and no `actionId`, and when something is not in the piece its slot is made of.
+- IntelliJ: in New › Mateu and Add Mateu Route, OK works again once the error it showed is fixed. It stayed disabled.
 - Visual editor: it opens the page in VS Code again. It said "No page loaded" there, because VS Code's messages were taken
   for a stranger's.
 - Visual editor: undo, delete and the arrow keys answer after changing a property and clicking the canvas. The click left the
