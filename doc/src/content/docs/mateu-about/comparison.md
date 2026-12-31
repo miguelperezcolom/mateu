@@ -42,6 +42,33 @@ One step. One file.
 | Scaling | stateful sessions or session replication (in some cases) | stateless, no affinity |
 | Design system | bundled into frontend | pluggable renderer |
 
+## A JavaScript framework, module federation and AI
+
+A common alternative today: let AI write the frontends, and join them with
+module federation. It is a good answer to some questions, and it leaves others where they were.
+
+| | JS framework + module federation + AI | Mateu |
+|---|---|---|
+| The API that feeds the screen | still needed; AI writes it faster | not needed: the screen calls your use cases |
+| What you review and maintain | a frontend per application | the description of each screen |
+| What teams share at run time | JavaScript bundles and the versions of their libraries | a description of the screen, drawn by one renderer |
+| Making applications look alike | a design system, and someone to see that it is followed | the renderer does it |
+| A screen outside the usual patterns | no limit | a [custom component](/java-user-manual/advanced/custom-web-components/), or another tool for that screen |
+| People and examples available | plenty, and AI knows it very well | few, and AI needs [the reference files](/ai-assistant-reference/) |
+
+**Module federation** solves one problem: several teams deploying parts of the same web page
+separately. If you have few teams, a single well-organised JavaScript application is simpler than
+either option.
+
+**AI** helps in both columns. It makes code cheap to write, not cheap to own: with thirty internal
+applications, the question is who looks after thirty frontends two years from now.
+[Mateu and AI](/mateu-about/mateu-and-ai/) goes further into this.
+
+**What you should ask about Mateu** is who keeps it going. It is a small project, and
+[Governance and continuity](/mateu-about/governance-and-continuity/) answers that openly. The best
+test is a real one: build one application with it, including its hardest screen, and measure how long
+it takes to reach production and what it costs to change afterwards.
+
 ## What the traditional stack is still better at
 
 Consumer-facing products with complex animations, highly custom interactions, and brand-specific visual design benefit from a dedicated frontend application. Frontend frameworks give experienced teams precise control over the user experience.
