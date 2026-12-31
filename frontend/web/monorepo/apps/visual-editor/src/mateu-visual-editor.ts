@@ -777,7 +777,7 @@ export class MateuVisualEditor extends LitElement {
             <div class="dock">
                 <div class="dock-tabs">
                     ${DOCK_TABS.map((t) => html`<button class=${this.dock === t.id ? 'active' : ''} title=${t.title}
-                        @click=${() => (this.dock = this.dock === t.id ? null : t.id)}>${t.label}${counts[t.id] ? html` <span class="count">${counts[t.id]}</span>` : ''}</button>`)}
+                        @click=${() => this.toggleDock(t.id)}>${t.label}${counts[t.id] ? html` <span class="count">${counts[t.id]}</span>` : ''}</button>`)}
                 </div>
                 ${this.dock ? html`<div class="dock-body">${this.renderDockBody(this.dock)}</div>` : ''}
             </div>`
@@ -1085,6 +1085,12 @@ export class MateuVisualEditor extends LitElement {
         if (this.doc?.modelView) return this.doc.modelView
         if (!this.project || !this.currentPath) return undefined
         return this.project.routes.find((r) => r.definition === this.currentPath && r.viewModel)?.viewModel
+    }
+
+    private toggleDock(tab: DockTab) {
+        this.dock = this.dock === tab ? null : tab
+        // the comparison is with the class as it is now: the app may have started since the file was opened
+        if (this.dock === 'sync') { this.lastContractVm = undefined; void this.refreshContract() }
     }
 
     /** Fetch the bound data source's members (fields/actions) for the binding pickers; skip if unchanged. */
@@ -1469,6 +1475,10 @@ export class MateuVisualEditor extends LitElement {
         if (!vm) {
             return html`<div class="tp-head">Sync with ViewModel</div>
                 <div class="qs-hint">This page isn't bound to a view model, so there is nothing to compare. (A classless page binds data through REST sources instead — see the Properties panel's data source and the Actions tab.)</div>`
+        }
+        if (!this.contract) {
+            return html`<div class="tp-head">Sync with ${vm}</div>
+                <div class="qs-hint">The comparison asks the running app for the class's fields and actions, and it did not answer. Start the app, then open this tab again.</div>`
         }
         const diff = diffAgainstContract(this.doc, this.contract)
         return html`

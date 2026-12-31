@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
+import { mateuApiClient } from '@infra/http/AxiosMateuApiClient.ts'
 
 // The editor's dock (Actions, Triggers, Quick start, Templates, Tidy, YAML) against a fake IDE host:
 // each panel's edits must reach the host as the file text it will save.
@@ -330,5 +331,39 @@ describe('read-only data files', () => {
         expect(root(el).textContent).toContain('Adiós')
         const env = await mount('type: Environment\nsources:\n  orders: {baseUrl: https://staging}\n', 'environments/staging.yaml')
         expect(root(env).textContent).toContain('Environment · staging')
+    })
+})
+
+describe('the Sync tab', () => {
+    const PAGE = 'viewModel: com.acme.Orders\nlayout:\n  type: Form\n  content:\n    - {type: FormField, id: name}\n    - {type: FormField, id: city}\n'
+    const answers = (fields: string[] | null) => vi.spyOn(mateuApiClient, 'runAction').mockImplementation(async () => {
+        if (!fields) throw new Error('offline')
+        return { appData: { _contract: { fields: fields.map((id) => ({ id })), actions: [] } } } as never
+    })
+
+    it('says the app has to run, rather than call every field missing', async () => {
+        answers(null)
+        const el = await mount(PAGE)
+        await openDock(el, 'Sync')
+        await settle()
+        await el.updateComplete
+        const text = root(el).querySelector('.dock-body')!.textContent
+        expect(text).toContain('Start the app')
+        expect(text).not.toContain('not in the model')
+    })
+
+    it('asks again each time it opens: an app started later is compared', async () => {
+        answers(null)
+        const el = await mount(PAGE)
+        await openDock(el, 'Sync')
+        await settle()
+        await el.updateComplete
+        await openDock(el, 'Sync')
+        answers(['name'])
+        await openDock(el, 'Sync')
+        await settle()
+        await el.updateComplete
+        const rows = [...root(el).querySelectorAll('.sync-row code')].map((c) => c.textContent)
+        expect(rows).toEqual(['city'])
     })
 })

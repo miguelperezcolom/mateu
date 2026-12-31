@@ -42,6 +42,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - Visual editor: it opens the page in VS Code again. It said "No page loaded" there, because VS Code's messages were taken
   for a stranger's.
 - Visual editor: a click on the text of a checkbox ticks it.
+- Visual editor: Sync says when the app has to be running, and compares again each time it opens. With the app stopped it
+  called every field missing.
 - Visual editor: undo, delete and the arrow keys answer after changing a property and clicking the canvas. The click left the
   keyboard in the panel.
 - Visual editor: a type or a property that Mateu does not know is said, with the right name when there is one close to it.
