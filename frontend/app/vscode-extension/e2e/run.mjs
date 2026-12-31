@@ -147,6 +147,7 @@ try {
     // the two buttons of the title bar, on a file that opens as text
     await win.getByRole('button', { name: 'Open in the Visual Editor' }).first().click()
     check('a button opens the visual editor', await soon(async () => await win.getByRole('button', { name: 'Open as Text' }).count(), 40))
+    check('in the same tab', await soon(async () => await win.locator('.tab', { hasText: 'typo.yaml' }).count() === 1))
     await shot('6-button')
     await win.getByRole('button', { name: 'Open as Text' }).first().click()
     check('and another goes back to the text', await soon(async () => await win.getByRole('button', { name: 'Open in the Visual Editor' }).count(), 40))

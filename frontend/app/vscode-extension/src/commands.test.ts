@@ -97,6 +97,28 @@ describe('the title bar buttons', () => {
     })
 })
 
+describe('the tab the buttons change', () => {
+    const openWith = async (first: string, clicked: string) => {
+        activate(context() as any)
+        const tab = { input: { uri: vscode.Uri.file(first) } }
+        fake.activeTab = tab
+        fake.commands.set('vscode.openWith', async (uri: vscode.Uri) => { fake.activeTab = { input: { uri } } })
+        await vscode.commands.executeCommand('mateu.openVisualEditor', vscode.Uri.file(clicked))
+        fake.commands.delete('vscode.openWith')
+        return { tab, closed: fake.closedTabs }
+    }
+
+    it('is the one that was open: there is never a second one of the same file', async () => {
+        const { tab, closed } = await openWith('/w/specs/ui/a.yaml', '/w/specs/ui/a.yaml')
+        expect(closed).toEqual([tab])
+    })
+
+    it('is a new one when another file was open: that one stays', async () => {
+        const { closed } = await openWith('/w/specs/ui/a.yaml', '/w/specs/ui/b.yaml')
+        expect(closed).toEqual([])
+    })
+})
+
 describe('Mateu: Add Route…', () => {
     beforeEach(() => activate(context() as any))
     const addRoute = (uri?: vscode.Uri) => vscode.commands.executeCommand('mateu.addRoute', uri)
