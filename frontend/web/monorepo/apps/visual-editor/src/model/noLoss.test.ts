@@ -101,6 +101,7 @@ describe('the palette', () => {
         // it is added in the shape the editor works with: a Card's one child is a list of one
         expect(newNode(SCHEMA.components.get('Card')!).content).toHaveLength(1)
         expect(newNode(SCHEMA.components.get('VerticalLayout')!)).toEqual({ type: 'VerticalLayout', content: [] })
+        expect(newNode(SCHEMA.components.get('FormSection')!)).toEqual({ type: 'FormSection', title: 'Section', content: [] })
     })
 
     it('an overlay is drawn on the page, not over the editor, and its parts can still be selected', () => {

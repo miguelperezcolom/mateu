@@ -60,8 +60,12 @@ const PLAIN = new Set([
     'ButtonGroup', 'Separator',
 ])
 
+/** An empty section with no title draws nothing: it comes with one. */
+const TITLED: Record<string, string> = { FormSection: 'Section', FormSubSection: 'Subsection' }
+
 /** A component as the palette adds it: with a small sample in it, so it shows on the canvas as on its card. */
 export function newNode(spec: ComponentSpec): PageNode {
+    if (spec.name in TITLED) return { ...createNode(spec), title: TITLED[spec.name] }
     return PLAIN.has(spec.name) || !hasSample(spec.name) ? createNode(spec) : normalized(thumbnailSample(spec))
 }
 
