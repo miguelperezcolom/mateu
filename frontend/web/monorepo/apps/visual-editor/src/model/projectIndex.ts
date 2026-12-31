@@ -2,7 +2,7 @@ import { isMountYaml } from './mountModel'
 import { isRoutesYaml, parseRoutes, flattenRoutes } from './routesModel'
 import { parseSpec } from './specYaml'
 import { hasAppShell } from './appModel'
-import { environmentName, parseTranslationsFile, type TranslationsFile } from './translationsModel'
+import { environmentName, offlineManifest, parseTranslationsFile, type TranslationsFile } from './translationsModel'
 import { parseComponentCatalogue } from './componentCatalogue'
 import { isActionsYaml, parseActionCatalogue, type CatalogueAction } from './actionsModel'
 import type { ComboOption } from '../widgets/comboModel'
@@ -149,6 +149,7 @@ export function buildIndex(files: ProjectFile[]): ProjectIndex {
         if (catalogue) { translations.push(catalogue); continue }
         const environment = environmentName(path, content)
         if (environment) { environments.push(environment); continue }
+        if (offlineManifest(content)) continue
         // A later file's entry replaces an earlier one of the same id, as the runtime merges them.
         if (isActionsYaml(content)) { for (const a of parseActionCatalogue(content)) actions.set(a.id, a); continue }
         if (isSourcesYaml(content)) { sources.push(...withSampleFiles(parseSources(content), files)); continue }

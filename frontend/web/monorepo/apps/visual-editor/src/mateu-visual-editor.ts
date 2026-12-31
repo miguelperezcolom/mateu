@@ -42,7 +42,7 @@ import { InferredField } from './model/layoutDelta'
 import { isRoutesYaml } from './model/routesModel'
 import { hasAppShell } from './model/appModel'
 import { isMountYaml } from './model/mountModel'
-import { environmentName, parseTranslationsFile } from './model/translationsModel'
+import { environmentName, environmentSources, offlineManifest, parseTranslationsFile } from './model/translationsModel'
 import { parseComponentCatalogue } from './model/componentCatalogue'
 import {
     isProjectYaml, parseProjectSettings, PROJECT_RENDERER_LABELS, RENDERER_ARTIFACTS, type ProjectRendererId,
@@ -349,6 +349,8 @@ export class MateuVisualEditor extends LitElement {
      * which render the mount as written — stay closed.
      */
     @state() private untrusted = false
+    /** In an IDE, the file before and after a link was opened into it: undoing it gives the author's own page back. */
+    private opened?: { before: string; design: string }
     /**
      * The editor kind, auto-detected by the file's discriminator: `page` = the WYSIWYG canvas
      * (page/partial); `mount` = a `type: UI` descriptor; `app` = a `type: AppShell` definition;
@@ -568,6 +570,8 @@ export class MateuVisualEditor extends LitElement {
         this.selectedPath = sel && this.doc && nodeAt(this.doc, sel) ? sel : null
         this.lastText = text
         this.historyTick++
+        if (text === this.opened?.before) { this.untrusted = false; this.notice = undefined }
+        else if (text === this.opened?.design) this.untrusted = true
         this.host.onContentChanged?.(text)
     }
 
@@ -613,10 +617,12 @@ export class MateuVisualEditor extends LitElement {
                  @board-play=${(e: CustomEvent) => this.play(e.detail.route)}
                  @play-close=${() => (this.view = this.playReturn)}>
                 ${this.renderToolbar()}
+                <div>
                 ${this.untrusted ? html`<div class="notice untrusted" role="status">This design came from a link: its scripts (event handlers, raw HTML, triggers) are switched off, and Play and the board stay closed, until you trust it.
                     <button @click=${this.trustDesign}>Trust this design</button></div>` : ''}
                 ${this.shareOpen ? this.renderOpenLink()
-                    : this.notice ? html`<div class="notice">${this.notice}<button class="ghost" @click=${() => (this.notice = undefined)}>✕</button></div>` : html`<div></div>`}
+                    : this.notice ? html`<div class="notice">${this.notice}<button class="ghost" @click=${() => (this.notice = undefined)}>✕</button></div>` : ''}
+                </div>
                 ${this.view === 'board'
                     ? html`<mount-board .files=${this.mountFiles()} .currentPath=${this.currentPath} .baseUrl=${renderBaseUrl(this.previewSource)}
                                         .clientRender=${rendersClientSide(this.previewSource)} .theme=${this.theme} .renderer=${this.renderer}
@@ -962,8 +968,8 @@ export class MateuVisualEditor extends LitElement {
     }
 
     /**
-     * A translations catalogue (its keys and texts) or an environment (the sources it re-points),
-     * read-only: both are plain YAML the IDE validates against the specs schema — edit the file.
+     * A translations catalogue (its keys and texts), an environment (the sources it re-points) or the
+     * offline manifest, read-only: they are plain YAML the IDE validates against the specs schema — edit the file.
      */
     private renderDataFile() {
         const yaml = this.structuredYaml ?? ''
@@ -989,9 +995,22 @@ export class MateuVisualEditor extends LitElement {
                     <td style="padding:var(--lumo-space-xs, .2rem) 0; border-bottom:1px solid var(--ve-border,#eceef1)">${c.rootType}</td></tr>`)}</table>
             </div>`
         }
+        const table = (rows: [string, string][]) => html`<table style="border-collapse:collapse; width:100%; margin-top:.75rem">${rows.map(([name, what]) => html`<tr>
+            <td style="padding:.2rem .6rem .2rem 0; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap">${name}</td>
+            <td style="padding:.2rem 0; border-bottom:1px solid var(--ve-border,#eceef1)">${what}</td></tr>`)}</table>`
+        const offline = offlineManifest(yaml)
+        if (offline) {
+            return html`<div style=${box}>
+                <h3 style="margin:0 0 .25rem">Offline</h3>
+                <div style="color:var(--ve-secondary,#6b7280)">What a device keeps to work with no connection. To change it, open the file as text.</div>
+                <h4 style="margin:1rem 0 0">Data</h4>${table(offline.datasets)}
+                <h4 style="margin:1rem 0 0">Screens</h4>${table(offline.screens)}
+            </div>`
+        }
         return html`<div style=${box}>
             <h3 style="margin:0 0 .25rem">Environment · ${environmentName(this.currentPath ?? '', yaml)}</h3>
             <div style="color:var(--ve-secondary,#6b7280)">Re-points named REST sources (baseUrl, url, headers, proxy) when this environment is active (<code>MATEU_ENVIRONMENT</code>, or the bundle goal's <code>environment</code>). Never put a secret here — use <code>\${secret.X}</code>. To change it, open the file as text.</div>
+            ${table(environmentSources(yaml))}
         </div>`
     }
 
@@ -1028,7 +1047,7 @@ export class MateuVisualEditor extends LitElement {
         // A message catalogue / a deployment environment: plain YAML (schema-validated by the IDE),
         // summarised here — neither is a screen to lay out.
         if (parseTranslationsFile(this.currentPath ?? '', yaml) || environmentName(this.currentPath ?? '', yaml)
-            || parseComponentCatalogue(yaml)) {
+            || parseComponentCatalogue(yaml) || offlineManifest(yaml)) {
             this.mode = 'data'
             this.structuredYaml = yaml
             return
@@ -1724,6 +1743,7 @@ export class MateuVisualEditor extends LitElement {
     private trustDesign = () => {
         this.host.trustDesign?.()
         this.untrusted = false
+        this.opened = undefined
     }
 
     /** Load a pasted share link as an ordinary (undoable) edit of the open file. */
@@ -1733,6 +1753,7 @@ export class MateuVisualEditor extends LitElement {
         this.shareOpen = false
         if (!design) { this.notice = 'That is not a Mateu share link.'; return }
         try { parseSpec(design.yaml) } catch { this.notice = 'The shared YAML does not parse — not applied.'; return }
+        if (!this.untrusted) this.opened = this.host.adoptShared ? undefined : { before: this.lastText, design: design.yaml }
         this.load(design.yaml)
         this.selectedPath = null
         this.untrusted = true

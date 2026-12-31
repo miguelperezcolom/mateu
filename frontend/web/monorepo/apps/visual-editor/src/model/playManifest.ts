@@ -1,7 +1,7 @@
 import { parseSpec } from './specYaml'
 import { parseSources, parseTypes, withSampleFiles, type FieldTypeEntry, type ProjectFile } from './projectIndex'
 import { isRoutesYaml, parseRoutes, flattenRoutes } from './routesModel'
-import { catalogueOf, environmentName, parseTranslationsFile, type TranslationsFile } from './translationsModel'
+import { catalogueOf, environmentName, offlineManifest, parseTranslationsFile, type TranslationsFile } from './translationsModel'
 import { lowerCatalogue } from '@infra/ui/actionCatalogue.ts'
 import { withoutAccessKeys } from '@infra/expander/accessKeys.ts'
 import { inlineReferences } from './inlineReferences'
@@ -73,7 +73,7 @@ export function buildPlayManifest(files: ProjectFile[], generatedAt = new Date()
         // server's sources and means nothing here — neither is a screen
         const catalogue = parseTranslationsFile(f.path, f.content)
         if (catalogue) { catalogues.push(catalogue); continue }
-        if (environmentName(f.path, f.content)) continue
+        if (environmentName(f.path, f.content) || offlineManifest(f.content)) continue
         const obj = parseObject(f.content)
         if (!obj || obj.type === 'UI' || obj.type === 'Project') continue // unreadable, the mount or the project descriptor
         if (obj.type === 'Sources' || (!obj.type && Array.isArray(obj.sources))) sources.push(...withSampleFiles(parseSources(f.content), files))

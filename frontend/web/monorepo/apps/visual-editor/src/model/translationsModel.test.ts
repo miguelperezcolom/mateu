@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueOf, environmentName, parseTranslationsFile, pickLocale, resolveI18n, resolveI18nDeep, translationKeys } from './translationsModel'
+import { catalogueOf, environmentName, environmentSources, offlineManifest, parseTranslationsFile, pickLocale, resolveI18n, resolveI18nDeep, translationKeys } from './translationsModel'
 
 describe('translationsModel', () => {
     const es = parseTranslationsFile('specs/ui/translations/es.yaml', 'messages:\n  orders: {title: Pedidos}\n')!
@@ -25,6 +25,15 @@ describe('translationsModel', () => {
         expect(pickLocale(['es', 'en'], ['fr'])).toBe('en')
         expect(pickLocale(['es'], ['fr'])).toBe('es')
         expect(pickLocale([], ['fr'])).toBeUndefined()
+    })
+
+    it('says what an environment changes, and what the offline manifest keeps', () => {
+        expect(environmentSources('type: Environment\nsources:\n  orders: {baseUrl: "https://pre.acme.com", proxy: true}\n'))
+            .toEqual([['orders', 'baseUrl: https://pre.acme.com · proxy: true']])
+        expect(environmentSources('type: Environment\nsources: []\n')).toEqual([])
+        expect(offlineManifest('type: Offline\ndatasets:\n  - {name: jobs, direction: both}\nscreens:\n  - {route: /jobs, dataset: jobs}\n'))
+            .toEqual({ datasets: [['jobs', 'direction: both']], screens: [['/jobs', 'dataset: jobs']] })
+        expect(offlineManifest('type: Form\n')).toBeUndefined()
     })
 
     it('recognises environment files by type or by convention', () => {

@@ -45,7 +45,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Sync. Every request was blocked.
 - Visual editor: ▶ Play with the Redwood renderer runs the app again, with the sample data of its sources. It
   answered "error 502" or an empty screen.
-- Visual editor: "Open…" puts the cursor in its box.
+- Visual editor: the offline manifest opens as what it is. It was taken for a page with a component nobody knows.
+- Visual editor: an environment shows the sources it changes.
+- Visual editor: "Open…" puts the cursor in its box, and in an IDE its two notices no longer push the page away. Undoing it gives
+  Play and the board back.
 - Visual editor: a click on the text of a checkbox ticks it.
 - Visual editor: the two text boxes of the AI tab can be read and written in. They were a few pixels high.
 - Visual editor: a partial with no name yet, or with a name no file has, says so on the canvas. It read “Unknown metadata type”.

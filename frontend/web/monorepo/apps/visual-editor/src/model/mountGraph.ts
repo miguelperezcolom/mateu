@@ -106,7 +106,7 @@ function isSourcesDoc(o: Record<string, unknown>): boolean {
 }
 
 /** The authored kinds under specs/ui that are settings or catalogues, never a screen of the mount. */
-const NOT_PAGE_TYPES = new Set(['Sources', 'Actions', 'Project', 'Types', 'Components', 'Translations', 'Environment'])
+const NOT_PAGE_TYPES = new Set(['Sources', 'Actions', 'Project', 'Types', 'Components', 'Translations', 'Environment', 'Offline'])
 
 /** Whether a file is one of those kinds — by its `type:`, or by the shape/folder an untyped one is recognised by. */
 function isNotAPage(path: string, content: string, o: Record<string, unknown>): boolean {

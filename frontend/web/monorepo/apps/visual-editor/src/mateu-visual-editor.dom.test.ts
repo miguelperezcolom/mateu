@@ -215,6 +215,15 @@ describe('<mateu-visual-editor> against an IDE host', () => {
         expect(root.querySelector('.untrusted')?.textContent).toMatch(/came from a link/i)
         expect(root.querySelector('editor-canvas').untrusted).toBe(true)
         expect(tabs().filter((b) => b.disabled).map((b) => b.textContent!.trim())).toEqual(['Board', '▶ Play'])
+        // both notices share one row of the editor, so the page keeps its place
+        expect(root.querySelector('.app').children[1].querySelectorAll('.notice')).toHaveLength(2)
+        // undoing it gives the author's own page back, and redoing it the untrusted one
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
+        await el.updateComplete
+        expect(root.querySelector('.untrusted')).toBeNull()
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true }))
+        await el.updateComplete
+        expect(root.querySelector('editor-canvas').untrusted).toBe(true)
         // trusting it renders it as written
         ;(root.querySelector('.untrusted button') as HTMLButtonElement).click()
         await el.updateComplete
