@@ -1827,9 +1827,9 @@ export class MateuVisualEditor extends LitElement {
                         @change=${(e: Event) => set('restAction.successMessage', (e.target as HTMLInputElement).value)} />
                     <label>then go to</label><input .value=${a.restAction?.successRoute ?? ''} placeholder="route (optional)"
                         @change=${(e: Event) => set('restAction.successRoute', (e.target as HTMLInputElement).value.trim())} />`}
-                <label>validate the form first</label><input type="checkbox" .checked=${a.validationRequired === true}
+                <label for="act-validate">validate the form first</label><input id="act-validate" type="checkbox" .checked=${a.validationRequired === true}
                     @change=${(e: Event) => set('validationRequired', (e.target as HTMLInputElement).checked)} />
-                <label>ask to confirm</label><span class="act-row"><input type="checkbox" .checked=${a.confirmationRequired === true}
+                <label for="act-confirm">ask to confirm</label><span class="act-row"><input id="act-confirm" type="checkbox" .checked=${a.confirmationRequired === true}
                     @change=${(e: Event) => set('confirmationRequired', (e.target as HTMLInputElement).checked)} />
                     ${a.confirmationRequired ? html`<input style="flex:1" .value=${a.confirmationTexts?.message ?? ''} placeholder="Are you sure?"
                         @change=${(e: Event) => set('confirmationTexts.message', (e.target as HTMLInputElement).value)} />` : ''}</span>

@@ -1,4 +1,4 @@
-import{Ji as e,di as t}from"./index-Boy6m-qV.js";var n=e`
+import{Ji as e,di as t}from"./index-Bgx_yBkE.js";var n=e`
     .nbtn {
         display: inline-flex;
         align-items: center;

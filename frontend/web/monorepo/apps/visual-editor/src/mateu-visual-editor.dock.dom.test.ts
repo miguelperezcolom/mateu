@@ -138,6 +138,17 @@ describe('the Actions tab', () => {
         expect(lastYaml()).not.toContain('id: approve')
     })
 
+    it('a click on the text of a checkbox ticks it', async () => {
+        const el = await mount('type: Form\ntitle: Orders\nactions:\n  - id: save\n    restAction: {source: {url: /x, method: POST}}\n')
+        const body = await openDock(el, 'Actions')
+        button(body, 'save').click()
+        await el.updateComplete
+        const label = [...root(el).querySelectorAll('.act-form label')].find((l) => l.textContent === 'validate the form first') as HTMLLabelElement
+        label.click()
+        await el.updateComplete
+        expect(lastYaml()).toContain('validationRequired: true')
+    })
+
     it('asking for an action id that exists selects it instead of adding a second one', async () => {
         const el = await mount('type: Form\ntitle: Orders\nactions:\n  - id: save\n    restAction: {source: {url: /x, method: POST}}\n')
         const body = await openDock(el, 'Actions')
