@@ -42,7 +42,7 @@ import { InferredField } from './model/layoutDelta'
 import { isRoutesYaml } from './model/routesModel'
 import { hasAppShell } from './model/appModel'
 import { isMountYaml } from './model/mountModel'
-import { environmentName, parseTranslationsFile } from './model/translationsModel'
+import { environmentName, environmentSources, offlineManifest, parseTranslationsFile } from './model/translationsModel'
 import { parseComponentCatalogue } from './model/componentCatalogue'
 import {
     isProjectYaml, parseProjectSettings, PROJECT_RENDERER_LABELS, RENDERER_ARTIFACTS, type ProjectRendererId,
@@ -56,6 +56,9 @@ import { collectNotes, buildViewModelPrompt } from './model/notes'
 import { parentSelection, surviving } from './canvas/canvasSelection'
 import type { ProjectImage } from './model/projectImages'
 import { applyWrites, type FileWrite } from './model/boardEdits'
+import { askStyles, askText, askTexts, askYes } from './widgets/ask'
+import { hasPlaces, isOffered, placeInside, withFreeIds } from './model/placing'
+import { nameProblems, fixName, fixNameInText, type NameProblem } from './model/problems'
 import { tidyFindings, applyTidy, TIDY_RULES, TidyRule } from './model/tidy'
 import { resolveHost, HostBridge } from './host/hostBridge'
 import { watchHostTheme, Theme } from './host/theme'
@@ -111,6 +114,9 @@ function shortVm(fqn: string): string {
     return i >= 0 ? fqn.slice(i + 1) : fqn
 }
 
+/** The shortcut that undoes, as this keyboard has it. */
+const UNDO_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘Z' : 'Ctrl+Z'
+
 /**
  * Root of the Mateu visual editor: palette + WYSIWYG canvas + properties in ONE view. Host-agnostic
  * (browser / IntelliJ JCEF / VSCode Webview) — the HostBridge supplies the YAML and the backend URL
@@ -118,7 +124,7 @@ function shortVm(fqn: string): string {
  */
 @customElement('mateu-visual-editor')
 export class MateuVisualEditor extends LitElement {
-    static styles = css`
+    static styles = [askStyles, css`
         /* Design tokens — Lumo's values (the default renderer's design system), so the editor's own
            chrome and the canvas read as one product. Children inherit them through their shadow roots. */
         :host {
@@ -184,7 +190,8 @@ export class MateuVisualEditor extends LitElement {
             --ve-note-border: hsl(45, 45%, 38%);
             --ve-checkerboard: repeating-conic-gradient(hsl(214, 30%, 28%) 0% 25%, hsl(214, 30%, 22%) 0% 50%) 50% / 12px 12px;
         }
-        .app { display: grid; grid-template-rows: auto auto 1fr; height: 100%; background: var(--ve-base); }
+        .toolbar .shape { display: inline-block; height: auto; }
+        div.app { display: grid; grid-template-rows: auto auto 1fr; height: 100%; background: var(--ve-base); }
         button { font: 500 12px var(--ve-font); color: var(--ve-text); background: var(--ve-base);
                  border: 1px solid var(--ve-input-border); border-radius: var(--ve-radius); padding: 0.3rem 0.65rem;
                  cursor: pointer; line-height: 1.3; }
@@ -210,6 +217,17 @@ export class MateuVisualEditor extends LitElement {
         .toolbar .hint { color: var(--ve-tertiary); font-size: 12px; }
         .toolbar .preview-source { display: flex; align-items: center; gap: 0.35rem; }
         .toolbar .preview-source input { width: 13rem; }
+        /* in an IDE the editor shares the window: the bar gives up its words before a second row */
+        :host { container-type: inline-size; }
+        @container (max-width: 1500px) { .toolbar .preview-source input { width: 8rem; } }
+        @container (max-width: 1250px) { .toolbar .brand, .toolbar .word { display: none; } }
+        @container (max-width: 1120px) {
+            .toolbar { gap: 0.3rem; padding: 0.4rem 0.5rem; }
+            .toolbar .sep, .toolbar .renderer { display: none; }
+            .toolbar .preview-source input { width: 5.5rem; }
+            .app .panes { grid-template-columns: 170px minmax(0, 1fr) 220px; }
+            .toolbar button { padding: 0.3rem 0.4rem; }
+        }
         .toolbar .fixtures { display: flex; align-items: center; gap: 0.3rem; padding-left: 0.3rem;
             margin-left: 0.3rem; border-left: 1px solid var(--ve-border); }
         .toolbar .fixtures .chip { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 11px;
@@ -261,7 +279,7 @@ export class MateuVisualEditor extends LitElement {
         .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; border-radius: 999px;
                padding: 0.05rem 0.35rem; background: var(--ve-primary-10); color: var(--ve-primary-text); }
         .tag.warn { background: var(--ve-error-10); color: var(--ve-error); }
-        textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospace; border: 1px solid var(--ve-input-border);
+        textarea { width: 100%; box-sizing: border-box; flex: none; min-height: 3.6rem; font: 12px ui-monospace, monospace; border: 1px solid var(--ve-input-border);
                    border-radius: var(--ve-radius); padding: 0.45rem; resize: vertical; color: var(--ve-text); }
         textarea.source { min-height: 14rem; }
         .ai-msg { color: var(--ve-secondary); background: var(--ve-primary-10); border-radius: 4px; padding: 0.3rem 0.5rem; }
@@ -278,13 +296,16 @@ export class MateuVisualEditor extends LitElement {
         .notice { font-size: 12px; padding: 0.35rem 0.75rem; background: var(--ve-primary-10); color: var(--ve-primary-text);
                   display: flex; gap: 0.5rem; align-items: center; }
         .notice button { padding: 0.1rem 0.4rem; }
+        .notice.names { flex-wrap: wrap; background: var(--ve-warning-10, #fff7e6); color: var(--ve-warning, #8a5a00); }
+        .notice.names .ghost { color: inherit; text-decoration: underline; }
+        .name-problem { display: inline-flex; gap: 0.25rem; align-items: center; }
         .notice input.link { flex: 1; min-width: 0; font: 12px ui-monospace, monospace; }
         .parse-error { padding: 1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 0.6rem; color: var(--ve-text); }
         .parse-error h3 { margin: 0; color: var(--ve-error); }
         .parse-error pre { margin: 0; white-space: pre-wrap; background: var(--ve-error-10); color: var(--ve-error);
                            border-radius: var(--ve-radius); padding: 0.45rem 0.6rem; font: 12px ui-monospace, monospace; }
         .parse-error textarea.source { flex: 1; min-height: 18rem; }
-    `
+    `]
 
     @property() baseUrl = ''
 
@@ -328,6 +349,8 @@ export class MateuVisualEditor extends LitElement {
      * which render the mount as written — stay closed.
      */
     @state() private untrusted = false
+    /** In an IDE, the file before and after a link was opened into it: undoing it gives the author's own page back. */
+    private opened?: { before: string; design: string }
     /**
      * The editor kind, auto-detected by the file's discriminator: `page` = the WYSIWYG canvas
      * (page/partial); `mount` = a `type: UI` descriptor; `app` = a `type: AppShell` definition;
@@ -354,6 +377,8 @@ export class MateuVisualEditor extends LitElement {
     @state() private viewport: ViewportId = loadViewportChoice()
     /** The route play mode opened on. */
     @state() private playStart = ''
+    /** The open page, when no route serves it: Play gives it an address of its own. */
+    private playAlone?: string
     /** The data source (view model) members bound to this page, for the field/action binding pickers. */
     @state() private contract?: ContractMembers
     /** Where the canvas gets its render and data from (remote/local/mock/client). Persisted per project. */
@@ -494,6 +519,9 @@ export class MateuVisualEditor extends LitElement {
         if (this.view !== 'edit') return
         if (this.mode !== 'page' || !this.doc || this.parseError) return
         const sel = this.selectedPath
+        // from nothing selected, or from the page itself, down goes into the page: the keyboard's way in
+        if (e.key === 'ArrowDown' && !sel) { e.preventDefault(); this.selectedPath = []; return }
+        if (e.key === 'ArrowDown' && !sel!.length) { e.preventDefault(); this.selectRelative('child'); return }
         if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); this.onDelete() }
         else if ((e.metaKey || e.ctrlKey) && (e.key === 'd' || e.key === 'D') && sel) { e.preventDefault(); this.onDuplicate() }
         else if (e.key === 'Escape') { e.preventDefault(); this.selectedPath = parentSelection(sel) }
@@ -542,6 +570,8 @@ export class MateuVisualEditor extends LitElement {
         this.selectedPath = sel && this.doc && nodeAt(this.doc, sel) ? sel : null
         this.lastText = text
         this.historyTick++
+        if (text === this.opened?.before) { this.untrusted = false; this.notice = undefined }
+        else if (text === this.opened?.design) this.untrusted = true
         this.host.onContentChanged?.(text)
     }
 
@@ -587,17 +617,19 @@ export class MateuVisualEditor extends LitElement {
                  @board-play=${(e: CustomEvent) => this.play(e.detail.route)}
                  @play-close=${() => (this.view = this.playReturn)}>
                 ${this.renderToolbar()}
+                <div>
                 ${this.untrusted ? html`<div class="notice untrusted" role="status">This design came from a link: its scripts (event handlers, raw HTML, triggers) are switched off, and Play and the board stay closed, until you trust it.
                     <button @click=${this.trustDesign}>Trust this design</button></div>` : ''}
                 ${this.shareOpen ? this.renderOpenLink()
-                    : this.notice ? html`<div class="notice">${this.notice}<button class="ghost" @click=${() => (this.notice = undefined)}>✕</button></div>` : html`<div></div>`}
+                    : this.notice ? html`<div class="notice">${this.notice}<button class="ghost" @click=${() => (this.notice = undefined)}>✕</button></div>` : ''}
+                </div>
                 ${this.view === 'board'
                     ? html`<mount-board .files=${this.mountFiles()} .currentPath=${this.currentPath} .baseUrl=${renderBaseUrl(this.previewSource)}
                                         .clientRender=${rendersClientSide(this.previewSource)} .theme=${this.theme} .renderer=${this.renderer}
                                         ?canOpen=${!!this.host.openFile} ?canEdit=${!!this.host.writeFile}></mount-board>`
                     : this.view === 'play'
-                    ? html`<mount-play .files=${this.mountFiles()} .start=${this.playStart} .baseUrl=${renderBaseUrl(this.previewSource)}
-                                       .theme=${this.theme} .viewport=${this.viewport} .renderer=${this.projectRenderer}
+                    ? html`<mount-play .files=${withRouteFor(this.mountFiles(), this.playAlone)} .start=${this.playStart} .baseUrl=${renderBaseUrl(this.previewSource)}
+                                       .theme=${this.theme} .viewport=${this.viewport} .renderer=${this.projectRenderer} ?live=${this.previewStatus?.kind === 'ok'}
                                        .editorSources=${this.project?.sources ?? []} .images=${this.images}></mount-play>`
                     : this.mode === 'mount'
                     ? html`<mount-editor .yaml=${this.structuredYaml}></mount-editor>`
@@ -619,8 +651,9 @@ export class MateuVisualEditor extends LitElement {
                     ? this.renderParseError()
                     : html`
                 <div class="work">
-                    <div style="display:grid; grid-template-rows:auto 1fr; min-height:0">
+                    <div style="display:grid; grid-template-rows:auto auto 1fr; min-height:0">
                         ${this.renderBreadcrumb()}
+                        ${this.renderNameProblems()}
                         <div class="panes">
                             <div class="left">
                                 <div class="left-tabs">
@@ -636,7 +669,8 @@ export class MateuVisualEditor extends LitElement {
                             <editor-canvas .doc=${this.doc} .baseUrl=${renderBaseUrl(this.previewSource)} .untrusted=${this.untrusted}
                                            .clientRender=${rendersClientSide(this.previewSource)} .renderer=${this.renderer} .theme=${this.theme}
                                            .selectedPath=${this.selectedPath} .frameWidth=${viewportWidth(this.viewport)} .images=${this.images}
-                                           .files=${this.mountFiles()}></editor-canvas>
+                                           .files=${this.mountFiles()} ?backendChosen=${this.backendChosen}
+                                           @open-templates=${() => (this.dock = 'templates')}></editor-canvas>
                             <editor-properties .node=${selected} .project=${this.project} .contract=${this.contract}
                                 .images=${this.images} ?canAddImage=${!!this.host.addImage} .renderer=${this.projectRenderer}
                                 .page=${this.selectedPath && this.selectedPath.length === 0 && hasPageSettings(this.doc) ? { pageType: pageTypeOf(this.doc) } : undefined}
@@ -670,11 +704,11 @@ export class MateuVisualEditor extends LitElement {
                 ${this.modeBadge()}
                 ${page ? this.shapeBadge() : ''}
                 <span class="sep"></span>
-                <span class="group">
-                    <button class="ghost" title="Undo (⌘Z / Ctrl+Z)" ?disabled=${!this.history.canUndo} @click=${this.undo}>${ICON_UNDO} Undo</button>
-                    <button class="ghost" title="Redo (⇧⌘Z / Ctrl+Y)" ?disabled=${!this.history.canRedo} @click=${this.redo}>${ICON_REDO} Redo</button>
+                ${this.view === 'board' ? '' : html`<span class="group">
+                    <button class="ghost" title="Undo (⌘Z / Ctrl+Z)" aria-label="Undo" ?disabled=${!this.history.canUndo} @click=${this.undo}>${ICON_UNDO} <span class="word">Undo</span></button>
+                    <button class="ghost" title="Redo (⇧⌘Z / Ctrl+Y)" aria-label="Redo" ?disabled=${!this.history.canRedo} @click=${this.redo}>${ICON_REDO} <span class="word">Redo</span></button>
                 </span>
-                <span class="sep"></span>
+                <span class="sep"></span>`}
                 <span class="group views" role="tablist" title="The open file, or the whole mount">
                     <button role="tab" class=${this.view === 'edit' ? 'on' : ''} @click=${() => (this.view = 'edit')}>Edit</button>
                     <button role="tab" class=${this.view === 'board' ? 'on' : ''} ?disabled=${this.untrusted} @click=${() => (this.view = 'board')}
@@ -695,10 +729,40 @@ export class MateuVisualEditor extends LitElement {
                     <span class="sep"></span>` : ''}
                 <span class="group">
                     <button class="ghost" @click=${this.copyShareLink} title="Copy a link that opens this file in the editor — the design travels inside the link, nothing is uploaded">Share</button>
-                    <button class="ghost" @click=${() => (this.shareOpen = !this.shareOpen)} title="Open a share link (e.g. one an AI agent answered with)">Open…</button>
+                    <button class="ghost" @click=${this.toggleOpenLink} title="Open a share link (e.g. one an AI agent answered with)">Open…</button>
                 </span>
                 <button @click=${this.exportBundle} title=${`Download a static bundle manifest for the project's renderer (${PROJECT_RENDERER_LABELS[this.projectRenderer]}) — deploy it to any free static host, no backend (€0)`}>Export</button>
             </div>`
+    }
+
+    /** Whether the author pointed the preview at a backend (rather than what the host assumed). */
+    private get backendChosen(): boolean {
+        return this.previewSource.mode !== 'remote' || this.previewSource.baseUrl !== this.host.baseUrl()
+    }
+
+    /** Types and properties this page writes that Mateu does not know: the canvas just skips them. */
+    private renderNameProblems() {
+        const problems = nameProblems(this.doc)
+        if (!problems.length) return html`<div></div>`
+        return html`
+            <div class="notice names" role="status">
+                <span>${problems.length === 1 ? 'One name here is' : `${problems.length} names here are`} not known to Mateu, so ${problems.length === 1 ? 'it is' : 'they are'} ignored:</span>
+                ${problems.slice(0, 4).map((p) => html`<span class="name-problem">
+                    <button class="ghost" title="Select it" @click=${() => (this.selectedPath = p.path)}>${p.kind === 'type' ? p.name : `${p.name} (in ${p.component})`}</button>
+                    ${p.suggestion ? html`<button @click=${() => this.fixProblem(p)}>Change to ${p.suggestion}</button>` : ''}</span>`)}
+                ${problems.length > 4 ? html`<span>and ${problems.length - 4} more</span>` : ''}
+            </div>`
+    }
+
+    private fixProblem(problem: NameProblem) {
+        if (!this.doc) return
+        const text = fixNameInText(this.lastText, problem)
+        if (text !== undefined) {
+            this.load(text)
+            this.emitText(text, true)
+        } else if (fixName(this.doc, problem)) this.commit()
+        else return
+        this.selectedPath = problem.path
     }
 
     private renderStatus() {
@@ -719,7 +783,7 @@ export class MateuVisualEditor extends LitElement {
             <div class="dock">
                 <div class="dock-tabs">
                     ${DOCK_TABS.map((t) => html`<button class=${this.dock === t.id ? 'active' : ''} title=${t.title}
-                        @click=${() => (this.dock = this.dock === t.id ? null : t.id)}>${t.label}${counts[t.id] ? html` <span class="count">${counts[t.id]}</span>` : ''}</button>`)}
+                        @click=${() => this.toggleDock(t.id)}>${t.label}${counts[t.id] ? html` <span class="count">${counts[t.id]}</span>` : ''}</button>`)}
                 </div>
                 ${this.dock ? html`<div class="dock-body">${this.renderDockBody(this.dock)}</div>` : ''}
             </div>`
@@ -760,7 +824,7 @@ export class MateuVisualEditor extends LitElement {
                         <button class="ghost tidy-item" @click=${() => (this.selectedPath = f.path)}>${f.message}</button>`)}
                 </div>`)}
             ${fixable.length ? html`<div><button class="primary" ?disabled=${!chosen.length} @click=${() => this.tidy(chosen.map((r) => r.id))}>
-                Apply ${chosen.length} rule(s)</button> <span class="qs-hint">one edit — ⌘Z undoes it</span></div>` : ''}`
+                Apply ${chosen.length} rule(s)</button> <span class="qs-hint">one edit — ${UNDO_KEY} undoes it</span></div>` : ''}`
     }
 
     private toggleTidy(rule: TidyRule) {
@@ -772,6 +836,11 @@ export class MateuVisualEditor extends LitElement {
     private tidy(rules: TidyRule[]) {
         if (!this.doc) return
         const before = tidyFindings(this.doc).filter((f) => rules.includes(f.rule)).length
+        // An item both changed and moved is new to the writer, which drops its comments: labels go in first.
+        if (rules.includes('labelFields') && rules.length > 1 && !this.parseError && !awaitsItsContract(this.doc)) {
+            const labelled = applyTidy(this.doc, ['labelFields'])
+            this.lastText = writePreservingReport(this.lastText, parseSpec(serializePage(labelled))).text
+        }
         this.doc = applyTidy(this.doc, rules)
         this.selectedPath = null
         this.notifyChanged()
@@ -797,7 +866,11 @@ export class MateuVisualEditor extends LitElement {
         if (!this.doc) return
         let newPath: NodePath
         const sel = this.selectedPath ? nodeAt(this.doc, this.selectedPath) : undefined
-        if (this.selectedPath && sel && isContainer(sel)) {
+        node = withFreeIds(this.doc, node)
+        const into = sel ?? this.doc.layout
+        if (hasPlaces(into)) {
+            newPath = placeInside(this.doc, this.selectedPath ?? [], node)
+        } else if (this.selectedPath && sel && isContainer(sel)) {
             insertChild(sel, sel.content?.length ?? 0, node)
             newPath = [...this.selectedPath, (sel.content!.length - 1)]
         } else if (!this.selectedPath && !isContainer(this.doc.layout)) {
@@ -819,7 +892,7 @@ export class MateuVisualEditor extends LitElement {
 
     private onDropped(node: PageNode, to: { parentPath: NodePath; index: number }) {
         if (!this.doc) return
-        this.selectedPath = insertAt(this.doc, to.parentPath, to.index, node)
+        this.selectedPath = insertAt(this.doc, to.parentPath, to.index, withFreeIds(this.doc, node))
         this.commit()
     }
 
@@ -849,11 +922,11 @@ export class MateuVisualEditor extends LitElement {
     }
 
     /** Rename a field binding and every reference to it on the page; report other files that use it. */
-    private onRename(from: string) {
+    private async onRename(from: string) {
         if (!this.doc) return
-        const to = window.prompt(`Rename the binding "${from}" to:`, from)?.trim()
-        if (!to || to === from) return
-        if (!/^[A-Za-z_$][\w$]*$/.test(to)) { window.alert(`"${to}" is not a valid field id.`); return }
+        const to = await askText(this.askRoot, `Rename the field "${from}" and what refers to it on this page.`, { label: 'New id', value: from },
+            { ok: 'Rename', check: ([v]) => (/^[A-Za-z_$][\w$]*$/.test(v) ? undefined : 'An id is letters, digits and _, and does not start with a digit.') })
+        if (!to || to === from || !this.doc) return
         const { doc, changes } = renameBinding(this.doc, from, to)
         this.doc = doc
         this.commit()
@@ -895,36 +968,47 @@ export class MateuVisualEditor extends LitElement {
     }
 
     /**
-     * A translations catalogue (its keys and texts) or an environment (the sources it re-points),
-     * read-only: both are plain YAML the IDE validates against the specs schema — edit the file.
+     * A translations catalogue (its keys and texts), an environment (the sources it re-points) or the
+     * offline manifest, read-only: they are plain YAML the IDE validates against the specs schema — edit the file.
      */
     private renderDataFile() {
         const yaml = this.structuredYaml ?? ''
         const catalogue = parseTranslationsFile(this.currentPath ?? '', yaml)
         const box = 'padding:1rem 1.25rem; overflow:auto; font:13px var(--ve-font, system-ui); color:var(--ve-text, #1f2937)'
+        const table = (rows: [string, string][]) => html`<table style="border-collapse:collapse; width:100%; margin-top:.75rem">${rows.map(([name, what]) => html`<tr>
+            <td style="padding:.2rem .6rem .2rem 0; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap">${name}</td>
+            <td style="padding:.2rem 0; border-bottom:1px solid var(--ve-border,#eceef1)">${what}</td></tr>`)}</table>`
         if (catalogue) {
             const keys = Object.keys(catalogue.messages)
             return html`<div style=${box}>
                 <h3 style="margin:0 0 .25rem">Translations · ${catalogue.locale}</h3>
-                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${keys.length} key${keys.length === 1 ? '' : 's'} — labels say <code>\${i18n.&lt;key&gt;}</code>; the server resolves them for the visitor's language. Edit this file as YAML.</div>
-                <table style="border-collapse:collapse; width:100%">${keys.map((k) => html`<tr>
-                    <td style="padding:.2rem .6rem .2rem 0; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap">${k}</td>
-                    <td style="padding:.2rem 0; border-bottom:1px solid var(--ve-border,#eceef1)">${catalogue.messages[k]}</td></tr>`)}</table>
+                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${keys.length} key${keys.length === 1 ? '' : 's'} — labels say <code>\${i18n.&lt;key&gt;}</code>; the server resolves them for the visitor's language. To change it, open the file as text.</div>
+                ${table(Object.entries(catalogue.messages))}
             </div>`
         }
         const components = parseComponentCatalogue(yaml)
         if (components) {
             return html`<div style=${box}>
                 <h3 style="margin:0 0 .25rem">Business components</h3>
-                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${components.length} named composition${components.length === 1 ? '' : 's'} — a page uses one with <code>type: ComponentRef</code>, <code>ref: &lt;name&gt;</code>. Edit this file as YAML.</div>
+                <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${components.length} named composition${components.length === 1 ? '' : 's'} — a page uses one with <code>type: ComponentRef</code>, <code>ref: &lt;name&gt;</code>. To change it, open the file as text.</div>
                 <table style="border-collapse:collapse; width:100%">${components.map((c) => html`<tr>
                     <td style="padding:var(--lumo-space-xs, .2rem) var(--lumo-space-s, .6rem) var(--lumo-space-xs, .2rem) 0; font-family:ui-monospace,monospace; font-size:var(--lumo-font-size-xs, 12px); white-space:nowrap">${c.name}</td>
                     <td style="padding:var(--lumo-space-xs, .2rem) 0; border-bottom:1px solid var(--ve-border,#eceef1)">${c.rootType}</td></tr>`)}</table>
             </div>`
         }
+        const offline = offlineManifest(yaml)
+        if (offline) {
+            return html`<div style=${box}>
+                <h3 style="margin:0 0 .25rem">Offline</h3>
+                <div style="color:var(--ve-secondary,#6b7280)">What a device keeps to work with no connection. To change it, open the file as text.</div>
+                <h4 style="margin:1rem 0 0">Data</h4>${table(offline.datasets)}
+                <h4 style="margin:1rem 0 0">Screens</h4>${table(offline.screens)}
+            </div>`
+        }
         return html`<div style=${box}>
             <h3 style="margin:0 0 .25rem">Environment · ${environmentName(this.currentPath ?? '', yaml)}</h3>
-            <div style="color:var(--ve-secondary,#6b7280)">Re-points named REST sources (baseUrl, url, headers, proxy) when this environment is active (<code>MATEU_ENVIRONMENT</code>, or the bundle goal's <code>environment</code>). Never put a secret here — use <code>\${secret.X}</code>. Edit this file as YAML.</div>
+            <div style="color:var(--ve-secondary,#6b7280)">Re-points named REST sources (baseUrl, url, headers, proxy) when this environment is active (<code>MATEU_ENVIRONMENT</code>, or the bundle goal's <code>environment</code>). Never put a secret here — use <code>\${secret.X}</code>. To change it, open the file as text.</div>
+            ${table(environmentSources(yaml))}
         </div>`
     }
 
@@ -961,7 +1045,7 @@ export class MateuVisualEditor extends LitElement {
         // A message catalogue / a deployment environment: plain YAML (schema-validated by the IDE),
         // summarised here — neither is a screen to lay out.
         if (parseTranslationsFile(this.currentPath ?? '', yaml) || environmentName(this.currentPath ?? '', yaml)
-            || parseComponentCatalogue(yaml)) {
+            || parseComponentCatalogue(yaml) || offlineManifest(yaml)) {
             this.mode = 'data'
             this.structuredYaml = yaml
             return
@@ -1020,6 +1104,12 @@ export class MateuVisualEditor extends LitElement {
         return this.project.routes.find((r) => r.definition === this.currentPath && r.viewModel)?.viewModel
     }
 
+    private toggleDock(tab: DockTab) {
+        this.dock = this.dock === tab ? null : tab
+        // the comparison is with the class as it is now: the app may have started since the file was opened
+        if (this.dock === 'sync') { this.lastContractVm = undefined; void this.refreshContract() }
+    }
+
     /** Fetch the bound data source's members (fields/actions) for the binding pickers; skip if unchanged. */
     private async refreshContract() {
         const vm = this.boundViewModel()
@@ -1075,11 +1165,11 @@ export class MateuVisualEditor extends LitElement {
         navigator.clipboard?.writeText(JSON.stringify(this.previewSource.rowFixtures ?? {}, null, 2)).catch(() => {})
     }
 
-    private importRowFixtures() {
-        const json = window.prompt('Paste row fixtures JSON ({ "<source ref or url>": <raw endpoint JSON> })')
-        if (!json) return
-        const parsed = parseRowFixtures(json)
-        if (!parsed) { window.alert('Not valid JSON object.'); return }
+    private async importRowFixtures() {
+        const json = await askText(this.askRoot, 'Import rows', { label: 'JSON: { "<source ref or url>": <raw endpoint JSON> }', multiline: true },
+            { ok: 'Import', check: ([v]) => (parseRowFixtures(v) ? undefined : 'That is not a JSON object.') })
+        const parsed = json && parseRowFixtures(json)
+        if (!parsed) return
         this.updatePreviewSource({
             ...this.previewSource, mode: 'mock',
             rowFixtures: { ...this.previewSource.rowFixtures, ...parsed },
@@ -1107,11 +1197,11 @@ export class MateuVisualEditor extends LitElement {
         navigator.clipboard?.writeText(json).catch(() => {})
     }
 
-    private importFixtures() {
-        const json = window.prompt('Paste fixtures JSON (ViewModel FQN → { fields, actions })')
-        if (!json) return
-        const parsed = parseContractFixtures(json)
-        if (!parsed) { window.alert('Not valid fixtures JSON.'); return }
+    private async importFixtures() {
+        const json = await askText(this.askRoot, 'Import fixtures', { label: 'JSON: view model → { fields, actions }', multiline: true },
+            { ok: 'Import', check: ([v]) => (parseContractFixtures(v) ? undefined : 'That is not valid fixtures JSON.') })
+        const parsed = json && parseContractFixtures(json)
+        if (!parsed) return
         this.updatePreviewSource({
             ...this.previewSource, mode: 'mock',
             contractFixtures: { ...this.previewSource.contractFixtures, ...parsed },
@@ -1153,7 +1243,7 @@ export class MateuVisualEditor extends LitElement {
     /** Clickable path from the root to the selected node — jump to any ancestor (pairs with the layers panel). */
     private renderBreadcrumb() {
         if (!this.doc || !this.selectedPath) {
-            return html`<div class="breadcrumb"><span class="empty">Click a component on the canvas or in Layers to select it · Esc selects the parent · ⌘Z undo · Delete removes · arrows walk the tree</span></div>`
+            return html`<div class="breadcrumb"><span class="empty">Click a component on the canvas or in Layers to select it · Esc selects the parent · ${UNDO_KEY} undo · Delete removes · arrows walk the tree</span></div>`
         }
         const segs: { path: NodePath; label: string; slot?: string }[] = [{ path: [], label: this.doc.layout.type }]
         let node: PageNode | undefined = this.doc.layout
@@ -1227,7 +1317,7 @@ export class MateuVisualEditor extends LitElement {
         }
         if (written.rewritten) {
             this.notice = 'This edit could not be merged into the file\'s text, so the file was written from its data: '
-                + 'comments, anchors (&x / *x) and merge keys (<<) were not kept. ⌘Z undoes it.'
+                + 'comments, anchors (&x / *x) and merge keys (<<) were not kept. ' + UNDO_KEY + ' undoes it.'
         }
         this.emitText(written.text)
     }
@@ -1272,8 +1362,8 @@ export class MateuVisualEditor extends LitElement {
     }
 
     /** Replace the current page with a template's layout (keeping the model binding, if any). */
-    private applyTemplate(t: StarterTemplate) {
-        if (this.pageHasContent() && !window.confirm(`Replace the current page with the "${t.label}" template?`)) return
+    private async applyTemplate(t: StarterTemplate) {
+        if (!(await this.mayReplace(`the "${t.label}" template`))) return
         const fresh = parsePage(t.yaml)
         // Keep the page's data binding + declared write-half; only the layout is templated.
         this.doc = { ...fresh, modelView: this.doc?.modelView ?? fresh.modelView }
@@ -1282,6 +1372,13 @@ export class MateuVisualEditor extends LitElement {
         this.refreshContract()
         this.notifyChanged()
     }
+
+    /** A page with something on it is only replaced if its author says so. */
+    private async mayReplace(by: string): Promise<boolean> {
+        return !this.pageHasContent() || askYes(this.askRoot, `Replace what this page has with ${by}?`, 'Replace')
+    }
+
+    private get askRoot() { return this.renderRoot as ShadowRoot }
 
     /** True when the current page already holds something a template would overwrite. */
     private pageHasContent(): boolean {
@@ -1318,16 +1415,17 @@ export class MateuVisualEditor extends LitElement {
             </div>`
     }
 
-    private qsWireAction = () => {
-        const actionId = window.prompt('Action id (runs on click):', 'save')?.trim()
-        if (!actionId) return
-        const label = (window.prompt('Button label:', actionId.replace(/^./, (c) => c.toUpperCase())) ?? actionId).trim()
-        this.doc = wireAction(this.doc!, label, actionId)
+    private qsWireAction = async () => {
+        const said = await askTexts(this.askRoot, 'Add a button and the action it runs.', [{ label: 'Action id', value: 'save' }, { label: 'Button label', value: 'Save' }],
+            { ok: 'Add', check: ([id, label]) => (id && label ? undefined : 'Both are needed.') })
+        if (!said || !this.doc) return
+        this.doc = wireAction(this.doc, said[1], said[0])
         this.dock = null
         this.notifyChanged()
     }
 
-    private qsTurnIntoListing = () => {
+    private qsTurnIntoListing = async () => {
+        if (!(await this.mayReplace('a listing')) || !this.doc) return
         this.doc = turnIntoListing(this.doc!)
         this.selectedPath = null
         this.dock = null
@@ -1350,8 +1448,9 @@ export class MateuVisualEditor extends LitElement {
     /** Free-text bind: prompt for a ModelView FQN (the fallback when no known model fits / none exist). */
     private qsBindData = async () => {
         const vms = this.project?.viewModels ?? []
-        const vm = window.prompt(`Data source — model view FQN${vms.length ? ` (e.g. ${vms[0]})` : ''}:`, this.doc?.modelView ?? '')
-        if (vm == null) return
+        const vm = await askText(this.askRoot, 'Bind this page to a view model. Empty: to none.',
+            { label: 'Class name', value: this.doc?.modelView ?? '', placeholder: vms[0] ?? 'com.acme.Orders' }, { ok: 'Bind' })
+        if (vm === undefined) return
         await this.bindToViewModel(vm)
     }
 
@@ -1369,9 +1468,9 @@ export class MateuVisualEditor extends LitElement {
 
     private qsScaffoldFields = async () => {
         const vm = this.boundViewModel()
-        if (!vm) { window.alert('Bind a data source first.'); return }
+        if (!vm) { this.notice = 'Bind a data source first.'; return }
         const fields = this.doc?.inferred ?? (await this.inferredFieldsFor(vm))
-        if (!fields?.length) { window.alert('No fields found for this data source.'); return }
+        if (!fields?.length) { this.notice = 'No fields found for this data source. Is the app running?'; return }
         this.doc = scaffoldFieldsFromContract(this.doc!, fields)
         this.dock = null
         this.notifyChanged()
@@ -1394,6 +1493,10 @@ export class MateuVisualEditor extends LitElement {
             return html`<div class="tp-head">Sync with ViewModel</div>
                 <div class="qs-hint">This page isn't bound to a view model, so there is nothing to compare. (A classless page binds data through REST sources instead — see the Properties panel's data source and the Actions tab.)</div>`
         }
+        if (!this.contract) {
+            return html`<div class="tp-head">Sync with ${vm}</div>
+                <div class="qs-hint">The comparison asks the running app for the class's fields and actions, and it did not answer. Start the app, then open this tab again.</div>`
+        }
         const diff = diffAgainstContract(this.doc, this.contract)
         return html`
             <div style="display:contents">
@@ -1414,8 +1517,11 @@ export class MateuVisualEditor extends LitElement {
             </div>`
     }
 
-    private syncAddField(id: string) {
-        this.doc = scaffoldFieldsFromContract(this.doc!, [{ id }])
+    private async syncAddField(id: string) {
+        const vm = this.boundViewModel()
+        const known = this.doc?.inferred ?? (vm ? await this.inferredFieldsFor(vm) : null)
+        if (!this.doc) return
+        this.doc = scaffoldFieldsFromContract(this.doc, [known?.find((f) => f.id === id) ?? { id }])
         this.notifyChanged()
     }
 
@@ -1473,12 +1579,12 @@ export class MateuVisualEditor extends LitElement {
         const desc = (this.renderRoot.querySelector('#ai-desc') as HTMLTextAreaElement | null)?.value ?? ''
         const vm = this.boundViewModel()
         const context = vm ? { modelView: vm, fields: this.contract?.fields, actions: this.contract?.actions } : undefined
-        const prompt = buildScaffoldPrompt(desc, this.knownTypes(), context)
+        const prompt = buildScaffoldPrompt(desc, this.knownTypes().filter(isPrompted), context)
         navigator.clipboard?.writeText(prompt).catch(() => {})
         this.aiMsg = 'Prompt copied to the clipboard — paste it into your AI, then paste its YAML below.'
     }
 
-    private aiLoad = () => {
+    private aiLoad = async () => {
         const yaml = (this.renderRoot.querySelector('#ai-yaml') as HTMLTextAreaElement | null)?.value ?? ''
         if (!yaml.trim()) { this.aiMsg = 'Paste the AI-generated YAML first.'; return }
         const v = validateScaffoldYaml(yaml, this.knownTypes())
@@ -1486,7 +1592,7 @@ export class MateuVisualEditor extends LitElement {
             this.aiMsg = v.error ?? `Unknown component types: ${v.unknownTypes.join(', ')} — ask the AI to use only real Mateu components.`
             return
         }
-        if (this.pageHasContent() && !window.confirm('Replace the current page with the AI-generated layout?')) return
+        if (!(await this.mayReplace('the pasted layout'))) return
         const fresh = parsePage(stripFences(yaml))
         this.doc = { ...fresh, modelView: this.doc?.modelView ?? fresh.modelView }
         this.selectedPath = null
@@ -1551,7 +1657,8 @@ export class MateuVisualEditor extends LitElement {
         const files = this.mountFiles()
         const graph = buildMountGraph(files)
         const here = graph.screens.find((s) => s.route !== undefined && s.file && s.file === (this.currentPath ?? 'page.yaml').replace(/^specs\/ui\//, ''))
-        this.playStart = route ?? here?.route ?? graph.start ?? ''
+        this.playAlone = route === undefined && !here && this.mode === 'page' ? this.currentPath : undefined
+        this.playStart = route ?? here?.route ?? (this.playAlone ? addressOf(this.playAlone) : graph.start) ?? ''
         this.view = 'play'
     }
 
@@ -1611,7 +1718,15 @@ export class MateuVisualEditor extends LitElement {
         const link = await encodeShareLink(design, editorLinkBase())
         await navigator.clipboard?.writeText(link).catch(() => {})
         const what = others.length ? `this file and ${others.length} other file(s) of the mount` : 'this file'
-        this.notice = `Link copied (${Math.ceil(link.length / 1024)} KB) — it carries ${what}; nothing was uploaded.`
+        // inside an IDE the page's address is this computer's own: the link is good where it can be pasted
+        const how = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/.test(link) ? ' Whoever gets it pastes it in “Open…”, in their own editor.' : ''
+        this.notice = `Link copied (${Math.ceil(link.length / 1024)} KB) — it carries ${what}; nothing was uploaded.${how}`
+    }
+
+    private toggleOpenLink = async () => {
+        this.shareOpen = !this.shareOpen
+        await this.updateComplete
+        ;(this.renderRoot.querySelector('#share-in') as HTMLInputElement | null)?.focus()
     }
 
     private renderOpenLink() {
@@ -1626,6 +1741,7 @@ export class MateuVisualEditor extends LitElement {
     private trustDesign = () => {
         this.host.trustDesign?.()
         this.untrusted = false
+        this.opened = undefined
     }
 
     /** Load a pasted share link as an ordinary (undoable) edit of the open file. */
@@ -1635,6 +1751,7 @@ export class MateuVisualEditor extends LitElement {
         this.shareOpen = false
         if (!design) { this.notice = 'That is not a Mateu share link.'; return }
         try { parseSpec(design.yaml) } catch { this.notice = 'The shared YAML does not parse — not applied.'; return }
+        if (!this.untrusted) this.opened = this.host.adoptShared ? undefined : { before: this.lastText, design: design.yaml }
         this.load(design.yaml)
         this.selectedPath = null
         this.untrusted = true
@@ -1644,10 +1761,10 @@ export class MateuVisualEditor extends LitElement {
             this.host.adoptShared(design)
             this.currentPath = this.host.currentPath?.()
             this.loadProject()
-            this.notice = 'Shared design opened (⌘Z undoes it).'
+            this.notice = `Shared design opened (${UNDO_KEY} undoes it).`
         } else {
             const extra = Object.keys(design.files ?? {}).filter((p) => p !== this.currentPath).length
-            this.notice = `Shared design opened into this file (⌘Z undoes it)${extra ? ` — the link also carries ${extra} other file(s), which an IDE editor cannot write; open the link in a browser editor to see the whole mount` : ''}.`
+            this.notice = `Shared design opened into this file (${UNDO_KEY} undoes it)${extra ? ` — the link also carries ${extra} other file(s), which an IDE editor cannot write; open the link in a browser editor to see the whole mount` : ''}.`
         }
     }
 
@@ -1674,10 +1791,10 @@ export class MateuVisualEditor extends LitElement {
         const defs = Object.keys(manifest.definitions).length
         if (redwood) {
             const ok = manifest.entries?.filter((e) => e.ok).length ?? 0
-            window.alert(`Exported manifest.json for Redwood — ${ok} route(s) pre-rendered, ${defs} definition(s). Serve it beside the Redwood renderer's static app (${RENDERER_ARTIFACTS.redwood}, static/), with <mateu-ui bundleUrl="/manifest.json"> in its index.html — or let the mateu-bundle:bundle Maven goal write the whole site.`)
+            this.notice = (`Exported manifest.json for Redwood — ${ok} route(s) pre-rendered, ${defs} definition(s). Serve it beside the Redwood renderer's static app (${RENDERER_ARTIFACTS.redwood}, static/), with <mateu-ui bundleUrl="/manifest.json"> in its index.html — or let the mateu-bundle:bundle Maven goal write the whole site.`)
             return
         }
-        window.alert(`Exported manifest.json — ${defs} definition(s), ${routes} route(s) render with no backend. Serve it beside the Mateu renderer (specs mode) on any static host.`)
+        this.notice = (`Exported manifest.json — ${defs} definition(s), ${routes} route(s) render with no backend. Serve it beside the Mateu renderer (specs mode) on any static host.`)
     }
 
     /** Every static route pre-rendered by the in-browser runtime (the bundle store Play uses). */
@@ -1745,9 +1862,9 @@ export class MateuVisualEditor extends LitElement {
                         @change=${(e: Event) => set('restAction.successMessage', (e.target as HTMLInputElement).value)} />
                     <label>then go to</label><input .value=${a.restAction?.successRoute ?? ''} placeholder="route (optional)"
                         @change=${(e: Event) => set('restAction.successRoute', (e.target as HTMLInputElement).value.trim())} />`}
-                <label>validate the form first</label><input type="checkbox" .checked=${a.validationRequired === true}
+                <label for="act-validate">validate the form first</label><input id="act-validate" type="checkbox" .checked=${a.validationRequired === true}
                     @change=${(e: Event) => set('validationRequired', (e.target as HTMLInputElement).checked)} />
-                <label>ask to confirm</label><span class="act-row"><input type="checkbox" .checked=${a.confirmationRequired === true}
+                <label for="act-confirm">ask to confirm</label><span class="act-row"><input id="act-confirm" type="checkbox" .checked=${a.confirmationRequired === true}
                     @change=${(e: Event) => set('confirmationRequired', (e.target as HTMLInputElement).checked)} />
                     ${a.confirmationRequired ? html`<input style="flex:1" .value=${a.confirmationTexts?.message ?? ''} placeholder="Are you sure?"
                         @change=${(e: Event) => set('confirmationTexts.message', (e.target as HTMLInputElement).value)} />` : ''}</span>
@@ -1791,8 +1908,8 @@ export class MateuVisualEditor extends LitElement {
         this.commit()
     }
 
-    private addRestAction = () => {
-        const id = window.prompt('Action id (a button runs it by this id):', 'save')?.trim()
+    private addRestAction = async () => {
+        const id = await this.askActionId('save')
         if (!id || !this.doc) return
         if (pageActions(this.doc).some((a) => a.id === id)) { this.flowActionId = id; return }
         this.doc = upsertAction(this.doc, newRestAction(id, this.project?.sources?.[0]?.name))
@@ -1800,9 +1917,14 @@ export class MateuVisualEditor extends LitElement {
         this.notifyChanged()
     }
 
-    private addFlowActionUi = () => {
-        const id = window.prompt('Action id (the button/menu actionId that runs this flow):', 'doThing')?.trim()
+    private askActionId(value: string) {
+        return askText(this.askRoot, 'A new action. A button runs it by its id.', { label: 'Action id', value }, { ok: 'Add', check: ([v]) => (v ? undefined : 'It needs an id.') })
+    }
+
+    private addFlowActionUi = async () => {
+        const id = await this.askActionId('doThing')
         if (!id || !this.doc) return
+        if (pageActions(this.doc).some((a) => a.id === id)) { this.flowActionId = id; return }
         this.doc = upsertAction(this.doc, { id, steps: [] })
         this.flowActionId = id
         this.notifyChanged()
@@ -1864,6 +1986,11 @@ export class MateuVisualEditor extends LitElement {
     }
 }
 
+/** What an AI may write on a page: what the palette offers, and the parts of the layouts that have parts. */
+function isPrompted(type: string): boolean {
+    return isOffered(type) || ['Tab', 'AccordionPanel', 'DashboardPanel', 'FoldoutPanel', 'BoardLayoutRow', 'GridColumn', 'GridGroupColumn'].includes(type)
+}
+
 function parseSourcesFromText(text: string): unknown[] {
     try { const v = parseSpec(text); return Array.isArray(v?.sources) ? v.sources : [] } catch { return [] }
 }
@@ -1886,6 +2013,14 @@ declare global {
 function loadErrorOf(yaml: string): string | undefined {
     if (!yaml.trim()) return undefined
     try { parseSpec(yaml); return undefined } catch (e) { return e instanceof Error ? e.message : String(e) }
+}
+
+/** The address Play gives a page that no route serves: its file's name. */
+const addressOf = (path: string) => path.replace(/^.*\//, '').replace(/\.ya?ml$/, '')
+
+function withRouteFor(files: ProjectFile[], page?: string): ProjectFile[] {
+    if (!page) return files
+    return [...files, { path: '~play.routes.yaml', content: JSON.stringify({ type: 'Routes', routes: [{ route: addressOf(page), layout: page }] }) }]
 }
 
 function editorLinkBase(): string {

@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { loadBundleManifest, resolveBundledLoad } from '@infra/http/bundleStore.ts'
-import { answerPlayCall, mateuPathOf, routeOfHash, syncPathOf } from './redwoodPlay'
+import { answerPlayCall, mateuPathOf, routeOfHash, syncPathOf, withSources } from './redwoodPlay'
 import { buildPlayManifest } from './playManifest'
 import { renderedEntries } from './exportBundle'
 import { redwoodPlayUrl, frameMessageOf, navigateMessage, answerMessage } from '../canvas/redwoodProtocol'
@@ -50,6 +50,15 @@ describe('Play in Redwood: the editor answers the app\'s backend calls', () => {
         expect(typeOf((content as any).json)).not.toBe('App')
         expect(JSON.stringify((content as any).json)).toContain('Orders')
         expect((content as any).json.fragments[0].targetComponentId).toBe('c1')
+    })
+
+    it('the app gets the data sources with their samples, on its shell and on every screen', async () => {
+        await load(buildPlayManifest(files))
+        const sources = [{ name: 'orders', url: '/api/orders', sample: [{ id: 1 }] }] as any
+        const answer = (path: string, body: any) => withSources((answerPlayCall(path, body, resolveBundledLoad, false) as any).json, sources) as any
+        const shell = answer('/mateu/v3/sync/_no_route', { actionId: '__load__' })
+        expect(shell.fragments[0].component.metadata).toMatchObject({ type: 'App', restSources: sources, mockSources: true })
+        expect(answer('/mateu/v3/sync/orders', { actionId: '', consumedRoute: '' }).restSources).toEqual(sources)
     })
 
     it('a button goes to the preview backend, or says it needs one', async () => {

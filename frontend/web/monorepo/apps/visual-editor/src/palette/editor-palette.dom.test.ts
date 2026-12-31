@@ -26,7 +26,7 @@ describe('<editor-palette>', () => {
         search.value = 'button'
         search.dispatchEvent(new Event('input'))
         await el.updateComplete
-        const names = [...root.querySelectorAll('button')].map((b) => b.title.split(' —')[0])
+        const names = [...root.querySelectorAll('button')].map((b) => b.textContent!.trim())
         expect(names.length).toBeGreaterThan(0)
         expect(names.every((n) => n.toLowerCase().includes('button'))).toBe(true)
         search.value = 'zzznope'
@@ -82,5 +82,17 @@ describe('<editor-palette>', () => {
         card.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
         await el.updateComplete
         expect(root.querySelector('.peek')).toBeNull()
+    })
+})
+
+describe('<editor-palette> by the word people use', () => {
+    it('offers the kinds of field, each a FormField already set', async () => {
+        const { el, root, events } = await palette()
+        const search = root.querySelector('.search input') as HTMLInputElement
+        search.value = 'checkbox'
+        search.dispatchEvent(new Event('input'))
+        await el.updateComplete
+        ;(root.querySelector('button') as HTMLButtonElement).click()
+        expect(events[0]).toMatchObject({ type: 'palette-add', detail: { node: { type: 'FormField', dataType: 'bool', stereotype: 'checkbox' } } })
     })
 })

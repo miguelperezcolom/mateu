@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
+import { mateuApiClient } from '@infra/http/AxiosMateuApiClient.ts'
 
 // The editor's dock (Actions, Triggers, Quick start, Templates, Tidy, YAML) against a fake IDE host:
 // each panel's edits must reach the host as the file text it will save.
@@ -56,6 +57,18 @@ async function openDock(el: any, label: string) {
     await el.updateComplete
     return root(el).querySelector('.dock-body') as HTMLElement
 }
+/** Answers the question the editor is asking (undefined: Cancel). */
+async function answer(el: any, ...values: string[] | [undefined]) {
+    const ask = root(el).querySelector('.ask') as HTMLElement
+    expect(ask, 'the editor asks inside itself: window.prompt is blocked in VS Code').not.toBeNull()
+    if (values[0] === undefined && values.length) (ask.querySelector('.cancel') as HTMLElement).click()
+    else {
+        ask.querySelectorAll('input').forEach((f, i) => { f.value = values[i] as string })
+        ask.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }))
+    }
+    await settle()
+    await el.updateComplete
+}
 const change = (input: HTMLInputElement | HTMLTextAreaElement | HTMLElement, value: string | boolean) => {
     if (typeof value === 'boolean') (input as HTMLInputElement).checked = value
     else (input as HTMLInputElement).value = value
@@ -89,11 +102,10 @@ describe('the YAML tab', () => {
 describe('the Actions tab', () => {
     it('adds a REST action, edits what it calls and does, gives it a button, and removes it', async () => {
         const el = await mount()
-        vi.spyOn(window, 'prompt').mockReturnValue('approve')
         let body = await openDock(el, 'Actions')
         expect(body.textContent).toContain('No actions yet')
         button(body, '+ REST action').click()
-        await el.updateComplete
+        await answer(el, 'approve')
         expect(lastYaml()).toMatch(/actions:\n\s+- id: approve/)
         body = root(el).querySelector('.dock-body')!
         expect(body.textContent).toContain('no button runs it yet')
@@ -127,23 +139,32 @@ describe('the Actions tab', () => {
         expect(lastYaml()).not.toContain('id: approve')
     })
 
+    it('a click on the text of a checkbox ticks it', async () => {
+        const el = await mount('type: Form\ntitle: Orders\nactions:\n  - id: save\n    restAction: {source: {url: /x, method: POST}}\n')
+        const body = await openDock(el, 'Actions')
+        button(body, 'save').click()
+        await el.updateComplete
+        const label = [...root(el).querySelectorAll('.act-form label')].find((l) => l.textContent === 'validate the form first') as HTMLLabelElement
+        label.click()
+        await el.updateComplete
+        expect(lastYaml()).toContain('validationRequired: true')
+    })
+
     it('asking for an action id that exists selects it instead of adding a second one', async () => {
         const el = await mount('type: Form\ntitle: Orders\nactions:\n  - id: save\n    restAction: {source: {url: /x, method: POST}}\n')
-        vi.spyOn(window, 'prompt').mockReturnValue('save')
         const body = await openDock(el, 'Actions')
         const before = posted.length
         button(body, '+ REST action').click()
-        await el.updateComplete
+        await answer(el, 'save')
         expect(posted.length).toBe(before)
         expect(button(root(el).querySelector('.chips')!, 'save').classList.contains('active')).toBe(true)
     })
 
     it('a flow is a list of steps: add, set, reorder and remove them', async () => {
         const el = await mount()
-        vi.spyOn(window, 'prompt').mockReturnValue('goHome')
         const body = await openDock(el, 'Actions')
         button(body, '+ Flow').click()
-        await settle()
+        await answer(el, 'goHome')
         const tree = () => root(el).querySelector('step-tree')!.shadowRoot as ShadowRoot
         const add = () => button(tree(), '+ Step').click()
         add(); await settle()
@@ -196,38 +217,74 @@ describe('the Triggers tab', () => {
     })
 })
 
+describe('a page with its own actions and triggers', () => {
+    it('gets another trigger in its list; nothing else in the file moves', async () => {
+        const page = '# the orders page\ntype: Form\ntriggers:\n  - type: OnLoadTrigger # at once\n    actionId: load\nactions:\n  - id: load\ncontent: []\n'
+        const el = await mount(page)
+        const body = await openDock(el, 'Triggers')
+        expect(body.querySelectorAll('.tp-row')).toHaveLength(1)
+        button(body, '+ Trigger').click()
+        await el.updateComplete
+        expect(lastYaml()).toBe(page.replace('actionId: load\n', 'actionId: load\n  - type: OnLoadTrigger\n'))
+    })
+})
+
+describe('Play', () => {
+    it('plays the open page at an address of its own when no route serves it', async () => {
+        const el = await mount('type: Text\ntext: Hi\n')
+        el.projectFiles = [{ path: 'specs/ui/orders.yaml', content: 'type: Text\ntext: Old\n' }]
+        el.currentPath = 'specs/ui/orders.yaml'
+        el.play()
+        await el.updateComplete
+        const play = root(el).querySelector('mount-play') as any
+        expect(play.start).toBe('orders')
+        expect(parse(play.files.at(-1).content).routes).toEqual([{ route: 'orders', layout: 'specs/ui/orders.yaml' }])
+        expect(play.files[0].content).toContain('Hi')
+        expect(el.mountFiles()).toHaveLength(1)
+    })
+})
+
+describe('the keyboard alone', () => {
+    it('goes into the page from nothing selected, and Enter selects the row it is on', async () => {
+        const el = await mount('type: Form\ncontent:\n  - {type: Text, text: a}\n  - {type: Text, text: b}\n')
+        const press = async (key: string, on: EventTarget = window) => { on.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true })); await el.updateComplete }
+        await press('ArrowDown'); expect(el.selectedPath).toEqual([])
+        await press('ArrowDown'); expect(el.selectedPath).toEqual([0])
+        await press('ArrowDown'); expect(el.selectedPath).toEqual([1])
+        const rows = root(el).querySelector('editor-outline')!.shadowRoot!.querySelectorAll('.row')
+        expect([...rows].map((r) => (r as HTMLElement).tabIndex)).toEqual([-1, -1, 0])
+        await press('Enter', rows[1]); expect(el.selectedPath).toEqual([0])
+    })
+})
+
 describe('Quick start and Templates', () => {
     it('Turn into listing replaces the page with a table; Wire an action adds a button running it', async () => {
         const el = await mount('type: VerticalLayout\ncontent:\n  - {type: FormField, id: name, label: Name}\n')
         let body = await openDock(el, 'Quick start')
         expect(body.textContent).toContain('not bound')
         button(body, 'Turn into listing').click()
-        await el.updateComplete
+        await answer(el)
         expect(lastYaml()).toMatch(/^type: Listing/m)
         expect(root(el).querySelector('.dock-body')).toBeNull()
 
         const el2 = await mount('type: VerticalLayout\ncontent: []\n', 'other.yaml')
-        const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce('approve').mockReturnValueOnce('Approve it')
         body = await openDock(el2, 'Quick start')
         button(body, 'Wire an action…').click()
-        await el2.updateComplete
-        expect(prompt).toHaveBeenCalledTimes(2)
+        await answer(el2, 'approve', 'Approve it')
         expect(lastYaml()).toContain('label: Approve it')
         expect(lastYaml()).toContain('actionId: approve')
     })
 
     it('a template replaces a page with content only once the author confirms', async () => {
         const el = await mount()
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
         const body = await openDock(el, 'Templates')
         const use = () => button(root(el).querySelector('.tg-card')!, 'Use').click()
         const before = posted.length
         use()
-        await el.updateComplete
+        await answer(el, undefined)
         expect(posted.length).toBe(before)
         use()
-        await el.updateComplete
-        expect(confirm).toHaveBeenCalledTimes(2)
+        await answer(el)
         expect(lastYaml()).not.toContain('text: Hello')
         // the gallery closes once a template is used
         expect(root(el).querySelector('.dock-body')).toBeNull()
@@ -274,5 +331,39 @@ describe('read-only data files', () => {
         expect(root(el).textContent).toContain('Adiós')
         const env = await mount('type: Environment\nsources:\n  orders: {baseUrl: https://staging}\n', 'environments/staging.yaml')
         expect(root(env).textContent).toContain('Environment · staging')
+    })
+})
+
+describe('the Sync tab', () => {
+    const PAGE = 'viewModel: com.acme.Orders\nlayout:\n  type: Form\n  content:\n    - {type: FormField, id: name}\n    - {type: FormField, id: city}\n'
+    const answers = (fields: string[] | null) => vi.spyOn(mateuApiClient, 'runAction').mockImplementation(async () => {
+        if (!fields) throw new Error('offline')
+        return { appData: { _contract: { fields: fields.map((id) => ({ id })), actions: [] } } } as never
+    })
+
+    it('says the app has to run, rather than call every field missing', async () => {
+        answers(null)
+        const el = await mount(PAGE)
+        await openDock(el, 'Sync')
+        await settle()
+        await el.updateComplete
+        const text = root(el).querySelector('.dock-body')!.textContent
+        expect(text).toContain('Start the app')
+        expect(text).not.toContain('not in the model')
+    })
+
+    it('asks again each time it opens: an app started later is compared', async () => {
+        answers(null)
+        const el = await mount(PAGE)
+        await openDock(el, 'Sync')
+        await settle()
+        await el.updateComplete
+        await openDock(el, 'Sync')
+        answers(['name'])
+        await openDock(el, 'Sync')
+        await settle()
+        await el.updateComplete
+        const rows = [...root(el).querySelectorAll('.sync-row code')].map((c) => c.textContent)
+        expect(rows).toEqual(['city'])
     })
 })

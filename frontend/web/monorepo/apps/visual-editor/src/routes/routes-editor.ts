@@ -7,6 +7,7 @@ import type { ProjectIndex } from '../model/projectIndex'
 import '../widgets/ve-combo'
 import { formatAccessInline, parseAccessInline } from '../model/access'
 import '../widgets/ve-select'
+import { askStyles, askTexts } from '../widgets/ask'
 
 /**
  * The route-registry editor: a table over `routes.yaml`, binding each URL to a definition, a view
@@ -16,7 +17,7 @@ import '../widgets/ve-select'
  */
 @customElement('routes-editor')
 export class RoutesEditor extends LitElement {
-    static styles = css`
+    static styles = [askStyles, css`
         :host { display: block; height: 100%; overflow: auto; background: var(--ve-base, #fff); color: inherit; font: 13px var(--ve-font, system-ui); }
         .head { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem 0.4rem; }
         .head h2 { margin: 0; font-size: 15px; color: var(--ve-text, #111827); }
@@ -47,7 +48,7 @@ export class RoutesEditor extends LitElement {
         .buttons .add { margin: 0; }
         .help { margin: 0 1rem 1rem; color: var(--ve-tertiary, #9ca3af); font-size: 12px; }
         input.missing { border-color: var(--ve-warning); background: var(--ve-warning-10); }
-    `
+    `]
 
     @property() yaml = ''
     @property({ attribute: false }) project?: ProjectIndex
@@ -134,7 +135,8 @@ export class RoutesEditor extends LitElement {
                 <td>
                     <div class="route-cell">
                         ${depth ? html`<span class="nest">${'  '.repeat(depth - 1)}└</span>` : ''}
-                        <input .value=${row.route ?? ''} placeholder=${depth ? 'child' : '(root)'}
+                        <input class=${this.repeated(at) ? 'missing' : ''} .value=${row.route ?? ''} placeholder=${depth ? 'child' : '(root)'}
+                            title=${this.repeated(at) ? 'Another route has this address: only one of them answers' : ''}
                             @change=${(e: Event) => this.patchRow(at, { route: (e.target as HTMLInputElement).value })} />
                     </div>
                     ${children.length ? html`<div class="defchild">opens
@@ -171,6 +173,12 @@ export class RoutesEditor extends LitElement {
                 </div></td>
             </tr>
         `
+    }
+
+    /** Another row of the same list has this route. */
+    private repeated(at: number[]): boolean {
+        const { list, index } = this.holder(at)
+        return list.some((r, i) => i !== index && (r.route ?? '') === (list[index]?.route ?? ''))
     }
 
     /** A layout file the route names that the project does not have (only when the project is known). */
@@ -219,24 +227,25 @@ export class RoutesEditor extends LitElement {
     }
 
     private addRow() {
-        this.doc.routes = [...this.doc.routes, { route: '' }]
+        this.doc.routes = [...this.doc.routes, { route: freeRoute(this.doc.routes) }]
         this.commit()
     }
 
-    private addMaster() {
-        const route = window.prompt('Master route (the record page), e.g. customers/:id', 'customers/:id')?.trim()
-        if (!route) return
-        const tabs = (window.prompt('Its tabs — each a page with its own URL (comma-separated)', 'overview, orders')
-            ?? '').split(',').map((t) => t.trim()).filter(Boolean)
-        if (!tabs.length) return
-        this.doc.routes = [...this.doc.routes, masterWithTabs(route, tabs)]
+    private async addMaster() {
+        const names = (text: string) => text.split(',').map((t) => t.trim()).filter(Boolean)
+        const said = await askTexts(this.renderRoot as ShadowRoot, 'A record page whose tabs are pages with their own address.',
+            [{ label: 'Route of the record page', value: 'customers/:id' }, { label: 'Its tabs, separated by commas', value: 'overview, orders' }],
+            { ok: 'Add', check: ([route, tabs]) => (!route ? 'It needs a route.' : !names(tabs).length ? 'It needs a tab at least.'
+                : this.doc.routes.some((r) => r.route === route) ? `There is a route “${route}” already.` : undefined) })
+        if (!said) return
+        this.doc.routes = [...this.doc.routes, masterWithTabs(said[0], names(said[1]))]
         this.commit()
     }
 
     private addChild(at: number[]) {
         const { list, index } = this.holder(at)
         const parent = list[index]
-        list[index] = { ...parent, children: [...(parent.children ?? []), { route: '' }] }
+        list[index] = { ...parent, children: [...(parent.children ?? []), { route: freeRoute(parent.children ?? []) }] }
         this.commit()
     }
 
@@ -251,6 +260,14 @@ export class RoutesEditor extends LitElement {
         const yaml = serializeRoutes(this.doc)
         this.lastEmitted = yaml
         this.dispatchEvent(new CustomEvent('routes-save', { detail: { yaml }, bubbles: true, composed: true }))
+    }
+}
+
+/** A new row's address: an empty one would be a second root. */
+function freeRoute(rows: RouteRow[]): string {
+    for (let n = 1; ; n++) {
+        const route = `page${n}`
+        if (!rows.some((r) => r.route === route)) return route
     }
 }
 

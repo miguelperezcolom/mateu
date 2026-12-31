@@ -2459,7 +2459,24 @@
   "value": {
    "type": "AppShell",
    "variant": "MENU_ON_TOP",
-   "title": "selftest-title"
+   "title": "selftest-title",
+   "menu": [
+    {
+     "type": "RouteLink",
+     "label": "selftest-Menu1",
+     "route": "selftest-menu1"
+    },
+    {
+     "type": "RouteLink",
+     "label": "selftest-Menu2",
+     "route": "selftest-menu2"
+    },
+    {
+     "type": "RouteLink",
+     "label": "selftest-Menu3",
+     "route": "selftest-menu3"
+    }
+   ]
   }
  },
  {

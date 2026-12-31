@@ -63,7 +63,7 @@ only a preview for the session.
 ## Creating files: New | Mateu
 
 Right-click a folder in the Project view (or press ⌘N / Alt+Insert on it) and pick **New | Mateu**.
-In VS Code, right-click a folder in the Explorer and choose **Mateu: New File…** (also in the command
+In VS Code, right-click a folder in the Explorer and choose **Mateu › New File…** (**Mateu: New File…** in the command
 palette). Every kind of file under `specs/ui` is offered:
 
 | Entry | Creates | Notes |

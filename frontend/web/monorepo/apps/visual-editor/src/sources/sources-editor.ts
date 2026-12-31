@@ -97,7 +97,7 @@ export class SourcesEditor extends LitElement {
     }
 
     private addRow() {
-        this.commit({ ...this.doc, rows: [...this.doc.rows, { name: `source${this.doc.rows.length + 1}`, url: '', extra: {}, sourceExtra: {} }] })
+        this.commit({ ...this.doc, rows: [...this.doc.rows, { name: `source${this.doc.rows.length + 1}`, extra: {}, sourceExtra: {} }] })
     }
 
     private removeRow(i: number) {

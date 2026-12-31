@@ -16,6 +16,8 @@
  * Pure: the resolver (bundleStore.resolveBundledLoad) is a parameter, so tests feed it a table.
  */
 import type UIIncrement from '@mateu/shared/apiClients/dtos/UIIncrement'
+import type ClientSideComponent from '@mateu/shared/apiClients/dtos/ClientSideComponent'
+import type RestSourceEntry from '@mateu/shared/apiClients/dtos/componentmetadata/RestSourceEntry.ts'
 
 export type BundledLoadResolver = (syncPath: string, consumedRoute?: string) => UIIncrement | undefined
 
@@ -45,6 +47,18 @@ export function aimedAtInitiator(increment: UIIncrement, initiator: string): UII
         ...increment,
         fragments: (increment.fragments ?? []).map((f) => (f.targetComponentId ? f : { ...f, targetComponentId: initiator })),
     }
+}
+
+/** The increment with the project's data sources, where a backend puts them: on the response, and on an
+ *  app shell with the opt-in to their sample data. The app reads its rows and options by itself. */
+export function withSources(increment: UIIncrement, sources: RestSourceEntry[]): UIIncrement {
+    if (!sources.length) return increment
+    const withApp = (increment.fragments ?? []).map((f) => {
+        const component = f.component as ClientSideComponent | undefined
+        if (component?.metadata?.type !== 'App') return f
+        return { ...f, component: { ...component, metadata: { ...component.metadata, restSources: sources, mockSources: true } } }
+    })
+    return { ...increment, restSources: sources, fragments: withApp } as UIIncrement
 }
 
 /** A toast-only increment: the call needs what Play does not have. */

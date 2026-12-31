@@ -1,10 +1,12 @@
+import type UIIncrement from '@mateu/shared/apiClients/dtos/UIIncrement'
 import { LitElement, css, html, PropertyValues } from 'lit'
 import { customElement, property, query, state } from 'lit/decorators.js'
 import { awaitBundle, resolveBundledLoad } from '@infra/http/bundleStore.ts'
 import {
     BOOT_TIMEOUT_MS, answerMessage, frameMessageOf, navigateMessage, redwoodPlayUrl, type FrameToEditor,
 } from '../canvas/redwoodProtocol'
-import { answerPlayCall, routeOfHash } from '../model/redwoodPlay'
+import { restSourceCatalogue } from '@infra/http/restSourceCatalogue.ts'
+import { answerPlayCall, needsBackend, routeOfHash, withSources } from '../model/redwoodPlay'
 
 /**
  * Play, in Redwood: the REAL Redwood renderer (the Visual Builder app of io.mateu:mateu-redwood) running
@@ -128,18 +130,27 @@ export class RedwoodPlay extends LitElement {
     private async answer(url: string, body: Record<string, unknown>): Promise<{ status: number; json: unknown }> {
         await awaitBundle()
         const decision = answerPlayCall(url, body, resolveBundledLoad, !!this.baseUrl)
-        if (decision.kind === 'answer') return { status: 200, json: decision.json }
+        if (decision.kind === 'answer') return { status: 200, json: withSources(decision.json as UIIncrement, restSourceCatalogue()) }
         try {
             const res = await fetch(this.baseUrl.replace(/\/+$/, '') + decision.path, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}),
             })
             const text = await res.text()
+            // VS Code reaches the app through the extension, which says so when the app is not running
+            if (res.status === 502 && text.startsWith('Mateu backend unreachable')) return this.unanswered(body)
             let json: unknown = {}
             try { json = text ? JSON.parse(text) : {} } catch { /* not JSON */ }
             return { status: res.status, json }
         } catch {
-            return { status: 503, json: {} }
+            return this.unanswered(body)
         }
+    }
+
+    /** No app is running: an action says what it needs, as when there is no backend at all. */
+    private unanswered(body: Record<string, unknown>) {
+        return typeof body?.actionId === 'string' && body.actionId
+            ? { status: 200, json: needsBackend(`“${body.actionId}”`) }
+            : { status: 503, json: {} }
     }
 }
 

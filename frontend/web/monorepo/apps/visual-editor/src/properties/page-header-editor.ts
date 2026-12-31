@@ -146,8 +146,8 @@ export class PageHeaderEditor extends LitElement {
             <input .value=${str(s.value)} placeholder="\${state.id}" @change=${(e: Event) => set({ value: val(e) })} />
             <label>type</label>
             ${this.select(['', 'object', 'context'], str(s.type), (v) => set({ type: v }), 'Switcher type', 'object')}
-            <div class="check"><input type="checkbox" .checked=${s.searchable === true} @change=${(e: Event) => set({ searchable: checked(e) })} /> searchable</div>
-            <div class="check"><input type="checkbox" .checked=${s.disabled === true} @change=${(e: Event) => set({ disabled: checked(e) })} /> disabled</div>
+            <label class="check"><input type="checkbox" .checked=${s.searchable === true} @change=${(e: Event) => set({ searchable: checked(e) })} /> searchable</label>
+            <label class="check"><input type="checkbox" .checked=${s.disabled === true} @change=${(e: Event) => set({ disabled: checked(e) })} /> disabled</label>
             <label>entries</label>
             ${this.select(['options', 'source'], mode, (v) => this.set('recordSwitcher',
                 withOptionsMode(cur(), v as 'options' | 'source', firstSource ? { ref: firstSource } : {})), 'Switcher entries', '',

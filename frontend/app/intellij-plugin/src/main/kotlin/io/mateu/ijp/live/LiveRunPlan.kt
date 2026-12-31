@@ -170,6 +170,24 @@ fun liveRunPlan(
     )
 }
 
+/**
+ * The Maven that runs [command] (`mvn …`): the project's own wrapper (`mvnw`, looked for from [workDir] up to
+ * [projectRoot]), else the one on the PATH ([onPath]), else the one the IDE brings ([bundled]) — many who use
+ * IntelliJ never installed another. Null when there is none; a command that is not Maven's comes back as it is.
+ */
+fun withMaven(
+    command: List<String>, workDir: File, projectRoot: File, onPath: File?, bundled: File?,
+    isWindows: Boolean = System.getProperty("os.name", "").lowercase().contains("win"),
+): List<String>? {
+    if (command.firstOrNull() !in setOf("mvn", "mvn.cmd")) return command
+    val wrapper = generateSequence(workDir.absoluteFile) { dir -> dir.parentFile?.takeIf { dir != projectRoot.absoluteFile } }
+        .map { File(it, if (isWindows) "mvnw.cmd" else "mvnw") }
+        .firstOrNull { it.isFile && (isWindows || it.canExecute()) }
+        ?.takeIf { workDir.absoluteFile.startsWith(projectRoot.absoluteFile) }
+    val maven = wrapper ?: onPath ?: bundled?.takeIf { it.isFile } ?: return null
+    return listOf(maven.path) + command.drop(1)
+}
+
 /** Reads the module at [moduleDir] from disk and builds its plan (null when it has no build file). */
 fun liveRunPlanOf(moduleDir: File, projectRoot: File, lan: Boolean = false): LiveRunPlan? {
     val pom = File(moduleDir, "pom.xml")

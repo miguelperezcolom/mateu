@@ -185,6 +185,23 @@ export async function importFromFigma(context: vscode.ExtensionContext, uri?: vs
     }
     const summary = summaryOf(report, routesAdded)
     const first = report.files.find((f) => f.status === 'created' || f.status === 'updated')
+    // a page somebody wrote or changed by hand is theirs: it is replaced only when they say so
+    const kept = report.files.filter((f) => f.status === 'skipped')
+    if (kept.length) {
+        const others = report.warnings.filter((w) => !kept.some((f) => w.startsWith(`${f.path}: `))).slice(0, 5)
+        const overwrite = `Overwrite ${kept.length === 1 ? 'it' : 'them'}`
+        const answer = await vscode.window.showWarningMessage(
+            `Figma import: ${summary}. Left as ${kept.length === 1 ? 'it is, with changes made by hand' : 'they are, with changes made by hand'}: ${kept.map((f) => f.path).join(', ')}.${others.map((w) => ` · ${w}`).join('')}`,
+            overwrite,
+        )
+        if (answer !== overwrite) return
+        // the others are as the design says already: only these change
+        const again = await run(node, [...args, '--force'], env)
+        vscode.window[again.code === 0 ? 'showInformationMessage' : 'showErrorMessage'](
+            again.code === 0 ? `Figma import: ${kept.length} page${kept.length === 1 ? '' : 's'} overwritten.` : `Figma import: ${again.stderr.trim()}`,
+        )
+        return
+    }
     if (report.warnings.length) {
         const shown = report.warnings.slice(0, 5).join(' · ') + (report.warnings.length > 5 ? ` · … (${report.warnings.length - 5} more)` : '')
         vscode.window.showWarningMessage(`Figma import: ${summary}. ${shown}`)

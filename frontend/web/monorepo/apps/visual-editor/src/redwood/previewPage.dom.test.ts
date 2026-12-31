@@ -116,6 +116,13 @@ describe('Play: the editor is the backend', () => {
         expect(real).toHaveBeenCalledTimes(1)
     })
 
+    it('reads the body of a call made with a Request, as the Visual Builder runtime does', async () => {
+        window.fetch = vi.fn() as any
+        installPlayBridge(window)
+        void window.fetch(new Request('http://localhost/mateu/v3/sync/_no_route', { method: 'POST', body: JSON.stringify({ actionId: '__load__' }) }))
+        await vi.waitFor(() => expect(told.find((m) => m[PREVIEW_KEY] === 'call')).toMatchObject({ body: { actionId: '__load__' } }))
+    })
+
     it('ignores answers from any window but the editor', async () => {
         window.fetch = vi.fn() as any
         installPlayBridge(window)

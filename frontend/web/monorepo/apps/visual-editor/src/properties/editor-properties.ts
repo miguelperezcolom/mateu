@@ -19,6 +19,7 @@ import type { ContractMembers } from '../model/contract'
 import '../widgets/ve-select'
 import '../widgets/ve-source-picker'
 import './page-header-editor'
+import { nameControls } from '../widgets/nameControls'
 import { PAGE_HEADER_KEYS, parseOptions } from '../model/headerProps'
 
 /**
@@ -59,6 +60,8 @@ export class EditorProperties extends LitElement {
      */
     @property({ attribute: false }) page?: { pageType?: string }
     @state() private moreOpen = false
+
+    updated() { nameControls(this.renderRoot) }
 
     render() {
         const node = this.node
@@ -124,8 +127,8 @@ export class EditorProperties extends LitElement {
             ${structural.length ? html`<div class="muted">${structural.map((p) => p.name).join(', ')} — edited on the canvas</div>` : ''}
 
             <div class="add">
-                <input placeholder="add property…" id="newprop" @keydown=${this.onAddKey} />
-                <button @click=${this.addProp}>+</button>
+                <input placeholder="add property…" aria-label="Add a property by name" id="newprop" @keydown=${this.onAddKey} />
+                <button title="Add the property" aria-label="Add the property" @click=${this.addProp}>+</button>
             </div>
             <div class="row">
                 <button @click=${() => this.move(-1)}>↑ Up</button>
@@ -233,11 +236,11 @@ export class EditorProperties extends LitElement {
                 </div>`
         }
         if (p.kind === 'boolean') {
-            return html`<div class="check">
-                <input type="checkbox" .checked=${value === true}
+            return html`<label class="check">
+                <input type="checkbox" aria-label=${p.name} .checked=${value === true}
                     @change=${(e: Event) => this.emit(p.name, (e.target as HTMLInputElement).checked ? true : '')} />
                 ${p.name}${req}
-            </div>`
+            </label>`
         }
         if (p.kind === 'enum') {
             return html`
@@ -364,7 +367,7 @@ const COMMON: Record<string, string[]> = {
     GridColumn: ['id', 'fieldType', 'label', 'dataType', 'stereotype', 'align', 'width', 'identifier', 'sortable'],
     Button: ['label', 'actionId', 'buttonStyle', 'color', 'variant', 'iconOnLeft', 'disabled'],
     Listing: ['title', 'subtitle', 'searchable', 'pageSize', 'rowRoute', 'rowsSelectionEnabled', 'gridLayout', 'filtersLayout'],
-    Form: ['title', 'subtitle', 'readOnly'],
+    Form: ['title', 'subtitle'],
     Text: ['text', 'container'],
     FormLayout: ['maxColumns', 'columnWidth', 'labelsAside', 'autoResponsive'],
     VerticalLayout: ['spacing', 'padding', 'fullWidth', 'horizontalAlignment'],

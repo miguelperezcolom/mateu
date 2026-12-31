@@ -20,7 +20,7 @@ import { currentViewport, placePanel, placementStyle, trackOpenPanel } from './p
 @customElement('ve-combo')
 export class VeCombo extends LitElement {
     static styles = css`
-        :host { display: block; position: relative; min-width: 0; }
+        :host { display: block; position: relative; min-width: 0; font: 12px var(--ve-font); }
         .box { display: flex; align-items: stretch; border: 1px solid var(--ve-input-border); border-radius: 6px;
                background: var(--ve-base); }
         .box:focus-within { border-color: var(--ve-primary); }
@@ -44,6 +44,8 @@ export class VeCombo extends LitElement {
     /** What can be picked: plain strings, or {value, label?, hint?}. */
     @property({ attribute: false }) options: ReadonlyArray<string | ComboOption> = []
     @property() placeholder = ''
+    /** The field's accessible name (nameControls gives it the text of its label). */
+    @property({ attribute: 'aria-label' }) name = ''
     /** Shown in the list when there is nothing to pick (e.g. "No routes yet"). */
     @property({ attribute: 'empty-text' }) emptyText = 'Nothing to pick — type a value'
 
@@ -92,7 +94,7 @@ export class VeCombo extends LitElement {
         return html`
             <div class="box">
                 <input .value=${this.value ?? ''} placeholder=${this.placeholder || nothing}
-                       role="combobox" aria-autocomplete="list" aria-expanded=${this.open ? 'true' : 'false'}
+                       aria-label=${this.name || nothing} role="combobox" aria-autocomplete="list" aria-expanded=${this.open ? 'true' : 'false'}
                        @input=${this.onInput} @keydown=${this.onKey} @change=${(e: Event) => e.stopPropagation()}
                        @blur=${this.onBlur} />
                 <button class="toggle" type="button" tabindex="-1" aria-label="Show the options"

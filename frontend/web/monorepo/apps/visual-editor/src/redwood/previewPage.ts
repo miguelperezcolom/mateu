@@ -103,7 +103,12 @@ export function installPlayBridge(win: Window = window): void {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : (input as Request).url
         if (url.indexOf('/mateu/v3/') < 0) return realFetch(input as RequestInfo, init)
         let body: Record<string, unknown> = {}
-        try { body = typeof init?.body === 'string' ? JSON.parse(init.body) : {} } catch { /* not JSON */ }
+        try {
+            // the Visual Builder runtime calls fetch(new Request(url, {body})): the body travels in the Request
+            const text = typeof init?.body === 'string' ? init.body
+                : typeof (input as Request).clone === 'function' ? await (input as Request).clone().text() : ''
+            body = text ? JSON.parse(text) : {}
+        } catch { /* not JSON */ }
         const id = ++seq
         const answer = await new Promise<{ status: number; json: unknown }>((resolve) => {
             pending.set(id, resolve)

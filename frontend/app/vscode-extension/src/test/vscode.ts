@@ -136,6 +136,8 @@ export const fake = {
     configUpdates: [] as { key: string; value: unknown; target: unknown }[],
     workspaceRoot: undefined as string | undefined,
     activeEditor: undefined as { document: FakeDocument } | undefined,
+    activeTab: undefined as { input?: unknown } | undefined,
+    closedTabs: [] as unknown[],
     tasks: [] as any[],
     opened: [] as string[],
     providers: [] as any[],
@@ -153,7 +155,7 @@ export const fake = {
     reset() {
         this.answers = []; this.prompts = []; this.messages = []; this.shown = []; this.executed = []
         this.commands.clear(); this.documents.clear(); this.config.clear(); this.configUpdates = []
-        this.workspaceRoot = undefined; this.activeEditor = undefined; this.tasks = []; this.opened = []
+        this.workspaceRoot = undefined; this.activeEditor = undefined; this.activeTab = undefined; this.closedTabs = []; this.tasks = []; this.opened = []
         this.providers = []; this.codeActionProviders = []; this.watchers = []; this.applyEditResult = true
         this.messageAnswer = undefined
         this.respond = undefined
@@ -206,6 +208,7 @@ async function find(include: string | RelativePattern, exclude?: string | null, 
 
 export const window = {
     get activeTextEditor() { return fake.activeEditor },
+    get tabGroups() { return { activeTabGroup: { activeTab: fake.activeTab }, close: async (tab: unknown) => { fake.closedTabs.push(tab) } } },
     showQuickPick: async (items: any, options?: any) => nextAnswer('quickPick', await items, options),
     showInputBox: async (options?: any) => {
         const a = nextAnswer('inputBox', undefined, options)

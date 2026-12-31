@@ -29,6 +29,25 @@ export const RENDERER_ARTIFACTS: Record<ProjectRendererId, string> = {
     redwood: 'io.mateu:mateu-redwood',
 }
 
+/**
+ * Every renderer a project can declare (the server's `ProjectRenderer`). The canvas and Play draw the
+ * web ones with Vaadin's components and Redwood with its own: `renderer` above is which of the two.
+ */
+export const DECLARED_RENDERERS: readonly { id: string; label: string; artifact: string }[] = [
+    { id: 'vaadin', label: PROJECT_RENDERER_LABELS.vaadin, artifact: RENDERER_ARTIFACTS.vaadin },
+    { id: 'aura', label: 'Vaadin (Aura)', artifact: 'io.mateu:mateu-vaadin-aura' },
+    { id: 'redwood', label: PROJECT_RENDERER_LABELS.redwood, artifact: RENDERER_ARTIFACTS.redwood },
+    { id: 'primer', label: 'Primer (GitHub), preview', artifact: 'io.mateu:mateu-primer' },
+    { id: 'ui5', label: 'UI5 (SAP), preview', artifact: 'io.mateu:mateu-ui5' },
+    { id: 'slds', label: 'SLDS (Salesforce), preview', artifact: 'io.mateu:mateu-slds' },
+]
+
+/** The renderer the descriptor names, whatever the canvas draws it with (vaadin when it names none it knows). */
+export function declaredRenderer(yaml: string): (typeof DECLARED_RENDERERS)[number] {
+    const value = parseObject(yaml)?.renderer
+    return DECLARED_RENDERERS.find((r) => typeof value === 'string' && r.id === value.trim().toLowerCase()) ?? DECLARED_RENDERERS[0]
+}
+
 /** Where the descriptor lives, relative to `specs/ui/`. */
 export const PROJECT_DESCRIPTOR_PATH = 'project.yaml'
 
@@ -73,7 +92,7 @@ export function projectSettingsOf(files: ProjectFile[] | undefined): ProjectSett
 }
 
 /** A fresh descriptor. */
-export function newProjectYaml(renderer: ProjectRendererId = 'vaadin'): string {
+export function newProjectYaml(renderer: string = 'vaadin'): string {
     return `# The project descriptor: settings true of the whole project. One per project.\n`
         + `# renderer: vaadin (io.mateu:mateu-vaadin, the default) | redwood (io.mateu:mateu-redwood)\n`
         + `type: Project\nrenderer: ${renderer}\n`
@@ -83,7 +102,7 @@ export function newProjectYaml(renderer: ProjectRendererId = 'vaadin'): string {
  * The descriptor with its `renderer:` set — a line edit, so comments and any other keys survive.
  * A file with no `renderer:` line gets one after `type:` (or at the end).
  */
-export function withRenderer(yaml: string, renderer: ProjectRendererId): string {
+export function withRenderer(yaml: string, renderer: string): string {
     if (!yaml.trim()) return newProjectYaml(renderer)
     const lines = yaml.split('\n')
     const at = lines.findIndex((l) => /^renderer\s*:/.test(l))

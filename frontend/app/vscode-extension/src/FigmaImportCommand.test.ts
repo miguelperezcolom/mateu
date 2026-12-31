@@ -58,7 +58,7 @@ describe('Import from Figma (offline payload)', () => {
         writeFileSync(join(specs, 'routes.yaml'), 'type: Routes\nroutes:\n  - route: ""\n    layout: app.yaml\n  # __ROUTES__\n')
         fake.answer(fixture, 'species, Welcome')
         await importFromFigma(context())
-        expect(read('species.yaml')).toBe(readFileSync(join(repo, 'design/figma/to-yaml/test/golden/species.yaml'), 'utf8'))
+        expect(read('species.yaml').replace(/^# Imported as .*\n/m, '')).toBe(readFileSync(join(repo, 'design/figma/to-yaml/test/golden/species.yaml'), 'utf8'))
         expect(existsSync(join(specs, 'partials/species-list.yaml'))).toBe(true)
         expect(read('routes.yaml')).toBe(
             'type: Routes\nroutes:\n  - route: ""\n    layout: app.yaml\n' +
@@ -85,7 +85,16 @@ describe('Import from Figma (offline payload)', () => {
         fake.answer(fixture, 'species')
         await importFromFigma(context())
         expect(fake.messages.at(-1)).toMatchObject({ level: 'warning' })
-        expect(fake.messages.at(-1)!.text).toMatch(/1 skipped.*not generated from Figma/)
+        expect(fake.messages.at(-1)!.text).toMatch(/1 skipped.*changes made by hand: species.yaml/)
+        expect(read('species.yaml')).toBe('type: Form\n')
+
+        // only the button of that notice replaces it
+        fake.messageAnswer = 'Overwrite it'
+        fake.answer(fixture, 'species')
+        await importFromFigma(context())
+        expect(fake.messages.at(-1)!.text).toMatch(/1 page overwritten/)
+        expect(read('species.yaml')).toContain('# Generated from the Figma frame')
+        fake.messageAnswer = undefined
 
         fake.answer(fixture, 'nope')
         await importFromFigma(context())

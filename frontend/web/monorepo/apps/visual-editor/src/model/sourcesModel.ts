@@ -60,16 +60,16 @@ export function parseSourcesDoc(yaml: string): SourcesDoc {
 export function serializeSourcesDoc(doc: SourcesDoc): string {
     const sources = doc.rows.map((r) => {
         const source: Record<string, unknown> = {}
-        if (r.url) source.url = r.url
-        if (r.method) source.method = r.method
-        if (r.itemsPath) source.itemsPath = r.itemsPath
+        if (r.url !== undefined) source.url = r.url
+        if (r.method !== undefined) source.method = r.method
+        if (r.itemsPath !== undefined) source.itemsPath = r.itemsPath
         Object.assign(source, r.sourceExtra)
         const out: Record<string, unknown> = { name: r.name }
-        if (r.description) out.description = r.description
+        if (r.description !== undefined) out.description = r.description
         if (Object.keys(source).length) out.source = source
-        if (r.totalPath) out.totalPath = r.totalPath
-        if (r.sample !== undefined && r.sample !== null) out.sample = r.sample
-        if (r.sampleFile) out.sampleFile = r.sampleFile
+        if (r.totalPath !== undefined) out.totalPath = r.totalPath
+        if (r.sample !== undefined) out.sample = r.sample
+        if (r.sampleFile !== undefined) out.sampleFile = r.sampleFile
         return { ...out, ...r.extra }
     })
     return stringify({ ...doc.preamble, sources })

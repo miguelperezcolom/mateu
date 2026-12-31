@@ -84,6 +84,18 @@ const CONTAINER_TYPES = new Set([
     // the responsive grid an Advanced create and edit page template lays its main/detail slots on
     // (ResponsiveGridMapper: its content as children, each carrying the named area it fills as `slot`)
     'ResponsiveGrid',
+    // the pieces of a form and the plain groups of a page: each mapper lifts `content` (pinned, with
+    // CHILDREN_KEY's and PAIRED_CHILDREN's, by template-containers.golden.json)
+    'FormRow',
+    'FormItem',
+    'FormSection',
+    'FormSubSection',
+    'BoardLayoutRow',
+    'CarouselLayout',
+    'DropZone',
+    'Container',
+    'FullWidth',
+    'Scroller',
 ])
 
 // Component-valued metadata keys: the server's mapper EXPANDS each of them in place (one component,
@@ -95,6 +107,11 @@ const CONTAINER_TYPES = new Set([
 const METADATA_COMPONENT_KEYS: Record<string, string[]> = {
     Card: ['content', 'title', 'subtitle', 'footer', 'header', 'media', 'headerPrefix', 'headerSuffix'],
     Form: ['header', 'footer', 'avatar'],
+    Details: ['summary', 'content'],
+    Popover: ['content', 'wrapped'],
+    Tooltip: ['wrapped'],
+    ContextMenu: ['wrapped'],
+    CustomField: ['content'],
 }
 
 // Types whose children the server's mapper lifts from a NAMED record component into the wire
@@ -113,6 +130,17 @@ const CHILDREN_KEY: Record<string, string> = {
     // NoticeMapper lifts a notice's `content` (any components inside the tinted strip) the same way:
     // left in metadata, a statically bundled notice lost them (expandDisplayGallery.test.ts).
     Notice: 'content',
+    AccordionLayout: 'panels',
+    AccordionPanel: 'content',
+    BoardLayout: 'rows',
+    BoardLayoutItem: 'content',
+}
+
+/** Types whose two named slots are the first and second wire child, in this order. A split always
+ *  has both (an empty slot travels as an empty Div); a master alone is a master with no detail. */
+const PAIRED_CHILDREN: Record<string, { keys: [string, string], fill: boolean }> = {
+    SplitLayout: { keys: ['master', 'detail'], fill: true },
+    MasterDetailLayout: { keys: ['master', 'detail'], fill: false },
 }
 
 // Authored listing types → the wire `Crud` component. Pinned by the Java golden
@@ -146,6 +174,15 @@ export function expandComponent(authored: FluentNode): Component {
             metadata: { type: 'Text', text: `Unknown business component: ${node.ref as string}` },
             children: [],
         } as unknown as ClientSideComponent
+    }
+
+    // A KPI on its own (not in a page header) travels as a Stat, which every renderer draws (KPIMapper)
+    if (node.type === 'KPI') {
+        const { title, text, tone, dataType, locale, ...rest } = node as FluentNode & Record<string, unknown>
+        void tone
+        void dataType
+        void locale
+        return expandComponent({ ...rest, type: 'Stat', label: title, value: text, spark: [] } as unknown as FluentNode)
     }
 
     // A ButtonGroup placed in content: the server's ButtonMapper.mapButtonGroupToDto sends it as a
@@ -184,6 +221,7 @@ export function expandComponent(authored: FluentNode): Component {
         // the node, as the server does). The two defaults the renderer cannot do without.
         if (fields.id !== undefined) metadata.fieldId = fields.id
         delete metadata.id
+        metadata.label = metadata.label ?? '' // the renderers print it: a field with no label showed "undefined"
         metadata.dataType = metadata.dataType ?? 'string'
         metadata.stereotype = metadata.stereotype ?? 'regular'
         // WCAG 1.3.5 — Java's FieldMapper.autocompleteOf: the declared token, else `email` for an
@@ -221,8 +259,29 @@ export function expandComponent(authored: FluentNode): Component {
         metadata.columns = (metadata.columns as FluentNode[]).map(expandColumn)
     }
 
+    // a grid field's columns are columns like a listing's (FieldMapper)
+    if (type === 'FormField' && Array.isArray(metadata.columns)) {
+        metadata.columns = (metadata.columns as FluentNode[]).map(expandColumn)
+    }
+    // lists the renderers walk without asking: the server always sends them
+    if (type === 'Breadcrumbs') metadata.breadcrumbs = metadata.breadcrumbs ?? []
+    if (type === 'VirtualList') {
+        const page = metadata.page as { content?: unknown, totalElements?: number } | undefined
+        metadata.page = { content: expandNested(page?.content) ?? [], totalElements: page?.totalElements ?? 0 }
+    }
+    if (type === 'ContextMenu') metadata.menu = contentMenu(metadata.menu)
+    if (type === 'MenuBar') metadata.options = contentMenu(metadata.options)
+
     let kids: FluentNode[] = []
-    if (CHILDREN_KEY[type]) {
+    if (PAIRED_CHILDREN[type]) {
+        const { keys, fill } = PAIRED_CHILDREN[type]
+        for (const key of keys) {
+            const child = metadata[key]
+            delete metadata[key]
+            if (isAuthoredNode(child)) kids.push(child)
+            else if (fill) kids.push({ type: 'Div', content: [] } as unknown as FluentNode)
+        }
+    } else if (CHILDREN_KEY[type]) {
         const key = CHILDREN_KEY[type]
         const c = key === 'content' ? content : (fields as Record<string, unknown>)[key]
         delete metadata[key]
@@ -283,6 +342,24 @@ function normalizeMatrix(metadata: Record<string, unknown>): void {
 const isAuthoredNode = (v: unknown): v is FluentNode =>
     !!v && typeof v === 'object' && !Array.isArray(v) && typeof (v as { type?: unknown }).type === 'string'
 const isWireNode = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** The options of a menu in the content of a page (ContextMenuMapper.buildMenu): an entry says what
+ *  picking it does — a RouteLink its `route`, a MethodLink the `actionId` it runs. */
+function contentMenu(value: unknown): Record<string, unknown>[] {
+    if (!Array.isArray(value)) return []
+    return (value as (FluentNode & Record<string, unknown>)[]).filter((o) => o && !o.hidden).map((o) => ({
+        ...Object.fromEntries(['label', 'icon', 'description', 'className', 'itemData'].filter((k) => o[k] != null && o[k] !== '').map((k) => [k, o[k]])),
+        ...(isAuthoredNode(o.component) ? { component: expandComponent(o.component) } : {}),
+        path: o.path ?? toCamelCase(String(o.label ?? '')),
+        visible: true,
+        selected: Boolean(o.selected),
+        disabled: Boolean(o.disabled),
+        ...(o.type === 'RouteLink' && o.route ? { route: o.route } : {}),
+        ...(o.type === 'MethodLink' && o.methodName ? { actionId: o.methodName } : {}),
+        submenus: o.type === 'Menu' ? contentMenu(o.submenu) : [], // i18n-ok: a wire type, not text
+        separator: o.type === 'MenuSeparator',
+    }))
+}
 
 /** A component-valued key: one authored node, or a list of them, expanded in place. `undefined`
  *  when there is nothing to expand (absent, or a plain value such as a string title). */

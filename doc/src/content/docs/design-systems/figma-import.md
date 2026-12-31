@@ -51,7 +51,7 @@ It runs with or without a `pom.xml` in the current folder.
 | `figma.frames` | every screen frame | Comma-separated frame names or slugs |
 | `figma.out` | `src/main/resources/specs/ui` | The mount's `specs/ui` (or a folder under it) |
 | `figma.dryRun` | `false` | Report what would be written and registered, write nothing |
-| `figma.force` | `false` | Also overwrite pages that were not generated from Figma |
+| `figma.force` | `false` | Also overwrite pages written or changed by hand |
 | `figma.routes` | `true` | Register the new pages in `routes.yaml` |
 | `figma.node` | `node` on the `PATH` | The Node.js executable |
 
@@ -63,9 +63,15 @@ as it wrote them, and a summary line.
 - **One page per screen frame**, named after the frame (`Order detail` → `order-detail.yaml`), plus
   `partials/<ref>.yaml` for every `partial:<ref>` frame the selected screens use. Each file starts
   with a *Generated from the Figma frame…* header.
-- **A re-import updates those files in place** and leaves the unchanged ones alone. A file at the
-  same path that does **not** carry the header — one you wrote by hand — is skipped with a warning
-  (`figma.force` / the dialog's *Overwrite* option overwrites it).
+- **A re-import updates the pages nobody has touched** and leaves the unchanged ones alone.
+- **A page changed by hand is yours.** Whether you wrote it or added something to an imported one, it
+  is skipped with a warning, and replaced only if you ask: `figma.force` in Maven, the dialog's
+  *Overwrite* option in IntelliJ, the *Overwrite* button of the notice in VS Code. The header of each
+  page carries a fingerprint for this (`# Imported as …`). A page imported by a version older than
+  3.11 has none, so the first import after that asks too.
+- **So keep the design and the behaviour apart** if the design will go on changing: the view model and
+  the data in `routes.yaml`, the actions in a `type: Actions` file. The page then stays as the design
+  says and follows it.
 - **The converter's warnings** (an instance that is not a Mateu component, a `#config` key the
   component does not have…) are shown as they come: they name the frame and node to fix in Figma.
 

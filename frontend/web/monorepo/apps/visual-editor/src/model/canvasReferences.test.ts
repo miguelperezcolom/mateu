@@ -59,6 +59,16 @@ describe('the offline canvas resolves references and translations', () => {
         expect(whole.content[3]).toMatchObject({ text: 'Price', id: 've-2' })
     })
 
+    it('says what a reference lacks, in its place', () => {
+        const refs = { type: 'VerticalLayout', content: [{ type: 'Partial', id: 've-0' }, { type: 'Partial', ref: 'missing', id: 've-1' }, { type: 'ComponentRef', id: 've-2' }] }
+        const out = resolveForCanvas(refs, files) as any
+        expect(out.content).toEqual([
+            { type: 'Text', text: 'Choose a partial in Properties (ref)', id: 've-0' },
+            { type: 'Text', text: 'No partial called “missing”', id: 've-1' },
+            { type: 'Text', text: 'Choose a component in Properties (ref)', id: 've-2' },
+        ])
+    })
+
     it('a project with no partials and no catalogues leaves the definition as it is', () => {
         expect(resolveForCanvas(page, [])).toBe(page)
         expect(translateForCanvas(page, [{ path: 'specs/ui/page.yaml', content: 'type: Text' }])).toBe(page)

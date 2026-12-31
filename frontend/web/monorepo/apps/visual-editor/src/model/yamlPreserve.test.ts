@@ -209,10 +209,10 @@ describe('writePreserving — an item that moves takes its text along', () => {
         const out = edit(FLOW, (s) => s[0].onError.push(s[0].onSuccess.shift()))
         expect(out).toContain(`            somethingNew: 7
           # tell the list
-          - {type: Emit, event: saved} # inline
+          - {type: Emit, event: saved}   # inline
 `)
         expect(out.match(/tell the list/g)).toHaveLength(1)
-        expect(edit(FLOW, (s) => s.push(s[0].onSuccess.pop()))).toMatch(/\n {6}- type: MarkClean # nothing pending\n$/)
+        expect(edit(FLOW, (s) => s.push(s[0].onSuccess.pop()))).toMatch(/\n {6}- type: MarkClean {3}# nothing pending\n$/)
     })
 
     it('into a list that did not exist, and with everything inside it', () => {
@@ -223,9 +223,9 @@ describe('writePreserving — an item that moves takes its text along', () => {
     it('within its list: the comment above the first item goes with it, not to the item that takes its place', () => {
         const out = edit(FLOW, (s) => s[0].onSuccess.reverse())
         expect(out).toContain(`        onSuccess:
-          - type: MarkClean # nothing pending
+          - type: MarkClean   # nothing pending
           # tell the list
-          - {type: Emit, event: saved} # inline
+          - {type: Emit, event: saved}   # inline
 `)
     })
 

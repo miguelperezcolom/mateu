@@ -20,6 +20,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.ui.ValidationInfo
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.util.SystemInfo
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
@@ -169,7 +170,7 @@ class ImportFromFigmaAction : AnAction("Import from Figma…", "Write specs/ui Y
         }
         val type = if (report.warnings.isEmpty() && routesError == null) NotificationType.INFORMATION else NotificationType.WARNING
         val notification = NotificationGroupManager.getInstance().getNotificationGroup("Mateu")
-            .createNotification("Imported from Figma", body, type)
+            .createNotification(FigmaImport.titleOf(report), body, type)
         report.files.firstOrNull { it.status == "created" || it.status == "updated" }?.let { first ->
             notification.addAction(NotificationAction.createSimpleExpiring("Open ${first.path}") {
                 LocalFileSystem.getInstance().refreshAndFindFileByPath("${out.trimEnd('/')}/${first.path}")
@@ -190,7 +191,7 @@ class ImportFromFigmaAction : AnAction("Import from Figma…", "Write specs/ui Y
 class ImportFromFigmaDialog(project: Project, private val out: String) : DialogWrapper(project) {
     private val url = JBTextField().apply { emptyText.text = "https://www.figma.com/design/<key>/…" }
     private val framesField = JBTextField().apply { emptyText.text = "every screen frame" }
-    private val forceBox = JBCheckBox("Overwrite pages that were not generated from Figma")
+    private val forceBox = JBCheckBox("Overwrite pages written or changed by hand")
 
     val input: String get() = url.text.trim()
     val frames: String get() = framesField.text
@@ -212,7 +213,9 @@ class ImportFromFigmaDialog(project: Project, private val out: String) : DialogW
 
     override fun getPreferredFocusedComponent(): JComponent = url
 
-    override fun doValidate(): ValidationInfo? = FigmaImport.inputProblem(url.text)?.let { ValidationInfo(it, url) }
+    override fun doValidate(): ValidationInfo? = FigmaImport.inputProblem(url.text)
+        // the tooltip is HTML: "<key>" would vanish from it
+        ?.let { ValidationInfo(StringUtil.escapeXmlEntities(it), url) }
 }
 
 /** Forget the Figma token kept in the IDE's password store. */

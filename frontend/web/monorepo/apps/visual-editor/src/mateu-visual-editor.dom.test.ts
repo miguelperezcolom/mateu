@@ -215,6 +215,15 @@ describe('<mateu-visual-editor> against an IDE host', () => {
         expect(root.querySelector('.untrusted')?.textContent).toMatch(/came from a link/i)
         expect(root.querySelector('editor-canvas').untrusted).toBe(true)
         expect(tabs().filter((b) => b.disabled).map((b) => b.textContent!.trim())).toEqual(['Board', '▶ Play'])
+        // both notices share one row of the editor, so the page keeps its place
+        expect(root.querySelector('.app').children[1].querySelectorAll('.notice')).toHaveLength(2)
+        // undoing it gives the author's own page back, and redoing it the untrusted one
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
+        await el.updateComplete
+        expect(root.querySelector('.untrusted')).toBeNull()
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true }))
+        await el.updateComplete
+        expect(root.querySelector('editor-canvas').untrusted).toBe(true)
         // trusting it renders it as written
         ;(root.querySelector('.untrusted button') as HTMLButtonElement).click()
         await el.updateComplete
@@ -319,6 +328,26 @@ describe('<mateu-visual-editor> — the project\'s renderer, Play, page settings
         expect(play.shadowRoot.querySelector('mateu-ux')).not.toBe(ux)
     })
 
+    it('Play says there are no routes yet, instead of "Not found", until one is added', async () => {
+        const el = await mount('type: Routes\nroutes: []\n', 'routes.yaml')
+        send({ type: 'files', files: [{ path: 'routes.yaml', content: 'type: Routes\nroutes: []\n' }] })
+        await settle()
+        el.view = 'play'
+        await el.updateComplete
+        await settle()
+        const play = el.shadowRoot.querySelector('mount-play') as any
+        await play.updateComplete
+        await settle()
+        expect(play.shadowRoot.querySelector('.empty')?.textContent).toContain('There are no routes yet')
+        expect(play.shadowRoot.querySelector('mateu-ux')).toBeNull()
+        play.files = [{ path: 'routes.yaml', content: 'type: Routes\nroutes:\n  - {route: a, layout: a.yaml}\n' }, { path: 'a.yaml', content: 'type: Form\ntitle: A\n' }]
+        await play.updateComplete
+        await settle()
+        await play.updateComplete
+        expect(play.shadowRoot.querySelector('.empty')).toBeNull()
+        expect(play.shadowRoot.querySelector('mateu-ux')).toBeTruthy()
+    })
+
     it('the page\'s Properties offer pageType (empty = inferred) and write it to the definition', async () => {
         const el = await mount()
         el.selectedPath = []
@@ -398,5 +427,21 @@ describe('<mateu-visual-editor> — the project\'s renderer, Play, page settings
         input.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
         await el.updateComplete
         expect(posted.filter((m) => m.type === 'contentChanged').at(-1).yaml).toContain('iconOnLeft: oj-ux-ico-bed')
+    })
+})
+
+describe('a press on the canvas', () => {
+    it('leaves the field being edited, inside its panel too, so its edit is applied and the shortcuts answer', async () => {
+        const { releaseField } = await import('./canvas/editor-canvas')
+        const panel = document.createElement('div')
+        panel.attachShadow({ mode: 'open' }).innerHTML = '<input>'
+        document.body.append(panel)
+        const input = panel.shadowRoot!.querySelector('input')!
+        input.focus()
+        expect(document.activeElement).toBe(panel)
+        releaseField()
+        expect(document.activeElement).toBe(document.body)
+        expect(() => releaseField()).not.toThrow()
+        panel.remove()
     })
 })

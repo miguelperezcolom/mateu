@@ -52,5 +52,5 @@ content:
             - {type: FormField, id: birthPlace, label: Birthplace, readOnly: true}
             - {type: FormField, id: deathDate, label: Died, dataType: date, readOnly: true}
             - {type: FormField, id: selectionYear, label: Selection year, dataType: integer, readOnly: true}
-            - {type: FormField, id: evaHours, label: Spacewalks (hours, approx.), dataType: number, readOnly: true}
+            - {type: FormField, id: evaHours, label: "Spacewalks (hours, approx.)", dataType: number, readOnly: true}
             - {type: FormField, id: wikidataUrl, label: Wikidata, stereotype: link, readOnly: true}

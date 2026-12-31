@@ -74,15 +74,18 @@ describe('<app-editor> general settings', () => {
         expect(last().menu).toEqual(parse(SHELL).menu)
     })
 
-    it('the header switches and "Drawer closed" write true, and unticking removes the key', async () => {
+    it('the header switches and "Drawer closed" write what is chosen, and — removes the key', async () => {
         const { el, root, last } = await mount()
-        const check = (text: string) => [...root.querySelectorAll('label.check, div.check')].find((l) => l.textContent!.includes(text))!.querySelector('input')!
-        fire(check('Command center'), true)
+        const check = (text: string) => [...root.querySelectorAll('label.check, div.check')].find((l) => l.textContent!.includes(text))!.querySelector('input, ve-select')!
+        fire(check('Command center'), 'true')
         await settle(el)
         fire(check('Drawer closed'), true)
         await settle(el)
         expect(last()).toMatchObject({ commandCenter: true, drawerClosed: true })
-        fire(check('Command center'), false)
+        fire(check('Command center'), 'false')
+        await settle(el)
+        expect(last().commandCenter).toBe(false)
+        fire(check('Command center'), '')
         await settle(el)
         expect(last().commandCenter).toBeUndefined()
     })
@@ -151,11 +154,11 @@ describe('<app-editor> the menu', () => {
         btn('+ Action', topAdds).click()
         await settle(el)
         // a menu leaf that runs an action is a RuleLink with one RunAction rule
-        expect(last().menu.at(-1)).toEqual({ type: 'RuleLink', label: 'Action', rules: [{ action: 'RunAction', actionId: 'actionId' }] })
+        expect(last().menu.at(-1)).toEqual({ type: 'RuleLink', label: 'Action', rules: [{ action: 'RunAction', actionId: '' }] })
         const groupAdds = root.querySelector('.sub .adds') as HTMLElement
         btn('+ Link', groupAdds).click()
         await settle(el)
-        expect(last().menu[1].submenu.map((x: any) => x.label)).toEqual(['Users', 'Label'])
+        expect(last().menu[1].submenu.map((x: any) => x.label)).toEqual(['Users', 'Orders'])
         btn('+ Separator', groupAdds).click()
         await settle(el)
         expect(last().menu[1].submenu).toHaveLength(3)
@@ -184,7 +187,7 @@ describe('<app-editor> header widgets', () => {
         kinds[0].click()
         await settle(el)
         expect(last().widgets).toHaveLength(2)
-        const rows = () => [...root.querySelectorAll('.menu-item')].filter((m) => m.querySelector('button[title="Move up"]')) as HTMLElement[]
+        const rows = () => [...root.querySelectorAll('.menu-item')].filter((m) => m.querySelector('.kind')?.textContent === 'Button') as HTMLElement[]
         fire(rows()[1].querySelector('input'), 'Hello')
         await settle(el)
         expect(last().widgets[1]).toEqual({ type: 'Button', label: 'Hello' })

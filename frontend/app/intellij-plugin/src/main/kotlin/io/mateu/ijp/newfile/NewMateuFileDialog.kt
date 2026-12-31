@@ -209,6 +209,9 @@ class NewMateuFileDialog(
 
     override fun getPreferredFocusedComponent(): JComponent = nameField
 
+    /** The platform validates only once a dialog built with the UI DSL's panel: OK would stay disabled after an error is fixed. */
+    override fun continuousValidation(): Boolean = true
+
     override fun doValidate(): ValidationInfo? {
         MateuNewFiles.fileNameProblem(nameField.text, targetDir, ::existsOnDisk)?.let { return ValidationInfo(it, nameField) }
         pageRoute?.let { pr ->

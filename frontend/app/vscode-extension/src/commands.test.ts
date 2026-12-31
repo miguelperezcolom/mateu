@@ -55,9 +55,17 @@ describe('activation', () => {
 
     it('every menu entry names a contributed command', () => {
         const contributed = new Set(pkg.contributes.commands.map((c: { command: string }) => c.command))
-        for (const entries of Object.values(pkg.contributes.menus) as { command: string }[][]) {
-            for (const e of entries) expect(contributed.has(e.command)).toBe(true)
+        for (const entries of Object.values(pkg.contributes.menus) as { command?: string; submenu?: string }[][]) {
+            for (const e of entries) {
+                if (e.submenu) expect(pkg.contributes.menus[e.submenu]?.length).toBeGreaterThan(0)
+                else expect(contributed.has(e.command!)).toBe(true)
+            }
         }
+    })
+
+    it('keeps its Explorer entries under Mateu: VS Code has a New File… of its own there', () => {
+        expect(pkg.contributes.menus['explorer/context'].map((e: { submenu?: string }) => e.submenu)).toEqual(['mateu.explorer'])
+        expect(pkg.contributes.submenus).toEqual([{ id: 'mateu.explorer', label: 'Mateu' }])
     })
 
     it('flags a routes file as the active editor for the editor/context menu', () => {
@@ -67,6 +75,56 @@ describe('activation', () => {
         fake.activeEditor = { document: fake.doc(write('page.yaml', 'type: Form\ntitle: x\n')) }
         fake.onDidChangeActiveTextEditor.fire(undefined)
         expect(fake.executed.at(-1)).toEqual({ command: 'setContext', args: ['mateu.isRoutesFile', false] })
+    })
+})
+
+describe('the title bar buttons', () => {
+    beforeEach(() => activate(context() as any))
+
+    it('open the file in the visual editor, and back as text', async () => {
+        const page = vscode.Uri.file(write('page.yaml', 'type: Form\n'))
+        await vscode.commands.executeCommand('mateu.openVisualEditor', page)
+        expect(fake.executed.at(-1)).toEqual({ command: 'vscode.openWith', args: [page, 'mateu.visualEditor'] })
+        await vscode.commands.executeCommand('mateu.openAsText', page)
+        expect(fake.executed.at(-1)).toEqual({ command: 'vscode.openWith', args: [page, 'default'] })
+    })
+
+    it('take the file of the active tab when run from the command palette', async () => {
+        const page = vscode.Uri.file(write('page.yaml', 'type: Form\n'))
+        fake.activeTab = { input: { uri: page } }
+        await vscode.commands.executeCommand('mateu.openAsText')
+        expect(fake.executed.at(-1)).toEqual({ command: 'vscode.openWith', args: [page, 'default'] })
+    })
+})
+
+describe('the title bar commands with no file open', () => {
+    it('say what to open, and open nothing', async () => {
+        activate(context() as any)
+        await vscode.commands.executeCommand('mateu.openVisualEditor')
+        expect(fake.messages.at(-1)).toMatchObject({ level: 'info', text: 'Open a file under specs/ui first.' })
+        expect(fake.executed.some((e: { command: string }) => e.command === 'vscode.openWith')).toBe(false)
+    })
+})
+
+describe('the tab the buttons change', () => {
+    const openWith = async (first: string, clicked: string) => {
+        activate(context() as any)
+        const tab = { input: { uri: vscode.Uri.file(first) } }
+        fake.activeTab = tab
+        fake.commands.set('vscode.openWith', async (uri: vscode.Uri) => { fake.activeTab = { input: { uri } } })
+        await vscode.commands.executeCommand('mateu.openVisualEditor', vscode.Uri.file(clicked))
+        fake.commands.delete('vscode.openWith')
+        return { tab, closed: fake.closedTabs }
+    }
+
+    it('is the one that was open: there is never a second one of the same file', async () => {
+        const { tab, closed } = await openWith('/w/specs/ui/a.yaml', '/w/specs/ui/a.yaml')
+        expect(closed).toEqual([tab])
+    })
+
+    it('is a new one when another file was open: that one stays', async () => {
+        const { closed } = await openWith('/w/specs/ui/a.yaml', '/w/specs/ui/b.yaml')
+        expect(closed).toEqual([])
     })
 })
 

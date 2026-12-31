@@ -1,0 +1,2 @@
+"use strict";define(["vb/action/actionChain","vb/action/actions","resources/js/mateu-bridge"],(ActionChain,Actions,bridge)=>{"use strict";return class extends ActionChain{async run(context,{event}){const{$application}=context,now=()=>($application.variables.mateuPageHeader||{}).sectionTabs,tab=bridge.sectionTabPickedOf(now(),event&&event.detail);if(tab)try{await Actions.callChain(context,{chain:"dispatchHostBlockAction",params:{actionId:tab.actionId,route:tab.route}})}finally{bridge.settleSectionTabs(now)}}};});
+//# sourceMappingURL=sectionTabSelected.js.map

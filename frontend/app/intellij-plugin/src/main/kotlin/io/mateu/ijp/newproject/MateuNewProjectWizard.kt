@@ -50,6 +50,9 @@ class MateuNewProjectWizard : GeneratorNewProjectWizard {
             .nextStep(::MateuStep)
 }
 
+/** Characters per line of the notes: with the platform's default they are wider than the New Project window. */
+private const val COMMENT_WIDTH = 55
+
 private class MateuStep(parent: NewProjectWizardStep) : AbstractNewProjectWizardStep(parent) {
 
     private val sources = MateuProjectGenerator.Bundled
@@ -135,7 +138,7 @@ private class MateuStep(parent: NewProjectWizardStep) : AbstractNewProjectWizard
                     .validationOnApply { stepProblem()?.let { error(it) } }
             }
             row("") {
-                comment("Code: @UI classes. YAML only: the UI is data under specs/ui — served by Spring Boot, or bundled into static files with no backend. Code + YAML: both, side by side.")
+                comment("Code: @UI classes. YAML only: the UI is data under specs/ui — served by Spring Boot, or bundled into static files with no backend. Code + YAML: both, side by side.", COMMENT_WIDTH)
             }
             row("Runtime:") {
                 comboBox(runtimeModel).applyToComponent { addActionListener { refresh() } }
@@ -150,7 +153,7 @@ private class MateuStep(parent: NewProjectWizardStep) : AbstractNewProjectWizard
                     .validationOnInput { stepProblem()?.let { error(it) } }
             }.visibleIf(hasSample)
             row("") {
-                comment("").bindText(templateHint)
+                comment("", COMMENT_WIDTH).bindText(templateHint)
             }.visibleIf(hasSample)
             group("Sample Pages (Page Templates)") {
                 for (chunk in pageTemplates.chunked(3)) {
@@ -168,7 +171,7 @@ private class MateuStep(parent: NewProjectWizardStep) : AbstractNewProjectWizard
                 }
             }.visibleIf(isJava)
             row("") {
-                comment("The project name is the artifact id. The Mateu version is the latest release on Maven Central. AGENTS.md and CLAUDE.md tell AI assistants how the project works.")
+                comment("The project name is the artifact id. The Mateu version is the latest release on Maven Central. AGENTS.md and CLAUDE.md tell AI assistants how the project works.", COMMENT_WIDTH)
             }
         }
         baseData?.nameProperty?.afterChange { syncPackage() }

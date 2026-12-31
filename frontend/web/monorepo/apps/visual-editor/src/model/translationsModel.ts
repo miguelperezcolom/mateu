@@ -46,6 +46,28 @@ export function environmentName(path: string, content: string): string | undefin
     return (typeof root.name === 'string' && root.name.trim()) || stem(p)
 }
 
+/** What an environment changes, source by source: `baseUrl: https://…`, for its read-only summary. */
+export function environmentSources(content: string): [string, string][] {
+    const sources = object(content)?.sources
+    if (!sources || typeof sources !== 'object' || Array.isArray(sources)) return []
+    return Object.entries(sources as Record<string, unknown>).map(([name, change]) => [name, summary(change)])
+}
+
+/** The offline manifest's datasets and screens (`type: Offline`), or undefined when the file is not one. */
+export function offlineManifest(content: string): { datasets: [string, string][]; screens: [string, string][] } | undefined {
+    const root = object(content)
+    if (root?.type !== 'Offline') return undefined
+    const rows = (list: unknown, key: string): [string, string][] => (Array.isArray(list) ? list : [])
+        .filter((e): e is Record<string, unknown> => !!e && typeof e === 'object')
+        .map(({ [key]: name, ...rest }) => [String(name ?? ''), summary(rest)])
+    return { datasets: rows(root.datasets, 'name'), screens: rows(root.screens, 'route') }
+}
+
+/** `{direction: both, conflicts: ask}` → `direction: both · conflicts: ask` */
+const summary = (o: unknown): string => (o && typeof o === 'object'
+    ? Object.entries(o).map(([k, v]) => `${k}: ${v && typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ')
+    : String(o ?? ''))
+
 /** locale → key → text, merged over every translations file (a later file wins per key). */
 export function catalogueOf(files: TranslationsFile[]): Record<string, Record<string, string>> {
     const out: Record<string, Record<string, string>> = {}

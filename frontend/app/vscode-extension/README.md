@@ -32,8 +32,8 @@ npm run compile      # or: npm run watch
 #    code --extensionDevelopmentPath=$(pwd) /path/to/a/project/with/specs/ui
 ```
 
-Then in the Extension Development Host: open a `specs/ui/*.yaml` file, and use **"Reopen Editor
-With… → Mateu Visual Editor"** (the custom editor is registered with `priority: option`, so the YAML
+Then in the Extension Development Host: open a `specs/ui/*.yaml` file, and click **Open in the Visual Editor**
+in the tab's title bar (**Open as Text** goes back; the custom editor is registered with `priority: option`, so the YAML
 text editor stays the default).
 
 Configure the backend via the `mateu.baseUrl` setting (default `http://localhost:8080`, the Spring Boot and starter default — the same as the IntelliJ plugin). Any running
@@ -93,6 +93,4 @@ a clean checkout with no prompts.
 
 ## Status
 
-First cut: renders + selects + edits + palette drag (pointer-based, shared with the JCEF host) + saves
-to the document. The backend proxy is HTTP-only (demo backends are HTTP); add HTTPS if needed. Typed
-property editors + `__contract__` binding validation are shared future work with the other hosts.
+Preview. The backend proxy is HTTP-only; pages written only in YAML need no backend.

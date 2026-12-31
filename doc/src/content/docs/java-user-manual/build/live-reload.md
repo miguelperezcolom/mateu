@@ -132,6 +132,9 @@ Micronaut or Helidon; Maven or Gradle) and
    tool window and the **visual editor's Play** then use the running app — and opens it in the browser;
 4. after every HotSwap, fires `POST /mateu/dev/reload`.
 
+A Maven project runs with its own wrapper (`mvnw`) when it has one, else with the Maven installed on the machine, else with the
+one IntelliJ brings.
+
 The run configuration picks where it opens: the browser, the **Mateu desktop app** — a separate IntelliJ
 with its own window, which gets the running app through its `mateu://` link (see
 [IDE tooling](/native/ide-tooling/#live-development-the-mateu-app-run-configuration)) — an emulator, a

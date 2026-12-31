@@ -171,6 +171,9 @@ export function childAt(node: PageNode | undefined, seg: PathSeg): PageNode | un
 
 const RESERVED = new Set(['type', 'content'])
 
+/** What the server reads at the root of a page file, beside its `layout:`. */
+const PAGE_KEYS = ['$schema', 'actions', 'pageType']
+
 /** Parse YAML page text into a PageDoc (envelope-aware, like YamlUidlLoader). */
 export function parsePage(yaml: string): PageDoc {
     let root: unknown
@@ -222,7 +225,11 @@ export function parsePage(yaml: string): PageDoc {
             ...(Object.keys(rest).length ? { fragmentRest: rest } : {}),
         }
     }
-    return { layout: normalize(root), bare: true }
+    // The page's triggers sit on its root, next to its actions: read from there, written back there.
+    const layout = normalize(root)
+    const triggers = Array.isArray(layout.triggers) ? layout.triggers.map(toPageTrigger) : undefined
+    if (triggers) delete layout.triggers
+    return { layout, bare: true, ...(triggers ? { triggers } : {}) }
 }
 
 /**
@@ -244,12 +251,10 @@ export function serializePage(doc: PageDoc): string {
         // Any other top-level key the fragment carried is written back verbatim.
         return stringify({ ...(doc.fragmentRest ?? {}), content: (layout.content ?? []) })
     }
-    // A bare page (a single component, no envelope) serializes as just that component — UNLESS it has
-    // gained an envelope concern (page-level triggers or other keys like `actions:`), in which case it
-    // needs the `layout:` envelope so those survive.
-    if (doc.bare && !doc.modelView && !doc.triggers?.length && !doc.rest) {
-        return stringify(layout)
-    }
+    // A bare page (a single component, no envelope) serializes as just that component, its triggers
+    // among its keys, as the server reads them. Only a view model needs the `layout:` envelope.
+    const triggers = doc.triggers?.length ? { triggers: doc.triggers.map(pageTriggerToRaw) } : {}
+    if (doc.bare && !doc.modelView && !doc.rest) return stringify({ ...layout, ...triggers })
     const envelope: Record<string, unknown> = {}
     if (doc.modelView) envelope.viewModel = doc.modelView
     // A delta not hydrated yet (no contract: the app is not running, or it never answered) has
@@ -264,9 +269,17 @@ export function serializePage(doc: PageDoc): string {
     } else {
         envelope.layout = layout
     }
+    // The page's own keys are read at the root only: under `layout:` they would be there and do nothing.
+    if (doc.bare) {
+        for (const key of PAGE_KEYS) {
+            if (layout[key] === undefined) continue
+            envelope[key] = layout[key]
+            delete layout[key]
+        }
+    }
     // The write half of a classless page: triggers first (editable), then everything else verbatim so
     // `actions:`/`state:`/… survive a round trip.
-    if (doc.triggers?.length) envelope.triggers = doc.triggers.map(pageTriggerToRaw)
+    Object.assign(envelope, triggers)
     if (doc.rest) Object.assign(envelope, doc.rest)
     return stringify(envelope)
 }
@@ -362,6 +375,9 @@ export function unshared<T>(value: T): T {
     }
     return value
 }
+
+/** A raw authored component as the editor holds it (its single children as 1-element lists). */
+export const normalized = (node: unknown): PageNode => normalize(node)
 
 function normalize(node: any): PageNode {
     if (!node || typeof node !== 'object') return { type: 'Text', text: String(node ?? '') }
@@ -507,10 +523,23 @@ export function insertIntoSlot(doc: PageDoc, parentPath: NodePath, key: string, 
     return [...parentPath, slotSeg(key, list.length - 1)]
 }
 
-/** Whether a node type is a container that accepts children under `content`. `Slotted` is one even
- *  while empty (its single child is normalised to an array), so an empty slot stays a drop target. */
+/** The layouts with no `content:`: their children go in lists or sides of their own (see model/placing.ts). */
+const NO_CONTENT = new Set(['TabLayout', 'AccordionLayout', 'DashboardLayout', 'FoldoutLayout', 'BoardLayout', 'SplitLayout', 'MasterDetailLayout'])
+
+/** Whether a node type is a container that accepts children under `content`: also while empty when it
+ *  holds a single child (a Card, a Tab, a Slotted), so an empty one stays a drop target. */
 export function isContainer(node: PageNode): boolean {
-    return node.type.endsWith('Layout') || node.type === 'Card' || node.type === 'Slotted' || Array.isArray(node.content)
+    if (NO_CONTENT.has(node.type)) return false
+    return node.type.endsWith('Layout') || SINGLE_CONTENT.has(node.type) || Array.isArray(node.content)
+}
+
+/** The ids the fields of a tree are bound to. */
+export function boundIdsOf(node: PageNode, out = new Set<string>()): Set<string> {
+    if (node.type === 'FormField' && typeof node.id === 'string') out.add(node.id)
+    for (const v of Object.values(node)) {
+        if (Array.isArray(v)) v.forEach((c) => { if (c && typeof c === 'object' && typeof c.type === 'string') boundIdsOf(c as PageNode, out) })
+    }
+    return out
 }
 
 // --- structural edits (return the mutated doc; the model is small, in-place is fine) ---
@@ -627,14 +656,45 @@ export function decorateForPreview(doc: PageDoc, images: readonly ProjectImage[]
     // A bare page's root also carries the PAGE's `actions:`/`triggers:` (a Form template that saves
     // and cancels). The canvas paints the layout and runs nothing: with them the page would come
     // back wrapped in a behaviour component the canvas does not draw, and paint blank.
-    if (doc.bare) { delete clone.actions; delete clone.triggers }
+    if (doc.bare) delete clone.actions
     stamp(clone, [])
     // A project image (`/img/hero.jpg`) is served by the app, not by whatever renders the canvas:
     // show it from where the host serves it. The file keeps the authored URL.
     if (images.length) resolveImages(clone, images)
     // Single-child slots go back to their authored single-object shape: the backend deserializes a
     // Card/Tab `content` as ONE component.
-    return stringify(denormalizeSlots(clone))
+    return stringify(onThePage(denormalizeSlots(clone)))
+}
+
+/** What opens over the page when it is drawn: over the editor too, whose buttons then answer to nobody. */
+const OVERLAYS = new Set(['Dialog', 'ConfirmDialog', 'Drawer', 'CookieConsent', 'Notification'])
+
+/** Overlays drawn where they are written, as a card with the same parts. Each part keeps its `ve-` id. */
+function onThePage(node: any): any {
+    if (!node || typeof node !== 'object') return node
+    if (Array.isArray(node)) return node.map(onThePage)
+    const out: any = {}
+    for (const [k, v] of Object.entries(node)) out[k] = v && typeof v === 'object' ? onThePage(v) : v
+    // with no address it would load the editor itself, inside the editor
+    if (out.type === 'MicroFrontend' && !out.baseUrl) {
+        return { type: 'Card', id: out.id, title: { type: 'Text', text: 'Micro frontend' }, content: { type: 'Text', text: 'Set its baseUrl to see it here.' }, variants: ['outlined'] }
+    }
+    if (!OVERLAYS.has(out.type)) return out
+    const text = (t: unknown) => (typeof t === 'string' && t ? { type: 'Text', text: t } : undefined)
+    const buttons = [out.canCancel ? out.cancelText || 'Cancel' : undefined, out.confirmText].filter(Boolean)
+        .map((label) => ({ type: 'Button', label }))
+    const card: any = {
+        type: 'Card',
+        id: out.id,
+        title: text(out.headerTitle ?? (typeof out.header === 'string' ? out.header : undefined) ?? out.title),
+        subtitle: text(typeof out.subtitle === 'string' && out.subtitle ? out.subtitle : out.type.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()),
+        header: typeof out.header === 'object' ? out.header : undefined,
+        content: out.content ?? text(out.message ?? out.text),
+        footer: out.footer ?? (buttons.length ? { type: 'HorizontalLayout', content: buttons } : undefined),
+        variants: ['outlined'],
+    }
+    for (const k of Object.keys(card)) if (card[k] === undefined) delete card[k]
+    return card
 }
 
 function resolveImages(node: PageNode, images: readonly ProjectImage[]): void {

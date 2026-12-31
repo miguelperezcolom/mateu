@@ -1,0 +1,46 @@
+# Every container and pair of slots a page can hold that used to come out EMPTY with no server — golden
+# source for the client-side expander (TemplateComponentsDefinitionSyncTest, expandContainers.test.ts).
+type: VerticalLayout
+content:
+  - type: AccordionLayout
+    panels:
+      - {type: AccordionPanel, label: Tickets, active: true, content: {type: Text, text: In accordion}}
+  - {type: SplitLayout, master: {type: Text, text: In master}, detail: {type: Text, text: In detail}}
+  - {type: SplitLayout, master: {type: Text, text: Alone}}
+  - {type: MasterDetailLayout, master: {type: Text, text: Artists}}
+  - {type: MasterDetailLayout, master: {type: Text, text: Artists}, detail: {type: Text, text: Artist}}
+  - type: FormLayout
+    content:
+      - type: FormRow
+        content:
+          - {type: FormItem, content: [{type: FormField, id: city, dataType: string, label: City}]}
+  - {type: FormSection, title: Address, content: [{type: Text, text: In section}]}
+  - {type: FormSubSection, title: Street, content: [{type: Text, text: In sub section}]}
+  - type: BoardLayout
+    rows:
+      - {type: BoardLayoutRow, content: [{type: BoardLayoutItem, boardCols: 2, content: {type: Text, text: In board}}]}
+  - {type: CarouselLayout, content: [{type: Text, text: First}, {type: Text, text: Second}]}
+  - {type: Container, content: {type: Text, text: In container}}
+  - {type: FullWidth, content: {type: Text, text: In full width}}
+  - {type: Scroller, content: {type: Text, text: In scroller}}
+  - {type: DropZone, title: Drop here, content: [{type: Text, text: In drop zone}]}
+  - {type: Details, summary: {type: Text, text: Summary}, content: {type: Text, text: In details}}
+  - {type: Popover, wrapped: {type: Text, text: More}, content: {type: Text, text: In popover}}
+  - {type: Tooltip, text: Tip, wrapped: {type: Text, text: Hover}}
+  - {type: CustomField, label: Hours, content: {type: Text, text: In custom field}}
+  - type: ContextMenu
+    wrapped: {type: Text, text: Right click}
+    menu:
+      - {type: RouteLink, label: Open it, route: works}
+      - {type: Menu, label: More, submenu: [{type: RouteLink, label: Close, route: home}]}
+  - {type: MenuBar, options: [{type: RouteLink, label: Works, route: works}]}
+  - {type: KPI, title: Tickets sold, text: '342'}
+  - {type: Breadcrumbs, currentItemText: Room nine}
+  - {type: VirtualList}
+  - type: FormField
+    id: lines
+    dataType: array
+    stereotype: grid
+    label: Lines
+    columns:
+      - {type: GridColumn, id: product, label: Product}

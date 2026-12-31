@@ -297,5 +297,10 @@ export function thumbnailSample(spec: ComponentSpec): PageNode {
     return sample ? (structuredClone(sample) as PageNode) : createNode(spec)
 }
 
+/** Whether the component has a sample of its own (not the parent's, not the dropped node). */
+export function hasSample(type: string): boolean {
+    return SAMPLES[type]?.type === type
+}
+
 /** The components with a hand-written sample (the rest render as freshly dropped). */
 export const SAMPLED_TYPES: ReadonlySet<string> = new Set(Object.keys(SAMPLES))

@@ -52,7 +52,7 @@ const HIDDEN = new Set(['ServerSideComponent', 'ClientSideComponent', 'ModelView
 function groupOf(name: string): string {
     const n = name.toLowerCase()
     if (/(layout|zone|card|accordion|tab|split|board|scroller|details|container|div|fullwidth|carousel|masterdetail)/.test(n)) return 'Layout'
-    if (/(formfield|field|formitem|formsection|formsubsection|formrow|addon)/.test(n)) return 'Form'
+    if (/^form$|(formfield|field|formitem|formsection|formsubsection|formrow|addon)/.test(n)) return 'Form'
     if (/(dialog|drawer|popover|notification|tooltip|contextmenu|confirm|cookieconsent)/.test(n)) return 'Overlay'
     if (/(button|anchor|menu|routelink|link|breadcrumb|fab|contentlink)/.test(n)) return 'Actions'
     if (/(grid|virtuallist|crud|listing|directory|workflow|gantt|chart|calendar|bpmn|kpi|map)/.test(n)) return 'Data'

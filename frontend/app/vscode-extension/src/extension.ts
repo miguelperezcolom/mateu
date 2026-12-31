@@ -7,6 +7,7 @@ import { NewProjectCommand } from './NewProjectCommand'
 import { ProjectSettingsCommand } from './ProjectSettingsCommand'
 import { LiveRunCommand } from './LiveRunCommand'
 import { FigmaImportCommand } from './FigmaImportCommand'
+import { OpenWithCommands } from './OpenWithCommands'
 
 export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(MateuVisualEditorProvider.register(context))
@@ -16,6 +17,7 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(NewProjectCommand.register(context))
     context.subscriptions.push(ProjectSettingsCommand.register())
     context.subscriptions.push(LiveRunCommand.register())
+    context.subscriptions.push(OpenWithCommands.register())
     context.subscriptions.push(FigmaImportCommand.register(context))
 }
 

@@ -34,6 +34,9 @@ public final class YamlSpecProblems {
   private final Map<String, String> problems =
       java.util.Collections.synchronizedMap(new LinkedHashMap<>());
 
+  /** Those of {@link #problems} that are no mistake of anybody's: files that are not pages. */
+  private final java.util.Set<String> noPages = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
   /** Which definition each route read, so a route's own problem can be shown first. */
   private final Map<String, String> specOfRoute = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -50,18 +53,26 @@ public final class YamlSpecProblems {
    */
   public List<String> forRoute(String route) {
     var spec = route != null ? specOfRoute.get(route) : null;
-    var own = spec != null ? problems.get(spec) : null;
+    var own = spec != null && !noPages.contains(spec) ? problems.get(spec) : null;
     return own != null ? List.of(own) : all();
   }
 
   /** Remembers the problem of {@code specPath} (replacing any previous one). */
   public void record(String specPath, String problem) {
+    noPages.remove(specPath);
+    problems.put(specPath, problem);
+  }
+
+  /** {@code specPath} cannot be read as a page because it is none: known, but not shown. */
+  void recordNoPage(String specPath, String problem) {
+    noPages.add(specPath);
     problems.put(specPath, problem);
   }
 
   /** {@code specPath} was read fine: whatever it reported before is no longer true. */
   public void clear(String specPath) {
     problems.remove(specPath);
+    noPages.remove(specPath);
   }
 
   /** What was wrong with {@code specPath}, or null. */
@@ -69,16 +80,24 @@ public final class YamlSpecProblems {
     return problems.get(specPath);
   }
 
-  /** Every recorded problem, oldest first. */
+  /** Every problem worth showing, oldest first. */
   public List<String> all() {
     synchronized (problems) {
-      return new ArrayList<>(problems.values());
+      var shown = new ArrayList<String>();
+      problems.forEach(
+          (specPath, problem) -> {
+            if (!noPages.contains(specPath)) {
+              shown.add(problem);
+            }
+          });
+      return shown;
     }
   }
 
   /** Dev mode: the specs changed, so every problem is re-discovered on the next read. */
   public void reset() {
     problems.clear();
+    noPages.clear();
     specOfRoute.clear();
   }
 

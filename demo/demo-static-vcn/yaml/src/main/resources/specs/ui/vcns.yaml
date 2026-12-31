@@ -5,7 +5,6 @@ $schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend
 type: Listing
 title: Virtual cloud networks
 rowRoute: vcns/${row.id}
-rowRouteFields: [id]
 searchable: true
 filters:
   - type: FormField

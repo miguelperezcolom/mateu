@@ -23,6 +23,14 @@ class NewMateuFileValidationTest : TestCase() {
         assertNull(MateuNewFiles.fileNameProblem("orders-archive", "/s/ui", exists))
     }
 
+    /** A UI DSL panel turns the platform's repeated validation off: without this, OK stays disabled once an error is fixed. */
+    fun testDialogsOverAUiDslPanelKeepValidating() {
+        val dialogs = java.io.File("src/main/kotlin").walk().filter { it.extension == "kt" }.map { it to it.readText() }
+            .filter { (_, s) -> "override fun doValidate" in s && Regex("createCenterPanel\\(\\)[^=]*= panel").containsMatchIn(s) }.toList()
+        assertTrue("no dialog found: has the source moved?", dialogs.size >= 2)
+        assertEquals(emptyList<String>(), dialogs.filter { "override fun continuousValidation" !in it.second }.map { it.first.name })
+    }
+
     fun testATemplateProposesAFreeName() {
         assertEquals("form-3", MateuNewFiles.uniqueBaseName("form", "/s/ui", exists))
         assertEquals("dashboard", MateuNewFiles.uniqueBaseName("dashboard", "/s/ui/", exists))

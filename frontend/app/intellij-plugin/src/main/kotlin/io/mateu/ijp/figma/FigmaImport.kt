@@ -136,6 +136,16 @@ object FigmaImport {
         return text to added
     }
 
+    /** The notice's title: a folded notice shows little more, so the pages left alone are named here. */
+    fun titleOf(report: Report): String {
+        val kept = report.files.filter { it.status == "skipped" }.map { it.path }
+        return when {
+            kept.isEmpty() -> "Imported from Figma"
+            kept.size <= 2 -> "Imported from Figma, except ${kept.joinToString(" and ")}"
+            else -> "Imported from Figma, except ${kept.size} pages changed by hand"
+        }
+    }
+
     fun summaryOf(report: Report, routesAdded: List<String>): String {
         fun count(s: String) = report.files.count { it.status == s }
         val parts = mutableListOf("${count("created")} created", "${count("updated")} updated", "${count("unchanged")} unchanged")

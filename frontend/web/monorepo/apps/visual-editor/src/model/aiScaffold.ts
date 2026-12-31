@@ -31,6 +31,7 @@ export function buildScaffoldPrompt(description: string, knownTypes: string[], c
     lines.push('- Use ONLY these component types: ' + types.join(', ') + '.')
     lines.push('- A form field is `{ type: FormField, id: <camelCaseId>, label: <Human Label> }`.')
     lines.push('- A button is `{ type: Button, label: <Label>, actionId: <camelCaseId> }`.')
+    lines.push('- These have no `content:`: TabLayout takes `tabs:` (each a Tab), AccordionLayout `panels:` (AccordionPanel), FoldoutLayout `panels:` (FoldoutPanel), DashboardLayout `items:` (DashboardPanel), BoardLayout `rows:` (BoardLayoutRow), SplitLayout and MasterDetailLayout `master:` and `detail:`. A Listing takes `columns:` (each a GridColumn).')
     lines.push('- A stack is `{ type: VerticalLayout, content: [ ... ] }`; a row is `HorizontalLayout`.')
     if (context?.modelView) {
         lines.push(`- This page is bound to the data source \`${context.modelView}\`. Bind fields/buttons to its members ONLY.`)

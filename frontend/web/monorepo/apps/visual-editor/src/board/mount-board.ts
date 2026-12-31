@@ -319,7 +319,9 @@ export class MountBoard extends LitElement {
     }
 
     /** An arrow's path between two boxes: forward right→left, backward under the cards, same column as an arc. */
-    private geometry(a: BoardBox, b: BoardBox) {
+    private geometry(from: BoardBox, to: BoardBox, lane = 0) {
+        // several arrows between the same two screens run side by side: each can be seen and picked
+        const a = { ...from, y: from.y + lane * 18 }, b = { ...to, y: to.y + lane * 18 }
         const dx = b.x - a.x
         const ay = a.y + HEADER_H / 2 + 12
         const by = b.y + HEADER_H / 2 + 12
@@ -339,12 +341,17 @@ export class MountBoard extends LitElement {
         return { d: `M${x},${ay} C${x + bulge},${ay} ${x + bulge},${by} ${x},${by}`, mid: { x: x + bulge * 0.75, y: (ay + by) / 2 }, end: { x, y: by }, back: false }
     }
 
+    private laneOf(e: NavEdge): number {
+        const key = edgeKey(e)
+        return Math.max(0, this.graph.edges.filter((x) => x.from === e.from && x.to === e.to).findIndex((x) => edgeKey(x) === key))
+    }
+
     private renderEdge(e: NavEdge, focus: string | undefined) {
         const a = this.positions[e.from]
         const b = this.positions[e.to]
         if (!a || !b) return nothing
         const color = VIA_COLORS[e.via]
-        const { d, mid, back } = this.geometry(a, b)
+        const { d, mid, back } = this.geometry(a, b, this.laneOf(e))
         const key = edgeKey(e)
         const picked = this.selectedEdge === key
         const on = picked || (focus !== undefined && (e.from === focus || e.to === focus))
@@ -405,7 +412,7 @@ export class MountBoard extends LitElement {
         if (!e || !this.canEdit) return nothing
         const a = this.positions[e.from], b = this.positions[e.to]
         if (!a || !b) return nothing
-        const { mid, end } = this.geometry(a, b)
+        const { mid, end } = this.geometry(a, b, this.laneOf(e))
         // the arrow's end, ABOVE the cards (it sits on the target card's edge): drag it to re-point
         const handle = e.via === 'child' ? nothing : html`<span class="handle" title="Drag onto another screen to point this arrow there"
             style="left:${end.x}px; top:${end.y}px; border-color:${VIA_COLORS[e.via]}" @mousedown=${(ev: MouseEvent) => this.startWire(ev, e.from, e)}></span>`

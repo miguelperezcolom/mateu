@@ -11,11 +11,13 @@ standalone browser, an **IntelliJ** tab (embedded via JCEF), and a **VSCode** cu
 experience is identical wherever you author. Behaviour and data stay in Java view models; the editor
 edits the **shape** of the UI: its files and how they reference each other.
 
-<YouTube id="cruaUhcb4yo" title="No code at all: YAML, the visual editor and a static site" />
+<YouTube id="O1l5DhqiQaM" title="Your first page" />
 
-:::caution[Preview in 3.0]
-The visual editor is a **preview** in Mateu 3.0: its canvas, panels and commands may change in any
-release and are not covered by the 3.0 stability promise
+This is the first of [twelve short videos](/start-here/videos/#the-visual-editor); the others are next to what they explain.
+
+:::caution[Preview]
+The visual editor is a **preview**: its canvas, panels and commands may change in any
+release and are not covered by the stability promise
 ([how mature each part is](/reference/support-policy/#how-mature-each-part-is-in-30)). The YAML it
 writes is ordinary, stable `specs/ui/**` YAML — keep it in version control and review its diffs.
 :::
@@ -73,7 +75,9 @@ pick it from the data source's contract. That "pick, don't type" experience is w
 
 ## Set up
 
-The editor needs a running Mateu backend — any Mateu app exposes the reserved `__preview__` (live
+A page written only in YAML needs nothing running: the editor draws it in the browser, and the
+toolbar says **offline**. A page bound to a view model needs its app running, because its fields come
+from the code: any Mateu app exposes the reserved `__preview__` (live
 render) and `__contract__` (data-source shape) actions the editor calls. The reference mount is
 `demo/demo-app-definition` on port **8099**; run it with `mvn -o spring-boot:run` from that module.
 
@@ -81,8 +85,8 @@ Then open the editor in your host of choice:
 
 - **IntelliJ** — open the project, open a `specs/ui/*.yaml` file, and switch to the **Visual Editor**
   tab. Set the backend URL for the run.
-- **VSCode** — open the folder, open a `specs/ui/*.yaml` file, and choose **Reopen Editor With… →
-  Mateu Visual Editor**. Configure `mateu.baseUrl` (default `http://localhost:8594`).
+- **VSCode** — open the folder, open a `specs/ui/*.yaml` file, and click **Open in the Visual Editor**
+  in the tab's title bar (**Open as Text** goes back). It is also under **Mateu** in the Explorer's menu. Configure `mateu.baseUrl` (default `http://localhost:8080`).
 - **Browser (dev)** — from `frontend/web/monorepo/apps/visual-editor`, run
   `MATEU_BACKEND=http://localhost:8099 npx vite` and open `http://localhost:5199`.
 
@@ -105,6 +109,8 @@ In the **mount** editor you set the base path and manage the list of route files
 remove). On a route collision across several files, the last file wins.
 
 ### 2. The app shell — `app.yaml`
+
+<YouTube id="2_eBBEyidG0" title="The app shell, its menu and its routes" />
 
 The app shell is the chrome around every screen: title, variant, and the navigation **menu**.
 
@@ -142,6 +148,8 @@ Each `RouteLink` names a **route** in the `route` field: choose it from the drop
 declared in this mount, or type it (e.g. `orders`) — it must match a `route:` in the routes file.
 
 #### Flows and their steps
+
+<YouTube id="zhNpOxSxC94" title="Actions and their steps" />
 
 A page's **Actions** panel, the app shell and the action catalogue edit a flow the same way: as a tree. Each
 step has its type, its parameter and a **when** condition; a `RunAction` also has **on success** and **on
@@ -191,10 +199,10 @@ routes:
 The **routes** editor is a table — one row per route, with columns Route / Definition / View model /
 Fixed params / Default params, plus add and delete.
 
-- **Definition** names a **page** file (or the app shell for the root). *Target:* pick from the pages
-  in the mount. *Today:* type the file name (e.g. `orders.yaml`).
-- **View model** names the **data source** — a Java view model FQN. *Target:* pick from the project's
-  view models (and, later, REST sources). *Today:* type the fully-qualified class name.
+- **Definition** names a **page** file (or the app shell for the root). Pick one of the pages
+  in the mount, or type the file name (e.g. `orders.yaml`).
+- **View model** names the **data source** — a Java view model FQN. Pick one the
+  project already names, or type the fully-qualified class name.
 - A route may bind a definition, a view model, or **both** — a shared page layout served for several
   view models, or a view model with no layout of its own. Fixed and default params pin values into the
   screen (`k=v, k2=v2`).
@@ -221,14 +229,31 @@ and edit its props on the right.
 
 Two references start on a page:
 
-- **Partials.** Drop a `Partial` component and set its `ref` to a partial's name. *Target:* pick from
-  the partials in the mount. *Today:* type the `ref` (e.g. `address-block`). The backend inlines it,
+- **Partials.** Drop a `Partial` component and set its `ref` to a partial's name. Pick one of
+  the partials in the mount, or type the `ref` (e.g. `address-block`). The backend inlines it,
   so the canvas shows the resolved content.
 - **Data sources.** A page's `FormField`s bind by convention (`id` ↔ property) to the **view model**
   the route paired the page with (or a page-level `viewModel:`, which wins). With that binding
   resolved, the properties panel offers the model's fields for a `FormField`'s `id` and its actions
   for a `Button`'s `actionId`, both fetched from the model's `__contract__` — so you pick a member
   instead of matching names by hand.
+
+#### Finding a component
+
+<YouTube id="EzrvHZ-jkUI" title="Forms and field types" />
+
+The palette's search knows a component by its name and by the words people use for it: *table* finds
+`Listing`, *tabs* finds `TabLayout`, *modal* finds `Dialog`. The kinds of field are there too: *date*,
+*dropdown*, *checkbox* or *upload* add a `FormField` already set to it.
+
+#### Names Mateu does not know
+
+A property or a type written wrong (`lable:`, `FormFeild`) is ignored when the page is drawn. The editor
+says which ones the page has, in a bar above the canvas. Click one to select its component. When there
+is a name close to it, **Change to…** corrects it.
+
+A text with a comma inside `{…}` needs quotes: in `{type: Text, text: Hours, approx.}` the text ends at
+the comma, and `approx.` is one of those unknown names.
 
 #### Selecting components
 
@@ -244,6 +269,8 @@ The canvas, **Layers** and **Properties** always show the same selection.
 - **Click a row in Layers** to outline the component on the canvas and scroll it into view. A
   component inside a tab that is not showing brings its tab forward. A component inside a folded
   foldout panel unfolds it.
+- **`↓`** with nothing selected selects the page; from there `↓` and `→` go in, `←` goes out, and `↑` `↓` walk the
+  components beside it. **Layers** takes the keyboard too: `Tab` to a row, `Enter` selects it.
 - **`Esc`** selects the parent. On the page root, `Esc` clears the selection. A click on the canvas
   around the page selects the page root.
 - **The outline stays on its component.** It moves with the component after you edit a property,
@@ -345,6 +372,8 @@ could not read.
 
 ## The project's renderer
 
+<YouTube id="4FARBRo0AiI" title="Renderers and the Redwood canvas" />
+
 The canvas paints with the **project's renderer**, the one `specs/ui/project.yaml` names
 (`renderer: vaadin | aura | redwood | primer | ui5 | slds` — an Aura project previews with Vaadin's Lumo theme, and a Primer, SAP or SLDS project with Vaadin, here for now; Vaadin when the project has no descriptor, see
 [project settings](/define/yaml/project-settings)). The toolbar names it, and there is no
@@ -408,6 +437,8 @@ miniatures stay Vaadin.
 
 ## Tidy
 
+<YouTube id="q6s8qFzkOts" title="Templates, quick starts, partials and Tidy" />
+
 While you build a page, its structure drifts. Fields get dropped loose instead of into a form layout,
 buttons end up one per line, a move leaves a wrapper around a single component, a layout stays
 empty. The **Tidy** tab in the bottom dock lists what it finds, with a count on the tab:
@@ -428,6 +459,8 @@ or id is your decision and stays. Click a finding to select it, untick the rules
 **Apply**. The whole tidy is one edit, so `⌘Z` undoes it.
 
 ## Design notes, and the view model they become
+
+<YouTube id="e6D8QEadCmk" title="From the page to its class" />
 
 Any component can carry a **note**: a sentence about what it should do, such as "must be unique
 among customers" or "only managers may change it". Select the component and write it in the yellow
@@ -464,6 +497,8 @@ keyed to the browser window's media queries does not, because the editor's windo
 mode starts at the same width and has its own selector.
 
 ## The board, and playing the app
+
+<YouTube id="-rcDuTcqmiQ" title="The board and Play" />
 
 Next to **Edit** in the toolbar, **Board** shows the whole mount at once: one card per route, each
 a real miniature of its screen, and an arrow wherever one screen takes you to another. The arrows
@@ -520,7 +555,9 @@ a browser with no IDE they change the in-browser project.
 the app. The menu (including menu entries that run a shell flow), row clicks, buttons and save landings take you where the app would, and a small
 address bar with back and forward follows along. A mount that is only YAML needs no backend: play
 expands each screen in the browser, the same way a statically deployed bundle does. A route served
-by a view model goes to the preview backend, if you have one. The width selector shows the app on a
+by a view model goes to the preview backend, if you have one. A screen with
+both a page and a view model is drawn as you are editing it, with the data and the actions of the
+running app. The width selector shows the app on a
 tablet or a phone, starting at the canvas's width.
 
 Play always runs in the **project's renderer** (a badge in its bar names it), like the canvas. With `renderer: redwood` the whole mount runs in the real Redwood app, framed like
@@ -543,6 +580,8 @@ entries have no picture because there is nothing to see on the page: triggers, m
 embeds that only exist at runtime.
 
 ## Share links, and designs from a coding agent
+
+<YouTube id="vC7DCd8fR18" title="Share links and export" />
 
 **Share** (toolbar) copies a link that opens the current file in the editor. When the host knows
 the whole mount it carries the other files as well. The design travels **inside the link**: it is
@@ -574,6 +613,8 @@ A link opens the editor at the page's own address. To point links at a hosted ed
 
 ## Permissions, translations and environments
 
+<YouTube id="1uCMCoHx4CY" title="Field types, translations, environments and access" />
+
 - **Access rules.** The properties panel of a component has a small editor for `eyesOnly`,
   `readOnlyUnless` and `disabledUnless` (roles, groups, scopes, permissions); the app editor's menu
   items and the routes editor carry the same editor for `access`. See
@@ -588,6 +629,8 @@ A link opens the editor at the page's own address. To point links at a hosted ed
 - **New › Mateu** in IntelliJ and VS Code creates an empty *Translations* or *Environment* file.
 
 ## Field types and sample data
+
+<YouTube id="CumQI0E57Jg" title="Listings with data from a service" />
 
 Two files make a mount designable with **no backend and no API**:
 
