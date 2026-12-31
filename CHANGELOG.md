@@ -8,6 +8,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.11.0] - 2026-12-31
+The visual editor in VS Code and IntelliJ. The one published for VS Code could not open a page.
+
 ### Changed
 
 - Visual editor: the palette finds a component by the words people use (table, tabs, modal, dropdown, date…), and offers the
