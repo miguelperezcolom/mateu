@@ -164,22 +164,17 @@
         "category": "Mateu"
       }
     ],
+    "submenus": [
+      {
+        "id": "mateu.explorer",
+        "label": "Mateu"
+      }
+    ],
     "menus": {
       "explorer/context": [
         {
-          "command": "mateu.newFile",
-          "when": "explorerResourceIsFolder",
+          "submenu": "mateu.explorer",
           "group": "navigation@10"
-        },
-        {
-          "command": "mateu.addRoute",
-          "when": "!explorerResourceIsFolder && resourcePath =~ /[\\\\/]specs[\\\\/]ui[\\\\/].*\\.ya?ml$/",
-          "group": "navigation@11"
-        },
-        {
-          "command": "mateu.importFromFigma",
-          "when": "explorerResourceIsFolder",
-          "group": "navigation@12"
         }
       ],
       "editor/context": [
@@ -187,6 +182,23 @@
           "command": "mateu.addRoute",
           "when": "mateu.isRoutesFile",
           "group": "navigation@10"
+        }
+      ],
+      "mateu.explorer": [
+        {
+          "command": "mateu.newFile",
+          "when": "explorerResourceIsFolder",
+          "group": "1_mateu@1"
+        },
+        {
+          "command": "mateu.addRoute",
+          "when": "!explorerResourceIsFolder && resourcePath =~ /[\\\\/]specs[\\\\/]ui[\\\\/].*\\.ya?ml$/",
+          "group": "1_mateu@2"
+        },
+        {
+          "command": "mateu.importFromFigma",
+          "when": "explorerResourceIsFolder",
+          "group": "1_mateu@3"
         }
       ]
     }

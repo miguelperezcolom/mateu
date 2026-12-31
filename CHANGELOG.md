@@ -25,6 +25,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - IntelliJ: "Run Mateu App (Live)" uses the project's Maven wrapper, the installed Maven or the one IntelliJ brings, in that order. It
   needed an installed one.
 - IntelliJ: the notes of the New Project wizard fit its window.
+- VS Code: the Mateu entries of the Explorer's menu are under "Mateu". There were two "New File…" with nothing to tell them apart.
 - Visual editor: the toolbar and the side panels fit a narrow IDE window.
 - Visual editor: Layers works with the keyboard alone.
 - Visual editor: ▶ Play asks the running app for a screen that has both a page and a view model, so its buttons work.

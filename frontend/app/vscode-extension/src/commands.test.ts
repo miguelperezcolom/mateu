@@ -55,9 +55,17 @@ describe('activation', () => {
 
     it('every menu entry names a contributed command', () => {
         const contributed = new Set(pkg.contributes.commands.map((c: { command: string }) => c.command))
-        for (const entries of Object.values(pkg.contributes.menus) as { command: string }[][]) {
-            for (const e of entries) expect(contributed.has(e.command)).toBe(true)
+        for (const entries of Object.values(pkg.contributes.menus) as { command?: string; submenu?: string }[][]) {
+            for (const e of entries) {
+                if (e.submenu) expect(pkg.contributes.menus[e.submenu]?.length).toBeGreaterThan(0)
+                else expect(contributed.has(e.command!)).toBe(true)
+            }
         }
+    })
+
+    it('keeps its Explorer entries under Mateu: VS Code has a New File… of its own there', () => {
+        expect(pkg.contributes.menus['explorer/context'].map((e: { submenu?: string }) => e.submenu)).toEqual(['mateu.explorer'])
+        expect(pkg.contributes.submenus).toEqual([{ id: 'mateu.explorer', label: 'Mateu' }])
     })
 
     it('flags a routes file as the active editor for the editor/context menu', () => {
