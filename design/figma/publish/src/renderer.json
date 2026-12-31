@@ -1,6 +1,6 @@
 {
- "tag": "v3.10.0",
- "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.10.0/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
+ "tag": "v3.11.0",
+ "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.11.0/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
  "index": "_index.html",
  "files": [
   "assets/AxiosMateuApiClient.js",
@@ -61,7 +61,7 @@
  ],
  "digests": {
   "_index.html": "40098fd07044eba80c8a734d6c56af80da2002fa424fd13db084f96efb73dbaa",
-  "assets/AxiosMateuApiClient.js": "8ff4509f7bdebeabb277f8935cb70e24777343471f9fa8441beea4c2e1b59288",
+  "assets/AxiosMateuApiClient.js": "a348cd3f2e0389268cd729450dcd4352bea3ebb9ad42e83b34e00f42af653d30",
   "assets/THIRD-PARTY-LICENSES.txt": "1619e432f7c287284ea438c472776173bc98652dcb3d0e487fec60168424178d",
   "assets/authToken.js": "1af698b83a1698b779eef43c578574546058c32373a2679685e69612a32cbb79",
   "assets/chromeTexts.js": "f9e6c1b24791091b7ad0f085b54cb7b0ba3b6a3204b78b729675916abb1667f5",
@@ -89,7 +89,7 @@
   "assets/mateu-signature-pad.js": "5b0fa481ac6c968b02b2b2cb6f4185909e063f0309a310cec43cddf513c93d39",
   "assets/mateu-task-center.js": "c9c5c09fad9e63bafc2d85015b9016c3b9a4c8ce34856711f0477a5e58c7baac",
   "assets/mateu-theme.js": "dc07cadf7579b641392b17fd663f3dfa39bdafb838092f32a66e6480b5a9b6cf",
-  "assets/mateu-vaadin.js": "b61497321adad3f6701b1c82ff554d524a82e45355a9140ae21739adb2cc98df",
+  "assets/mateu-vaadin.js": "160882e0600035548bda7023b2c9c5a1d6ee3acc4b4bbc6dbfbb421a39518cec",
   "assets/mateu-workflow.js": "384924ee45ebfbd853c650d931abed86af5695b84469297675e58e3f78e88f36",
   "assets/messageToast.js": "34a12bdee26c0023f67f7e8c4fa32aefa19721fa097df671ee5863cd3b3281d2",
   "assets/neutralChrome.js": "be4e0c8abc05501acb97860bf20c174670176075cb0a64889536f8a3ce0e5696",
