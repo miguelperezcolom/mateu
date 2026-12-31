@@ -21,7 +21,7 @@ const PAGE = 240
 @customElement('ve-icon-picker')
 export class VeIconPicker extends LitElement {
     static styles = css`
-        :host { display: block; position: relative; min-width: 0; }
+        :host { display: block; position: relative; min-width: 0; font: 12px var(--ve-font); }
         .box { display: flex; align-items: stretch; border: 1px solid var(--ve-input-border); border-radius: 6px; background: var(--ve-base); }
         .box:focus-within { border-color: var(--ve-primary); }
         .current { width: 1.8rem; flex: none; display: flex; align-items: center; justify-content: center;

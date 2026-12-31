@@ -14,7 +14,7 @@ import { currentViewport, placePanel, placementStyle, trackOpenPanel } from './p
 @customElement('ve-image-picker')
 export class VeImagePicker extends LitElement {
     static styles = css`
-        :host { display: block; position: relative; min-width: 0; }
+        :host { display: block; position: relative; min-width: 0; font: 12px var(--ve-font); }
         .box { display: flex; align-items: stretch; border: 1px solid var(--ve-input-border); border-radius: 6px;
                background: var(--ve-base); }
         .box:focus-within { border-color: var(--ve-primary); }
