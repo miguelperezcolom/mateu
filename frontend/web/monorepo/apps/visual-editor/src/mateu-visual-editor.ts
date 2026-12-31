@@ -723,7 +723,7 @@ export class MateuVisualEditor extends LitElement {
                     <span class="sep"></span>` : ''}
                 <span class="group">
                     <button class="ghost" @click=${this.copyShareLink} title="Copy a link that opens this file in the editor — the design travels inside the link, nothing is uploaded">Share</button>
-                    <button class="ghost" @click=${() => (this.shareOpen = !this.shareOpen)} title="Open a share link (e.g. one an AI agent answered with)">Open…</button>
+                    <button class="ghost" @click=${this.toggleOpenLink} title="Open a share link (e.g. one an AI agent answered with)">Open…</button>
                 </span>
                 <button @click=${this.exportBundle} title=${`Download a static bundle manifest for the project's renderer (${PROJECT_RENDERER_LABELS[this.projectRenderer]}) — deploy it to any free static host, no backend (€0)`}>Export</button>
             </div>`
@@ -1704,6 +1704,12 @@ export class MateuVisualEditor extends LitElement {
         // inside an IDE the page's address is this computer's own: the link is good where it can be pasted
         const how = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/.test(link) ? ' Whoever gets it pastes it in “Open…”, in their own editor.' : ''
         this.notice = `Link copied (${Math.ceil(link.length / 1024)} KB) — it carries ${what}; nothing was uploaded.${how}`
+    }
+
+    private toggleOpenLink = async () => {
+        this.shareOpen = !this.shareOpen
+        await this.updateComplete
+        ;(this.renderRoot.querySelector('#share-in') as HTMLInputElement | null)?.focus()
     }
 
     private renderOpenLink() {

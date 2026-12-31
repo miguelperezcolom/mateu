@@ -43,6 +43,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   for a stranger's.
 - Visual editor: in VS Code it talks to the running app again: the canvas with its data, the class's fields and actions,
   Sync. Every request was blocked.
+- Visual editor: ▶ Play with the Redwood renderer runs the app again, with the sample data of its sources. It
+  answered "error 502" or an empty screen.
+- Visual editor: "Open…" puts the cursor in its box.
 - Visual editor: a click on the text of a checkbox ticks it.
 - Visual editor: the two text boxes of the AI tab can be read and written in. They were a few pixels high.
 - Visual editor: a partial with no name yet, or with a name no file has, says so on the canvas. It read “Unknown metadata type”.

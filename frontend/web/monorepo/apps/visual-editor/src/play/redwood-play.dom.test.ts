@@ -45,7 +45,7 @@ describe('<redwood-play>', () => {
         expect(el.shadowRoot.querySelector('.booting')).toBeNull()
     })
 
-    it('forwards what it cannot answer to the preview backend, and says 503 when that is down', async () => {
+    it('forwards what it cannot answer to the preview backend, and says what an action needs when that is down', async () => {
         const fetch = vi.fn(async () => new Response('{"ok":true}', { status: 201 }))
         vi.stubGlobal('fetch', fetch)
         const { toFrame, fromFrame } = await play({ baseUrl: 'http://backend/' })
@@ -56,7 +56,11 @@ describe('<redwood-play>', () => {
         fetch.mockRejectedValueOnce(new Error('down'))
         fromFrame({ mateuPreview: 'call', id: 8, url: '/mateu/v3/sync/orders', body: { actionId: 'save' } })
         await settle()
-        expect(toFrame[1]).toMatchObject({ id: 8, status: 503 })
+        expect(toFrame[1]).toMatchObject({ id: 8, status: 200, json: { messages: [{ title: 'Needs a backend' }] } })
+        fetch.mockResolvedValueOnce(new Response('Mateu backend unreachable at http://localhost:8080', { status: 502 }))
+        fromFrame({ mateuPreview: 'call', id: 9, url: '/mateu/v3/sync/orders', body: { actionId: 'save' } })
+        await settle()
+        expect(toFrame[2]).toMatchObject({ id: 9, status: 200, json: { messages: [{ title: 'Needs a backend' }] } })
     })
 
     it('reports the app\'s route, and moves the app when Play asks for another one (not for the same)', async () => {
