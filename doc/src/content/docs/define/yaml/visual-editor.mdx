@@ -11,7 +11,9 @@ standalone browser, an **IntelliJ** tab (embedded via JCEF), and a **VSCode** cu
 experience is identical wherever you author. Behaviour and data stay in Java view models; the editor
 edits the **shape** of the UI: its files and how they reference each other.
 
-<YouTube id="cruaUhcb4yo" title="No code at all: YAML, the visual editor and a static site" />
+<YouTube id="WIZW-r9rNCs" title="Your first page" />
+
+This is the first of [twelve short videos](/start-here/videos/#the-visual-editor); the others are next to what they explain.
 
 :::caution[Preview]
 The visual editor is a **preview**: its canvas, panels and commands may change in any
@@ -108,6 +110,8 @@ remove). On a route collision across several files, the last file wins.
 
 ### 2. The app shell — `app.yaml`
 
+<YouTube id="2_eBBEyidG0" title="The app shell, its menu and its routes" />
+
 The app shell is the chrome around every screen: title, variant, and the navigation **menu**.
 
 ```yaml
@@ -144,6 +148,8 @@ Each `RouteLink` names a **route** in the `route` field: choose it from the drop
 declared in this mount, or type it (e.g. `orders`) — it must match a `route:` in the routes file.
 
 #### Flows and their steps
+
+<YouTube id="zhNpOxSxC94" title="Actions and their steps" />
 
 A page's **Actions** panel, the app shell and the action catalogue edit a flow the same way: as a tree. Each
 step has its type, its parameter and a **when** condition; a `RunAction` also has **on success** and **on
@@ -233,6 +239,8 @@ Two references start on a page:
   instead of matching names by hand.
 
 #### Finding a component
+
+<YouTube id="CXe4jxHJqKs" title="Forms and field types" />
 
 The palette's search knows a component by its name and by the words people use for it: *table* finds
 `Listing`, *tabs* finds `TabLayout`, *modal* finds `Dialog`. The kinds of field are there too: *date*,
@@ -364,6 +372,8 @@ could not read.
 
 ## The project's renderer
 
+<YouTube id="4FARBRo0AiI" title="Renderers and the Redwood canvas" />
+
 The canvas paints with the **project's renderer**, the one `specs/ui/project.yaml` names
 (`renderer: vaadin | aura | redwood | primer | ui5 | slds` — an Aura project previews with Vaadin's Lumo theme, and a Primer, SAP or SLDS project with Vaadin, here for now; Vaadin when the project has no descriptor, see
 [project settings](/define/yaml/project-settings)). The toolbar names it, and there is no
@@ -427,6 +437,8 @@ miniatures stay Vaadin.
 
 ## Tidy
 
+<YouTube id="q6s8qFzkOts" title="Templates, quick starts, partials and Tidy" />
+
 While you build a page, its structure drifts. Fields get dropped loose instead of into a form layout,
 buttons end up one per line, a move leaves a wrapper around a single component, a layout stays
 empty. The **Tidy** tab in the bottom dock lists what it finds, with a count on the tab:
@@ -447,6 +459,8 @@ or id is your decision and stays. Click a finding to select it, untick the rules
 **Apply**. The whole tidy is one edit, so `⌘Z` undoes it.
 
 ## Design notes, and the view model they become
+
+<YouTube id="e6D8QEadCmk" title="From the page to its class" />
 
 Any component can carry a **note**: a sentence about what it should do, such as "must be unique
 among customers" or "only managers may change it". Select the component and write it in the yellow
@@ -483,6 +497,8 @@ keyed to the browser window's media queries does not, because the editor's windo
 mode starts at the same width and has its own selector.
 
 ## The board, and playing the app
+
+<YouTube id="-rcDuTcqmiQ" title="The board and Play" />
 
 Next to **Edit** in the toolbar, **Board** shows the whole mount at once: one card per route, each
 a real miniature of its screen, and an arrow wherever one screen takes you to another. The arrows
@@ -565,6 +581,8 @@ embeds that only exist at runtime.
 
 ## Share links, and designs from a coding agent
 
+<YouTube id="vC7DCd8fR18" title="Share links and export" />
+
 **Share** (toolbar) copies a link that opens the current file in the editor. When the host knows
 the whole mount it carries the other files as well. The design travels **inside the link**: it is
 compressed into the URL fragment (`#mateuz=…`), which a browser never sends to a server. Nothing is
@@ -595,6 +613,8 @@ A link opens the editor at the page's own address. To point links at a hosted ed
 
 ## Permissions, translations and environments
 
+<YouTube id="1uCMCoHx4CY" title="Field types, translations, environments and access" />
+
 - **Access rules.** The properties panel of a component has a small editor for `eyesOnly`,
   `readOnlyUnless` and `disabledUnless` (roles, groups, scopes, permissions); the app editor's menu
   items and the routes editor carry the same editor for `access`. See
@@ -609,6 +629,8 @@ A link opens the editor at the page's own address. To point links at a hosted ed
 - **New › Mateu** in IntelliJ and VS Code creates an empty *Translations* or *Environment* file.
 
 ## Field types and sample data
+
+<YouTube id="CumQI0E57Jg" title="Listings with data from a service" />
 
 Two files make a mount designable with **no backend and no API**:
 
