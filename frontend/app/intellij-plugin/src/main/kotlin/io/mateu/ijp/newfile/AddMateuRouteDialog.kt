@@ -151,6 +151,9 @@ class AddMateuRouteDialog(
 
     override fun getPreferredFocusedComponent(): JComponent = routeField
 
+    /** The platform validates only once a dialog built with the UI DSL's panel: OK would stay disabled after an error is fixed. */
+    override fun continuousValidation(): Boolean = true
+
     override fun doValidate(): ValidationInfo? {
         if (routesFiles.isEmpty()) return ValidationInfo("There is no type: Routes file in ${ws.root}", routesCombo)
         MateuRoutes.routeProblem(routeField.text, routesFile, ws.text(routesFile).orEmpty())

@@ -6,6 +6,7 @@ import com.intellij.execution.configurations.CommandLineState
 import com.intellij.execution.configurations.ConfigurationFactory
 import com.intellij.execution.configurations.ConfigurationTypeBase
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.configurations.PathEnvironmentVariableUtil
 import com.intellij.execution.configurations.RunConfiguration
 import com.intellij.execution.configurations.RunConfigurationBase
 import com.intellij.execution.configurations.RunConfigurationOptions
@@ -20,13 +21,17 @@ import com.intellij.execution.runners.ExecutionEnvironment
 import com.intellij.execution.runners.GenericProgramRunner
 import com.intellij.execution.runners.RunContentBuilder
 import com.intellij.execution.ui.RunContentDescriptor
+import com.intellij.openapi.application.PathManager
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.options.SettingsEditor
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.util.IconLoader
+import com.intellij.openapi.util.SystemInfo
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
+import com.intellij.util.EnvironmentUtil
 import com.intellij.util.ui.FormBuilder
 import java.io.File
 import javax.swing.JComponent
@@ -123,9 +128,19 @@ class MateuAppState(
 ) : CommandLineState(environment) {
 
     override fun startProcess(): ProcessHandler {
-        val commandLine = GeneralCommandLine(plan.command)
+        val console = EnvironmentUtil.getEnvironmentMap()
+        fun onPath(name: String) = PathEnvironmentVariableUtil.findInPath(name, console["PATH"], null)
+        val mvn = if (SystemInfo.isWindows) "mvn.cmd" else "mvn"
+        val command = withMaven(
+            plan.command, plan.workDir, File(environment.project.basePath ?: plan.workDir.path),
+            onPath(mvn), File(PathManager.getPreInstalledPluginsPath(), "maven/lib/maven3/bin/$mvn"),
+        ) ?: throw ExecutionException("Maven was not found: install it, or add its wrapper (mvnw) to the project.")
+        // Maven needs a JDK: with none in the environment, the project's
+        val jdk = ProjectRootManager.getInstance(environment.project).projectSdk?.homePath
+            ?.takeIf { console["JAVA_HOME"].isNullOrBlank() && onPath(if (SystemInfo.isWindows) "java.exe" else "java") == null }
+        val commandLine = GeneralCommandLine(command)
             .withWorkDirectory(plan.workDir)
-            .withEnvironment(plan.environment)
+            .withEnvironment(plan.environment + (jdk?.let { mapOf("JAVA_HOME" to it) } ?: emptyMap()))
             .withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.CONSOLE)
         val handler = KillableColoredProcessHandler(commandLine)
         ProcessTerminatedListener.attach(handler)

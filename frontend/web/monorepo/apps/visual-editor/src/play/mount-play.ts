@@ -57,6 +57,8 @@ export class MountPlay extends LitElement {
         .device { background: var(--ve-canvas-bg, #fff); min-height: 100%; width: 100%; min-width: 0; box-sizing: border-box; }
         .device.framed { margin: 1rem 0; min-height: calc(100% - 2rem); border-radius: 14px; box-shadow: 0 0 0 1px var(--ve-border, #e3e5e8), var(--ve-shadow-popup); overflow: hidden; }
         mateu-api-caller, mateu-ux { display: block; }
+        .empty { display: grid; gap: 0.35rem; padding: 4rem 1.5rem; text-align: center; font: 13px var(--ve-font, system-ui); color: var(--ve-secondary, #6b7280); }
+        .empty strong { color: var(--ve-text, #1f2937); }
     `
 
     /** The mount's files, the edited one already laid over its saved copy. */
@@ -89,6 +91,8 @@ export class MountPlay extends LitElement {
     @state() private locale?: string
     /** Whether the files declare access rules (cosmetic here: no identity to check them against). */
     @state() private accessRules = false
+    /** The files declare no route: there is nothing to open unless a running app answers. */
+    @state() private noRoutes = false
     /** Bumped to boot the Redwood app afresh (Reload); navigations travel as messages instead. */
     @state() private bootKey = nanoid()
 
@@ -130,6 +134,7 @@ export class MountPlay extends LitElement {
         const built = buildPlayManifest(this.files, undefined, true)
         built.definitions = withPreviewImages(built.definitions, this.images)
         // a page alone has nobody behind its buttons: with the app running, the app answers for it
+        this.noRoutes = built.routes.routes.length === 0
         this.boundPages = this.live ? takeBoundPages(built) : []
         const manifest = JSON.stringify(built)
         // The same files arriving again (the editor re-rendering, the IDE pushing the file or image
@@ -189,7 +194,9 @@ export class MountPlay extends LitElement {
             </div>
             <div class="stage">
                 <div class="device ${w ? 'framed' : ''}" style=${w ? `width:${w}px; flex:none` : ''}>
-                    ${!this.ready ? '' : this.renderer === 'redwood' ? keyed(this.bootKey, html`
+                    ${!this.ready ? '' : this.noRoutes && !this.live ? html`
+                        <div class="empty" role="status"><strong>There are no routes yet</strong>
+                            Add one in the routes file and Play will open the page it leads to.</div>` : this.renderer === 'redwood' ? keyed(this.bootKey, html`
                         <redwood-play .route=${this.route} .baseUrl=${this.baseUrl}
                                       @play-route=${this.onRedwoodRoute}></redwood-play>`) : keyed(this.navKey, html`
                         <mateu-api-caller>

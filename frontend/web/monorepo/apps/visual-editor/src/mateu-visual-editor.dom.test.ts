@@ -319,6 +319,26 @@ describe('<mateu-visual-editor> — the project\'s renderer, Play, page settings
         expect(play.shadowRoot.querySelector('mateu-ux')).not.toBe(ux)
     })
 
+    it('Play says there are no routes yet, instead of "Not found", until one is added', async () => {
+        const el = await mount('type: Routes\nroutes: []\n', 'routes.yaml')
+        send({ type: 'files', files: [{ path: 'routes.yaml', content: 'type: Routes\nroutes: []\n' }] })
+        await settle()
+        el.view = 'play'
+        await el.updateComplete
+        await settle()
+        const play = el.shadowRoot.querySelector('mount-play') as any
+        await play.updateComplete
+        await settle()
+        expect(play.shadowRoot.querySelector('.empty')?.textContent).toContain('There are no routes yet')
+        expect(play.shadowRoot.querySelector('mateu-ux')).toBeNull()
+        play.files = [{ path: 'routes.yaml', content: 'type: Routes\nroutes:\n  - {route: a, layout: a.yaml}\n' }, { path: 'a.yaml', content: 'type: Form\ntitle: A\n' }]
+        await play.updateComplete
+        await settle()
+        await play.updateComplete
+        expect(play.shadowRoot.querySelector('.empty')).toBeNull()
+        expect(play.shadowRoot.querySelector('mateu-ux')).toBeTruthy()
+    })
+
     it('the page\'s Properties offer pageType (empty = inferred) and write it to the definition', async () => {
         const el = await mount()
         el.selectedPath = []

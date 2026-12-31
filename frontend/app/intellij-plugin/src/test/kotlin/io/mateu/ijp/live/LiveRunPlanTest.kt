@@ -2,6 +2,7 @@ package io.mateu.ijp.live
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -153,5 +154,25 @@ class LiveRunPlanTest {
         assertEquals(File(root, "ui"), appModuleOf(root))
         File(root, "app").mkdirs(); File(root, "app/pom.xml").writeText(springPom)
         assertEquals(File(root, "app"), appModuleOf(root))
+    }
+
+    fun testMavenIsTheWrapperThenThePathThenTheIdes() {
+        val root = kotlin.io.path.createTempDirectory("mvn").toFile()
+        try {
+            val app = File(root, "app").apply { mkdirs() }
+            val onPath = File("/usr/bin/mvn")
+            val bundled = File(root, "bundled-mvn").apply { writeText("") }
+            val run = listOf("mvn", "spring-boot:run")
+            assertEquals(listOf("/usr/bin/mvn", "spring-boot:run"), withMaven(run, app, root, onPath, bundled, false))
+            assertEquals(listOf(bundled.path, "spring-boot:run"), withMaven(run, app, root, null, bundled, false))
+            assertNull(withMaven(run, app, root, null, File(root, "none"), false))
+            val wrapper = File(root, "mvnw").apply { writeText("") }
+            assertEquals("not executable: cannot be run", "/usr/bin/mvn", withMaven(run, app, root, onPath, bundled, false)!![0])
+            wrapper.setExecutable(true)
+            assertEquals(wrapper.absolutePath, withMaven(run, app, root, onPath, bundled, false)!![0])
+            assertEquals(listOf("./gradlew", "bootRun"), withMaven(listOf("./gradlew", "bootRun"), app, root, onPath, bundled, false))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }
