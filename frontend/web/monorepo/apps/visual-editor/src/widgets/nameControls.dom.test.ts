@@ -16,6 +16,10 @@ describe('nameControls', () => {
             + '<label>id</label><div class="inline"><ve-combo></ve-combo><button>Rename</button></div>').names).toEqual(['title', 'url', 'kind', 'id'])
     })
 
+    it("does not read lit's markers", () => {
+        expect(named('<label><!--?lit$1$-->id<!----></label><input>').names).toEqual(['id'])
+    })
+
     it('keeps a name that is there, and names a reused field again', () => {
         expect(named('<label>a</label><input aria-label="mine">').names).toEqual(['mine'])
         const { root } = named('<label>a</label><input>')

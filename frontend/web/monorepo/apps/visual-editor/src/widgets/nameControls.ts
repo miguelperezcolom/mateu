@@ -7,7 +7,7 @@
 const FIELD = 'input, select, textarea, ve-select, ve-combo, ve-icon-picker, ve-image-picker'
 
 const textOf = (label: Element) => {
-    const own = [...label.childNodes].filter((n) => !(n instanceof Element && n.classList.contains('muted-inline')))
+    const own = [...label.childNodes].filter((n) => n.nodeType !== Node.COMMENT_NODE /* lit's markers */ && !(n instanceof Element && n.classList.contains('muted-inline')))
     return own.map((n) => n.textContent ?? '').join('').replace(/\s*\*\s*$/, '').replace(/\s+/g, ' ').trim()
 }
 
