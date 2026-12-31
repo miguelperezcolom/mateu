@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // "design → YAML → painted" for every component of contract.json (designs: src/components.mjs).
 //
-//   node bin/components.mjs --out <dir> [--mode server|editor|editor-server|all] [--only <regexp>]
+//   node bin/components.mjs --out <dir> [--mode server|editor|editor-server|all] [--only <part of a slug>]
 //                           [--base http://localhost:PORT] [--java-cp <dir with an exploded Boot jar>]
 //
 // server: each page is a route of a Mateu app. With --java-cp the script writes the specs folder,
@@ -20,11 +20,11 @@ const args = process.argv.slice(2)
 const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d)
 const out = resolve(opt('--out', join(E2E, 'app', 'target', 'components')))
 const mode = opt('--mode', 'all')
-const only = opt('--only') && new RegExp(opt('--only'))
+const only = opt('--only')
 const VE = resolve(process.env.VE_ROOT || join(E2E, '../../../frontend/app/intellij-plugin/src/main/resources/visual-editor'))
 
 const { results } = convertComponents()
-const todo = results.filter((r) => !r.javaOnly && r.files.length && (!only || only.test(r.slug)))
+const todo = results.filter((r) => !r.javaOnly && r.files.length && (!only || r.slug.includes(only)))
 
 const ROWS = { content: [{ id: '1', title: 'Las Meninas', artist: 'Diego Velázquez' }, { id: '2', title: 'The Kiss', artist: 'Gustav Klimt' }] }
 const project = {

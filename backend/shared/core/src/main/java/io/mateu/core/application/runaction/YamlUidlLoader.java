@@ -2970,20 +2970,14 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       return NONE;
     }
     String text = null;
+    JsonNode root = null;
     try (var is = resource) {
       text = new String(is.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
       // YAML partials inlined as source first: the access and translation passes — and the decision
       // to re-derive per request below — then see a partial's eyesOnly:/${i18n.…} like inline
       // content
-      var root = YamlPartials.compose(mapper.readTree(text));
+      root = YamlPartials.compose(mapper.readTree(text));
       if (root == null) {
-        return NONE;
-      }
-      if (declaredDefinition == null
-          && !ofClass
-          && UnreadableFiles.isNoPage(normalizedRoute, root)) {
-        // found by its name alone: routes.yaml is not the page of a route "routes"
-        log.debug("{} is not a page", yamlPath);
         return NONE;
       }
       // The definition is layout; the binding to a view model belongs to the route entry. A YAML
@@ -3035,6 +3029,15 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
           pageTypeOf(root, yamlPath));
     } catch (Exception e) {
       var problem = YamlSpecProblems.describe(yamlPath, text, e);
+      if (declaredDefinition == null
+          && !ofClass
+          && root != null
+          && UnreadableFiles.isNoPage(normalizedRoute, root)) {
+        // found by its name alone: routes.yaml is not a broken page of a route "routes"
+        log.debug("{} is not a page", yamlPath);
+        specProblems.recordNoPage(yamlPath, problem);
+        return NONE;
+      }
       log.warn("Could not read the definition {}", problem);
       specProblems.record(yamlPath, problem);
       return NONE;
