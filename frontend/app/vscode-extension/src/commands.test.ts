@@ -97,6 +97,15 @@ describe('the title bar buttons', () => {
     })
 })
 
+describe('the title bar commands with no file open', () => {
+    it('say what to open, and open nothing', async () => {
+        activate(context() as any)
+        await vscode.commands.executeCommand('mateu.openVisualEditor')
+        expect(fake.messages.at(-1)).toMatchObject({ level: 'info', text: 'Open a file under specs/ui first.' })
+        expect(fake.executed.some((e: { command: string }) => e.command === 'vscode.openWith')).toBe(false)
+    })
+})
+
 describe('the tab the buttons change', () => {
     const openWith = async (first: string, clicked: string) => {
         activate(context() as any)
