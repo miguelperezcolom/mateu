@@ -114,6 +114,9 @@ function shortVm(fqn: string): string {
     return i >= 0 ? fqn.slice(i + 1) : fqn
 }
 
+/** The shortcut that undoes, as this keyboard has it. */
+const UNDO_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘Z' : 'Ctrl+Z'
+
 /**
  * Root of the Mateu visual editor: palette + WYSIWYG canvas + properties in ONE view. Host-agnostic
  * (browser / IntelliJ JCEF / VSCode Webview) — the HostBridge supplies the YAML and the backend URL
@@ -815,7 +818,7 @@ export class MateuVisualEditor extends LitElement {
                         <button class="ghost tidy-item" @click=${() => (this.selectedPath = f.path)}>${f.message}</button>`)}
                 </div>`)}
             ${fixable.length ? html`<div><button class="primary" ?disabled=${!chosen.length} @click=${() => this.tidy(chosen.map((r) => r.id))}>
-                Apply ${chosen.length} rule(s)</button> <span class="qs-hint">one edit — ⌘Z undoes it</span></div>` : ''}`
+                Apply ${chosen.length} rule(s)</button> <span class="qs-hint">one edit — ${UNDO_KEY} undoes it</span></div>` : ''}`
     }
 
     private toggleTidy(rule: TidyRule) {
@@ -1217,7 +1220,7 @@ export class MateuVisualEditor extends LitElement {
     /** Clickable path from the root to the selected node — jump to any ancestor (pairs with the layers panel). */
     private renderBreadcrumb() {
         if (!this.doc || !this.selectedPath) {
-            return html`<div class="breadcrumb"><span class="empty">Click a component on the canvas or in Layers to select it · Esc selects the parent · ⌘Z undo · Delete removes · arrows walk the tree</span></div>`
+            return html`<div class="breadcrumb"><span class="empty">Click a component on the canvas or in Layers to select it · Esc selects the parent · ${UNDO_KEY} undo · Delete removes · arrows walk the tree</span></div>`
         }
         const segs: { path: NodePath; label: string; slot?: string }[] = [{ path: [], label: this.doc.layout.type }]
         let node: PageNode | undefined = this.doc.layout
@@ -1291,7 +1294,7 @@ export class MateuVisualEditor extends LitElement {
         }
         if (written.rewritten) {
             this.notice = 'This edit could not be merged into the file\'s text, so the file was written from its data: '
-                + 'comments, anchors (&x / *x) and merge keys (<<) were not kept. ⌘Z undoes it.'
+                + 'comments, anchors (&x / *x) and merge keys (<<) were not kept. ' + UNDO_KEY + ' undoes it.'
         }
         this.emitText(written.text)
     }
@@ -1723,10 +1726,10 @@ export class MateuVisualEditor extends LitElement {
             this.host.adoptShared(design)
             this.currentPath = this.host.currentPath?.()
             this.loadProject()
-            this.notice = 'Shared design opened (⌘Z undoes it).'
+            this.notice = `Shared design opened (${UNDO_KEY} undoes it).`
         } else {
             const extra = Object.keys(design.files ?? {}).filter((p) => p !== this.currentPath).length
-            this.notice = `Shared design opened into this file (⌘Z undoes it)${extra ? ` — the link also carries ${extra} other file(s), which an IDE editor cannot write; open the link in a browser editor to see the whole mount` : ''}.`
+            this.notice = `Shared design opened into this file (${UNDO_KEY} undoes it)${extra ? ` — the link also carries ${extra} other file(s), which an IDE editor cannot write; open the link in a browser editor to see the whole mount` : ''}.`
         }
     }
 
