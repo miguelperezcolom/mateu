@@ -975,14 +975,15 @@ export class MateuVisualEditor extends LitElement {
         const yaml = this.structuredYaml ?? ''
         const catalogue = parseTranslationsFile(this.currentPath ?? '', yaml)
         const box = 'padding:1rem 1.25rem; overflow:auto; font:13px var(--ve-font, system-ui); color:var(--ve-text, #1f2937)'
+        const table = (rows: [string, string][]) => html`<table style="border-collapse:collapse; width:100%; margin-top:.75rem">${rows.map(([name, what]) => html`<tr>
+            <td style="padding:.2rem .6rem .2rem 0; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap">${name}</td>
+            <td style="padding:.2rem 0; border-bottom:1px solid var(--ve-border,#eceef1)">${what}</td></tr>`)}</table>`
         if (catalogue) {
             const keys = Object.keys(catalogue.messages)
             return html`<div style=${box}>
                 <h3 style="margin:0 0 .25rem">Translations · ${catalogue.locale}</h3>
                 <div style="color:var(--ve-secondary,#6b7280); margin-bottom:.75rem">${keys.length} key${keys.length === 1 ? '' : 's'} — labels say <code>\${i18n.&lt;key&gt;}</code>; the server resolves them for the visitor's language. To change it, open the file as text.</div>
-                <table style="border-collapse:collapse; width:100%">${keys.map((k) => html`<tr>
-                    <td style="padding:.2rem .6rem .2rem 0; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap">${k}</td>
-                    <td style="padding:.2rem 0; border-bottom:1px solid var(--ve-border,#eceef1)">${catalogue.messages[k]}</td></tr>`)}</table>
+                ${table(Object.entries(catalogue.messages))}
             </div>`
         }
         const components = parseComponentCatalogue(yaml)
@@ -995,9 +996,6 @@ export class MateuVisualEditor extends LitElement {
                     <td style="padding:var(--lumo-space-xs, .2rem) 0; border-bottom:1px solid var(--ve-border,#eceef1)">${c.rootType}</td></tr>`)}</table>
             </div>`
         }
-        const table = (rows: [string, string][]) => html`<table style="border-collapse:collapse; width:100%; margin-top:.75rem">${rows.map(([name, what]) => html`<tr>
-            <td style="padding:.2rem .6rem .2rem 0; font-family:ui-monospace,monospace; font-size:12px; white-space:nowrap">${name}</td>
-            <td style="padding:.2rem 0; border-bottom:1px solid var(--ve-border,#eceef1)">${what}</td></tr>`)}</table>`
         const offline = offlineManifest(yaml)
         if (offline) {
             return html`<div style=${box}>
