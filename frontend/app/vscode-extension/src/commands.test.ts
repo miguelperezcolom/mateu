@@ -78,6 +78,25 @@ describe('activation', () => {
     })
 })
 
+describe('the title bar buttons', () => {
+    beforeEach(() => activate(context() as any))
+
+    it('open the file in the visual editor, and back as text', async () => {
+        const page = vscode.Uri.file(write('page.yaml', 'type: Form\n'))
+        await vscode.commands.executeCommand('mateu.openVisualEditor', page)
+        expect(fake.executed.at(-1)).toEqual({ command: 'vscode.openWith', args: [page, 'mateu.visualEditor'] })
+        await vscode.commands.executeCommand('mateu.openAsText', page)
+        expect(fake.executed.at(-1)).toEqual({ command: 'vscode.openWith', args: [page, 'default'] })
+    })
+
+    it('take the file of the active tab when run from the command palette', async () => {
+        const page = vscode.Uri.file(write('page.yaml', 'type: Form\n'))
+        fake.activeTab = { input: { uri: page } }
+        await vscode.commands.executeCommand('mateu.openAsText')
+        expect(fake.executed.at(-1)).toEqual({ command: 'vscode.openWith', args: [page, 'default'] })
+    })
+})
+
 describe('Mateu: Add Route…', () => {
     beforeEach(() => activate(context() as any))
     const addRoute = (uri?: vscode.Uri) => vscode.commands.executeCommand('mateu.addRoute', uri)

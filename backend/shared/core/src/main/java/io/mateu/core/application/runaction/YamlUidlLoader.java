@@ -2979,6 +2979,13 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       if (root == null) {
         return NONE;
       }
+      if (declaredDefinition == null
+          && !ofClass
+          && UnreadableFiles.isNoPage(normalizedRoute, root)) {
+        // found by its name alone: routes.yaml is not the page of a route "routes"
+        log.debug("{} is not a page", yamlPath);
+        return NONE;
+      }
       // The definition is layout; the binding to a view model belongs to the route entry. A YAML
       // that declares the view model inline keeps working and wins, so nothing that exists today
       // changes — but a definition shared by several routes must NOT name one, or it could only

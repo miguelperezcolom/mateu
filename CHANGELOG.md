@@ -25,6 +25,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - IntelliJ: "Run Mateu App (Live)" uses the project's Maven wrapper, the installed Maven or the one IntelliJ brings, in that order. It
   needed an installed one.
 - IntelliJ: the notes of the New Project wizard fit its window.
+- VS Code: a button in the tab's title bar opens a specs file in the visual editor, and another goes back to the text. It took
+  "Reopen Editor With…".
 - VS Code: the Mateu entries of the Explorer's menu are under "Mateu". There were two "New File…" with nothing to tell them apart.
 - Visual editor: the toolbar and the side panels fit a narrow IDE window.
 - Visual editor: Layers works with the keyboard alone.
@@ -32,6 +34,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- A new YAML project no longer warns at startup that `routes.yaml` could not be read. Its routes were served all along.
 - Listing fed by a service: the columns under a group header show their values. Their cells were empty.
 - With no server (the visual editor's canvas, a static UI): accordions, splits, boards, carousels, form rows and sections, details, popovers and the other containers show what they hold, a KPI is drawn, and a breadcrumb, a virtual list or a grid field with no data no longer fails, and a field with no label no longer says "undefined".
 - Import from Figma: importing again keeps the pages changed by hand, and says which. It replaced them with no notice.

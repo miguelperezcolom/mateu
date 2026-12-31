@@ -143,6 +143,13 @@ try {
     await open('typo.yaml')
     check('a type that does not exist is marked in the text', await soon(async () => await win.locator('.squiggly-error, .squiggly-warning').count(), 40))
     await shot('5-text')
+
+    // the two buttons of the title bar, on a file that opens as text
+    await win.getByRole('button', { name: 'Open in the Visual Editor' }).first().click()
+    check('a button opens the visual editor', await soon(async () => await win.getByRole('button', { name: 'Open as Text' }).count(), 40))
+    await shot('6-button')
+    await win.getByRole('button', { name: 'Open as Text' }).first().click()
+    check('and another goes back to the text', await soon(async () => await win.getByRole('button', { name: 'Open in the Visual Editor' }).count(), 40))
 } catch (e) {
     failed++
     console.log(`FAIL  ${e.stack ?? e}`)

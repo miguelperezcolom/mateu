@@ -40,6 +40,9 @@ final class UnreadableFiles {
           "offline", "Offline",
           "types", "Types");
 
+  /** The other kinds that set the app up and draw nothing. */
+  private static final Set<String> NO_PAGE = Set.of("UI", "Project", "Translations", "Environment");
+
   /** However it is written; to take a page for a file of routes only refuses more. */
   private static final Pattern ROUTES =
       Pattern.compile(
@@ -86,7 +89,7 @@ final class UnreadableFiles {
   /** Whether the file of a route's name holds routes, sources, actions… and not a page. */
   static boolean isNoPage(String file, com.fasterxml.jackson.databind.JsonNode root) {
     var type = root.path("type").asText("");
-    return "UI".equals(type)
+    return NO_PAGE.contains(type)
         || NAMED.containsValue(type)
         || type.isEmpty() && NAMED.containsKey(file) && !root.has("layout");
   }

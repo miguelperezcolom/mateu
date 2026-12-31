@@ -162,6 +162,18 @@
         "command": "mateu.forgetFigmaToken",
         "title": "Forget the Figma Token",
         "category": "Mateu"
+      },
+      {
+        "command": "mateu.openVisualEditor",
+        "title": "Open in the Visual Editor",
+        "category": "Mateu",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "mateu.openAsText",
+        "title": "Open as Text",
+        "category": "Mateu",
+        "icon": "$(go-to-file)"
       }
     ],
     "submenus": [
@@ -186,6 +198,11 @@
       ],
       "mateu.explorer": [
         {
+          "command": "mateu.openVisualEditor",
+          "when": "!explorerResourceIsFolder && resourceScheme == file && (resourcePath =~ /[\\\\/]specs[\\\\/]ui[\\\\/].*\\.ya?ml$/ || resourceFilename =~ /\\.ui\\.ya?ml$/)",
+          "group": "0_open@1"
+        },
+        {
           "command": "mateu.newFile",
           "when": "explorerResourceIsFolder",
           "group": "1_mateu@1"
@@ -199,6 +216,28 @@
           "command": "mateu.importFromFigma",
           "when": "explorerResourceIsFolder",
           "group": "1_mateu@3"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "mateu.openVisualEditor",
+          "when": "activeCustomEditorId != 'mateu.visualEditor' && resourceScheme == file && (resourcePath =~ /[\\\\/]specs[\\\\/]ui[\\\\/].*\\.ya?ml$/ || resourceFilename =~ /\\.ui\\.ya?ml$/)",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mateu.openAsText",
+          "when": "activeCustomEditorId == 'mateu.visualEditor'",
+          "group": "navigation@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mateu.openVisualEditor",
+          "when": "activeCustomEditorId != 'mateu.visualEditor' && resourceScheme == file && (resourcePath =~ /[\\\\/]specs[\\\\/]ui[\\\\/].*\\.ya?ml$/ || resourceFilename =~ /\\.ui\\.ya?ml$/)"
+        },
+        {
+          "command": "mateu.openAsText",
+          "when": "activeCustomEditorId == 'mateu.visualEditor'"
         }
       ]
     }
@@ -237,7 +276,9 @@
     "onCommand:mateu.reloadScreen",
     "onCommand:mateu.openInDesktopApp",
     "onCommand:mateu.importFromFigma",
-    "onCommand:mateu.forgetFigmaToken"
+    "onCommand:mateu.forgetFigmaToken",
+    "onCommand:mateu.openVisualEditor",
+    "onCommand:mateu.openAsText"
   ],
   "keywords": [
     "mateu",

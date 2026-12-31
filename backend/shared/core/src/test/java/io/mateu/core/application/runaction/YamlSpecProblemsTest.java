@@ -33,6 +33,17 @@ class YamlSpecProblemsTest {
   }
 
   @Test
+  void aFileThatSetsTheAppUpIsNotReportedAsABrokenPage() {
+    var loader = new YamlUidlLoader();
+
+    // both are in the test resources, named by no route
+    for (var file : java.util.List.of("routes", "sources")) {
+      assertThat(loader.loadSpec(file)).as(file).isNull();
+    }
+    assertThat(loader.specProblems().all()).isEmpty();
+  }
+
+  @Test
   void anUnknownDataTypeNamesTheLineTheKeyAndTheValidValues() {
     var problem = YamlSpecProblems.describe("specs/ui/form.yaml", FORM, mappingErrorOf(FORM));
 

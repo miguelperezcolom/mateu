@@ -136,6 +136,7 @@ export const fake = {
     configUpdates: [] as { key: string; value: unknown; target: unknown }[],
     workspaceRoot: undefined as string | undefined,
     activeEditor: undefined as { document: FakeDocument } | undefined,
+    activeTab: undefined as { input?: unknown } | undefined,
     tasks: [] as any[],
     opened: [] as string[],
     providers: [] as any[],
@@ -206,6 +207,7 @@ async function find(include: string | RelativePattern, exclude?: string | null, 
 
 export const window = {
     get activeTextEditor() { return fake.activeEditor },
+    get tabGroups() { return { activeTabGroup: { activeTab: fake.activeTab } } },
     showQuickPick: async (items: any, options?: any) => nextAnswer('quickPick', await items, options),
     showInputBox: async (options?: any) => {
         const a = nextAnswer('inputBox', undefined, options)
