@@ -71,7 +71,9 @@ export class BackendProxy {
             res.setHeader('Vary', 'Origin')
         }
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, X-Session-Id')
+        // whatever the client asks to send: only the editor gets here (isEditorRequest), and a header
+        // the client adds one day must not cut it off from the app, as X-Mateu-Renderer did
+        res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] ?? 'Content-Type, Accept')
         if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return }
 
         let path = req.url ?? '/'
@@ -96,6 +98,9 @@ export class BackendProxy {
         const headers: Record<string, string> = {
             'Content-Type': (req.headers['content-type'] as string) ?? 'application/json',
             'Accept': (req.headers['accept'] as string) ?? 'application/json',
+        }
+        for (const [name, value] of Object.entries(req.headers)) {
+            if (typeof value === 'string' && /^x-(session-id$|mateu-)/.test(name)) headers[name] = value
         }
         // Buffer the whole request body, then forward it with an accurate Content-Length. A plain pipe
         // dropped the webview's body (preflight/keep-alive interplay) and the backend saw empty

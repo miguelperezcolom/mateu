@@ -279,7 +279,7 @@ export class MateuVisualEditor extends LitElement {
         .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; border-radius: 999px;
                padding: 0.05rem 0.35rem; background: var(--ve-primary-10); color: var(--ve-primary-text); }
         .tag.warn { background: var(--ve-error-10); color: var(--ve-error); }
-        textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospace; border: 1px solid var(--ve-input-border);
+        textarea { width: 100%; box-sizing: border-box; flex: none; min-height: 3.6rem; font: 12px ui-monospace, monospace; border: 1px solid var(--ve-input-border);
                    border-radius: var(--ve-radius); padding: 0.45rem; resize: vertical; color: var(--ve-text); }
         textarea.source { min-height: 14rem; }
         .ai-msg { color: var(--ve-secondary); background: var(--ve-primary-10); border-radius: 4px; padding: 0.3rem 0.5rem; }

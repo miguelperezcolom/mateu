@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -50,10 +51,20 @@ mkdirSync(dirname(page), { recursive: true })
 mkdirSync(join(work, 'user/User'), { recursive: true })
 writeFileSync(page, before)
 writeFileSync(join(dirname(page), 'typo.yaml'), 'type: Form\ncontent:\n  - type: Texto\n    text: Hello\n')
+// an app that answers what the editor asks about a page's class: whether the editor reaches the running app
+const backend = createServer(async (req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    res.writeHead(body.includes('__contract__') ? 200 : 404, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ commands: [], messages: [], fragments: [], appData: { _contract: { fields: [{ id: 'arrival', label: 'Arrival', dataType: 'date' }], actions: [] } } }))
+})
+await new Promise((r) => backend.listen(0, '127.0.0.1', r))
+writeFileSync(join(dirname(page), 'booking.yaml'), 'viewModel: com.acme.Booking\nlayout:\n  type: Form\n  title: Booking\n  content: []\n')
 writeFileSync(join(work, 'user/User/settings.json'), JSON.stringify({
+    'mateu.baseUrl': `http://127.0.0.1:${backend.address().port}`,
     'telemetry.telemetryLevel': 'off', 'redhat.telemetry.enabled': false, 'update.mode': 'none', 'extensions.autoUpdate': false,
     'extensions.ignoreRecommendations': true, 'workbench.startupEditor': 'none', 'security.workspace.trust.enabled': false,
-    'chat.disableAIFeatures': true, 'workbench.editorAssociations': { '**/orders.yaml': 'mateu.visualEditor' },
+    'chat.disableAIFeatures': true, 'workbench.editorAssociations': { '**/orders.yaml': 'mateu.visualEditor', '**/booking.yaml': 'mateu.visualEditor' },
 }))
 // its dependency (Red Hat's YAML) comes from the marketplace, as for anybody who installs it
 execFileSync(cli, [...profile, '--install-extension', vsix], { stdio: 'inherit' })
@@ -120,15 +131,25 @@ try {
     writeFileSync(page, before.replace('Hello from the harness', 'Edited outside'))
     check('a change made outside is drawn', await soon(async () => await canvas.getByText('Edited outside').count()))
 
+    await open('booking.yaml')
+    let bound
+    await soon(async () => {
+        for (const frame of win.frames()) if (await frame.locator('mateu-visual-editor').getByText('booking.yaml').count()) { bound = frame; return true }
+    }, 40)
+    await bound.getByRole('button', { name: /^Sync/ }).click()
+    check('the editor reaches the running app', await soon(async () => await bound.locator('.sync-row', { hasText: 'arrival' }).count()))
+    await shot('4-sync')
+
     await open('typo.yaml')
     check('a type that does not exist is marked in the text', await soon(async () => await win.locator('.squiggly-error, .squiggly-warning').count(), 40))
-    await shot('4-text')
+    await shot('5-text')
 } catch (e) {
     failed++
     console.log(`FAIL  ${e.stack ?? e}`)
     await win?.screenshot({ path: join(out, 'failure.png') }).catch(() => {})
 } finally {
     await code.close().catch(() => {})
+    backend.close()
     try { rmSync(work, { recursive: true, force: true }) } catch { /* VS Code may still be writing its logs */ }
 }
 console.log(failed ? `${failed} failed; screenshots in ${out}` : 'all passed')

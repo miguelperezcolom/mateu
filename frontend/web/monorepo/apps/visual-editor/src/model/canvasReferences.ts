@@ -43,8 +43,20 @@ export function translateForCanvas(definition: unknown, files: ProjectFile[], pr
     return translateDeep(definition, catalogue[locale], fallback ? catalogue[fallback] : undefined)
 }
 
-/** Both: references inlined (ids kept on the inlined roots), then texts translated. */
+/** A reference still there names nothing (just dropped, or a name no file has): the canvas says which, in its place. */
+export function explainForCanvas(node: unknown): unknown {
+    if (Array.isArray(node)) return node.map(explainForCanvas)
+    if (!node || typeof node !== 'object') return node
+    const { type, ref, id } = node as Record<string, unknown>
+    if (type === 'Partial' || type === 'ComponentRef') {
+        const what = type === 'Partial' ? 'partial' : 'component'
+        return { type: 'Text', text: ref ? `No ${what} called “${ref}”` : `Choose a ${what} in Properties (ref)`, ...(id === undefined ? {} : { id }) }
+    }
+    return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, explainForCanvas(v)]))
+}
+
+/** All of it: references inlined (ids kept on the inlined roots), the ones left explained, then texts translated. */
 export function resolveForCanvas(definition: unknown, files: ProjectFile[], preferred?: ReadonlyArray<string>): unknown {
     if (!files?.length) return definition
-    return translateForCanvas(inlineForCanvas(definition, files), files, preferred)
+    return translateForCanvas(explainForCanvas(inlineForCanvas(definition, files)), files, preferred)
 }

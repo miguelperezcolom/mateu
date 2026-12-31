@@ -41,9 +41,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - IntelliJ: in New › Mateu and Add Mateu Route, OK works again once the error it showed is fixed. It stayed disabled.
 - Visual editor: it opens the page in VS Code again. It said "No page loaded" there, because VS Code's messages were taken
   for a stranger's.
+- Visual editor: in VS Code it talks to the running app again: the canvas with its data, the class's fields and actions,
+  Sync. Every request was blocked.
 - Visual editor: a click on the text of a checkbox ticks it.
+- Visual editor: the two text boxes of the AI tab can be read and written in. They were a few pixels high.
+- Visual editor: a partial with no name yet, or with a name no file has, says so on the canvas. It read “Unknown metadata type”.
 - Visual editor: Sync says when the app has to be running, and compares again each time it opens. With the app stopped it
-  called every field missing.
+  called every field missing. It counts the buttons of a form's own slot, and the actions the page declares.
 - Visual editor: undo, delete and the arrow keys answer after changing a property and clicking the canvas. The click left the
   keyboard in the panel.
 - Visual editor: a type or a property that Mateu does not know is said, with the right name when there is one close to it.

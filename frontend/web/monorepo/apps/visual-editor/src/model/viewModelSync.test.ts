@@ -31,6 +31,18 @@ triggers:
         expect(isInSync(diff)).toBe(false)
     })
 
+    it("counts the buttons of a form's slot and of a toolbar", () => {
+        const form = { type: 'Form', content: [{ type: 'FormField', id: 'name' }], buttons: [{ type: 'Button', actionId: 'save' }], toolbar: [{ type: 'Button', actionId: 'print' }] }
+        const diff = diffAgainstContract({ ...doc, triggers: [], layout: form } as never, { fields: ['name'], actions: ['save', 'print'] })
+        expect(isInSync(diff)).toBe(true)
+    })
+
+    it('does not ask the class for an action the page declares', () => {
+        const form = { type: 'Form', content: [], buttons: [{ type: 'Button', actionId: 'save' }, { type: 'Button', actionId: 'close' }] }
+        const diff = diffAgainstContract({ ...doc, triggers: [], layout: form, rest: { actions: [{ id: 'close', steps: [] }] } } as never, { fields: [], actions: [] })
+        expect(diff.missingActions).toEqual(['save'])
+    })
+
     it('is in sync when the page and the model match exactly', () => {
         const diff = diffAgainstContract(doc, { fields: ['name', 'email'], actions: ['save', 'preload'] })
         expect(diff).toMatchObject({ missingFields: [], missingActions: [], unusedFields: [], unusedActions: [] })

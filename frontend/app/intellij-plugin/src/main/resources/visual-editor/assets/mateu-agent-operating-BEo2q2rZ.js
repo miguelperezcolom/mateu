@@ -1,4 +1,4 @@
-import{A as e,Fi as t,Ji as n,Wi as r,Zi as i,jr as a,ni as o,oi as s,ui as c}from"./index-DW8lEAx7.js";var l=class extends s{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await e()}finally{this.stopping=!1}}}render(){return c`
+import{A as e,Fi as t,Ji as n,Wi as r,Zi as i,jr as a,ni as o,oi as s,ui as c}from"./index-DT5qOUEf.js";var l=class extends s{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await e()}finally{this.stopping=!1}}}render(){return c`
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${t(`agentOperating`)}</span>

@@ -31,12 +31,14 @@ export function diffAgainstContract(doc: PageDoc, contract: ContractMembers | un
     ])
     const cFields = contract?.fields ?? []
     const cActions = contract?.actions ?? []
+    // an action the page declares itself (`actions:`) runs without the class
+    const own = [doc.rest?.actions, (doc.layout as Record<string, unknown>).actions].flat().map((a) => (a as { id?: string } | undefined)?.id)
     const cFieldSet = new Set(cFields)
     const cActionSet = new Set(cActions)
     return {
         boundViewModel: doc.modelView,
         missingFields: fieldRefs.filter((id) => !cFieldSet.has(id)),
-        missingActions: actionRefs.filter((id) => !cActionSet.has(id)),
+        missingActions: actionRefs.filter((id) => !cActionSet.has(id) && !own.includes(id)),
         unusedFields: cFields.filter((id) => !fieldRefs.includes(id)),
         unusedActions: cActions.filter((id) => !actionRefs.includes(id)),
     }
@@ -75,5 +77,8 @@ function collectActionRefs(node: PageNode): string[] {
 
 function walk(node: PageNode, visit: (n: PageNode) => void) {
     visit(node)
-    if (Array.isArray(node.content)) for (const c of node.content) walk(c, visit)
+    // every slot, not only `content`: a form's `buttons`, a toolbar, the two sides of a split…
+    for (const slot of Object.values(node)) {
+        for (const c of Array.isArray(slot) ? slot : [slot]) if (typeof (c as PageNode | null)?.type === 'string') walk(c as PageNode, visit)
+    }
 }

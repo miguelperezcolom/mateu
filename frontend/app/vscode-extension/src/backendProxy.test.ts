@@ -60,10 +60,17 @@ describe('BackendProxy', () => {
 
     it('answers the preflight itself, allowing what the web client sends', async () => {
         const port = await proxy.ensureStarted(backendUrl)
-        const res = await call(port, '/mateu/v3/sync/x', { method: 'OPTIONS', headers: { Origin: WEBVIEW } })
+        const res = await call(port, '/mateu/v3/sync/x', { method: 'OPTIONS', headers: { Origin: WEBVIEW, 'Access-Control-Request-Headers': 'content-type,x-mateu-renderer' } })
         expect(res.status).toBe(204)
-        expect(res.headers.get('access-control-allow-headers')).toMatch(/Content-Type/)
+        expect(res.headers.get('access-control-allow-headers')).toBe('content-type,x-mateu-renderer')
         expect(seen).toHaveLength(0)
+    })
+
+    it("carries the client's own headers to the app, and no other", async () => {
+        const port = await proxy.ensureStarted(backendUrl)
+        await call(port, '/mateu/v3/sync/x', { method: 'POST', body: '{}', headers: { Origin: WEBVIEW, 'X-Mateu-Renderer': 'vaadin', 'X-Session-Id': 's1', 'X-Other': 'no' } })
+        expect(seen[0].headers).toMatchObject({ 'x-mateu-renderer': 'vaadin', 'x-session-id': 's1' })
+        expect(seen[0].headers['x-other']).toBeUndefined()
     })
 
     it('refuses a web page, and grants it no CORS', async () => {
