@@ -221,6 +221,7 @@ export function expandComponent(authored: FluentNode): Component {
         // the node, as the server does). The two defaults the renderer cannot do without.
         if (fields.id !== undefined) metadata.fieldId = fields.id
         delete metadata.id
+        metadata.label = metadata.label ?? '' // the renderers print it: a field with no label showed "undefined"
         metadata.dataType = metadata.dataType ?? 'string'
         metadata.stereotype = metadata.stereotype ?? 'regular'
         // WCAG 1.3.5 — Java's FieldMapper.autocompleteOf: the declared token, else `email` for an

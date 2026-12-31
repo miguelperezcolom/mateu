@@ -27,3 +27,8 @@ describe('client-side expander — containers, against the Java golden', () => {
         expect(left).toEqual([])
     })
 })
+
+it('a field with no label has an empty one, never the word "undefined"', () => {
+    const field = expandComponent({ type: 'FormField', id: 'nights' } as FluentNode) as { metadata: { label: string } }
+    expect(field.metadata.label).toBe('')
+})
