@@ -364,6 +364,8 @@ public class WireConformanceTests
         { "record-page-banner-buttons", typeof(Wire.OverdueStays) },
         { "split-listing", typeof(Wire.SplitBooks) },
         { "conversation", typeof(Wire.ConversationPage) },
+        { "side-panel", typeof(Wire.SidePanelPage) },
+        { "planning-hours", typeof(Wire.PlanningHoursPage) },
         { "code", typeof(Wire.CodePage) },
         { "app-context-default", typeof(Wire.ContextDefaultApp) },
         { "kanban-column-limit", typeof(Wire.LimitedBoard) },

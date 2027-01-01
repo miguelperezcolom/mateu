@@ -381,6 +381,10 @@ public sealed record PlanningBlock
     public string? Icon { get; init; }
     /// <summary>What hovering the block shows (lines separated by \n); null = label + dates.</summary>
     public string? Summary { get; init; }
+    /// <summary>The time it starts, in a board by hours (<see cref="PlanningBoard.SlotMinutes"/>).</summary>
+    public TimeOnly? StartTime { get; init; }
+    /// <summary>The time it ends; without <see cref="End"/> it ends the day it starts.</summary>
+    public TimeOnly? EndTime { get; init; }
 }
 
 /// <summary>A planning board / tape chart: one row per <see cref="PlanningResource"/>, one column
@@ -388,7 +392,10 @@ public sealed record PlanningBlock
 /// ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office
 /// needs. When SelectActionId is set, clicking a block runs that action with the block's id in
 /// parameters._blockId; when MoveActionId is set, blocks can be dragged to another row/day —
-/// dropping runs the action with _blockId, _resourceId, _start and _end.</summary>
+/// dropping runs the action with _blockId, _resourceId, _start and _end.
+/// <para>With <see cref="SlotMinutes"/> the columns are pieces of the hours of a day (From,
+/// <see cref="DayStart"/> to <see cref="DayEnd"/>): the blocks say their StartTime and EndTime, and
+/// the actions are told local dates and times (2027-01-04T08:30).</para></summary>
 public sealed record PlanningBoard : ComponentBase
 {
     public IReadOnlyList<PlanningResource> Resources { get; init; } = [];
@@ -408,6 +415,12 @@ public sealed record PlanningBoard : ComponentBase
     /// <summary>Action run when the user drags across EMPTY cells of a resource: _resourceId,
     /// _start, _end (end inclusive). Null = no range selection.</summary>
     public string? RangeSelectActionId { get; init; }
+    /// <summary>The minutes of a column. With it the board goes by hours instead of by days.</summary>
+    public int SlotMinutes { get; init; }
+    /// <summary>The first hour shown of each day; the whole day when null.</summary>
+    public TimeOnly? DayStart { get; init; }
+    /// <summary>The last hour shown of each day.</summary>
+    public TimeOnly? DayEnd { get; init; }
 }
 
 /// <summary>One card on a <see cref="KanbanColumn"/>. A card with an ActionId is clickable.</summary>
@@ -2253,12 +2266,17 @@ public enum Orientation { Horizontal, Vertical }
 public enum SplitLayoutVariant { Small, Minimal }
 
 /// <summary>Two panes with a draggable splitter: <see cref="Master"/> and <see cref="Detail"/>
-/// (travel as the component's two children). (C# analogue of io.mateu.uidl.data.SplitLayout.)</summary>
+/// (travel as the component's two children). (C# analogue of io.mateu.uidl.data.SplitLayout.)
+/// <para><see cref="MasterWidth"/> is the width the master starts with ("18rem"). <see cref="MasterLabel"/>
+/// says what the master is ("Conversations"): with it, where there is no room for both, the master folds
+/// behind a button with that name and opens over the page.</para></summary>
 public sealed record SplitLayout(IComponent Master, IComponent Detail) : ComponentBase
 {
     public Orientation? Orientation { get; init; }
     public SplitLayoutVariant? Variant { get; init; }
     public bool FullWidth { get; init; }
+    public string? MasterWidth { get; init; }
+    public string? MasterLabel { get; init; }
 }
 
 /// <summary>One link of a <see cref="Breadcrumbs"/> trail.</summary>

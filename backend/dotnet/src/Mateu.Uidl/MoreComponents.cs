@@ -229,6 +229,9 @@ public sealed record MessageInput(string? ActionId) : ComponentBase
     /// <summary>An answer is being written: Stop takes the place of Send.</summary>
     public bool Busy { get; init; }
     public string? StopActionId { get; init; }
+    /// <summary>What the box is given to go on from; each new text replaces what was written and the box
+    /// takes the focus.</summary>
+    public string? Text { get; init; }
 }
 
 /// <summary>What an action answers to set the page's STATE from an object — typically

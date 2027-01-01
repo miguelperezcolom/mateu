@@ -414,7 +414,7 @@ internal static class YamlComponentBuilder
                 Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
                 Orientation = Enum.TryParse<Orientation>(Str(map, "orientation"), true, out var so) ? so : null,
                 Variant = Enum.TryParse<SplitLayoutVariant>(Str(map, "variant"), true, out var sv) ? sv : null,
-                FullWidth = Bool(map, "fullWidth"),
+                FullWidth = Bool(map, "fullWidth"), MasterWidth = Str(map, "masterWidth"), MasterLabel = Str(map, "masterLabel"),
             },
             // a C# member cannot share its record's name: the `markdown` key is MarkdownText
             // a C# member cannot share its record's name: the `code` key is CodeText
@@ -490,7 +490,7 @@ internal static class YamlComponentBuilder
     {
         Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
         Placeholder = Str(map, "placeholder"), Attachments = Bool(map, "attachments"), Busy = Bool(map, "busy"),
-        StopActionId = Str(map, "stopActionId"),
+        StopActionId = Str(map, "stopActionId"), Text = Str(map, "text"),
     };
 
     private static IReadOnlyList<IComponent> Drawn(
@@ -542,6 +542,7 @@ internal static class YamlComponentBuilder
         if (t == typeof(double)) return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0d;
         if (t == typeof(decimal)) return decimal.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : 0m;
         if (t == typeof(DateOnly)) return DateOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        if (t == typeof(TimeOnly)) return TimeOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
         if (t == typeof(DateTime)) return DateTime.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
         if (t.IsEnum) return Enum.TryParse(t, text, true, out var e) ? e : null;
         if (raw is IDictionary<object, object> dict)

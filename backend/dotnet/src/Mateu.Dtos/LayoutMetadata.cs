@@ -229,7 +229,13 @@ public record DetailsMetadataDto(ComponentDto? Summary, ComponentDto? Content, b
 
 /// <summary>Two panes with a splitter; master and detail travel as the two children (mirrors
 /// SplitLayoutDto). Orientation: horizontal | vertical; variant: small | minimal.</summary>
-public record SplitLayoutMetadataDto(string? Orientation, string? Variant, bool FullWidth) : ComponentMetadataDto;
+public record SplitLayoutMetadataDto(string? Orientation, string? Variant, bool FullWidth) : ComponentMetadataDto
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MasterWidth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MasterLabel { get; init; }
+}
 
 /// <summary>One breadcrumb link (mirrors BreadcrumbDto).</summary>
 public record BreadcrumbDto(string? Text, string? Link);
