@@ -29,7 +29,7 @@ import { surfaceAtomOf, surfaceOfNode } from './surfaces.mjs'
 import { chromeText } from './i18n.mjs'
 import {
   matrixCellKey, matrixRefOf, matrixEmptySelection, matrixCellsBetween, matrixSelectionEntries, matrixSelectedCount,
-  matrixAcceptValue, matrixEditorOf, matrixWithEdit, matrixPasteEdits,
+  matrixAcceptValue, matrixEditorOf, matrixWithEdit, matrixPasteAnchor, matrixPasteEdits,
 } from './matrixModel.mjs'
 import {
   matrixToggleLayer, matrixEditsByLayer, matrixCellActionParameters, matrixSelectionOfRows, matrixWindowParameters,
@@ -336,13 +336,11 @@ function matrixEditableRowsOf(rt) {
 
 /** The paste's top-left: the selection's, unless the keyboard has moved to a cell out of it. */
 function matrixPasteAnchorOf(grid, rt) {
-  const entries = matrixDrawnEntriesOf(rt)
   const keys = grid.currentCell && grid.currentCell.keys
   const node = keys && rt.nodes.get(keys.row)
   const i = keys && /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
   const focus = node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
-  const inside = !focus || entries.some((e) => e.rowId === focus.rowId && e.columnIds.includes(focus.columnId))
-  return entries.length && inside ? { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] } : focus
+  return matrixPasteAnchor(matrixDrawnEntriesOf(rt), focus)
 }
 
 // ── installation ───────────────────────────────────────────────────────────────────────────────

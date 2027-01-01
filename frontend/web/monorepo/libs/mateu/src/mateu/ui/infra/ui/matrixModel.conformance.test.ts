@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-    acceptValue, cellKey, emptySelection, pasteEdits, rowsMatchingFilter, selectClick, selectDrag, selectExtend,
+    acceptValue, cellKey, emptySelection, pasteAnchor, pasteEdits, rowsMatchingFilter, selectClick, selectDrag, selectExtend,
     selectionEntries, selectToggle, toneByRules, withEdit, type CellRef, type MatrixSelection, type SelectionShape,
 } from './matrixModel'
 
@@ -44,6 +44,9 @@ describe('matrix editing conformance', () => {
     })
     for (const c of editing.paste.cases) it(`paste: ${c.name}`, () => {
         expect(pasteEdits(editing.paste.rows, editing.paste.columns, ref(c.anchor), c.text, c.edits)).toEqual(c.expected)
+    })
+    for (const c of editing.anchor) it(`anchor: ${c.name}`, () => {
+        expect(pasteAnchor(c.selected, c.focus ? ref(c.focus) : undefined)).toEqual(c.expected ? ref(c.expected) : undefined)
     })
     for (const c of editing.edit) it(`edit: ${c.name}`, () => {
         expect(withEdit(c.edits, c.rowId, c.columnId, c.value, c.original)).toEqual(c.expected)

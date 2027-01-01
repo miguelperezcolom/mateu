@@ -32,7 +32,7 @@ import { tabPathIndex, tabPathRoute } from './core/reducer.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
 import {
   matrixCellKey, matrixEmptySelection, matrixSelectClick, matrixSelectToggle, matrixSelectExtend, matrixSelectDrag,
-  matrixSelectionEntries, matrixAcceptValue, matrixPasteEdits, matrixWithEdit, matrixToneByRules, matrixRowsMatchingFilter,
+  matrixSelectionEntries, matrixAcceptValue, matrixPasteAnchor, matrixPasteEdits, matrixWithEdit, matrixToneByRules, matrixRowsMatchingFilter,
 } from './matrixModel.mjs'
 import {
   matrixLayersOf, matrixVisibleLayers, matrixToggleLayer, matrixLayeredGrid, matrixDrawnEdits, matrixEditsByLayer,
@@ -466,6 +466,7 @@ let matrixCount = 0
   for (const c of matrixEditing.paste.cases) {
     check(`paste: ${c.name}`, () => assert.deepEqual(matrixPasteEdits(matrixEditing.paste.rows, matrixEditing.paste.columns, ref(c.anchor), c.text, c.edits), c.expected))
   }
+  for (const c of matrixEditing.anchor) check(`anchor: ${c.name}`, () => assert.deepEqual(matrixPasteAnchor(c.selected, c.focus && ref(c.focus)), c.expected && ref(c.expected)))
   for (const c of matrixEditing.edit) check(`edit: ${c.name}`, () => assert.deepEqual(matrixWithEdit(c.edits, c.rowId, c.columnId, c.value, c.original), c.expected))
   for (const c of matrixEditing.tones.cases) {
     check(`tone: ${c.name}`, () => assert.equal(matrixToneByRules(matrixEditing.tones.rules, c.value, c.row, c.column, c.fallback), c.expected))

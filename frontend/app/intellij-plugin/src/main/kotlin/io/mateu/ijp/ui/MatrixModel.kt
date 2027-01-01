@@ -172,6 +172,13 @@ object MatrixModel {
         return lines.map { it.split('\t') }
     }
 
+    /** Where a paste starts: the selection's top-left, unless the keyboard has moved to a cell out of it. */
+    fun pasteAnchor(selected: List<SelectionEntry>, focus: CellRef?): CellRef? {
+        val first = selected.firstOrNull()
+        val inside = focus == null || selected.any { it.rowId == focus.rowId && focus.columnId in it.columnIds }
+        return if (first != null && inside) CellRef(first.rowId, first.columnIds.first()) else focus
+    }
+
     /**
      * Pastes clipboard text with its top-left at [anchor], over the rows ON SCREEN (in order). A target
      * outside the grid, not editable, or whose value the editor refuses is skipped — its position

@@ -398,6 +398,23 @@ describe('the double-submit guard', () => {
         expect(sent).toHaveLength(2)
     })
 
+    it('a field changed while its action runs asks for it once more, with the last values', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'work-out' }], triggers: [{ type: TriggerType.OnValueChange, actionId: 'work-out' }] }), { adults: 1, child: 0 })
+        const change = (fieldId: string, value: unknown) =>
+            el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId, value } }))
+        change('adults', 2)
+        change('child', 7)
+        change('child', 8)
+        expect(sent).toHaveLength(1)
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'work-out' } }))
+        await new Promise((done) => setTimeout(done))
+        expect(sent).toHaveLength(2)
+        expect(sent[1].detail.componentState).toMatchObject({ adults: 2, child: 8 })
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'work-out' } }))
+        await new Promise((done) => setTimeout(done))
+        expect(sent).toHaveLength(2)
+    })
+
     it('the busy button: its busy label inside the pressed control, said once, and no veil for its run', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'save', busyLabel: 'Saving…' }] }))
         const button = document.createElement('button')

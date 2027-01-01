@@ -567,16 +567,13 @@ fun renderMatrixGrid(ctx: AppContext, metadata: JsonNode, gridId: String = ""): 
         )
     }
 
-    // Paste (batch mode): TSV from the selection's top-left cell, else the focused one.
+    // Paste (batch mode): TSV from the selection's top-left cell, else (or when the keyboard left it) the focused one.
     if (grid.batch) {
         val paste = { _: java.awt.event.ActionEvent ->
             val text = CopyPasteManager.getInstance().getContents<String>(DataFlavor.stringFlavor)
             val rl = rowLines()
             val focus = refAt(cells.selectionModel.leadSelectionIndex, cells.columnModel.selectionModel.leadSelectionIndex)
-            val selected = entries()
-            val inside = focus == null || selected.any { it.rowId == focus.rowId && focus.columnId in it.columnIds }
-            // the selection's top-left, unless the keyboard has moved to a cell out of it
-            val anchor = selected.firstOrNull()?.takeIf { inside }?.let { MatrixModel.CellRef(it.rowId, it.columnIds.first()) } ?: focus
+            val anchor = MatrixModel.pasteAnchor(entries(), focus)
             if (!text.isNullOrEmpty() && anchor != null) {
                 if (cells.isEditing) cells.cellEditor.cancelCellEditing()
                 val next = MatrixModel.pasteEdits(

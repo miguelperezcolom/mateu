@@ -2216,7 +2216,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             }
             if (exclusive) {
                 const key = pendingKey(this.id, action.id)
-                if (!pendingActions.begin(key)) { this._pressDropped(detail); flow?.settle('cancelled'); return }
+                if (!pendingActions.begin(key)) { this._changeWaits(detail); this._pressDropped(detail); flow?.settle('cancelled'); return }
                 this._pressStarts(detail)
                 const control = decorable(origin)
                 const busyLabel = detail._busyLabel ?? action.busyLabel
@@ -2287,6 +2287,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             const exclusive = !isIdempotentAction(detail.actionId, action?.idempotent)
             if (exclusive && !pendingActions.begin(pendingKey(this.id, detail.actionId))) {
                 // refused by its own double-submit guard: a flow waiting for it ends cancelled
+                this._changeWaits(detail)
                 this._pressDropped(detail)
                 flow?.settle('cancelled')
                 return
@@ -2507,6 +2508,26 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     /** When each of those runs started: its success retires a validation toast older than that. */
     private _pendingToastMarks = new Map<string, number>()
 
+    /** The OnValueChange actions asked for while the same action ran, with the field and the view they were asked from. */
+    private _changesWaiting = new Map<string, { origin: unknown, view: string | undefined }>()
+
+    /** A field changed while its action was running: the answer on its way is of the values before. It runs once more after it. */
+    private _changeWaits(detail: { actionId: string, _origin?: { kind?: string, fieldId?: string } }) {
+        if (detail._origin?.kind !== 'trigger' || !detail._origin.fieldId) return
+        this._changesWaiting.set(detail.actionId, { origin: detail._origin, view: viewKeyOf(this.component as ServerSideComponent | undefined) })
+    }
+
+    private _changeGoes(actionId: string) {
+        const waiting = this._changesWaiting.get(actionId)
+        if (!waiting) return
+        this._changesWaiting.delete(actionId)
+        // after the answer that ended has been applied
+        setTimeout(() => {
+            if (!this.isConnected || viewKeyOf(this.component as ServerSideComponent | undefined) !== waiting.view) return
+            this.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId, _origin: waiting.origin }, bubbles: true, composed: true }))
+        })
+    }
+
     /**
      * Releases the in-flight slot (and the control's busy state) for `actionId`, or for every
      * action of this component when no id is given — a cancellation carries none, and abandoning
@@ -2516,6 +2537,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const ids = actionId !== undefined ? [actionId] : Array.from(this._pendingOrigins.keys())
         ids.forEach(id => {
             pendingActions.end(pendingKey(this.id, id))
+            this._changeGoes(id)
             clearPending(this._pendingOrigins.get(id))
             this._pendingOrigins.delete(id)
             this._pendingToastMarks.delete(id)
@@ -2652,6 +2674,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const keys = key !== undefined ? [key] : Array.from(this._pendingRestWrites.keys())
         keys.forEach(k => {
             pendingActions.end(k)
+            this._changeGoes(k.slice(pendingKey(this.id, '').length))
             clearPending(this._pendingRestWrites.get(k))
             this._pendingRestWrites.delete(k)
         })
