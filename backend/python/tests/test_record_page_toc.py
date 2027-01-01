@@ -49,6 +49,8 @@ def pages(route: str) -> list[dict]:
             meta = node.get("metadata")
             if isinstance(meta, dict) and meta.get("type") == "Page":
                 found.append({"toc": meta.get("toc")})
+                if meta.get("pageWidth"):
+                    found.append({"onPage": meta["pageWidth"]})
             for v in node.values():
                 walk(v)
         elif isinstance(node, list):
@@ -64,3 +66,4 @@ def test_the_record_view_editor_and_creation_form_keep_the_declared_toc_and_widt
         found = pages(route)
         assert {"toc": False} in found, (route, found)
         assert {"pageWidth": "fullWidth"} in found, (route, found)
+        assert {"onPage": "fullWidth"} in found, (route, found)
