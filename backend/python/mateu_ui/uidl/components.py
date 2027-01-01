@@ -88,6 +88,30 @@ class Card(Component):
 
 
 @dataclass(frozen=True)
+class Code(Component):
+    """A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button. A ``${…}``
+    in it is code, never a template. With ``before`` it shows what changed from that text to ``code``.
+
+    ``language`` (none: what the extension of ``file_name`` says), ``first_line`` is the number of the first line
+    (0 reads as 1), ``wrap_lines`` goes on below instead of scrolling, and with a ``line_action_id`` each line's
+    number runs that action with ``_line`` (and, in a difference, ``_side``). Experimental.
+    (Mirrors ``io.mateu.uidl.data.Code``.)
+    """
+
+    code: str | None = ""
+    language: str | None = None
+    file_name: str | None = None
+    before: str | None = None
+    line_numbers: bool = False
+    first_line: int = 0
+    wrap_lines: bool = False
+    line_action_id: str | None = None
+    id: str | None = None
+    style: str | None = None
+    css_classes: str | None = None
+
+
+@dataclass(frozen=True)
 class Markdown(Component):
     """Formatted text written in Markdown."""
 
@@ -882,6 +906,9 @@ class KanbanColumn:
     title: str | None = None
     color: str | None = None
     cards: tuple[KanbanCard, ...] = ()
+    #: How many cards it should hold (its work-in-progress limit): the header says ``3/5``. The board
+    #: tells; refusing the move that goes past it is the action's.
+    limit: int | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "cards", tuple(self.cards))
@@ -3276,6 +3303,7 @@ __all__ = [
     "Image",
     "ListingColumn",
     "ListingComponent",
+    "Code",
     "Markdown",
     "Notice",
     "Popover",

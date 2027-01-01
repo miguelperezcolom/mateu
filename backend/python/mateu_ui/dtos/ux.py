@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import Field
+from pydantic import Field, model_serializer
 
 from .base import Wire
 
@@ -30,6 +30,14 @@ class KanbanColumnRecord(Wire):
     title: str | None = None
     color: str | None = None
     cards: list[KanbanCardRecord] = Field(default_factory=list)
+    limit: int | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_no_limit(self, handler):
+        data = handler(self)
+        if isinstance(data, dict) and data.get("limit", 0) is None:
+            del data["limit"]
+        return data
 
 
 class KanbanMetadata(Wire):

@@ -725,16 +725,18 @@ def ai(
     return deco
 
 
-def app_context(label: str = "") -> Callable:
+def app_context(label: str = "", default_value: str = "") -> Callable:
     """Application-level context selector on the app header (the active hotel, the company…).
 
     Put it on a zero-arg method of the app class returning the options (a list of
     ``Option(value=…, label=…)`` objects or ``(value, label)`` tuples), or annotate the method's
     return type as an Enum (its members become the options). The picked value is sent in the app
-    state of every request under the method's name."""
+    state of every request under the method's name. ``default_value`` is the option taken while the user has
+    picked none (an enum member's name, or one of the options' values); empty: the selector starts empty."""
 
     def deco(fn):
         setattr(fn, "__mateu_app_context__", label)
+        setattr(fn, "__mateu_app_context_default__", default_value)
         return fn
 
     return deco

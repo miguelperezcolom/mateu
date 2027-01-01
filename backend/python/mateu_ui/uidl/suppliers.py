@@ -536,6 +536,8 @@ class AppContextSelector:
     label: str | None = None
     options: list = dataclass_field(default_factory=list)
     options_source: object | None = None
+    #: The option taken while the user has picked none.
+    default_value: object | None = None
 
 
 @dataclass(frozen=True)

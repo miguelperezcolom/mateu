@@ -335,6 +335,7 @@ class AppMapperMixin(MixinBase):
                 self, s.field_name.strip(), text(s.label),
                 [(getattr(o, "value", None), getattr(o, "label", None)) for o in s.options or []],
                 s.options_source,
+                s.default_value,
             )
             for s in shell.context_selectors or []
             if text(s.field_name) is not None
@@ -644,7 +645,8 @@ class AppMapperMixin(MixinBase):
                     _log.warning("map_context_selectors failed, falling back (%s)", e)
                     options = []
             selectors.append(
-                AppContextSelector(field_name=name, label=label, options=options)
+                AppContextSelector(field_name=name, label=label, options=options,
+                                   default_value=getattr(fn, "__mateu_app_context_default__", "") or None)
             )
         return selectors
 
