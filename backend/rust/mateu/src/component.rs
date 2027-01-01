@@ -307,6 +307,12 @@ components! {
     Chat(sse_url: String) { upload_url: String, }
     MessageList(items: Vec<wire::MessageListItemDto>) {}
     MessageInput(action_id: String) {}
+    /// A piece of code as it is written: monospaced, in colour, with a Copy button; a `${…}` in it is code. With
+    /// `before` it shows what changed from that text to `code`; with a `line_action_id` each line's number runs that
+    /// action with `_line` (and, in a difference, `_side`). `first_line` numbers the first line (0 reads as 1).
+    Code(code: String) {
+        language: String, file_name: String, before: String, line_numbers: bool, first_line: i64, wrap_lines: bool, line_action_id: String,
+    }
     NotFound(title: String) { message: String, back_route: String, back_label: String, }
     CookieConsent(message: String) {
         dismiss: String, learn_more: String, learn_more_link: String, position: String, cookie_name: String,

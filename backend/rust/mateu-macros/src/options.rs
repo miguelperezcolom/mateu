@@ -186,7 +186,7 @@ pub const METHOD: Table = &[
     ("view_toolbar_button", Struct("ViewToolbarButton", &["label"])),
     ("wizard_completion", Struct("WizardCompletion", &["label"])),
     ("menu_item", Struct("MenuItem", &["label"])),
-    ("app_context", Struct("AppContext", &["label"])),
+    ("app_context", Struct("AppContext", &["label", "default_value"])),
     ("banner", Struct("Banner", &["theme", "title"])),
     ("rest_action", Struct("RestAction", &["source"])),
     ("kpi", Value),

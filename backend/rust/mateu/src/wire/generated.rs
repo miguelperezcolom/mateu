@@ -105,6 +105,7 @@ wire_object! { AnchorDto "Anchor" {
 } }
 
 wire_object! { AppContextSelectorDto {
+    default_value "defaultValue": Value,
     field_name "fieldName": String,
     label "label": String,
     options "options": Vec<OptionDto>,
@@ -517,6 +518,17 @@ wire_object! { ClientSideComponentDto "ClientSide" {
     style "style": String,
 } }
 
+wire_object! { CodeDto "Code" {
+    before "before": String,
+    code "code": String,
+    file_name "fileName": String,
+    first_line "firstLine": i64,
+    language "language": String,
+    line_action_id "lineActionId": String,
+    line_numbers "lineNumbers": bool,
+    wrap_lines "wrapLines": bool,
+} }
+
 wire_object! { CommentDto {
     author "author": String,
     avatar "avatar": String,
@@ -575,6 +587,7 @@ wire_union! { ComponentMetadataDto {
     Chart(ChartDto),
     Chat(ChatDto),
     Checklist(ChecklistDto),
+    Code(CodeDto),
     CommentThread(CommentThreadDto),
     ComparisonCard(ComparisonCardDto),
     ConfirmDialog(ConfirmDialogDto),
@@ -1317,6 +1330,7 @@ wire_object! { KanbanColumnDto {
     cards "cards": Vec<KanbanCardDto>,
     color "color": String,
     id "id": String,
+    limit "limit": i64,
     title "title": String,
 } }
 

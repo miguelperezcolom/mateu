@@ -645,5 +645,9 @@ options! {
         /// The address of another Mateu application, whose menu goes here. The ones below are only of it.
         remote: Option<String>, path: Option<String>, consumed_route: Option<String>, server_side_type: Option<String>, explode: bool, hidden: bool,
     }
-    AppContext { label: Option<String>, }
+    AppContext {
+        label: Option<String>,
+        /// The option taken while the user has picked none: a choice's value. None: the selector starts empty.
+        default_value: Option<String>,
+    }
 }

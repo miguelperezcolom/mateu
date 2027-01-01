@@ -207,7 +207,50 @@ drawn!(FluentCrudlOptionsPage => Listing::new("orders")
     .drag_type("order")
     .rows_selection_enabled(true));
 
+#[ui("/conformance/code", title = "Code")]
+struct CodePage {
+    file: Component,
+    change: Component,
+}
+
+impl Default for CodePage {
+    fn default() -> Self {
+        Self {
+            file: Code::new("{\n  \"hotel\": \"${state.hotel} <b>\"\n}\n")
+                .id("file")
+                .file_name("src/rates.json")
+                .line_numbers(true)
+                .first_line(41)
+                .line_action_id("comment")
+                .into(),
+            change: Code::new("rooms: 125\n").id("change").language("yaml").before("rooms: 120\n").wrap_lines(true).into(),
+        }
+    }
+}
+
+#[actions]
+impl CodePage {
+    #[action]
+    fn comment(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/kanban-column-limit", title = "Board")]
+struct LimitedBoard {
+    board: Component,
+}
+
+impl Default for LimitedBoard {
+    fn default() -> Self {
+        let column = |id: &str, title: &str| wire::KanbanColumnDto::new().id(id).title(title).cards(vec![]);
+        Self { board: wire::KanbanDto::new().columns(vec![column("doing", "Doing").limit(1), column("done", "Done")]).into() }
+    }
+}
+
 cases! {
+    "code" => CodePage,
+    "kanban-column-limit" => LimitedBoard,
     "notice" => NoticePage,
     "field-hints" => FieldHintsPage,
     "status-list" => StatusListPage,

@@ -179,6 +179,28 @@ impl Drawing<'_> {
         inside.view_inside(page)
     }
 
+    /// The components of a page that holds nothing else, each drawn as it is: no form to lay out. None when it has any
+    /// data, or a field says how it goes in one.
+    fn bare_components(&self, page: &dyn Model) -> Option<Vec<Value>> {
+        let fields = &page.meta().fields;
+        let bare = |f: &FieldMeta| {
+            matches!(f.kind, Kind::Component)
+                && f.label.is_none()
+                && f.hidden.is_none()
+                && f.colspan.is_none()
+                && f.section.is_none()
+                && f.tab.is_none()
+                && f.panel.is_none()
+                && f.content_slot.is_none()
+                && !(f.widget || f.page_header || f.page_footer || f.page_avatar)
+        };
+        if fields.is_empty() || !fields.iter().all(bare) {
+            return None;
+        }
+        let seen = fields.iter().filter(|f| self.visible(f));
+        Some(seen.filter_map(|f| Some(self.map_component(page.field(f.id)?.component()?))).collect())
+    }
+
     fn view_inside(&self, page: &dyn Model) -> Value {
         let (meta, hooks) = (page.meta(), page.hooks());
         let title = self.title_of(page);
@@ -212,7 +234,7 @@ impl Drawing<'_> {
         let mut children = match (&tree, authored) {
             (_, Some(authored)) => vec![self.drawn_by(authored, page)],
             (Some(tree), _) => vec![self.map_component(tree)],
-            _ => self.form_cards(page, false),
+            _ => self.bare_components(page).unwrap_or_else(|| self.form_cards(page, false)),
         };
         if let Some(banner) = meta.welcome_banner.as_ref().filter(|_| authored.is_none()) {
             let hero = super::forms::hero(json!({

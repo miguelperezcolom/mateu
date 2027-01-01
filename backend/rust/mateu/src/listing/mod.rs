@@ -160,6 +160,11 @@ pub trait Deletable: List {
 pub struct ListLook {
     /// The actions on the selected rows, in a bar over them.
     pub bulk_bar: bool,
+    /// The next page comes when the user reaches the end of the rows, instead of a pager: for a list that is read on
+    /// and on. `search` is called page by page either way.
+    pub infinite_scrolling: bool,
+    /// It opens empty and searches when the user asks, not as it opens.
+    pub waits_for_search: bool,
     pub page_size: Option<u32>,
     /// `table`, `list`, `cards`, `masterDetail` or `auto`.
     pub grid_layout: Option<String>,

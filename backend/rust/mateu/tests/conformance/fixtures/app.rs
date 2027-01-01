@@ -84,6 +84,28 @@ impl ContextApp {
     fn home(&self) {}
 }
 
+#[derive(Choices, Clone, Debug)]
+enum City {
+    #[choice("palma")]
+    Palma,
+    #[choice("madrid")]
+    Madrid,
+}
+
+#[ui("/conformance/app-context-default", app = "Context default")]
+#[derive(Default)]
+struct ContextDefaultApp {}
+
+#[actions]
+impl ContextDefaultApp {
+    #[app_context(label = "City", default_value = "madrid")]
+    fn city(&self) -> City {
+        City::Madrid
+    }
+    #[menu_item("Home")]
+    fn home(&self) {}
+}
+
 #[ui("/conformance/app-header-actions", app = "Header actions")]
 #[derive(Default)]
 struct HeaderActionsApp {}
@@ -236,6 +258,7 @@ cases! {
     "card-menu" => CardMenuApp,
     "app-extras" => ExtrasApp,
     "app-context" => ContextApp,
+    "app-context-default" => ContextDefaultApp,
     "app-header-actions" => HeaderActionsApp,
     "app-no-home-content" => NoHomeApp,
     "app-branding" => BrandedApp,
