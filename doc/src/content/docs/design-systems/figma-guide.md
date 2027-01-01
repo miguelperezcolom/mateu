@@ -154,7 +154,7 @@ the choices there, separated by commas:
 - The value is what the form keeps and sends when the user picks the option.
 - Left as it comes (it shows `options`, its own name), the field has no options of its own; a
   developer can still give it some in the YAML (`options:` or `optionsSource:`).
-- The option texts the component draws (the RadioGroup's "Opción A / Opción B", the Select's "Value")
+- The option texts the component draws (the RadioGroup's "Option A / Option B", the Select's "Value")
   are only a picture: they are never read.
 
 The converter warns about an item it cannot read (`a=` with no label, a label with no letters or
