@@ -30,14 +30,18 @@ export interface LastInput {
 let lastInput: LastInput | undefined
 let forcedKind: ActionTriggerKind | undefined
 let installed = false
+let inputs = 0
+
+/** How many real clicks and keys the person has made: a request after a new one is theirs, not a loop's. */
+export const userInputCount = (): number => inputs
 
 /** Remembers the user's last click/key (capture phase, so no component can hide it). */
 export function installActionOriginTracker(doc: Document = document): void {
     if (installed) return
     installed = true
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
-    doc.addEventListener('click', () => { lastInput = { kind: 'pointer', at: now() } }, true)
-    doc.addEventListener('keydown', () => { lastInput = { kind: 'keyboard', at: now() } }, true)
+    doc.addEventListener('click', (e) => { if (e.isTrusted) inputs++; lastInput = { kind: 'pointer', at: now() } }, true)
+    doc.addEventListener('keydown', (e) => { if (e.isTrusted) inputs++; lastInput = { kind: 'keyboard', at: now() } }, true)
 }
 
 /** Runs `body` with every action it requests marked as `kind` (an agent's operations). */

@@ -36,7 +36,7 @@ import './mateu-chart'
 import './mateu-bpmn'
 import './mateu-debug-overlay'
 import { shortcutMatchesEvent } from './shortcuts'
-import { isCharacterKeyShortcut, singleKeyShortcutsOn } from './appShortcuts'
+import { isCharacterKeyShortcut, isTypingTarget, singleKeyShortcutsOn } from './appShortcuts'
 import { resolveComponentState } from './common'
 import { collectHostSaveIslands, hostSaveIslandComponents, withIslands } from './hostSaveIslands'
 import { dismissKeyedToast, notify as showToast, toastMark, VALIDATION_TOAST } from "@application/Notifier.ts";
@@ -2393,7 +2393,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             const callbackToken = this.callbackToken
                             // (a tick of the view that scheduled it only — see the AutoSave timer)
                             const view = viewKeyOf(serverSideComponent)
-                            setTimeout(() => {
+                            const later = (run: () => void) => trigger.actionId === trigger.calledActionId
+                                ? this.pollLater(trigger.actionId, run, trigger.timeoutMillis)
+                                : setTimeout(run, trigger.timeoutMillis)
+                            later(() => {
                                 if (!this.isConnected
                                     || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
@@ -2405,7 +2408,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                                     bubbles: true,
                                     composed: true
                                 }))
-                            }, trigger.timeoutMillis)
+                            })
                         } else {
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                 detail: {
@@ -2684,6 +2687,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     private _shortcutMatchesEvent(shortcut: string, e: KeyboardEvent): boolean {
         // WCAG 2.1.4: a one-character shortcut stays quiet once the user switched those off
         if (isCharacterKeyShortcut(shortcut) && !singleKeyShortcutsOn()) return false
+        // and never takes a letter the person is writing in a field
+        if (isCharacterKeyShortcut(shortcut) && isTypingTarget(document.activeElement)) return false
         return shortcutMatchesEvent(shortcut, e)
     }
 

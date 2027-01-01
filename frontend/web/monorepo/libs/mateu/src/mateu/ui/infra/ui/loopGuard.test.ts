@@ -23,6 +23,12 @@ describe('loopGuard', () => {
     expect(blockedAt).toBe(11);
   });
 
+  it('a request per key the person presses is not a loop; the same ones with no key in between are', () => {
+    for (let key = 1; key <= 40; key++) expect(loopGuard.check('sig-a', 1000 + key, key).blocked).toBe(false);
+    const after = Array.from({ length: 12 }, (_, i) => loopGuard.check('sig-a', 1100 + i, 40).blocked);
+    expect(after.indexOf(true)).toBe(11);
+  });
+
   it('reports the loop only once per burst (firstTrip)', () => {
     let firstTrips = 0;
     let blocks = 0;

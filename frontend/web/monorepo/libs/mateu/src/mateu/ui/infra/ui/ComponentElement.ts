@@ -512,10 +512,25 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
      * an element filled by a fragment (its id is the fragment's TARGET, the component carries the
      * server's fresh uuid), so those polls never ran and nothing said so.
      */
+    /** The next round of each polling action. */
+    private _pollTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+    /**
+     * One round waiting per action: a view drawn again (an action answering `this`) starts its
+     * polling over, and the round that was waiting would go on beside it, one more per redraw.
+     */
+    protected pollLater(actionId: string, run: () => void, millis: number) {
+        clearTimeout(this._pollTimers.get(actionId))
+        this._pollTimers.set(actionId, setTimeout(() => {
+            this._pollTimers.delete(actionId)
+            run()
+        }, millis))
+    }
+
     scheduleOnload = (onloadTrigger: OnLoadTrigger) => {
         const callbackToken = this.callbackToken
         const scheduledFor = (this.component as ServerSideComponent | undefined)?.serverSideType
-        setTimeout(() => {
+        this.pollLater(onloadTrigger.actionId, () => {
             if (!this.isConnected
                 || (this.component as ServerSideComponent | undefined)?.serverSideType !== scheduledFor) {
                 return
