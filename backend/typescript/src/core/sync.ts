@@ -1,6 +1,7 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { isRowActionType, offeringList, ROW_ACTION_PREFIX, rowLists } from "./rowButtons.js";
 import { aboutToRun, COMMAND, REQUIRED_TEXT, REQUIRED_TITLE, StepUpRequired, VERIFY_ACTION, verifyStepUp, withStepUp, type StepUpSettings } from "./stepUp.js";
 import { deliverPush, PUSH_ACTIONS, pushAction, pushOwner } from "./push.js";
 import { InMemoryPushTokenStore, PushNotifications, type PushMessage, type PushSender, type PushTokenStore } from "../uidl/push.js";
@@ -23,8 +24,8 @@ import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate, MenuItemOptions } from "../uidl/decorators.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
-import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
-import { ActionPanel, Component } from "../uidl/components.js";
+import { MateuForbiddenException, Message, PageBanner, PageBanners, RecordNotFound, UICommand, UserFacingException } from "../uidl/messages.js";
+import { ActionPanel, Component, NotFound } from "../uidl/components.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { consoleLogger, type Logger } from "./errors.js";
 import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
@@ -302,6 +303,9 @@ export class SyncHandler {
     try {
       return await withStepUp(rq, this.stepUp, () => this.answer(rq));
     } catch (held) {
+      // any other route that loads what does not exist (a view's hydrate)
+      if (held instanceof RecordNotFound && (!rq.actionId || rq.actionId === "__load__"))
+        return this.notFoundPage(held, trimSlashes(String(rq.route ?? "").split("?")[0]!).split("/").slice(0, -1).join("/"), rq);
       if (!(held instanceof StepUpRequired)) throw held;
       // a held action did not run: the renderer asks the user (the message is for one that cannot)
       return increment({
@@ -309,6 +313,19 @@ export class SyncHandler {
         messages: [wireMessage({ variant: "warning", position: "middle", title: REQUIRED_TITLE, text: REQUIRED_TEXT, duration: 0 })],
       });
     }
+  }
+
+  /** The page for a record that is not there (Java's NotFoundPage), with the way back. */
+  notFoundPage(missing: RecordNotFound, baseRoute: string, rq: RunActionRq): Increment {
+    const title = missing.heading ?? `${this.mapper.T("Not found")}: ${missing.recordId}`;
+    const page = new NotFound({
+      id: "not-found",
+      title,
+      message: this.mapper.T("It may have been deleted, or the link is wrong."),
+      backRoute: `/${trimSlashes(baseRoute)}`,
+      backLabel: this.mapper.T("Go back"),
+    });
+    return this.fragmentResponse(title, this.mapper.mapComponent(page) as unknown as Json, rq);
   }
 
   private async answer(rq: RunActionRq): Promise<Increment> {
@@ -791,7 +808,7 @@ export class SyncHandler {
         }
         return;
       }
-      if (!(f.name in state)) return;
+      if (!(f.name in state) || isRowActionType(f.type)) return; // a row's buttons are the server's
       const raw = state[f.name];
       const rowType = this.mapper.gridRowType(f);
       if (rowType) {
@@ -1002,6 +1019,7 @@ export class SyncHandler {
     const ext = await this.ext.action(type, instance, rq, options);
     if (ext) return ext;
     if (isLookupSearch(actionId)) return answerLookup(this, rq, instance);
+    if (actionId.startsWith(ROW_ACTION_PREFIX) && rowLists(type).length) return this.runFormRowAction(type, instance, rq, options);
     const fn = this.resolveAction(type, actionId, () => this.advertisedIds(type, instance));
     if (!fn) {
       this.logger.warn(`Unknown action '${actionId.slice(0, 120)}' on ${typeName(type)}`);
@@ -1024,6 +1042,26 @@ export class SyncHandler {
       await saveHostSaveIslands(this, islands, rq);
     }
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
+    return this.afterAction(type, instance, rq, result, options);
+  }
+
+  /** A row button of one of the form's own lists: the method the rows, as the server builds them, have a
+   *  button for (or one declared as an action), run with the clicked row. */
+  async runFormRowAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions): Promise<Increment> {
+    const name = rq.actionId!.slice(ROW_ACTION_PREFIX.length);
+    const fresh = this.newInstance(type as never) as object;
+    this.hydrated(fresh);
+    const rowType = offeringList(fresh, name) ?? rowLists(type)[0]!.rowType;
+    const fn = this.resolveAction(type, name, () => (offeringList(fresh, name) ? new Set([name]) : new Set()));
+    if (!fn) throw new MateuForbiddenException(`no such action '${rq.actionId!.slice(0, 120)}' on ${typeName(type)}`);
+    const markers = methodMarkers(type, fn.name) ?? {};
+    this.ensureMayInvoke(markers, rq.actionId!);
+    ensureEnabled(instance, markers, rq.actionId!, rq);
+    aboutToRun(type, markers, rq.actionId!);
+    const row = new (rowType as new () => object)();
+    const clicked = rq.parameters?.["_clickedRow"];
+    if (clicked && typeof clicked === "object") this.bindState(row, clicked as Json, { record: true });
+    const result = await fn.call(instance, row, this.actionRequest(rq));
     return this.afterAction(type, instance, rq, result, options);
   }
 
@@ -1415,7 +1453,6 @@ function walkIds(node: unknown, ids: Set<string>, depth = 0): void {
 
 export { normalizeRoute };
 
-const ROW_ACTION_PREFIX = "action-on-row-";
 
 /**
  * An ActionPanel an ACTION answered with: it opens at once as a layer (`overlay`, no trigger).

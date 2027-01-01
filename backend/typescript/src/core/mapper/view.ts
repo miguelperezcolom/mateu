@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { ADVERTISED as ROW_ADVERTISED, rowLists } from "../rowButtons.js";
 import { declaredSource, proxyActions, refuseRestMarker, restActionWire, sourceForClient } from "../declaredSources.js";
 import { nestedLookupActions } from "../lookups.js";
 import { mayReadField, readableState } from "../fieldAccess.js";
@@ -171,6 +172,8 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   const nestedActions = [...nestedFormActions(mapper, cls, instance), ...nestedLookupActions(mapper, cls, instance)];
   if (nestedActions.length) fieldActions = [...nestedActions, ...fieldActions.filter((a) => nestedActions.every((b) => b["id"] !== a["id"]))];
   actions = [...fieldActions, ...actions.filter((a) => fieldActions.every((b) => b["id"] !== a["id"]))];
+  // the row buttons (ColumnAction) of the form's own lists: unadvertised, the browser drops the click
+  if (rowLists(cls).length) actions.push({ id: ROW_ADVERTISED, validationRequired: false });
   if (classMarker(cls, "autoSave")) {
     actions = [...fieldActions, { id: "*", validationRequired: false }, ...actions.slice(fieldActions.length)];
   }

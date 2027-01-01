@@ -4,6 +4,7 @@
 // says it (`eyesOnly`, `readOnlyUnless`, `disabledUnless`), or a definition file that is of the class. A value with
 // something like that inside, at any depth, is never taken whole from the request. Each object is laid over the
 // server's: a field over the object there, a map key by key, a list row by row (`rowsOver`).
+import { hasRowActions } from "./rowButtons.js";
 import type { Json } from "../dtos/build.js";
 import { UserFacingException } from "../uidl/messages.js";
 import { classMarker } from "../uidl/meta.js";
@@ -130,6 +131,8 @@ function has(value: unknown, ask: Ask, seen: Set<object>, clear: Set<Function>):
 /** Whether a value holds, at any depth, something the caller may not read or change: by the class its type names,
  *  or by the real ones of what the server has there. */
 export function keeps(mapper: Mapper, type: FieldType | undefined, held: unknown): boolean {
+  // the rows of a list with buttons keep the server's buttons
+  if (type?.kind === "list" && type.of.kind === "class" && hasRowActions(type.of.cls)) return true;
   if (keepsFromThem(mapper, type, held)) return true;
   return saves() && (declares(typeIn(type), inAForm, new Set()) || has(held, inAForm, new Set(), new Set()));
 }

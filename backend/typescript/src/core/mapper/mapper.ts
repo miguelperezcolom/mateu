@@ -1,6 +1,8 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { isRowActionType } from "../rowButtons.js";
+import { ColumnAction, ColumnActionGroup } from "../../uidl/rowActions.js";
 import type { LinkSupplier } from "../../uidl/components.js";
 import { declaredSource, sourceForClient } from "../declaredSources.js";
 import { Exporters } from "../export.js";
@@ -745,7 +747,7 @@ export class Mapper {
       if (!this.visible(c)) continue;
       if (c.marker("hidden") === true) continue;
       if (c.type.kind === "list") continue;
-      const editable = inline && !(c.has("readOnly") || c.has("hiddenInEditor") || c.has("generatedValue"));
+      const editable = inline && !isRowActionType(c.type) && !(c.has("readOnly") || c.has("hiddenInEditor") || c.has("generatedValue"));
       const supplied = editable ? this.fieldOptions(c, instance).filter(() => c.type.kind !== "enum") : [];
       const primary = c.marker<{ caption?: string; leading?: string }>("primaryColumn");
       const dataType = listingDataType(c.type);
@@ -899,7 +901,8 @@ export class Mapper {
     // in view mode) — not a class merely declaring readOnly: @foldoutDetail only draws record views
     const recordView = readOnly;
     readOnly = readOnly || classMarker<boolean>(cls, "readOnly") === true;
-    const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")));
+    // a row's buttons are not a field of its editor
+    const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")) && !isRowActionType(f.type));
     // a form WITHOUT sections is one tab strip; with sections, a tab groups the fields of ITS
     // section only (Java's SectionFormRenderer → FormLayoutBuilder per section)
     if (!fields.some((f) => f.has("section")) && fields.some((f) => f.has("tab") || isSubresource(f))) {
@@ -1321,6 +1324,11 @@ export class Mapper {
     for (const c of viewFields(rowType)) {
       if (!mayReadIn((item as object | null)?.constructor, c)) continue;
       const v = (item as Json | null)?.[c.name];
+      // a row's buttons travel as they are
+      if (v instanceof ColumnAction || v instanceof ColumnActionGroup) {
+        out[c.name] = { ...v };
+        continue;
+      }
       out[c.name] = c.type.kind === "class" && v ? this.formInitialData(c.type.cls, v as object) : readable(this, c.type, v, (w) => rowCell(c.type, w));
     }
     return out;
