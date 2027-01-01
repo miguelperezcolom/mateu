@@ -59,7 +59,8 @@ class AppContextSyncTest {
     @AppContext(label = "Hotel")
     HotelPicker hotel;
 
-    @AppContext Environment environment;
+    @AppContext(defaultValue = "PRODUCTION")
+    Environment environment;
   }
 
   /** A ROOT app ("" route, like most real apps): the search action must dispatch here too. */
@@ -126,6 +127,9 @@ class AppContextSyncTest {
     assertThat(environment.options())
         .extracting(io.mateu.dtos.OptionDto::value)
         .containsExactly("STAGING", "PRODUCTION");
+    assertThat(selectors)
+        .extracting(io.mateu.dtos.AppContextSelectorDto::defaultValue)
+        .containsExactly(null, "PRODUCTION");
   }
 
   @Test

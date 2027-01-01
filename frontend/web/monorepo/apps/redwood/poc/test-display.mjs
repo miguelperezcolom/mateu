@@ -121,6 +121,7 @@ test('Kanban: columns with counts and tones; clickable cards send _clickedCard',
     { id: 'a', title: 'A', badge: 'P1', color: 'danger', actionId: 'open' }, { id: 'b', title: 'B' }] }] })
   const col = k.columns[0]
   assert.equal(col.countText, '2')
+  assert.equal(kanbanAtomOf({ columns: [{ title: 'Doing', limit: 3, cards: [{ id: 'a' }] }] }).columns[0].countText, '1/3')
   assert.match(col.headerClass, /mateu-tone-warning/)
   assert.deepEqual([col.cards[0].clickable, col.cards[1].clickable, col.cards[1].plain], [true, false, true])
   assert.equal(col.cards[0].parameters._clickedCard.id, 'a')

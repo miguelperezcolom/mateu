@@ -42,6 +42,21 @@ export const writeAppContext = (fieldName: string, value: unknown, label?: strin
     write(LABELS_KEY, labels)
 }
 
+/**
+ * A selector with a default and nothing picked takes the default, as if the user had picked it: the
+ * header shows it and every request carries it. Done as the shell arrives, before its first screen
+ * is asked for.
+ */
+export const takeAppContextDefaults = (
+    selectors: { fieldName: string, options?: { value: unknown, label: string }[], defaultValue?: unknown }[] | undefined,
+) => {
+    for (const { fieldName, options, defaultValue } of selectors ?? []) {
+        if (defaultValue === undefined || defaultValue === null || defaultValue === '') continue
+        if (readAppContext()[fieldName] !== undefined) continue
+        writeAppContext(fieldName, defaultValue, options?.find(o => String(o.value) === String(defaultValue))?.label)
+    }
+}
+
 // Cross-tab sync: when ANOTHER tab of the same origin changes the context, reload so this tab
 // rebuilds against the new value too ('storage' only fires in the tabs that did NOT write).
 let watcherInstalled = false

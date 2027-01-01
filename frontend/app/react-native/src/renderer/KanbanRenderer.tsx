@@ -17,6 +17,7 @@ import { interpolate, interpolateUrl } from '../core/expressions';
 import {
   BoardCard, BoardColumn, ColumnGeometry, DropTarget, KanbanMove, cardRouteOf, cardsFromRows, dropTargetOf, edgeScrollStep,
   boardHeight, itemsOf, moveCard, moveOfDrop, moveParameters, movesOf,
+  cardCount, overLimit,
 } from '../core/kanban';
 import { fetchExternalJson, restSourceCallOf } from '../core/restFetch';
 import { isExternalRoute } from '../core/rowOpen';
@@ -273,7 +274,7 @@ export function KanbanRenderer({ component }: { component: unknown }) {
               }}>
               <View style={[styles.head, { borderBottomColor: col.color ?? theme.border }]}>
                 <Text style={styles.title} numberOfLines={1}>{col.title ?? ''}</Text>
-                <Text style={styles.count}>{col.cards?.length ?? 0}</Text>
+                <Text style={[styles.count, overLimit(col) && styles.countOver]}>{cardCount(col)}</Text>
               </View>
               <ScrollView ref={(r) => { lists.current[id] = r; }} nestedScrollEnabled scrollEnabled={!drag} style={styles.list} contentContainerStyle={styles.listContent}
                 showsVerticalScrollIndicator={false} scrollEventThrottle={16}
@@ -378,6 +379,7 @@ const styles = themed(() => StyleSheet.create({
   columnTarget: { backgroundColor: theme.primaryContainer },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 6, marginBottom: 8, borderBottomWidth: 2 },
   title: { fontWeight: '600', flex: 1, color: theme.ink },
+  countOver: { fontWeight: '700', color: theme.danger },
   count: { fontSize: 12, color: theme.onPrimaryContainer, backgroundColor: theme.primaryContainer, borderRadius: 999, paddingHorizontal: 8, overflow: 'hidden' },
   list: { flex: 1 },
   listContent: { gap: 8, paddingBottom: 8, flexGrow: 1 },

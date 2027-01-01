@@ -98,7 +98,7 @@ export function kanbanAtomOf(m, interp = (x) => x, ctx = null, id = '') {
       return {
         columnId: str(col.id),
         title: titleOf(col),
-        countText: String(cards.length),
+        countText: String(cards.length) + (col.limit ? '/' + col.limit : ''),
         headerClass: 'mateu-kanban-head' + (tone ? ' mateu-tone-' + tone : ''),
         headerStyle: color ? { borderTopColor: color } : {},
         cards: keyed(cards.map((card, index) => {

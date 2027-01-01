@@ -16,11 +16,21 @@ import lombok.Builder;
  * @param optionsSource where to fetch the choices instead: a REST source (usually a {@code
  *     sources.yaml} reference), read with its {@code itemsPath}/{@code valuePath}/{@code labelPath}
  *     — by the browser for a direct source, through the server for a proxied one
+ * @param defaultValue the option taken while the user has picked none
  */
 @Builder
 @Experimental("YAML app shell extras (since 3.0)")
 public record AppContextSelector(
-    String fieldName, String label, List<Option> options, RestDataSource optionsSource) {
+    String fieldName,
+    String label,
+    List<Option> options,
+    RestDataSource optionsSource,
+    Object defaultValue) {
+
+  public AppContextSelector(
+      String fieldName, String label, List<Option> options, RestDataSource optionsSource) {
+    this(fieldName, label, options, optionsSource, null);
+  }
 
   public AppContextSelector {
     options = options != null ? options : List.of();

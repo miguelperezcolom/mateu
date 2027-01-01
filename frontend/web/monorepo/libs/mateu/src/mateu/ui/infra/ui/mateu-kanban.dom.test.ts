@@ -28,6 +28,12 @@ describe('mateu-kanban', () => {
         expect(el.shadowRoot!.querySelector('.move')).toBeNull()
     })
 
+    it('a column with a limit says how many of how many, and when it goes past it', async () => {
+        const el = await mount({ columns: [{ ...columns[0], limit: 1 }, { ...columns[1], limit: 3 }, { id: 'x', title: 'Free', cards: [] }] })
+        const counts = [...el.shadowRoot!.querySelectorAll('.count')]
+        expect(counts.map(c => [c.textContent, c.classList.contains('over')])).toEqual([['2/1', true], ['0/3', false], ['0', false]])
+    })
+
     it('moves a card from the keyboard menu at once and sends where it went', async () => {
         const el = await mount({ columns, moveActionId: 'moveTask' })
         const sent: any[] = []

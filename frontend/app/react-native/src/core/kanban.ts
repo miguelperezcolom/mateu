@@ -33,6 +33,13 @@ export interface KanbanMove {
   toIndex: number;
 }
 
+/** What a column's header counts: `3`, or `3/5` when the column has a limit. */
+export const cardCount = (column: KanbanColumn): string =>
+  `${column.cards?.length ?? 0}${column.limit ? `/${column.limit}` : ''}`;
+
+/** A column holding more cards than its limit. */
+export const overLimit = (column: KanbanColumn): boolean => !!column.limit && (column.cards?.length ?? 0) > column.limit;
+
 const valueAt = (row: unknown, path: string): unknown =>
   path.split('.').reduce<unknown>((v, k) => (v != null && typeof v === 'object' ? (v as Dict)[k] : undefined), row);
 

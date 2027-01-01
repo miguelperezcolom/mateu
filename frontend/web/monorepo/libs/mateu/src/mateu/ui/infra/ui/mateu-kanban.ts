@@ -143,6 +143,11 @@ export class MateuKanban extends LitElement {
             padding: 0 .5rem;
             font-size: var(--lumo-font-size-xs, .75rem);
         }
+        .count.over {
+            font-weight: 700;
+            color: var(--lumo-error-text-color, #b91c1c);
+            background: var(--lumo-error-color-10pct, rgba(220,38,38,.1));
+        }
         .drop-line {
             height: 3px;
             border-radius: 2px;
@@ -513,7 +518,7 @@ export class MateuKanban extends LitElement {
                  @drop="${(e: DragEvent) => this.onDrop(e, column)}">
                 <div class="column-head">
                     <span class="column-title" title="${column.title ?? ''}">${column.title}</span>
-                    <span class="count">${cards.length}</span>
+                    <span class="count ${column.limit && cards.length > column.limit ? 'over' : ''}">${cards.length}${column.limit ? `/${column.limit}` : ''}</span>
                 </div>
                 ${visible.map((card, i) => html`
                     ${target && target.index === i ? html`<div class="drop-line"></div>` : nothing}

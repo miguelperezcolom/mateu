@@ -360,6 +360,7 @@ public final class AppMapper {
                       .map(one -> FieldMapper.mapOption(one, httpRequest))
                       .toList())
               .optionsSource(FieldMapper.mapRestDataSource(selector.optionsSource()))
+              .defaultValue(selector.defaultValue())
               .build());
     }
     if (app.serverSideType() == null) return selectors;
@@ -379,6 +380,7 @@ public final class AppMapper {
               .fieldName(field.getName())
               .label(label)
               .options(getContextOptions(field, httpRequest))
+              .defaultValue(annotation.defaultValue().isEmpty() ? null : annotation.defaultValue())
               .build());
     }
     return selectors;

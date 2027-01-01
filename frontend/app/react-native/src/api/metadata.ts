@@ -113,6 +113,8 @@ export interface KanbanColumn {
   title?: string;
   color?: string;
   cards?: KanbanCard[];
+  /** How many cards it should hold: shown beside how many it has. */
+  limit?: number;
 }
 
 export interface Kanban {

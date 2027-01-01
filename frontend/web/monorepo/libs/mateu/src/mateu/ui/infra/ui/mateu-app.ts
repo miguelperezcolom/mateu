@@ -1,3 +1,4 @@
+import { takeAppContextDefaults } from "@infra/appContextStore.ts"
 import { customElement, query, state } from "lit/decorators.js";
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
 import { stripRoutePrefix } from '@infra/ui/routePrefix.ts'
@@ -1233,6 +1234,7 @@ export class MateuApp extends ComponentElement {
         if (changed.has('component')) {
             const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
             applyUiLanguage(app?.locale)
+            takeAppContextDefaults(app?.contextSelectors)
             this.applyAppColorScheme(app)
             this.applyAppDensity(app)
         }

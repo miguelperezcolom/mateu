@@ -59,6 +59,15 @@ export const formatMoney = (value: number, currency?: string): string => {
     return currency ? `${sign}${currency} ${formatted}` : `${sign}${formatted}`
 }
 
-/** Currency-like unit AFTER the amount: (1240, '€') → "1.240,00 €" (Meter convention). */
-export const formatWithUnit = (value: number, unit?: string): string =>
-    unit ? `${formatNumber(value)} ${unit}` : formatNumber(value)
+/**
+ * Unit AFTER the amount (Meter convention): (1240, '€') → "1.240,00 €". Money has its two decimals
+ * always; anything else only those it needs: (53, 'pts') → "53 pts", (12.5, 'GB') → "12,5 GB".
+ */
+export const formatWithUnit = (value: number, unit?: string): string => {
+    if (!unit) return formatNumber(value)
+    const number = formatNumber(value)
+    return `${isMoneyUnit(unit) ? number : number.replace(/[.,]00$|(?<=[.,]\d)0$/, '')} ${unit}`
+}
+
+/** A currency's symbol or its three-letter code. */
+const isMoneyUnit = (unit: string): boolean => /\p{Sc}/u.test(unit) || /^[A-Z]{3}$/.test(unit.trim())

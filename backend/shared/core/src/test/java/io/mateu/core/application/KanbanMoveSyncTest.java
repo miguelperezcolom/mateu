@@ -51,7 +51,7 @@ class KanbanMoveSyncTest {
                             List.of(
                                 KanbanCard.builder().id("t1").title("Write").build(),
                                 KanbanCard.builder().id("t2").title("Review").build())),
-                        new KanbanColumn("done", "Done", null, List.of())))
+                        new KanbanColumn("done", "Done", null, List.of(), 5)))
                 .moveActionId("moveTask")
                 .build();
 
@@ -114,6 +114,13 @@ class KanbanMoveSyncTest {
             mateu.sync(route).fragments().get(0).component(), KanbanDto.class);
     assertThat(boards).hasSize(1);
     return boards.get(0);
+  }
+
+  @Test
+  void aColumnCarriesItsLimit() {
+    assertThat(boardOf("/kanban-move").columns())
+        .extracting(io.mateu.dtos.KanbanColumnDto::limit)
+        .containsExactly(null, 5);
   }
 
   @Test

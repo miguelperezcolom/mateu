@@ -3,7 +3,7 @@ import { ActionList, ActionMenu, Avatar, Button, Checkbox, CounterLabel, FormCon
 import { KebabHorizontalIcon } from '@kit/icons'
 import type { KanbanCard, KanbanColumn } from '@rn/api/metadata'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
-import { cardRouteOf, cardsFromRows, itemsOf, moveCard, moveParameters, movesOf, type BoardCard, type BoardColumn, type KanbanMove } from '@rn/core/kanban'
+import { cardCount, cardRouteOf, cardsFromRows, itemsOf, moveCard, moveParameters, movesOf, overLimit, type BoardCard, type BoardColumn, type KanbanMove } from '@rn/core/kanban'
 import { fetchExternalJson } from '@rn/core/restFetch'
 import { isExternalRoute } from '@rn/core/rowOpen'
 import { initialOrgPath, orgAncestors, orgChildren, orgDisplay, orgInitials, orgNodeLabel, reportsLabel, type OrgChartNode } from '@rn/renderer/orgChart'
@@ -104,7 +104,7 @@ export function Kanban({ component, metadata: m }: CatalogueProps) {
             <header className="mv-col-head">
               <span className="mv-swatch" style={{ background: colorOf(col.color, 'var(--borderColor-default)'), borderRadius: 999 }} />
               <span style={{ flex: 1 }}>{col.title}</span>
-              <CounterLabel>{cards.length}</CounterLabel>
+              <CounterLabel variant={overLimit(col) ? 'primary' : undefined}>{cardCount(col)}</CounterLabel>
             </header>
             <div className="mv-col-body">
               {cards.map((card, i) => {
