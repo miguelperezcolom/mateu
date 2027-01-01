@@ -6,7 +6,7 @@ use super::drawing::Drawing;
 use super::fields::NESTED_ACTION;
 use super::header::triggered;
 use super::increment::Increment;
-use super::naming::{action_id, humanize_type};
+use super::naming::{action_id, humanize};
 use super::request::Rq;
 use super::state::{SEAL, flattened};
 use crate::component::Json;
@@ -79,7 +79,7 @@ fn literal(text: &str) -> String {
 
 pub fn tab_title(page: &dyn Model) -> String {
     let meta = page.meta();
-    page.hooks().page_title().filter(|t| !t.is_empty()).or(meta.page_title.clone()).unwrap_or_else(|| humanize_type(meta.name))
+    page.hooks().page_title().filter(|t| !t.is_empty()).or(meta.page_title.clone()).unwrap_or_else(|| humanize(meta.name))
 }
 
 pub fn title_of(page: &dyn Model) -> String {
