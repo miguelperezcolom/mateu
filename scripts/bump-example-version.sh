@@ -38,6 +38,7 @@ nuget=$(echo "$new" | sed -E 's#^([0-9]+)\.([0-9]+)-#\1.\2.0-#')
 pypi=$(echo "$new" | sed -E -e 's#^([0-9]+)\.([0-9]+)-([a-z]+)\.([0-9]+)$#\1.\2.0\3\4#' -e 's#alpha#a#' -e 's#beta#b#')
 sed -E -i.bak "s#(<PackageReference Include=\"Mateu\.[A-Za-z]+\" Version=\")[^\"]+\"#\1$nuget\"#" starters/dotnet/MateuStarter.csproj
 for f in starters/python/requirements.txt demo/demo-explorer/remotes/python-remote/requirements.txt; do
+  [[ -f $f ]] || continue
   sed -E -i.bak "s#^mateu-ui==.*#mateu-ui==$pypi#" "$f"
   rm -f "$f.bak"
 done

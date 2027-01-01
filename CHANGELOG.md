@@ -6,9 +6,8 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
-## [Unreleased]
-
-Fixes: accessibility, phones, menus and a new project's first screen.
+## [3.12.0] - 2027-01-02
+Fixes: accessibility, phones, menus, long dialogs, the visual editor and the Figma kit.
 
 **Before you upgrade:**
 
