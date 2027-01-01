@@ -10,6 +10,8 @@ import { linesOfRow, splitDefs } from '@mr/views/render/listing/lines'
 import { RowLines } from '@mr/views/render/listing/RowLines'
 
 import { tx } from '@mr/i18n/texts'
+import { useEndReached } from '@mr/views/render/ListingPager'
+import { nextRowsPage } from '@infra/ui/infiniteRows.ts'
 /**
  * A table: Fiori's responsive table (ui5-table) — sortable column headers, the multi-selection
  * feature, group header rows (and their actions), the totals under it and growing with "More".
@@ -33,6 +35,8 @@ export function ListingTable({ m, defs: allDefs, rows, live, cellOf, titleId, so
     ? allDefs.filter((c) => footers[c.fieldId] !== undefined).map((c, i) => (i === 0 && !c.aggregate ? footers[c.fieldId] : `${c.label}: ${footers[c.fieldId]}`)).join(' · ')
     : ''
   const more = paging.totalElements > rows.length && paging.pageSize > 0
+  // infiniteScrolling: reaching the end asks for the next page; the "Show more" stays for the keyboard
+  const end = useEndReached(nextRowsPage({ infiniteScrolling: m.infinite, pageNumber: paging.pageNumber, loaded: rows.length, totalElements: paging.totalElements }), () => onMore(paging.pageNumber + 1))
   return (
     <div className={['mateu-listing-table', m.looks, m.contentHeight ? 'mateu-listing-scroll' : ''].filter(Boolean).join(' ')} style={m.contentHeight ? { maxHeight: m.contentHeight } : undefined}>
       <Ui5Table
@@ -112,6 +116,7 @@ export function ListingTable({ m, defs: allDefs, rows, live, cellOf, titleId, so
           )
         })}
       </Ui5Table>
+      {m.infinite && <div ref={end} />}
       {/* the totals of the whole filtered set (Crud aggregates), under the rows */}
       {footerText && <Text as="p" weight="semibold" className="mateu-listing-totals">{footerText}</Text>}
     </div>
