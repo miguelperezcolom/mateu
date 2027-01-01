@@ -62,11 +62,12 @@
             "filtersLayout" : "inline",
             "gridLayout" : "auto",
             "pageSize" : 10,
+            "rowsSelectionEnabled" : true,
             "searchOnEnter" : true,
             "searchable" : false,
             "toolbar" : [ {
               "actionId" : "markRead",
-              "label" : "markRead",
+              "label" : "Mark read",
               "rowsSelectedRequired" : true,
               "type" : "Button"
             } ],
@@ -82,7 +83,7 @@
           "title" : "Books",
           "toolbar" : [ {
             "actionId" : "markRead",
-            "label" : "markRead",
+            "label" : "Mark read",
             "rowsSelectedRequired" : true,
             "type" : "Button"
           } ],

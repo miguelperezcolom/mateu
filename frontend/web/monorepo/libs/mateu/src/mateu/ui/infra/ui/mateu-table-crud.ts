@@ -73,6 +73,7 @@ import { listingEmptyMessage } from '@infra/ui/listingEmptyMessage.ts'
 import { sharesThePageWithAnotherListing } from '@infra/ui/listingUrlScope.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 import { renderComponent } from '@infra/ui/renderers/renderComponent.ts'
+import { live } from 'lit/directives/live.js'
 import { keyed } from 'lit/directives/keyed.js'
 import { collectionKeyOf, hasRestore, PageLoader, registerPageLoader, rememberOpening, takeRestore } from '@infra/ui/collectionMemory.ts'
 import { fetchedPageOf, focusOpenedRow, ListingSnapshot, rememberedPageOf, rowOfRoute, scrollerOf } from '@infra/ui/collectionOpening.ts'
@@ -1968,6 +1969,21 @@ export class MateuTableCrud extends LitElement {
             this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'view', parameters: item }, bubbles: true, composed: true }))
         }
 
+        // the rows a bulk button acts on, where they are not a table's: a box beside each row (the
+        // table has its own). Not inside it: the row is a button, and a control in another is not read
+        const picking = !!metadata.rowsSelectionEnabled
+        const picked = (this.state?.['crud_selected_items'] ?? []) as any[]
+        const rowPicker = (item: any, title: unknown) => html`
+            <input type="checkbox" class="crud-row-picker" aria-label="${String(title ?? '')}" .checked="${live(picked.includes(item))}"
+                @change="${() => {
+                    const now = (this.state?.['crud_selected_items'] ?? []) as any[]
+                    this.state['crud_selected_items'] = now.includes(item) ? now.filter(each => each !== item) : [...now, item]
+                    this.state = { ...this.state }
+                    this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
+                }}">`
+        const withPicker = (item: any, title: unknown, row: TemplateResult) =>
+            picking ? html`<div class="crud-pick-row">${rowPicker(item, title)}${row}</div>` : row
+
         const renderTwoLineList = () => {
             const idField = this.identifierFieldName ?? 'id'
             const selectedId = selectedRowId(idField)
@@ -2035,7 +2051,7 @@ export class MateuTableCrud extends LitElement {
             return html`
                 <div class="m-listbox" style="width: 100%;">
                     ${rows.length === 0 ? html`<div class="m-item" disabled>${emptyBlock()}</div>` : nothing}
-                    ${rows.map(item => html`
+                    ${rows.map(item => withPicker(item, idCol ? rowCellText(item, idCol) : '', html`
                         <div role="button" tabindex="0" class="m-item"
                             data-mateu-row-id="${idField && item[idField] != null ? String(item[idField]) : nothing}"
                             ?data-last-opened="${idField && this.lastOpenedRowId !== undefined && String(item[idField]) === this.lastOpenedRowId}"
@@ -2052,7 +2068,7 @@ export class MateuTableCrud extends LitElement {
                             </div>
                             ${renderListActionButtons(item)}
                         </div>
-                    `)}
+                    `))}
                 </div>`
         }
 
@@ -2141,7 +2157,7 @@ export class MateuTableCrud extends LitElement {
             return html`
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--lumo-space-m); padding: var(--lumo-space-s) 0;">
                     ${rows.length === 0 ? html`<div style="grid-column: 1 / -1;">${emptyBlock()}</div>` : nothing}
-                    ${rows.map(item => html`
+                    ${rows.map(item => withPicker(item, titleCol ? rowCellText(item, titleCol) : '', html`
                         <div role="button" tabindex="0" class="crud-card"
                             data-mateu-row-id="${idField && item[idField] != null ? String(item[idField]) : nothing}"
                             ?data-last-opened="${idField && this.lastOpenedRowId !== undefined && String(item[idField]) === this.lastOpenedRowId}"
@@ -2171,7 +2187,7 @@ export class MateuTableCrud extends LitElement {
                             </div>` : nothing}
                             ${renderCardActionButtons(item)}
                         </div>
-                    `)}
+                    `))}
                 </div>`
         }
 
@@ -2654,6 +2670,9 @@ export class MateuTableCrud extends LitElement {
             box-shadow: inset 3px 0 0 var(--lumo-primary-color, #1676f3);
             background: var(--lumo-primary-color-5pct, rgba(26,115,232,.06));
         }
+        .crud-pick-row { display: flex; align-items: flex-start; gap: .25rem; min-width: 0; }
+        .crud-pick-row > :last-child { flex: 1; min-width: 0; }
+        .crud-row-picker { width: 1.125rem; height: 1.125rem; margin: .85rem .25rem 0; flex: none; accent-color: var(--lumo-primary-color, #1676f3); cursor: pointer; }
         .crud-card-title { font-weight: 600; }
 
         .crud-table { border-collapse: collapse; width: 100%; font-size: var(--lumo-font-size-s, .875rem); }

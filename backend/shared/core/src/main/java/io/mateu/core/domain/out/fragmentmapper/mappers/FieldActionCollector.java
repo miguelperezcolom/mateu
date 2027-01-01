@@ -80,6 +80,12 @@ public final class FieldActionCollector {
                   ActionDtoMapper.mapToAction(
                           MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class))
                       .withId(method.getName());
+              // a listing's bulk button: its shortcut asks for the selection too
+              var bulk =
+                  MetaAnnotations.find(method, io.mateu.uidl.annotations.ListToolbarButton.class);
+              if (bulk != null && bulk.rowsSelectedRequired()) {
+                action = action.withRowsSelectedRequired(true);
+              }
               // @Action says how the button BEHAVES (confirmation, timeout…) and @RestAction what
               // it CALLS: together, a confirmed call the browser makes itself. Dropping the
               // @RestAction here sent a confirmed REST call to a server instead — fatal in a static

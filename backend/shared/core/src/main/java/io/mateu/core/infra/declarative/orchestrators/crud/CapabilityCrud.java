@@ -225,7 +225,8 @@ public class CapabilityCrud extends Crud<Object, Object, Object, Object, Object,
 
   @Override
   public boolean selectionEnabled() {
-    return canDelete() || target.selectionEnabled();
+    // its own say, or what a crud turns it on for: a delete, a bulk button, rows that are dragged
+    return target.selectionEnabled() || super.selectionEnabled();
   }
 
   /** Editable without Navigable = the "editable listing": rows open the editor in a drawer. */

@@ -183,7 +183,7 @@ public class PageListingBuilder {
                   io.mateu.core.domain.ActionEnablement.decorate(
                       ToolbarButtons.listToolbarButton(
                           method.getName(),
-                          label != null ? label.value() : method.getName(),
+                          label != null ? label.value() : FieldMetadataExtractor.getLabel(method),
                           MetaAnnotations.find(method, Toolbar.class),
                           MetaAnnotations.find(
                               method, io.mateu.uidl.annotations.ListToolbarButton.class),
@@ -282,16 +282,25 @@ public class PageListingBuilder {
 
   private static boolean isRowSelectionEnabled(Object instance) {
     if (instance instanceof io.mateu.uidl.interfaces.Listing<?> listing) {
-      return listing.selectionEnabled();
+      return listing.selectionEnabled() || hasBulkButton(instance);
     }
     if (instance instanceof ReactiveListing<?> reactiveListing) {
-      return reactiveListing.selectionEnabled();
+      return reactiveListing.selectionEnabled() || hasBulkButton(instance);
     }
     if (instance != null) {
       return getAllMethods(instance.getClass()).stream()
           .anyMatch(method -> MetaAnnotations.isPresent(method, Toolbar.class));
     }
     return false;
+  }
+
+  /** A bulk button works on the checked rows: without the boxes it could never be pressed. */
+  private static boolean hasBulkButton(Object instance) {
+    return getAllMethods(instance.getClass()).stream()
+        .map(
+            method ->
+                MetaAnnotations.find(method, io.mateu.uidl.annotations.ListToolbarButton.class))
+        .anyMatch(button -> button != null && button.rowsSelectedRequired());
   }
 
   private static boolean isSearchable(Object instance) {
