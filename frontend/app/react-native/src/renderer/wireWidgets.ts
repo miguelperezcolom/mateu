@@ -133,15 +133,7 @@ export function gridHeader(component: unknown): { leaves: GridLeaf[]; groups: { 
   return { leaves, groups: grouped ? groups : null };
 }
 
-/** The rows a tree grid shows: depth-first, a row's children only while it is expanded. */
-export function visibleTreeRows(rows: Dict[], expanded: ReadonlySet<string>, path = '', depth = 0): { row: Dict; depth: number; key: string; hasChildren: boolean }[] {
-  return rows.flatMap((row, i) => {
-    const key = `${path}${i}`;
-    const kids = Array.isArray(row['children']) ? (row['children'] as Dict[]) : [];
-    const self = { row, depth, key, hasChildren: kids.length > 0 };
-    return expanded.has(key) ? [self, ...visibleTreeRows(kids, expanded, `${key}.`, depth + 1)] : [self];
-  });
-}
+export { visibleTreeRows } from '../core/treeRows.ts';
 
 /** Tree grids: rows carrying `children` are flattened depth-first with their depth. */
 export function flattenTree(rows: Dict[], depth = 0): { row: Dict; depth: number }[] {

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "Focus names the field the user is sent to", "commands": [{ "type": "Focus", "data": "amount" }], "expected": "amount" },
+    { "name": "a Focus without a field does nothing", "commands": [{ "type": "Focus", "data": null }], "expected": null },
+    { "name": "the last Focus asked for wins", "commands": [{ "type": "Focus", "data": "name" }, { "type": "Focus", "data": "amount" }], "expected": "amount" },
+    { "name": "an empty one does not undo another", "commands": [{ "type": "Focus", "data": "amount" }, { "type": "Focus", "data": "" }], "expected": "amount" }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "an editable list offers to add and to delete rows", "field": {}, "expected": { "add": true, "delete": true } },
+    { "name": "rowsNotCreatable: nothing adds a row", "field": { "rowsNotCreatable": true }, "expected": { "add": false, "delete": true } },
+    { "name": "rowsNotDeletable: no row is removed", "field": { "rowsNotDeletable": true }, "expected": { "add": true, "delete": false } },
+    { "name": "both: its rows are all there are", "field": { "rowsNotCreatable": true, "rowsNotDeletable": true }, "expected": { "add": false, "delete": false } }
+  ]
+}
