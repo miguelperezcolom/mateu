@@ -73,9 +73,12 @@ export function useLiveUpdates(session: MateuSession, app: AppTarget & { liveUpd
             }
             for (const change of presenceChangesOf(increment)) session.presence.apply(change)
             for (const data of commandsOf(increment, 'NotificationsChanged')) {
-              const change = session.inbox.apply(inboxChangeOf(data))
-              if (change.kind === 'upsert' && change.item.unread && !change.item.resolved) {
-                session.notify(null, change.item.title, change.item.variant === 'error' || change.item.variant === 'warning' ? change.item.variant : 'info')
+              const change = inboxChangeOf(data)
+              const isNew = change.kind === 'upsert' && !session.inbox.items().some((i) => i.id === change.item.id)
+              session.inbox.apply(change)
+              if (isNew && change.item.unread && !change.item.resolved) {
+                // keyed by the entry, as the answer that made it is: in this tab one replaces the other
+                session.notify(null, change.item.title, change.item.variant === 'error' || change.item.variant === 'warning' ? change.item.variant : 'info', { key: change.item.id })
               }
             }
           }

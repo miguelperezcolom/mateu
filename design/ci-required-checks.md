@@ -90,7 +90,7 @@ hetzner-tmp machines are deleted: a job asking for a label no runner has queues 
 What never runs self-hosted, whatever the variables say:
 - Fork pull requests (the expression checks `head.repo.full_name == github.repository`).
 - Jobs with publishing or deploy secrets: release/publish workflows, the scheduled Netlify deploy of
-  Docs `build` (self-hosted only on pull_request/push), and Android/OTA.
+  Docs `build` (self-hosted only on pull_request/push), and Android.
 - macOS and Windows jobs, the ZAP baseline (its Docker container uses the host network) and Scorecard.
 - `intellij-plugin`, for now: on the shared VMs one completion test (`MateuSchemaProviderTest`) runs past the
   IDE's 100 s completion timeout, where hosted runners pass it. Fixing it and moving the job back is a follow-up.

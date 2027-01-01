@@ -30,7 +30,6 @@ public record Listing(
     Boolean autoFocusOnSearchText,
     boolean allRowsVisible,
     int size,
-    boolean lazyLoading,
     boolean lazyColumnRendering,
     boolean infiniteScrolling,
     boolean useButtonForDetail,

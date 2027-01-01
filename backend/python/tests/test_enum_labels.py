@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mateu_ui.core.mapper import enum_label  # noqa: E402
-from mateu_ui.core.naming import humanize_constant  # noqa: E402
+from mateu_ui.core.naming import humanize, humanize_constant  # noqa: E402
 
 
 class Departure(Enum):
@@ -75,3 +75,10 @@ def test_an_enum_column_carries_its_value_labels_while_rows_keep_the_raw_value()
                     serverSideType=f"{__name__}.EnumLabelStays", initiatorComponentId="ux_list")
     ).model_dump_json(by_alias=True)
     assert "EXTEND_ONE_NIGHT" in search and "Extend one night" not in search
+
+
+def test_a_version_or_a_code_stays_in_one_piece_like_java():
+    for name, label in [("tasksV2", "Tasks V2"), ("s3Bucket", "S3 bucket"), ("line1", "Line 1"), ("W1Hotel", "W1 hotel")]:
+        assert humanize(name) == label
+    assert humanize_constant("TasksV2") == "Tasks V2"
+    assert humanize_constant("ROOM1") == "Room 1"

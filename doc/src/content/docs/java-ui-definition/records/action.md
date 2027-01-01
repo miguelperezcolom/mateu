@@ -20,7 +20,6 @@ public record Action(
     boolean confirmationRequired,
     boolean rowsSelectedRequired,
     ConfirmationTexts confirmationTexts,
-    String modalStyle,
     String modalTitle,
     CustomEvent customEvent,
     String href,
@@ -40,8 +39,7 @@ public record Action(
 | `confirmationRequired` | boolean | `false` | Show a confirmation dialog before executing |
 | `rowsSelectedRequired` | boolean | `false` | Require at least one row selected in a grid |
 | `confirmationTexts` | `ConfirmationTexts` | — | Texts for the confirmation dialog |
-| `modalStyle` | String | — | Inline CSS for the confirmation modal |
-| `modalTitle` | String | — | Title of the confirmation modal |
+| `modalTitle` | String | — | Title of the confirmation dialog when `confirmationTexts` gives none |
 | `customEvent` | `CustomEvent` | — | Custom browser event to fire on completion |
 | `href` | String | — | Navigate to this URL instead of calling a handler |
 | `js` | String | — | Execute JavaScript on the client side |

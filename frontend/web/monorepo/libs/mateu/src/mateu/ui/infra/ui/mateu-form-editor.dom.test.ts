@@ -93,6 +93,7 @@ describe('mateu-form-editor (DOM)', () => {
         row(el, 'name').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
         await el.updateComplete
         expect(prop(el, 'ID').value).toBe('name')
+        expect($(el, '.close-btn').getAttribute('aria-label')).toBe('Close')
         $(el, '.close-btn').click()
         await el.updateComplete
         expect($(el, '.properties')).toBeNull()

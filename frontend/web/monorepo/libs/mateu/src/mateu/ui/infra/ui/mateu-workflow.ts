@@ -1,6 +1,7 @@
 import {customElement, property, state} from "lit/decorators.js";
 import {css, html, LitElement, svg} from "lit";
 import {neutralButtonStyles, iconCog, iconPlus, iconDownload} from "./neutralChrome";
+import { chromeText } from '@infra/ui/chromeTexts.ts'
 
 // ── Domain types ─────────────────────────────────────────────────────────────
 
@@ -385,7 +386,7 @@ export class MateuWorkflow extends LitElement {
                     <span>Step Properties</span>
                     <button class="del-btn" title="Delete step"
                             @click="${() => this.deleteStep(step.id)}">🗑</button>
-                    <button class="close-btn" @click="${() => this.selectedId = null}">✕</button>
+                    <button class="close-btn" title="${chromeText('close')}" aria-label="${chromeText('close')}" @click="${() => this.selectedId = null}">✕</button>
                 </div>
                 <div class="prop-body">
                     ${field("ID", html`<input class="inp" readonly .value="${step.id}"/>`)}

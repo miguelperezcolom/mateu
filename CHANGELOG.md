@@ -6,18 +6,33 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
-## [Unreleased]
+## [3.12.0] - 2027-01-02
+Fixes: accessibility, phones, menus, long dialogs, the visual editor and the Figma kit.
 
-Fixes: accessibility, phones and a new project's first screen.
+**Before you upgrade:**
+
+- **The Mateu phone app no longer updates itself over the air.** From app 1.3.0, new versions come from the App
+  Store, Google Play or, for the APK, the GitHub releases. Phones with an older version keep working with the
+  code they have; **Update Mateu** takes them to the store. The same goes for a white-label app you build.
 
 ### Changed
 
+- The icon of a menu entry is drawn in every menu: at the side, on top, in tabs, in the hamburger and in the tiles. Until
+  now only the rail and the card menus drew it, and the hamburger drew the same one for every entry. UI5's tab bar
+  stays text only, as Fiori's navigation is. An app that already declares icons will see them appear.
 - New projects: the status of a product is a coloured chip in the listing, in every language.
 - Vaadin: on a phone the page starts where the header does and a table's cells have less air at the sides, so one more
   column is in view.
+- Visual editor: a row of Layers can be dragged to another place or into a container.
+- Visual editor: it no longer offers properties that did nothing, and the docs no longer list them.
+- Figma UI Kit: all its sample texts are in English, and its data components (boards, charts, calendars, lists and more)
+  take their data in the properties panel and write it to the YAML.
 
 ### Fixed
 
+- Redwood: an app with no logo shows its name in the header.
+- Vaadin: the sections of a form written in YAML have air between them, as those of a class do.
+- Figma import: the cover of the UI Kit is not written as an empty page when the screens are drawn in a copy of the kit.
 - Vaadin: on a phone the app's name stays in the header when there is no logo; it disappeared. At the head of a side menu a
   long name takes a second line instead of being cut.
 - Vaadin: the cards of a task queue and their own buttons are separate controls, both reachable with a screen reader; the
@@ -30,7 +45,18 @@ Fixes: accessibility, phones and a new project's first screen.
   secondary grey reads on the grey bands.
 - UI5: the texts of a hero with an image or a colour are light; they were dark on dark.
 - Phone app: a number field with something that is not a number no longer shows "NaN", and a minus sign can be typed first.
-- Security updates of development and phone-app dependencies (`ws`, `js-yaml`, `minimatch`, `ua-parser-js`).
+- Security updates of development and phone-app dependencies (`ws`, `js-yaml`, `minimatch`, `glob`, `ua-parser-js`).
+- `modalTitle` is the title of an action's confirmation when it has no other, and `itemLabelWidth` sets the width of the
+  labels at the side of their fields in Vaadin, Primer and Redwood. Neither did anything.
+- Vaadin, Primer, SLDS and UI5: in a long dialog only the body scrolls; its header and its buttons stay in sight. (#1244)
+- The last buttons with only an icon have a name for screen readers. (#1245)
+- An inbox message in an app with live updates shows one notice, not two.
+- Visual editor: the routes table shows the whole route.
+- Labels made from a name keep versions and codes together: `tasksV2` is "Tasks V2" and `s3Bucket` is "S3 bucket". A number
+  after a word is apart in every language: `line1` is "Line 1". (#1233)
+- Python: the pages of a record and of an editable view have their `pageWidth`. (#1281)
+- Rust: saving and reading uploaded files no longer holds up other requests, and the inbox shows the server's local time.
+- Android app: the system backup keeps the list of apps and never the saved sessions. (#1461)
 
 ## [3.11.0] - 2026-12-31
 The visual editor in VS Code and IntelliJ. The one published for VS Code could not open a page.

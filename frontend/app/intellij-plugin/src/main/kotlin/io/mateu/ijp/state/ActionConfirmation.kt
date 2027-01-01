@@ -172,7 +172,7 @@ object ActionConfirmation {
         }
         val verb = asked.label?.trim()?.ifEmpty { null } ?: if (isDelete) words.delete else idInWords(id).ifEmpty { words.ok }
         val confirm = declared("confirmationText", verb)
-        val header = declared("title", verb)
+        val header = declared("title", action.path("modalTitle").textValue()?.takeIf { it.isNotBlank() } ?: verb)
         return ConfirmationTexts(
             header = header,
             message = declared("message", message),

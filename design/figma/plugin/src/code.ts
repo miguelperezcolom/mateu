@@ -109,16 +109,16 @@ function renderItem(item: Sketch, ctx: { variants: Record<string, string> }): Sc
   switch (item.t) {
     case 'title': {
       const size = item.sizeFromVariant ? sizeFor(ctx.variants[item.sizeFromVariant]) : (item.size ?? LUMO.sizeM);
-      return textNode(item.text ?? 'Título', { size, bold: true, color: item.color === 'primary' ? LUMO.primary : item.color, name: item.layer ?? item.text });
+      return textNode(item.text ?? 'Title', { size, bold: true, color: item.color === 'primary' ? LUMO.primary : item.color, name: item.layer ?? item.text });
     }
     case 'label':
       return textNode(item.text ?? 'Label', { size: LUMO.sizeXs + 1, color: LUMO.secondary, name: item.layer ?? item.text });
     case 'value':
-      return textNode(item.text ?? 'Valor', { size: LUMO.sizeS, medium: true, name: item.layer ?? item.text });
+      return textNode(item.text ?? 'Value', { size: LUMO.sizeS, medium: true, name: item.layer ?? item.text });
     case 'text': {
       const size = item.sizeFromVariant ? sizeFor(ctx.variants[item.sizeFromVariant]) : (item.size ?? LUMO.sizeS);
       const color = item.inkFromTheme ? colors.ink : (item.color === 'secondary' ? LUMO.secondary : item.color === 'primary' ? LUMO.primary : item.color);
-      const t = textNode(item.text ?? 'Texto', { size, bold: item.bold, italic: item.italic, color, name: item.layer ?? item.text });
+      const t = textNode(item.text ?? 'Text', { size, bold: item.bold, italic: item.italic, color, name: item.layer ?? item.text });
       if (item.underline) t.textDecoration = 'UNDERLINE';
       return t;
     }
@@ -253,7 +253,7 @@ function renderItem(item: Sketch, ctx: { variants: Record<string, string> }): Sc
       const ink = secondary && !item.themeBadge ? LUMO.body : '#ffffff';
       const f = frameNode({ dir: 'HORIZONTAL', pad: 8, bg, radius: item.pill ? 999 : LUMO.radiusM, center: true });
       f.paddingLeft = f.paddingRight = 14;
-      f.appendChild(textNode(item.text ?? 'Botón', { size: LUMO.sizeS, medium: true, color: ink, name: item.layer ?? item.text }));
+      f.appendChild(textNode(item.text ?? 'Button', { size: LUMO.sizeS, medium: true, color: ink, name: item.layer ?? item.text }));
       f.name = 'button';
       return f;
     }
@@ -269,7 +269,7 @@ function renderItem(item: Sketch, ctx: { variants: Record<string, string> }): Sc
       f.dashPattern = [4, 4];
       // A named slot is the frame `slot:<name>`, made a NATIVE slot by linkSlots (designers drag
       // instances into it); its caption is a `#`-named layer, never read back as content.
-      f.appendChild(textNode(item.label ?? item.name ?? 'contenido', { size: LUMO.sizeXs, color: LUMO.secondary, name: '#placeholder' }));
+      f.appendChild(textNode(item.label ?? item.name ?? 'content', { size: LUMO.sizeXs, color: LUMO.secondary, name: '#placeholder' }));
       f.name = item.name ? `slot:${item.name}` : 'slot';
       return f;
     }
@@ -299,7 +299,7 @@ function renderItem(item: Sketch, ctx: { variants: Record<string, string> }): Sc
       row.strokeWeight = 1;
       if (item.icon) row.appendChild(textNode(item.icon, { size: 15 }));
       const body = frameNode({ dir: 'VERTICAL', gap: 2 });
-      body.appendChild(textNode(item.title ?? 'Título', { size: LUMO.sizeS, medium: true, name: item.title }));
+      body.appendChild(textNode(item.title ?? 'Title', { size: LUMO.sizeS, medium: true, name: item.title }));
       if (item.desc) body.appendChild(textNode(item.desc, { size: LUMO.sizeXs, color: LUMO.secondary, name: item.desc }));
       row.appendChild(body);
       if (item.chip) {

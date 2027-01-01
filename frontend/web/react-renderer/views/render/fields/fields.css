@@ -114,7 +114,7 @@
 .mateu-labels-aside [data-component="FormControl"][data-has-label][class*="ControlVerticalLayout"],
 .mateu-labels-aside .mateu-field {
   display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
+  grid-template-columns: var(--mateu-label-width, 10rem) minmax(0, 1fr);
   column-gap: var(--base-size-12);
   align-items: baseline;
 }

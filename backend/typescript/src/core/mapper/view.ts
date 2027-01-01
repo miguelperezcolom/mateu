@@ -8,7 +8,7 @@ import { client, meta, newId, stripUndefined, type ComponentDto, type Json } fro
 import type { AccessGate } from "../../uidl/decorators.js";
 import { supplier } from "../../uidl/suppliers.js";
 import { classMarker } from "../../uidl/meta.js";
-import { camelCase, humanizeTypeName } from "../naming.js";
+import { camelCase, humanize } from "../naming.js";
 import { isComponent, methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
@@ -68,6 +68,7 @@ export function withActionOptions(action: Json, markers: Json | undefined): Json
     customEvent: o["customEvent"] || o["customEventDetail"] ? stripUndefined({ eventName: o["customEvent"] ?? "", detail: o["customEventDetail"] }) : undefined,
     offline: o["offline"] === "queue" ? "queue" : undefined,
     busyLabel: busyLabelOf(o["busyLabel"]) ?? action["busyLabel"],
+    modalTitle: busyLabelOf(o["modalTitle"]) ?? action["modalTitle"],
   });
 }
 
@@ -94,7 +95,7 @@ export function pageTitleOf(mapper: Mapper, cls: Function, instance: object): st
   const supplied = supplier<() => string>(instance, "pageTitle");
   if (supplied) return mapper.T(supplied());
   const declared = classMarker<string>(cls, "pageTitle");
-  return declared ? mapper.T(declared) : humanizeTypeName(cls.name);
+  return declared ? mapper.T(declared) : humanize(cls.name);
 }
 
 /** A SubtitleSupplier wins over @subtitle. */

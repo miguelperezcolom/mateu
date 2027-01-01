@@ -27,6 +27,7 @@ internal sealed partial class ReflectionMapper
             : new CustomEventDto(options.CustomEventName ?? "", options.CustomEventDetail ?? ""),
         Offline = options.Offline == OfflinePolicy.Queue ? "queue" : action.Offline,
         BusyLabel = BusyLabelOf(options.BusyLabel) ?? action.BusyLabel,
+        ModalTitle = BusyLabelOf(options.ModalTitle) ?? action.ModalTitle,
     };
 
     /// <summary>A busy label as it travels (Java's ActionDtoMapper.busyLabelOf): trimmed, through

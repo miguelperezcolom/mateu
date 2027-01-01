@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 
 def is_of(cls: object, *packages: str) -> bool:
     """Whether the class is of one of the packages. One of the application may be in a module whose name only starts
@@ -23,8 +25,6 @@ def camel_case(s: str) -> str:
 def camelcasize(s: str | None) -> str | None:
     """A label as the action id a button derives from it (Java's ``Button.camelcasize``):
     ``"Save draft"`` -> ``"saveDraft"``, ``"Browse the characters"`` -> ``"browseTheCharacters"``."""
-    import re
-
     if not s:
         return s
     s = s.replace(".", " ")
@@ -48,45 +48,48 @@ def snake_case(s: str) -> str:
     return "".join(out)
 
 
+# A version or a code (V2, S3) keeps its capital, as Java's Humanizer keeps it.
+_CODE = re.compile(r"[A-Z][0-9]+(?![a-z0-9])")
+
+
+def _number_starts_a_word(s: str, i: int) -> bool:
+    """A number is a word of its own after a word (``line1`` → "Line 1"), not after a single letter (``V2``)."""
+    return i > 1 and s[i].isdigit() and s[i - 2 : i].isalpha() and (s[i - 2].isupper() or s[i - 1].islower())
+
+
 def humanize(s: str) -> str:
     """``first_name`` / ``firstName`` -> ``"First name"`` (matches C# Naming.Humanize)."""
     if not s:
         return s
     out: list[str] = []
     prev_word_char = False  # previous emitted char was a letter/digit (lower)
-    for c in s:
+    for i, c in enumerate(s):
         if c == "_":
             if out and out[-1] != " ":
                 out.append(" ")
             prev_word_char = False
             continue
-        if c.isupper() and prev_word_char:
+        if (c.isupper() and prev_word_char) or _number_starts_a_word(s, i):
             out.append(" ")
-        out.append(c.lower())
+        out.append(c if _CODE.match(s, i) and not s[max(i - 1, 0) : i].isupper() else c.lower())
         prev_word_char = c.isalnum()
     text = "".join(out).strip()
     return text[0].upper() + text[1:] if text else text
-
-
-def humanize_class(name: str) -> str:
-    """A class name as a title: :func:`humanize`, digits split off the letters around them as
-    Java's class-name humanizer does (``W1Hotel`` → "W 1 hotel", ``ProductsCrud`` → "Products
-    crud")."""
-    import re
-
-    return humanize(re.sub(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", "_", name or ""))
 
 
 def humanize_constant(s: str) -> str:
     """An identifier as Java's ``Humanizer.toUpperCaseFirst`` shows it — used for enum members so
     every backend calls them the same: '.', '_' and '-' are spaces, words split at case and
     letter/non-letter boundaries, then lower case with the first letter upper (``CHECK_OUT`` →
-    "Check out", ``CheckOut`` → "Check out", ``ROOM1`` → "Room 1")."""
-    import re
-
+    "Check out", ``CheckOut`` → "Check out", ``ROOM1`` → "Room 1", ``TasksV2`` → "Tasks V2")."""
     if not s:
         return s
     s = s.replace(".", " ").replace("_", " ").replace("-", " ")
-    s = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z])", " ", s).lower()
+    s = re.sub(
+        r"(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])",
+        " ",
+        s,
+    )
+    s = " ".join(w if re.fullmatch(r"[A-Z][0-9]+", w) else w.lower() for w in s.split(" "))
     s = re.sub(r" +", " ", s)
     return s[:1].upper() + s[1:] if len(s) > 1 else s

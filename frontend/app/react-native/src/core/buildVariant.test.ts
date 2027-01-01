@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { applyVariant, bootModeOf, hubEnabled, variantOf, type VariantConfig } from './buildVariant.ts';
 
 const appJson = (): VariantConfig => ({
@@ -119,4 +120,10 @@ test('a white-label icon is a png and a background a #rrggbb colour', () => {
   const env = { MATEU_VARIANT: 'fixed', MATEU_FIXED_URL: 'https://crm.acme.com' };
   assert.throws(() => applyVariant(appJson(), { ...env, MATEU_APP_ICON: 'acme.jpg' }), /MATEU_APP_ICON must be a \.png/);
   assert.throws(() => applyVariant(appJson(), { ...env, MATEU_SPLASH_BACKGROUND: 'navy' }), /MATEU_SPLASH_BACKGROUND must be a #rrggbb/);
+});
+
+test('the app takes no over-the-air updates, Mateu\'s own or a white-label build: new versions come from its store', () => {
+  const real = () => JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8')).expo;
+  const fixed = { MATEU_VARIANT: 'fixed', MATEU_FIXED_URL: 'https://crm.acme.com', MATEU_APP_NAME: 'Acme CRM' };
+  for (const env of [{}, fixed]) assert.deepEqual((applyVariant(real(), env) as { updates?: unknown }).updates, { enabled: false });
 });

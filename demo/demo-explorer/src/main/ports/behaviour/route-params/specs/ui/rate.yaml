@@ -1,6 +1,5 @@
 type: Form
 title: Rate quote
-readOnly: true
 content:
   - {type: FormField, id: hotel, label: Hotel}
   - {type: FormField, id: currency, label: Currency}

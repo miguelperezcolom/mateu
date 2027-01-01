@@ -18,7 +18,7 @@ export interface ConfirmationDialogTexts {
   destructive: boolean;
 }
 
-type ActionLike = { id?: unknown; confirmationRequired?: unknown; confirmationTexts?: unknown; rowsSelectedRequired?: unknown } | null | undefined;
+type ActionLike = { id?: unknown; confirmationRequired?: unknown; confirmationTexts?: unknown; modalTitle?: unknown; rowsSelectedRequired?: unknown } | null | undefined;
 
 export const isDeleteAction = (actionId: unknown): boolean =>
   actionId === 'delete' || actionId === 'action-on-row-delete' || actionId === 'deleteSelected';
@@ -288,7 +288,8 @@ export function confirmationOf(action: ActionLike, asked: ConfirmationAsked = {}
   const id = typeof action.id === 'string' ? action.id : '';
   const verb = asked.label?.trim() || (isDelete ? words.delete : id ? idInWords(id) : words.ok);
   const confirmationText = declared('confirmationText', verb);
-  const header = declared('title', verb);
+  const modalTitle = typeof action.modalTitle === 'string' ? action.modalTitle.trim() : '';
+  const header = declared('title', modalTitle || verb);
   return {
     header,
     message: declared('message', message),

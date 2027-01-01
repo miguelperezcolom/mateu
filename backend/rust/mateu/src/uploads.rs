@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use std::fs::{self, File};
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 const REFERENCE: &str = "mateu-file:";
@@ -243,15 +244,47 @@ impl Drop for Half {
     }
 }
 
-struct Pieces(File);
+/// Work on the disk, off the threads that serve the requests where there is a runtime to take it.
+async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    #[cfg(feature = "axum")]
+    if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+        return runtime.spawn_blocking(work).await.unwrap_or_else(|why| std::panic::resume_unwind(why.into_panic()));
+    }
+    work()
+}
+
+// The work itself, for `blocking`.
+fn read_piece(mut file: &File) -> std::io::Result<Option<Vec<u8>>> {
+    let mut piece = vec![0; 64 * 1024];
+    let n = file.read(&mut piece)?;
+    piece.truncate(n);
+    Ok(Some(piece).filter(|p| !p.is_empty()))
+}
+fn start(folder: &Path, part: PathBuf) -> std::io::Result<(Half, File)> {
+    fs::create_dir_all(folder)?;
+    let out = File::create_new(&part)?;
+    Ok((Half(part), out))
+}
+fn finish(out: &File, half: &Half, path: &Path, said: &str) -> std::io::Result<()> {
+    out.sync_all()?;
+    fs::write(path.with_extension("json"), said)?;
+    fs::rename(&half.0, path)
+}
+fn opened(path: &Path) -> std::io::Result<(Value, File, u64)> {
+    let said = fs::read(path.with_extension("json")).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
+    let content = File::open(path)?;
+    let size = content.metadata()?.len();
+    Ok((said, content, size))
+}
+
+struct Pieces(Arc<File>);
 impl Chunks for Pieces {
     fn next(&mut self) -> Pending<'_, Option<Vec<u8>>> {
-        let mut piece = vec![0; 64 * 1024];
-        let read = self.0.read(&mut piece).map(|n| {
-            piece.truncate(n);
-            Some(piece).filter(|p| !p.is_empty())
-        });
-        Box::pin(async { Ok(read?) })
+        let file = self.0.clone();
+        Box::pin(async {
+            let read = blocking(move || read_piece(&file));
+            Ok(read.await?)
+        })
     }
 }
 
@@ -261,19 +294,17 @@ impl FileStorage for LocalFiles {
     }
     fn store<'a>(&'a self, mut file: IncomingFile<'a>, _: &'a RequestContext) -> Pending<'a, StoredFile> {
         Box::pin(async move {
-            fs::create_dir_all(&self.folder)?;
             let id = format!("{}{}", random_id(), random_id());
-            let path = self.folder.join(&id);
-            let half = Half(path.with_extension("part"));
-            let mut out = File::create_new(&half.0)?;
+            let (folder, path) = (self.folder.clone(), self.folder.join(&id));
+            let part = path.with_extension("part");
+            let (half, mut out) = blocking(move || start(&folder, part)).await?;
             let mut size = 0;
             while let Some(piece) = file.content.next().await? {
-                out.write_all(&piece)?;
                 size += piece.len() as u64;
+                out = blocking(move || out.write_all(&piece).map(|()| out)).await?;
             }
-            out.sync_all()?;
-            fs::write(path.with_extension("json"), json!({"name": file.name, "contentType": file.content_type}).to_string())?;
-            fs::rename(&half.0, &path)?;
+            let said = json!({"name": file.name, "contentType": file.content_type}).to_string();
+            blocking(move || finish(&out, &half, &path, &said)).await?;
             Ok(StoredFile { id, name: Some(file.name), content_type: Some(file.content_type), size: Some(size), url: None })
         })
     }
@@ -282,12 +313,10 @@ impl FileStorage for LocalFiles {
             let Some(path) = self.path_of(id).filter(|_| self.address.is_some() && self.readable.as_ref().is_none_or(|may| may(id, request))) else {
                 return Ok(None);
             };
-            let said: Value = fs::read(path.with_extension("json")).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
+            let (said, content, size) = blocking(move || opened(&path)).await?;
             let text = |name: &str, otherwise: &str| said[name].as_str().unwrap_or(otherwise).to_string();
-            let content = File::open(Path::new(&path))?;
-            let size = content.metadata()?.len();
             let (name, content_type) = (text("name", "file"), text("contentType", "application/octet-stream"));
-            Ok(Some(OpenedFile { name, content_type, size: Some(size), content: Box::new(Pieces(content)) }))
+            Ok(Some(OpenedFile { name, content_type, size: Some(size), content: Box::new(Pieces(Arc::new(content))) }))
         })
     }
     fn served_from(&self) -> Option<&str> {

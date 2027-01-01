@@ -73,6 +73,12 @@ export class MateuForm extends MetadataDrivenElement {
         :host {
         }
 
+        /* Sections that are the form's own content (a page in YAML, an import from Figma): the same air between them as
+           where a layout stacks them (mateu-component's rule); the title sat right on the field above it. */
+        ::slotted(.mateu-section:not(:first-child)) {
+            margin-top: max(0.9rem, var(--lumo-space-l, 1.5rem));
+        }
+
         /* DS-neutral replacements for vaadin vertical/horizontal-layout theme="spacing" */
         .mateu-vlayout {
             display: flex;
@@ -123,6 +129,15 @@ export class MateuForm extends MetadataDrivenElement {
            the row, so a form with no buttons leaves no empty band. */
         .form-buttons slot[name='buttons']::slotted(*) {
             margin-block-start: max(0.9rem, var(--lumo-space-l, 1.5rem));
+            margin-block-end: var(--mateu-form-buttons-margin-end, 0);
+        }
+
+        /* in a dialog, they stay in sight while the form scrolls (mateu-dialog sets these) */
+        .form-buttons {
+            position: var(--mateu-form-buttons-position, static);
+            bottom: 0;
+            z-index: 1;
+            background: var(--mateu-form-buttons-background, none);
         }
     `
 }

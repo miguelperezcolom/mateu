@@ -968,7 +968,6 @@ server-side proxying:
 ```csharp
 [App("Back office")]
 [RemoteMenu("Payments", "https://payments.example.com")]          // nests the remote menu
-[RemoteMenu("Billing", "https://billing.example.com", Explode = true)] // inlines its entries
 [RemoteMenu("", "https://workflow.example.com", Path = "/workflow")]  // the remote names it
 public class Shell { ... }
 ```

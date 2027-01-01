@@ -13,7 +13,7 @@ import lombok.With;
  * @param rowsSelectedRequired If rows selected from the crud is required for firing this action
  * @param confirmationTexts Confirmation dialog text
  * @param modalStyle The initialValue for the dialog style attribute
- * @param modalTitle The initialValue for the dialog header
+ * @param modalTitle The title of the confirmation dialog when confirmationTexts has none
  * @param customEvent In case a browser custom event is to be thrown
  * @param href The location to go to, in case we want this to act as a link
  * @param timeoutMillis Client-side request ceiling in ms for this action; 0 keeps the client

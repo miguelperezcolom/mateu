@@ -24,7 +24,7 @@ template:
           items:
             - {id: requested, title: Requested, description: The borrower asks, icon: "vaadin:envelope", color: info}
             - {id: approved, title: Approved, description: The lender agrees and insures, icon: "vaadin:check", color: success}
-            - {id: in_transit, title: In transit, description: Crated, with a courier, icon: "vaadin:truck", color: warning}
+            - {id: in_transit, title: In transit, description: "Crated, with a courier", icon: "vaadin:truck", color: warning}
             - {id: on_display, title: On display, description: Hanging in the show, icon: "vaadin:picture"}
             - {id: returned, title: Returned, description: Back home, icon: "vaadin:home"}
   bottom:

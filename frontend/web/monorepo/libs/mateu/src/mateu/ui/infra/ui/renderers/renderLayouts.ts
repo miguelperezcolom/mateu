@@ -39,7 +39,7 @@ export const renderFormLayout = (container: LitElement, component: ClientSideCom
         ? `repeat(${metadata.maxColumns}, minmax(0, 1fr))`
         : `repeat(auto-fill, minmax(min(100%, ${colWidth}), 1fr))`
     let style = `display: grid; grid-template-columns: ${cols}; gap: ${GAP} var(--lumo-space-l, 1.5rem); align-items: start;`
-    if (metadata.labelsAside) style += ' --mateu-label-width: 10rem;'
+    if (metadata.labelsAside) style += ` --mateu-label-width: ${metadata.itemLabelWidth || '10rem'};`
     if (metadata.fullWidth) style += ' width: 100%;'
     style += component.style ?? ''
     return html`

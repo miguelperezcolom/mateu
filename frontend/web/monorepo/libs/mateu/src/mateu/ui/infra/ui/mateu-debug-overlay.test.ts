@@ -35,6 +35,7 @@ describe('mateu-debug-overlay', () => {
         await tab('AppData')
         expect(root.querySelector('.json')?.textContent).toContain('"user": "ana"')
         expect(root.querySelector('.tab--active')?.textContent?.trim()).toBe('AppData')
+        expect(root.querySelector('.close-btn')?.getAttribute('aria-label')).toBe('Close')
         await click('.close-btn')
         expect(root.querySelector('.panel')).toBeNull()
         expect(root.querySelector('.fab')).not.toBeNull()

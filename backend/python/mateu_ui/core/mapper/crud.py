@@ -933,6 +933,8 @@ class CrudMapperMixin(MixinBase):
         # listing, not its records. The type rides the ServerSide envelope only — Java's form Page
         # carries neither pageTitle nor pageType.
         form_page_type = "detail" if mode == "view" else "form"
+        # the record's own @page_width (or supplier), else the crud's (Java's DeclaredPageMetadata)
+        width = self.page_width_of(element, entity) or getattr(crud_type, "__mateu_page_width__", None)
         page = self.client(
             PageMetadata(
                 title=title,
@@ -941,6 +943,7 @@ class CrudMapperMixin(MixinBase):
                 # the record's own @toc, else the crud's: @toc(False) on a record opened from a
                 # row turns its index off (Java's DeclaredPageMetadata, 3.0.22)
                 toc=declared_toc(element, crud_type),
+                page_width=width,
             ),
             None,
             self.detail_content(entity, mode)
@@ -970,9 +973,7 @@ class CrudMapperMixin(MixinBase):
             triggers=[],
             # Hidden()/Disabled() on entity fields rule the detail form too.
             rules=self.map_rules(element, entity),
-            # the record's own @page_width, else the crud's (Java's DeclaredPageMetadata)
-            page_width=getattr(element, "__mateu_page_width__", None)
-            or getattr(crud_type, "__mateu_page_width__", None),
+            page_width=width,
             page_type=form_page_type,
             # a create/edit form guards its unsaved changes, like Java's CRUD forms (the dirty
             # guard is automatic there): leaving it half-typed asked nothing

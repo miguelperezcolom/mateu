@@ -9,7 +9,7 @@ content:
   - type: Container
     style: "padding: 1rem; border: 1px dashed #888; border-radius: 8px; max-width: 30rem;"
     cssClasses: gallery-container
-    content: {type: Text, text: A container with padding, a dashed border and a max width}
+    content: {type: Text, text: "A container with padding, a dashed border and a max width"}
   - {type: Text, text: "Nested containers", container: h3}
   - type: Container
     style: "padding: 0.5rem; border: 1px solid #aaa;"

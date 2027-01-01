@@ -3,10 +3,10 @@
  * Where a framework release stands among the others — what buid-and-publish.yml's `line` job decides
  * before anything reaches users.
  *
- *   newest  the release moves what everybody gets: the over-the-air phone update, the examples'
+ *   newest  the release moves what everybody gets: the examples'
  *           pins, the IDE plugins, the desktop app and its update feed, npm's `latest`. A final
  *           (v3.0.1) is newest when no final above it exists — a backport v3.0.2 published after
- *           v3.1.0 is NOT (it would downgrade every phone, repin the starters to 3.0, refuse to
+ *           v3.1.0 is NOT (it would repin the starters to 3.0, refuse to
  *           publish to the VS Code Marketplace and take npm's `latest`). A pre-release (v3.0-rc.1)
  *           is newest only before the first final release (the GA) and above every other release;
  *           after the GA a pre-release (v3.1-rc.1) never is.

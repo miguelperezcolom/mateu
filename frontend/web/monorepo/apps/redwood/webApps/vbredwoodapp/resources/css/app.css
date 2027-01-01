@@ -2982,6 +2982,10 @@ oj-input-text.mateu-plain-ellipsis .oj-text-field-container, oj-input-text.mateu
    full-bleed and the Ask FAB (the command center) is the way around */
 oj-sp-simple-ui-shell.mateu-chromeless .oj-sp-simple-ui-shell-globalheader { display: none; }
 /* RAIL: the docked navigator, narrow — compact rows */
+/* the app's name in the global header when it has no logo; a long one is cut, never the widgets */
+.mateu-header-title { color: var(--oj-core-text-color-inverse, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 40vw; }
+/* the icon a menu entry declares, before its label (bar, dropdowns; the navigator has JET's own class) */
+.mateu-menu-icon { font-size: 1.15em; margin-inline-end: 0.5rem; vertical-align: -0.15em; }
 .mateu-nav-rail oj-navigation-list { font-size: var(--oj-typography-body-sm-font-size, 0.875rem); }
 /* a MicroFrontend embedding a whole app (content.mjs withSubresources → isAppFrame): the app on its
    own page, in a frame the width of its box */

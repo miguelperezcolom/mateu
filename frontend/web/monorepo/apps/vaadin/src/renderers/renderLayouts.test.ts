@@ -63,6 +63,14 @@ describe('renderFormLayout', () => {
         expect(fl.hasAttribute('expand-fields')).toBe(false)
     })
 
+    it('itemLabelWidth is the width of the labels aside', () => {
+        const style = (metadata: Record<string, unknown>) => mountTemplate(renderFormLayout(container, form(metadata) as never, '', {}, {}, {}, {}))
+            .querySelector('vaadin-form-layout')!.getAttribute('style')!
+        expect(style({ labelsAside: true, itemLabelWidth: '120px' })).toContain('--vaadin-form-layout-label-width: 120px;')
+        expect(style({ labelsAside: true })).not.toContain('--vaadin-form-layout-label-width')
+        expect(style({ itemLabelWidth: '120px' })).not.toContain('label-width')
+    })
+
     it('labels on top: the fields fill their column', () => {
         const host = mountTemplate(renderFormLayout(container, form({}) as never, '', {}, {}, {}, {}))
         const fl = host.querySelector('vaadin-form-layout')!

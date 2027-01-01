@@ -8,6 +8,8 @@ internal static class Naming
     public static string CamelCase(string s) =>
         string.IsNullOrEmpty(s) ? s : char.ToLowerInvariant(s[0]) + s[1..];
 
+    private static readonly System.Text.RegularExpressions.Regex Code = new("^[A-Z][0-9]+(?![a-z0-9])");
+
     /// <summary>"firstName" / "FirstName" → "First name".</summary>
     public static string Humanize(string s)
     {
@@ -17,9 +19,12 @@ internal static class Naming
         {
             var c = s[i];
             if (i > 0 && char.IsUpper(c) && !char.IsUpper(s[i - 1])) sb.Append(' ');
-            // a number is a word of its own, as Java's Humanizer splits it (W1Hotel → "W 1 hotel")
-            else if (i > 0 && char.IsDigit(c) && char.IsLetter(s[i - 1])) sb.Append(' ');
-            sb.Append(i == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c));
+            // a number is a word of its own after a word (line1), not after a single letter (V2)
+            else if (i > 1 && char.IsDigit(c) && char.IsLetter(s[i - 2]) && char.IsLetter(s[i - 1])
+                     && (char.IsUpper(s[i - 2]) || char.IsLower(s[i - 1]))) sb.Append(' ');
+            // a version or a code keeps its capital: "Tasks V2"
+            var code = (i == 0 || !char.IsUpper(s[i - 1])) && Code.IsMatch(s[i..]);
+            sb.Append(i == 0 ? char.ToUpperInvariant(c) : code ? c : char.ToLowerInvariant(c));
         }
         return sb.ToString();
     }
@@ -33,7 +38,9 @@ internal static class Naming
         if (string.IsNullOrEmpty(s)) return s;
         s = s.Replace('.', ' ').Replace('_', ' ').Replace('-', ' ');
         s = System.Text.RegularExpressions.Regex.Replace(
-            s, "(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z])", " ").ToLowerInvariant();
+            s, "(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])", " ");
+        s = string.Join(' ', s.Split(' ').Select(w =>
+            System.Text.RegularExpressions.Regex.IsMatch(w, "^[A-Z][0-9]+$") ? w : w.ToLowerInvariant()));
         s = System.Text.RegularExpressions.Regex.Replace(s, " +", " ");
         return s.Length > 1 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
     }

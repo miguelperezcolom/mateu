@@ -454,6 +454,17 @@ async fn a_button_keeps_its_shortcut_and_a_confirmation_it_answers_opens_over_th
     assert_eq!(fragment["component"]["metadata"]["openedCondition"], "true");
 }
 
+#[tokio::test]
+async fn a_declared_action_sends_its_modal_title() {
+    let page =
+        "{type: Form, title: T, content: [{type: Button, label: Go, actionId: go}], actions: [{id: go, modalTitle: ' Sure? '}, {id: no, modalTitle: ' '}]}";
+    let folder = Folder::with("modal-title", &[("routes.yaml", "routes:\n  - {route: ask, layout: ask.yaml}\n"), ("ask.yaml", page)]);
+    let mateu = folder.server().build().unwrap();
+    let wire = ask(&mateu, &RequestContext::default(), json!({"route": "/ask"})).await.unwrap().to_string();
+    assert!(wire.contains(r#""modalTitle":"Sure?""#), "{wire}");
+    assert_eq!(wire.matches("modalTitle").count(), 1, "{wire}");
+}
+
 /// A screen with rules of its own, drawn by a file.
 #[model]
 struct Loan {

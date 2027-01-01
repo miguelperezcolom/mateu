@@ -169,3 +169,28 @@ describe('live header values of an embedded app', () => {
         expect(headerValuesList()).toEqual([])
     })
 })
+
+describe('an inbox message on an app with live updates', () => {
+    it('shows one toast in the tab that ran the action, whichever arrives first', async () => {
+        const { neutralNotifier } = await import('@infra/notify/neutralNotifier.ts')
+        const { setNotifier } = await import('@application/Notifier.ts')
+        const { inboxStore } = await import('@infra/notify/inboxStore.ts')
+        const { showServerMessage } = await import('@infra/notify/messageToast.ts')
+        setNotifier(neutralNotifier)
+        const el = host({ liveUpdates: true })
+        extras.syncAppExtras(el)
+        const toasts = (text: string) => [...document.body.querySelectorAll('*')].filter(e => e.children.length === 0 && e.textContent?.includes(text)).length
+        const live = (id: string, title: string) => inboxStore.applyChange({ notification: { id, title, unread: true } as never })
+        const answer = (key: string, text: string) => showServerMessage({ key, text, variant: 'success', persistence: 'inbox' } as never, el)
+
+        live('k1', 'Export ready')
+        expect(toasts('Export ready')).toBe(1)
+        answer('k1', 'Export ready')
+        await new Promise((r) => setTimeout(r, 250)) // the replaced one fades out
+        expect(toasts('Export ready')).toBe(1)
+
+        answer('k2', 'Import ready')
+        live('k2', 'Import ready')
+        expect(toasts('Import ready')).toBe(1)
+    })
+})

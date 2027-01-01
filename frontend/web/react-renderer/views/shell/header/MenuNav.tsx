@@ -6,7 +6,12 @@ import { safeHref } from '@infra/ui/safeNavigate.ts'
 import { filterMenu, firstLeaf, holdsCurrent, isGroup, subsOf, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
 import { isCurrentDestination } from '@rn/core/uxRules'
 import { tx } from '@mr/i18n/texts'
+import { octiconOrGenericOf, WireIcon } from '@mr/views/render/catalogue/display/shared'
 
+/** The icon an entry declares: as a control's leading visual, and as a node before a label. */
+const iconTokenOf = (m: MenuItem) => (m as { icon?: unknown }).icon
+const visualOf = (m: MenuItem) => octiconOrGenericOf(iconTokenOf(m)) ?? undefined
+export const NavIcon = ({ item }: { item: MenuItem }) => (iconTokenOf(item) ? <span className="mateu-menu-icon" style={{ display: 'inline-flex', verticalAlign: 'text-bottom', marginInlineEnd: 8 }}><WireIcon token={iconTokenOf(item)} /></span> : null)
 
 // ---- side navigation (HAMBURGER_MENU, MENU_ON_LEFT, RAIL, AUTO) ----------------------------------
 
@@ -14,6 +19,7 @@ function SideItem({ item, h, depth }: { item: MenuItem; h: MenuHandlers; depth: 
   if (isCardsGroup(item)) {
     return (
       <NavList.Item href="#" aria-haspopup="dialog" onClick={(e: React.MouseEvent) => { e.preventDefault(); h.openCards(item) }}>
+        {iconTokenOf(item) ? <NavList.LeadingVisual><WireIcon token={iconTokenOf(item)} /></NavList.LeadingVisual> : null}
         {item.label}
         <NavList.TrailingVisual><ChevronRightIcon /></NavList.TrailingVisual>
       </NavList.Item>
@@ -31,6 +37,7 @@ function SideItem({ item, h, depth }: { item: MenuItem; h: MenuHandlers; depth: 
     }
     return (
       <NavList.Item defaultOpen={holdsCurrent(item, h.currentRoute)}>
+        {iconTokenOf(item) ? <NavList.LeadingVisual><WireIcon token={iconTokenOf(item)} /></NavList.LeadingVisual> : null}
         {item.label}
         <NavList.SubNav>{subs.map((s, i) => <SideEntry key={i} item={s} h={h} depth={depth + 1} />)}</NavList.SubNav>
       </NavList.Item>
@@ -43,6 +50,7 @@ function SideItem({ item, h, depth }: { item: MenuItem; h: MenuHandlers; depth: 
       aria-disabled={item.disabled || undefined}
       onClick={(e: React.MouseEvent) => { e.preventDefault(); h.activate(item) }}
     >
+      {iconTokenOf(item) ? <NavList.LeadingVisual><WireIcon token={iconTokenOf(item)} /></NavList.LeadingVisual> : null}
       {item.label}
       {item.description ? <NavList.Description>{item.description}</NavList.Description> : null}
     </NavList.Item>
@@ -79,7 +87,7 @@ export function MenuListItems({ items, h }: { items: MenuItem[]; h: MenuHandlers
     <>
       {items.map((s, i) => {
         if (s.separator) return <ActionList.Divider key={i} />
-        if (isCardsGroup(s)) return <ActionList.Item key={i} onSelect={() => h.openCards(s)}>{s.label}…</ActionList.Item>
+        if (isCardsGroup(s)) return <ActionList.Item key={i} onSelect={() => h.openCards(s)}>{iconTokenOf(s) ? <ActionList.LeadingVisual><WireIcon token={iconTokenOf(s)} /></ActionList.LeadingVisual> : null}{s.label}…</ActionList.Item>
         if (isGroup(s)) {
           return (
             <ActionList.Group key={i}>
@@ -90,6 +98,7 @@ export function MenuListItems({ items, h }: { items: MenuItem[]; h: MenuHandlers
         }
         return (
           <ActionList.Item key={i} active={isCurrentDestination(s, h.currentRoute)} disabled={s.disabled} onSelect={() => h.activate(s)}>
+            {iconTokenOf(s) ? <ActionList.LeadingVisual><WireIcon token={iconTokenOf(s)} /></ActionList.LeadingVisual> : null}
             {s.label}
             {s.description ? <ActionList.Description variant="block">{s.description}</ActionList.Description> : null}
           </ActionList.Item>
@@ -112,16 +121,16 @@ export function TopNav({ menu, h, onHub, hub, label = tx('mainMenu'), className 
         {menu.filter((m) => !m.separator).map((m, i) => {
           const current = hub ? hub === m : holdsCurrent(m, h.currentRoute)
           if (isCardsGroup(m)) {
-            return <li key={i}><Button variant="invisible" size="small" className={current ? 'is-current' : ''} aria-haspopup="dialog" trailingAction={TriangleDownIcon} onClick={() => h.openCards(m)}>{m.label}</Button></li>
+            return <li key={i}><Button variant="invisible" size="small" leadingVisual={visualOf(m)} className={current ? 'is-current' : ''} aria-haspopup="dialog" trailingAction={TriangleDownIcon} onClick={() => h.openCards(m)}>{m.label}</Button></li>
           }
           if (isGroup(m)) {
             if (onHub) {
-              return <li key={i}><Button variant="invisible" size="small" className={current ? 'is-current' : ''} aria-current={current ? 'page' : undefined} onClick={() => onHub(m)}>{m.label}</Button></li>
+              return <li key={i}><Button variant="invisible" size="small" leadingVisual={visualOf(m)} className={current ? 'is-current' : ''} aria-current={current ? 'page' : undefined} onClick={() => onHub(m)}>{m.label}</Button></li>
             }
             return (
               <li key={i}>
                 <ActionMenu>
-                  <ActionMenu.Button variant="invisible" size="small" className={current ? 'is-current' : ''}>{m.label}</ActionMenu.Button>
+                  <ActionMenu.Button variant="invisible" size="small" leadingVisual={visualOf(m)} className={current ? 'is-current' : ''}>{m.label}</ActionMenu.Button>
                   <ActionMenu.Overlay width="medium">
                     <ActionList><MenuListItems items={subsOf(m)} h={h} /></ActionList>
                   </ActionMenu.Overlay>
@@ -131,7 +140,7 @@ export function TopNav({ menu, h, onHub, hub, label = tx('mainMenu'), className 
           }
           return (
             <li key={i}>
-              <Button variant="invisible" size="small" className={current ? 'is-current' : ''} aria-current={current ? 'page' : undefined}
+              <Button variant="invisible" size="small" leadingVisual={visualOf(m)} className={current ? 'is-current' : ''} aria-current={current ? 'page' : undefined}
                 disabled={m.disabled} onClick={() => h.activate(m)}>{m.label}</Button>
             </li>
           )
@@ -162,7 +171,7 @@ export function TabsNav({ items, h, label = tx('mainMenu') }: { items: MenuItem[
             else h.activate(m)
           }}
         >
-          {isCardsGroup(m) ? <>{m.label} <TriangleDownIcon /></> : m.label}
+          <NavIcon item={m} />{isCardsGroup(m) ? <>{m.label} <TriangleDownIcon /></> : m.label}
         </UnderlineNav.Item>
       ))}
     </UnderlineNav>
@@ -197,7 +206,7 @@ function TileGrid({ items, h }: { items: MenuItem[]; h: MenuHandlers }) {
         <li key={i}>
           <button type="button" className="mateu-tile" disabled={m.disabled}
             onClick={() => (isGroup(m) ? h.openCards({ ...m, display: 'cards' }) : h.activate(m))}>
-            <span className="mateu-tile-title">{m.label}</span>
+            <span className="mateu-tile-title"><NavIcon item={m} />{m.label}</span>
             {m.description ? <span className="mateu-tile-text">{m.description}</span> : null}
           </button>
         </li>

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * The app's NATIVE surface, and the rule that keeps over-the-air updates safe (GA review M6).
+ * The app's NATIVE surface, and the rule that a change to it is a new app version (GA review M6).
  *
- * Every framework release pushes the repository's JavaScript to every installed app of the same app
- * version (`runtimeVersion.policy: appVersion`, mobile.yml `ota`). JavaScript that needs a native
- * module, permission or config plugin the installed binary does not have crashes it — so a change to
+ * An app with over-the-air updates (a white-label one: Mateu's own takes none) gets JavaScript for its
+ * app version (`runtimeVersion.policy: appVersion`). JavaScript that needs a native module, permission
+ * or config plugin the installed binary does not have crashes it — so a change to
  * the native surface must come with a new `expo.version` (and a store build: RELEASE.md). That rule
  * used to live only in RELEASE.md; this script enforces it.
  *
@@ -86,8 +86,8 @@ async function main(flag) {
   }
   if (json(recorded.surface) !== json(now.surface) && recorded.appVersion === now.appVersion) {
     console.error(`✗ The app's native surface changed but expo.version is still ${now.appVersion}.`);
-    console.error('  Every release pushes the JavaScript over the air to installed apps of that version, and');
-    console.error('  JavaScript that needs a native change crashes them. Bump "version" in app.json (and make a');
+    console.error('  An app that takes over-the-air updates gets JavaScript by app version, and JavaScript that');
+    console.error('  needs a native change crashes an older binary. Bump "version" in app.json (and make a');
     console.error('  store build, RELEASE.md), then: node scripts/native-surface.mjs --write');
   } else {
     console.error('✗ native-surface.json is not current: node scripts/native-surface.mjs --write');

@@ -60,6 +60,7 @@ export const renderFormLayout = (container: LitElement, component: ClientSideCom
         // Aside label column sized to the inference threshold (~20 chars): dense single-column
         // forms read as a compact label+field row (see LabelsAsideInference on the Java side).
         style += '--vaadin-form-item-label-width: 10rem;'
+        if (metadata.itemLabelWidth) style += '--vaadin-form-layout-label-width: ' + metadata.itemLabelWidth + ';'
     }
     if (metadata.fullWidth) {
         style += 'width: 100%;';

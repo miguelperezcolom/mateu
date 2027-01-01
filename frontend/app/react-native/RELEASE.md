@@ -31,52 +31,45 @@ it too, as a check (workflow artifact). Put the key's SHA-256 in `well-known/ass
 `https://mateu.io/add` opens the sideloaded app. iOS has no equivalent: an iPhone installs only from
 the App Store, TestFlight or an ad-hoc build for registered devices.
 
-## 0c. Over-the-air updates on every release (EXPO_TOKEN)
+## 0c. No over-the-air updates
 
-Every framework release also publishes the app's JavaScript over the air (`ota` job in
-`.github/workflows/mobile.yml`: `eas update --channel production`), so an installed app gets the
-renderer of that release without a store review, and its hub's compatibility check
-(`src/hub/compat.ts`) then knows it renders UIs on that release (`MATEU_VERSION` is stamped into the
-update's app config). It runs only when the repository has the **`EXPO_TOKEN`** secret; without it
-the job says so and skips.
+From 1.3.0 the Mateu app takes no code from outside its store or its APK (`updates.enabled: false` in
+`app.json`; `scripts/release-gates.test.mjs` holds it). So **a Mateu release reaches the phones only with a
+new app version**: bump `expo.version`, build and submit both stores (§1, §2). Until that build is live, the
+app opens UIs on the newer Mateu with a suggestion to update, and the store has nothing newer.
 
-1. expo.dev → avatar → **Account settings → Access tokens → Create token** (a robot user's token is
-   better if the account has one; scope: the `mateu` project).
-2. `gh secret set EXPO_TOKEN` and paste it (stdin, so it never lands in the shell history).
+Installs up to 1.2.0 still ask Expo for updates at every start and get none for a newer version. They keep
+the code they have, and their "Update Mateu" opens the store. The Expo project can still send them code:
+keep its account protected while they exist.
 
-An over-the-air update only reaches installs of the **same app version** (`runtimeVersion.policy =
-appVersion`). A **native** change — a new native module, a permission, an Expo SDK upgrade, anything
-under `ios/`/`android/` or in `app.json` plugins — needs a store build (§1) with a bumped
-`expo.version`; publishing it over the air would crash the old binaries, so do not. CI enforces it:
-`scripts/native-surface.mjs --check` fails a pull request whose native surface (the autolinked
-native modules and their versions, React Native's version, `app.json`'s `plugins`/`ios`/`android`/
-`scheme`) differs from `native-surface.json` while `expo.version` is unchanged. After bumping the
-version, record the new surface with `node scripts/native-surface.mjs --write`.
+A white-label build takes none either; whoever wants them sets `updates` in `app.json` to a project of their own.
 
-A build made OUTSIDE EAS gets its channel from `app.config.ts` (`updates.requestHeaders`): the local
-Play bundle `production`, the GitHub APK (`MATEU_DISTRIBUTION=github`) its own channel **`github`**.
-EAS builds take their profile's channel from `eas.json`. Without a channel an install never receives
-an update. The `ota` job publishes every release's update to both channels — the `github` one with
-`MATEU_DISTRIBUTION=github` — because an update carries its own app config: published once for both,
-it made the APK forget it updates from the GitHub releases, and "Update Mateu" sent it to Google Play.
-The app reads the distribution from the binary's channel (`Updates.channel`), which no update changes
-(`src/hub/updateTargets.ts`). An APK installed before this (asking for `production`) learns it with
-its next APK update.
+`scripts/native-surface.mjs --check` still fails a pull request that changes the native surface (native
+modules, `app.json`'s `plugins`/`ios`/`android`/`scheme`) and leaves `expo.version` as it was. After bumping
+it: `node scripts/native-surface.mjs --write`.
 
 When a build is made by hand (`eas build`), pass `MATEU_VERSION=<release>` (e.g. `3.0-beta.33`) in
 its environment so the hub knows which release the binary carries; without it the app compares only
 wire versions.
 
-## 0c bis. A new app version strands the store installs until its store build is live
+## 0c-bis. In 1.3.0: Android Auto Backup of the list of UIs
 
-`expo.version` is the OTA runtime. From the release that bumps it, every over-the-air update is
-published for the NEW version only: phones installed from a store keep their current JavaScript —
-and the hub keeps asking them to "Update Mateu" with nothing new in the store — until the store
-build of that version is live. It happened with 1.0.1 (rc.2, 3.0.0 and 3.0.1 reached no store
-install). So a version bump means: build and submit both stores at once (§1, §2), and when the Play
-build goes live set `android` in `store-versions.json`. The `ota` job runs
-`scripts/ota-store-check.mjs`, which warns on the release while a store (Play from that file, the
-App Store from its public lookup) is not on the runtime it publishes for.
+The list of UIs lives in AsyncStorage, and the backup rules expo-secure-store installs by default
+include only shared preferences — so Android never backed the list up, and a reinstall from Play
+started empty. `plugins/with-hub-backup.js` (rules in `plugins/hub-backup-rules.js`, tested by
+`src/hub/backupRules.test.ts`) writes `res/xml/mateu_backup_rules.xml` (Android ≤ 11) and
+`mateu_data_extraction_rules.xml` (12+, cloud backup and device transfer): the AsyncStorage database
+`RKStorage` and shared preferences IN, the `SecureStore` preferences OUT (encrypted with a keystore
+key that a reinstall does not bring back). expo-secure-store gets `configureAndroidBackup: false`.
+
+- To check it: `npx expo prebuild --no-install --platform android`; the manifest carries
+  `android:fullBackupContent="@xml/mateu_backup_rules"` and
+  `android:dataExtractionRules="@xml/mateu_data_extraction_rules"`.
+- To check a backup/restore on a device: `adb shell bmgr backupnow io.mateu.app`, uninstall,
+  install the same build, then `adb shell bmgr restore <token> io.mateu.app` (or reinstall from Play
+  with backup on) — the list must come back, and each signed-in UI must ask to sign in again.
+- Play Data safety: data backed up through Android's own backup service is not data the app
+  collects; check the console's current wording before submitting.
 
 ## 0d. Pending store build: 1.0.1 (200003) — `expo-notifications`
 
@@ -123,8 +116,6 @@ npx eas-cli build --platform android --profile production  # → .aab for Play
   show obfuscated stacks.
 - The **marketing version** is `expo.version` in `app.json`; it is also what a UI's manifest
   `minAppVersion` is compared against ("Update the app" screen). Bump it for a store release.
-- `runtimeVersion.policy = appVersion`: OTA updates (`eas update --channel production`) only reach
-  installs with the same `version`.
 - First iOS build: let EAS create the distribution certificate and provisioning profile; it also
   enables the **Associated Domains** capability because `ios.associatedDomains` is set.
 - `development` profile (`APP_VARIANT=development`) installs side by side (`.dev` ids) and allows
@@ -167,7 +158,7 @@ npx eas-cli submit --platform android --profile production  # Play "internal" tr
 >
 > The app does not execute code sent by those servers. Each server sends a declarative description
 > of its screens (JSON), which the app renders with its own native components — the same model as
-> other enterprise thin clients. The app's own JavaScript is updated through Expo EAS Update. Apps that require sign-in use the organisation's own identity provider
+> other enterprise thin clients. The app downloads no code: new versions come from the store. Apps that require sign-in use the organisation's own identity provider
 > (OpenID Connect in the system browser); the app never sees passwords.
 >
 > The camera is used only to scan QR codes (and, inside an app, for photo fields the app asks for).
@@ -178,12 +169,11 @@ Play "App access": *All functionality is available without special access* (the 
 
 The app has no analytics, no crash reporting SDK, no advertising id, no tracking and no Mateu account.
 Everything a user enters goes to the server of the UI they opened — that organisation is the controller
-of that data, under its own privacy policy. The ONE thing that leaves for a service we chose:
-**expo-updates asks Expo's servers (`u.expo.dev`) for a new version on every launch**, sending a random
-per-install id (EAS Client ID, kept in the app's storage), the platform and runtime version, and, as with
-any request, the IP address. Each UI's server also receives a random per-UI session id (`X-Session-Id`).
+of that data, under its own privacy policy. From 1.3.0 nothing leaves for a service we chose. (Up to
+1.2.0, expo-updates asks `u.expo.dev` for a new version on every launch, with a random per-install id, the
+platform and the runtime version: keep the store answers below while those versions are in use.) Each UI's server also receives a random per-UI session id (`X-Session-Id`).
 
-**Apple App Privacy ("nutrition label")**: same fact, same answer: *Device ID, App Functionality, not
+**Apple App Privacy ("nutrition label")**: for versions up to 1.2.0: *Device ID, App Functionality, not
 linked to the user*, for the update check. **Tracking**: No. No `NSUserTrackingUsageDescription`.
 `ITSAppUsesNonExemptEncryption = false` (only standard HTTPS/TLS) is set in `app.json`.
 Privacy manifest: no required-reason APIs beyond those Expo modules declare themselves.

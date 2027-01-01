@@ -211,6 +211,7 @@ class EditableViewHandlerMixin(MixinBase):
         model_type = type(model)
         inline = islands.is_inline_request()
         title = self.mapper.T(record_title(model_type, model))
+        width = self.mapper.page_width_of(model_type, model) or self.mapper.page_width_of(type(view), view)
         page = self.mapper.client(
             PageMetadata(
                 title=title,
@@ -219,6 +220,7 @@ class EditableViewHandlerMixin(MixinBase):
                 level=1 if inline else 0,
                 # the model's own @toc, else the view's (Java's DeclaredPageMetadata, 3.0.22)
                 toc=declared_toc(model_type, type(view)),
+                page_width=width,
             ),
             None,
             self.mapper.form_cards(model_type, model, read_only=read_only),
@@ -233,8 +235,7 @@ class EditableViewHandlerMixin(MixinBase):
             actions=actions,
             triggers=[],
             rules=self.mapper.map_rules(model_type, model),
-            page_width=getattr(model_type, "__mateu_page_width__", None)
-            or getattr(type(view), "__mateu_page_width__", None),
+            page_width=width,
             page_type="form" if editing else "detail",
             confirm_on_navigation_if_dirty=editing,
             # the entity's constraints travel on the view page too, as Java's EditableView sends

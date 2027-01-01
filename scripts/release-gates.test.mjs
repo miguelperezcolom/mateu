@@ -1,10 +1,10 @@
 // Which release tags reach users beyond the package registries. Until the GA every v3.0-beta.N and
-// v3.0-rc.N does; after it, a pre-release of a later minor or major (v3.1-rc.1) must not ship to
-// production phones, repin the examples, or publish IDE plugins and desktop apps. The tests evaluate
+// v3.0-rc.N does; after it, a pre-release of a later minor or major (v3.1-rc.1) must not
+// repin the examples, or publish IDE plugins and desktop apps. The tests evaluate
 // the real `if:` of each job.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 
 const jobIf = (workflow, job) => {
     const text = readFileSync(new URL(`../.github/workflows/${workflow}`, import.meta.url), 'utf8')
@@ -24,7 +24,6 @@ const runs = (expression, tag, newest = 'true') => new Function('github', 'input
     { line: { outputs: { newest } } }, startsWith, contains)
 
 const GATED = [
-    ['mobile.yml', 'ota'],
     ['buid-and-publish.yml', 'bump-examples'],
     ['publish-plugins.yml', 'intellij'],
     ['publish-plugins.yml', 'vscode'],
@@ -45,7 +44,7 @@ for (const [workflow, job] of GATED) {
         for (const tag of ['v3.1-rc.1', 'v3.1-beta.2', 'v4.0-rc.1']) assert.equal(runs(expression, tag), false, tag)
     })
 
-    // GA review S2: a backport v3.0.2 published after v3.1.0 would downgrade every phone, repin the
+    // GA review S2: a backport v3.0.2 published after v3.1.0 would repin the
     // examples to 3.0, fail the VS Code publish and move the desktop feed
     test(`${workflow} ${job} stays out of a release that is not the newest of its line`, () => {
         for (const tag of ['v3.0.2', 'v3.0-beta.63', 'v3.1.0']) assert.equal(runs(expression, tag, 'false'), false, tag)
@@ -77,9 +76,9 @@ for (const [job, workflow] of [['plugins', 'publish-plugins.yml'], ['desktop', '
         const caller = jobBlock('buid-and-publish.yml', job)
         assert.match(caller, /\n {4}needs: \[e2e, line\]\n/)
         assert.match(caller, new RegExp(`uses: \\./\\.github/workflows/${workflow.replace('.', '\\.')}`))
-        // and tells it whether the release is the newest of its line
-        assert.match(caller, /\n {4}with:\n {6}newest: \$\{\{ needs\.line\.outputs\.newest \}\}\n/)
-        assert.match(workflowText(workflow), /\n {2}workflow_call:\n {4}inputs:\n(?: {6}#.*\n)* {6}newest:\n {8}type: string\n {8}required: false\n {8}default: 'true'\n/)
+        // and tells it whether the release is the newest of its line (the APK goes on whichever release it is of)
+        if (job !== 'mobile') assert.match(caller, /\n {4}with:\n {6}newest: \$\{\{ needs\.line\.outputs\.newest \}\}\n/)
+        if (job !== 'mobile') assert.match(workflowText(workflow), /\n {2}workflow_call:\n {4}inputs:\n(?: {6}#.*\n)* {6}newest:\n {8}type: string\n {8}required: false\n {8}default: 'true'\n/)
         const on = workflowText(workflow).match(/\non:\n([\s\S]*?)\n\S/)[1]
         assert.doesNotMatch(on, /^ {2}release:/m, `${workflow} must not start on the release event by itself`)
         assert.match(on, /^ {2}workflow_call:/m)
@@ -331,18 +330,16 @@ test('the .nupkg files as built are attached to the release', () => {
     assert.match(doc, /gh release download v3\.0\.0 --repo miguelperezcolom\/mateu --pattern 'Mateu\.\*\.nupkg'/)
 })
 
-// GA review S8: an over-the-air update carries its own app config. The GitHub APK listens to its own
-// channel, published with MATEU_DISTRIBUTION=github, so an update never sends it to Google Play.
-test('the over-the-air update goes to the store channel and to the GitHub APK channel', () => {
-    const ota = jobBlock('mobile.yml', 'ota')
-    assert.match(ota, /eas update --channel production /)
-    assert.match(ota, /MATEU_DISTRIBUTION=github \.\/node_modules\/\.bin\/eas update --channel github /)
-    // and it says on the release when no store install gets that update (scripts/ota-store-check.mjs)
-    assert.match(ota, /node scripts\/ota-store-check\.mjs/)
-    const android = jobBlock('mobile.yml', 'android')
-    assert.match(android, /echo "MATEU_DISTRIBUTION=github" >> "\$GITHUB_ENV"/)
-    const config = readFileSync(new URL('../frontend/app/react-native/app.config.ts', import.meta.url), 'utf8')
-    assert.match(config, /'expo-channel-name': updateChannelFor\(process\.env\.MATEU_DISTRIBUTION\?\.trim\(\)\)/)
+// The phone app takes no code from outside its store or its APK: the build does not ask for updates
+// and no workflow publishes any (a white-label app has its own, buildVariant.ts).
+test('the phone app is built without over-the-air updates, and no workflow publishes them', () => {
+    const { expo } = JSON.parse(readFileSync(new URL('../frontend/app/react-native/app.json', import.meta.url), 'utf8'))
+    assert.deepEqual(expo.updates, { enabled: false })
+    for (const file of readdirSync(new URL('../.github/workflows', import.meta.url))) {
+        assert.doesNotMatch(workflowText(file), /eas(-cli)?(@\S+)? update|EXPO_TOKEN/, file)
+    }
+    // the APK keeps saying it updates from the releases page, not from Google Play
+    assert.match(jobBlock('mobile.yml', 'android'), /echo "MATEU_DISTRIBUTION=github" >> "\$GITHUB_ENV"/)
 })
 
 // macOS desktop app (3.0-beta.64 did not start on a Mac: "Failed to load libjli.dylib … different Team

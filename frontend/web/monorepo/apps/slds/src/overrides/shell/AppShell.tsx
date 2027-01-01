@@ -14,7 +14,7 @@ import { useOfflineBound } from '@mr/offline/offlineBoot'
 import { HeaderValues } from '@mr/views/shell/header/LiveHeader'
 import { UserMenu } from '@mr/views/shell/header/UserMenu'
 import { ConnectAi } from '@mr/views/shell/header/AgentPush'
-import { CardsDialog, MenuListItems, SideNav, TilesHub } from '@mr/views/shell/header/MenuNav'
+import { CardsDialog, MenuListItems, NavIcon, SideNav, TilesHub } from '@mr/views/shell/header/MenuNav'
 import { firstLeaf, holdsCurrent, isGroup, subsOf, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
 import { tx } from '@mr/i18n/texts'
 import { st } from '@app/i18n/st'
@@ -205,7 +205,7 @@ function ContextBarItem({ item, h, flat, hub, onHub }: { item: MenuItem; h: Menu
         <ActionMenu>
           <ActionMenu.Anchor>
             <button type="button" className="slds-context-bar__label-action mateu-context-bar__menu" aria-current={current ? 'page' : undefined}>
-              <span className="slds-truncate" title={item.label}>{item.label}</span>
+              <NavIcon item={item} /><span className="slds-truncate" title={item.label}>{item.label}</span>
               <ChevronDownIcon size={12} className="slds-icon slds-icon_x-small slds-icon-text-default slds-m-left_xx-small" />
             </button>
           </ActionMenu.Anchor>
@@ -221,7 +221,7 @@ function ContextBarItem({ item, h, flat, hub, onHub }: { item: MenuItem; h: Menu
     <li className={cls}>
       <a href="#" className="slds-context-bar__label-action" aria-current={here || current ? 'page' : undefined} onClick={press}
         aria-haspopup={isCardsGroup(item) ? 'dialog' : undefined} aria-disabled={item.disabled || undefined}>
-        <span className="slds-truncate" title={item.label}>{item.label}</span>
+        <NavIcon item={item} /><span className="slds-truncate" title={item.label}>{item.label}</span>
         {isCardsGroup(item) && <ChevronDownIcon size={12} className="slds-icon slds-icon_x-small slds-icon-text-default slds-m-left_xx-small" />}
       </a>
     </li>

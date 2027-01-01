@@ -49,6 +49,20 @@ const HIDDEN = new Set(['ServerSideComponent', 'ClientSideComponent', 'ModelView
     // they are steps of a flow — authored in the Actions panels, never dropped on a canvas.
     'Navigate', 'Emit', 'CloseOverlay', 'RunAction', 'MarkClean', 'MarkDirty'])
 
+// Properties the API keeps (a file that has them still parses) but no renderer reads: not offered.
+// One already in a file shows under "Other" in the properties panel.
+const NO_EFFECT: Record<string, string[]> = {
+    FormField: ['formTheme', 'formColumns'],
+    Listing: ['lazyLoading'],
+    RemoteMenu: ['explode'],
+    TabLayout: ['groupRelationship'],
+}
+// … and this one, on every menu entry
+const NO_EFFECT_ANYWHERE = 'disabledOnClick'
+
+const hasNoEffect = (component: string, prop: string): boolean =>
+    prop === NO_EFFECT_ANYWHERE || (NO_EFFECT[component] ?? []).includes(prop)
+
 function groupOf(name: string): string {
     const n = name.toLowerCase()
     if (/(layout|zone|card|accordion|tab|split|board|scroller|details|container|div|fullwidth|carousel|masterdetail)/.test(n)) return 'Layout'
@@ -106,7 +120,7 @@ export function parseSchema(raw: any): ComponentSchema {
         const required: string[] = Array.isArray(def.required) ? def.required : []
         const props: PropSpec[] = []
         for (const [propName, propDef] of Object.entries<any>(def.properties)) {
-            if (propName === 'type') continue
+            if (propName === 'type' || hasNoEffect(name, propName)) continue
             const { kind, values, ref } = propKind(raw, propDef)
             const format = typeof propDef?.contentMediaType === 'string' ? propDef.contentMediaType
                 : typeof propDef?.format === 'string' ? propDef.format : undefined

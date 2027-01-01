@@ -339,6 +339,8 @@ class Action(Wire):
     sse: bool = False
     #: The confirmation dialog's texts; None = the renderer's own wording.
     confirmation_texts: "ConfirmationTextsRecord | None" = None
+    #: The confirmation dialog's title when ``confirmation_texts`` has none (ActionDto.modalTitle).
+    modal_title: str | None = Field(default=None, exclude_if=lambda v: v is None)
     #: A link: the client navigates there instead of calling the server (ActionDto.href).
     href: str | None = None
     #: Client JavaScript to run (only when the page opts into RunJS; ActionDto.js).

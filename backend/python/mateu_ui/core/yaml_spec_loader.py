@@ -419,6 +419,7 @@ def _declared_action(action_id: str, node: dict) -> DeclaredAction:
         timeout_millis=int(node.get("timeoutMillis") or 0),
         offline="queue" if str(node.get("offline") or "").lower() == "queue" else None,
         busy_label=(text(node, "busyLabel") or "").strip() or None,
+        modal_title=(text(node, "modalTitle") or "").strip() or None,
         shortcut=text(node, "shortcut"),
         fields_to_validate=text(node, "fieldsToValidate"),
         href=text(node, "href"),

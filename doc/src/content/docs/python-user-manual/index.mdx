@@ -895,7 +895,6 @@ server-side proxying:
 ```python
 @app("Back office")
 @remote_menu("Payments", "https://payments.example.com")           # nests the remote menu
-@remote_menu("Billing", "https://billing.example.com", explode=True)  # inlines its entries
 @remote_menu("", "https://workflow.example.com", path="/workflow")  # the remote names it
 class Shell: ...
 ```

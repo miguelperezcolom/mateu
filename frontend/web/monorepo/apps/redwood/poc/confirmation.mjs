@@ -151,7 +151,7 @@ export function confirmationTextsOf(action, asked = {}, lang) {
         : say(isDelete ? 'confirmDeleteMessage' : 'confirmContinue')
   const verb = pick(asked.label, isDelete ? say('delete') : id ? actionIdWords(id) : say('ok'))
   const confirmText = pick(texts.confirmationText, verb)
-  const title = pick(texts.title, verb)
+  const title = pick(texts.title, pick(action && action.modalTitle, verb))
   return {
     title,
     message: pick(texts.message, message),

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import type { LitElement } from 'lit'
-import { mapItems, onContentItemSelected } from './renderMenu'
+import { render, type LitElement } from 'lit'
+import { mapItems, onContentItemSelected, renderTopNav } from './renderMenu'
 
 /**
  * A MenuBar / ContextMenu in the page content (Vaadin): a leaf (`submenus: []`) is an item, not an
@@ -43,5 +43,18 @@ describe('content MenuBar / ContextMenu items', () => {
         events.length = 0
         pick(refresh)
         expect(events).toEqual([{ type: 'action-requested', detail: { actionId: 'refresh' } }])
+    })
+})
+
+describe('the top navigation', () => {
+    it('an entry with an icon is an item element with the icon and its label; one without stays text', () => {
+        const d = document.createElement('div')
+        render(renderTopNav([{ text: 'Stays', icon: 'vaadin:bed', children: [{ text: 'Bookings', icon: 'vaadin:calendar' }] }, { text: 'Guests' }], () => {}), d)
+        const items = (d.querySelector('vaadin-menu-bar') as unknown as { items: { component?: HTMLElement, text?: string, children?: { component?: HTMLElement }[] }[] }).items
+        expect(items[0].component!.textContent!.trim()).toBe('Stays')
+        expect(items[0].component!.querySelector('.mateu-menu-icon')).not.toBeNull()
+        expect(items[0].children![0].component!.textContent!.trim()).toBe('Bookings')
+        expect(items[1]).toMatchObject({ text: 'Guests' })
+        expect(items[1].component).toBeUndefined()
     })
 })

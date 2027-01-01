@@ -334,7 +334,7 @@ server produces.
 
 Members of a type the ports DO emit that a port never sets: none. Every member Java sets from a
 declaration is set by both ports too. (Members that Java
-itself never emits — `ActionDto.modalStyle`/`modalTitle`, `FormFieldDto.bold`/`rightAligned`/
+itself never emits — `ActionDto.modalStyle`, `FormFieldDto.bold`/`rightAligned`/
 `observed`/`badges`, `AppDto.icon`/`welcomeMessage`/`apps`/`home`, `PageDto.status`/`icon`, `CrudlDto.child`/`showCards`/
 `selectionListened`/`hasActionOnSelectedRow`/`multipleRowSelectionEnabled`,
 `ServerSideComponentDto.containerId`, a reflected listing's `GridColumnDto.frozen`/`frozenToEnd`/

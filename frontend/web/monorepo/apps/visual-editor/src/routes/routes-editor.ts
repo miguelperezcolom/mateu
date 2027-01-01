@@ -135,7 +135,7 @@ export class RoutesEditor extends LitElement {
                 <td>
                     <div class="route-cell">
                         ${depth ? html`<span class="nest">${'  '.repeat(depth - 1)}└</span>` : ''}
-                        <input class=${this.repeated(at) ? 'missing' : ''} .value=${row.route ?? ''} placeholder=${depth ? 'child' : '(root)'}
+                        <input class=${this.repeated(at) ? 'missing' : ''} style="min-width:${routeWidth(row.route)}" .value=${row.route ?? ''} placeholder=${depth ? 'child' : '(root)'}
                             title=${this.repeated(at) ? 'Another route has this address: only one of them answers' : ''}
                             @change=${(e: Event) => this.patchRow(at, { route: (e.target as HTMLInputElement).value })} />
                     </div>
@@ -269,6 +269,11 @@ function freeRoute(rows: RouteRow[]): string {
         const route = `page${n}`
         if (!rows.some((r) => r.route === route)) return route
     }
+}
+
+/** An address is read whole: its box is as wide as it (to a point), and the table scrolls if it must. */
+function routeWidth(route: string | undefined): string {
+    return `calc(${Math.min(Math.max((route ?? '').length, 8), 36)}ch + 1.2rem)`
 }
 
 function clean(v: string): string | undefined {

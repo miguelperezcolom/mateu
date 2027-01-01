@@ -72,6 +72,7 @@ describe('mateu-workflow (DOM)', () => {
         expect($(el, '.properties')).not.toBeNull()
         expect(field(el, 'ID').value).toBe('a')
         expect(field(el, 'Topic').value).toBe('t.create')
+        expect($(el, '.close-btn').getAttribute('aria-label')).toBe('Close')
         $(el, '.close-btn').click()
         await el.updateComplete
         expect($(el, '.properties')).toBeNull()

@@ -79,7 +79,7 @@ every property has one. They are never read as content; leave them as they are.
 2. In each design file: *Assets › Libraries* and **enable** "Mateu library".
 
 On the free **Starter** plan there are no team libraries. Design in the library file itself, on a
-page of your own (call it "Screens", say): the converter skips the `Mateu · …` pages, so only your
+page of your own (call it "Screens", say): the converter skips the `Mateu · …` pages and the kit's `Cover`, so only your
 screens are read. Do not re-run the generator on that file once it holds screens without moving
 them first.
 
@@ -154,11 +154,42 @@ the choices there, separated by commas:
 - The value is what the form keeps and sends when the user picks the option.
 - Left as it comes (it shows `options`, its own name), the field has no options of its own; a
   developer can still give it some in the YAML (`options:` or `optionsSource:`).
-- The option texts the component draws (the RadioGroup's "Opción A / Opción B", the Select's "Value")
+- The option texts the component draws (the RadioGroup's "Option A / Option B", the Select's "Value")
   are only a picture: they are never read.
 
 The converter warns about an item it cannot read (`a=` with no label, a label with no letters or
 digits such as `★`, the same value twice) and leaves that item out.
+
+### Data of tables, boards and charts
+
+The data components have a property in the right panel, named as the YAML key it fills. Type a few
+rows there and the page shows them; leave the property as it comes and the component has no data
+(give it some in the YAML, or a data source). What the component draws is only a picture.
+
+Items are separated by `;` when the text has a `;` or a `|`, else by `,`. The fields of an item are
+separated by `|`, and the last ones may be left out.
+
+| Component | Property | What you type |
+|---|---|---|
+| Kanban | `columns` | `To do: Posters, Labels; Done: Book the hall` |
+| TaskQueue | `groups` | `Today: Check loans \| Two due, Call the framer` |
+| OrgChart | `root` | `Director: Curator, Registrar; Curator: Assistant` |
+| TrendChart | `values` | `Mon=12, Tue=18` |
+| Funnel | `stages` | `Visits=120, Bookings=40` |
+| Heatmap | `cells` | `2027-01-04=3, 2027-01-05=8` |
+| Gantt | `tasks` | title \| start \| end \| progress |
+| PlanningBoard | `resources`, `blocks` | id \| label \| group, and resource id \| start \| end \| label |
+| Calendar | `events` | title \| date \| start time \| end time |
+| FeatureGrid | `features` | title \| description \| icon |
+| CommentThread | `comments` | author \| text \| time |
+| MessageList | `items` | name \| text \| time |
+| FileList | `files` | name \| size \| URL |
+| PricingTable | `plans` | name \| price \| period \| features, separated by commas |
+| ProcessMonitor | `items` | name \| status \| ok \| warnings \| errors |
+| ResourceGrid | `items` | title \| subtitle \| status |
+
+Dates are written `2027-01-04`. A kit published before these properties existed does not have them:
+republish the library; an instance gains them when it is placed again or swapped.
 
 ### Older libraries
 
