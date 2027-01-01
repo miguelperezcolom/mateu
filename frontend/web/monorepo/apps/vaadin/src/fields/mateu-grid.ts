@@ -687,6 +687,8 @@ export class MateuGrid extends MetadataDrivenElement {
     }
 
     static styles = css`
+        /* a number typed in a cell lines up with its header */
+        [theme~="align-end"] > input { text-align: end; --_lumo-text-field-overflow-mask-image: none; -webkit-mask-image: none; mask-image: none; }
         ${badge}
 
         /* Clickable grids (a row-selection action is wired) give visual feedback: the host sets a

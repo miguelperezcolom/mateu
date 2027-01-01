@@ -176,13 +176,15 @@ export const renderEditableCell = (
     // Stacked (a row as a form, on a narrow screen) it shows its label.
     const name = column.label ?? column.id
     const label = options.label ? name : undefined
+    // what is typed lines up with the header and the read-only cells, as numbers and amounts do
+    const theme = !options.label && columnAlign(column.align, column.dataType, column.stereotype) === 'end' ? 'small align-end' : 'small'
     switch (column.editorType) {
         case 'boolean':
             return html`<vaadin-checkbox accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} ?checked=${!!v} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, !!(e.currentTarget as HTMLInputElement).checked)}></vaadin-checkbox>`
         case 'integer':
-            return html`<vaadin-integer-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, toNumber(valueOf(e), true))}></vaadin-integer-field>`
+            return html`<vaadin-integer-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="${theme}" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, toNumber(valueOf(e), true))}></vaadin-integer-field>`
         case 'number':
-            return html`<vaadin-number-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, toNumber(valueOf(e)))}></vaadin-number-field>`
+            return html`<vaadin-number-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="${theme}" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, toNumber(valueOf(e)))}></vaadin-number-field>`
         case 'date':
             return html`<vaadin-date-picker accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .i18n=${datePickerI18n()} .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-date-picker>`
         case 'time':
@@ -237,7 +239,7 @@ export const renderEditableCell = (
                 }}></vaadin-combo-box>`
         }
         default:
-            return html`<vaadin-text-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-text-field>`
+            return html`<vaadin-text-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="${theme}" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-text-field>`
     }
 }
 

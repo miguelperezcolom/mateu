@@ -810,6 +810,8 @@ export class MateuTable extends LitElement {
     }
 
     static styles = css`
+        /* a number typed in a cell lines up with its header */
+        [theme~="align-end"] > input { text-align: end; --_lumo-text-field-overflow-mask-image: none; -webkit-mask-image: none; mask-image: none; }
         ${badge}
         :host {
             position: relative;
