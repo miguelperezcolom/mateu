@@ -311,5 +311,45 @@ describe('mateu-planning-board (DOM)', () => {
         byLabel('Apply').click()
         expect(events).toEqual([{ actionId: 'move', parameters: { _blockId: 'b2', _resourceId: 'r2', _start: '2026-03-05', _end: '2026-03-06' } }])
     })
-})
 
+    describe('by hours', () => {
+        // 06:00 to 16:00 in half hours: 20 columns of 50px
+        const HOURS = {
+            from: '2026-03-02', to: undefined, slotMinutes: 30, dayStart: '06:00', dayEnd: '16:00', moveActionId: 'move', resizeActionId: 'resize', rangeSelectActionId: 'range',
+            blocks: [
+                { id: 'b1', resourceId: 'r1', start: '2026-03-02T08:10', end: '2026-03-02T08:55', label: 'Smith' },
+                { id: 'b2', resourceId: 'r1', start: '2026-03-02T08:30', end: '2026-03-02T09:30', label: 'Jones' },
+            ] as never,
+        }
+
+        it('draws the hours, each block at its time, and those at the same time one under another', async () => {
+            const b = await mount(HOURS)
+            expect($$(b, '.day-head.hour')).toHaveLength(10)
+            expect(parseFloat(block(b, 'Smith').style.left)).toBeCloseTo(21.67, 1)
+            expect(parseFloat(block(b, 'Smith').style.width)).toBeCloseTo(7.5, 1)
+            expect(block(b, 'Smith').style.top).not.toBe(block(b, 'Jones').style.top)
+            expect($(b, '.lane[data-resource-id="r1"]').style.minHeight).toBe('4rem')
+        })
+
+        it('a block goes a column at a time and keeps its minutes', async () => {
+            const b = await mount(HOURS)
+            const smith = block(b, 'Smith')
+            pointer(smith, 'pointerdown', 230, 20)
+            pointer(smith, 'pointermove', 280, 60)
+            pointer(smith, 'pointerup', 280, 60)
+            expect(events).toEqual([{ actionId: 'move', parameters: { _blockId: 'b1', _resourceId: 'r2', _start: '2026-03-02T08:40', _end: '2026-03-02T09:25' } }])
+        })
+
+        it('a range is the time of its columns, and the buttons say what they do', async () => {
+            const b = await mount(HOURS)
+            const cells = $$(b, '.cells')[1]
+            pointer(cells, 'pointerdown', 210, 60)
+            pointer(cells, 'pointermove', 290, 60)
+            pointer(cells, 'pointerup', 290, 60)
+            expect(events).toEqual([{ actionId: 'range', parameters: { _resourceId: 'r2', _start: '2026-03-02T08:00', _end: '2026-03-02T09:00' } }])
+            block(b, 'Jones').dispatchEvent(new FocusEvent('focus'))
+            await b.updateComplete
+            expect($$(b, '.tools button').map(x => x.getAttribute('aria-label'))).toContain('Earlier')
+        })
+    })
+})

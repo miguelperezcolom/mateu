@@ -117,6 +117,10 @@ Read this before generating; each line is a trap and its fix.
 - **A page built with components is as narrow as a form;** two panels or a conversation want
   `@Style(StyleConstants.FULL_WIDTH_WITH_PADDING)`.
 
+- **Who does what at what time is a `PlanningBoard` with `slotMinutes(30)`** (`dayStart`, `dayEnd`; each block its
+  `startTime` and `endTime`): a row per vehicle, room or person, one more for what is to be assigned. Without
+  `slotMinutes` its columns are days.
+
 - **The person can open something else while an answer is written.** The stream goes on with the object of its own
   request, so its last `this` brings the page back to where it was. Keep each conversation's text in the store, stop
   the old stream when another is opened (a flag both see), and end a stopped one with nothing.

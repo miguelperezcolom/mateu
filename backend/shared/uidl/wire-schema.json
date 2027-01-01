@@ -5233,6 +5233,12 @@
             "$ref" : "#/$defs/PlanningBlockDto"
           }
         },
+        "dayEnd" : {
+          "type" : "string"
+        },
+        "dayStart" : {
+          "type" : "string"
+        },
         "from" : {
           "type" : "string"
         },
@@ -5256,6 +5262,9 @@
         },
         "selectActionId" : {
           "type" : "string"
+        },
+        "slotMinutes" : {
+          "type" : "integer"
         },
         "to" : {
           "type" : "string"

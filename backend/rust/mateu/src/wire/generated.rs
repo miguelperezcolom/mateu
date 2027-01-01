@@ -1894,6 +1894,8 @@ wire_object! { PlanningBlockDto {
 wire_object! { PlanningBoardDto "PlanningBoard" {
     attribute_columns "attributeColumns": Vec<String>,
     blocks "blocks": Vec<PlanningBlockDto>,
+    day_end "dayEnd": String,
+    day_start "dayStart": String,
     from "from": String,
     move_action_id "moveActionId": String,
     open_action_id "openActionId": String,
@@ -1901,6 +1903,7 @@ wire_object! { PlanningBoardDto "PlanningBoard" {
     resize_action_id "resizeActionId": String,
     resources "resources": Vec<PlanningResourceDto>,
     select_action_id "selectActionId": String,
+    slot_minutes "slotMinutes": i64,
     to "to": String,
 } }
 

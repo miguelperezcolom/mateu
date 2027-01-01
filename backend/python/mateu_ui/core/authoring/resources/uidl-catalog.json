@@ -2511,6 +2511,15 @@
     }, {
       "name" : "rangeSelectActionId",
       "type" : "string"
+    }, {
+      "name" : "slotMinutes",
+      "type" : "integer"
+    }, {
+      "name" : "dayStart",
+      "type" : "any"
+    }, {
+      "name" : "dayEnd",
+      "type" : "any"
     } ]
   }, {
     "type" : "Popover",

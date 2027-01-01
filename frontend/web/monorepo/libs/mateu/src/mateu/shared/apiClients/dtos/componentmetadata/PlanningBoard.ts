@@ -8,6 +8,10 @@ export default interface PlanningBoard extends ComponentMetadata {
     blocks?: PlanningBlock[]
     from?: string
     to?: string
+    /** The minutes of a column: the board goes by hours, from `dayStart` to `dayEnd` (`06:00`). */
+    slotMinutes?: number
+    dayStart?: string
+    dayEnd?: string
     moveActionId?: string
     selectActionId?: string
     attributeColumns?: string[]

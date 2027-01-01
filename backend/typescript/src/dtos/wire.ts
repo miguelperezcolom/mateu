@@ -1737,6 +1737,8 @@ export interface PlanningBoardDto {
   type: "PlanningBoard";
   attributeColumns?: Array<string>;
   blocks?: Array<PlanningBlockDto>;
+  dayEnd?: string;
+  dayStart?: string;
   from?: string;
   moveActionId?: string;
   openActionId?: string;
@@ -1744,6 +1746,7 @@ export interface PlanningBoardDto {
   resizeActionId?: string;
   resources?: Array<PlanningResourceDto>;
   selectActionId?: string;
+  slotMinutes?: number;
   to?: string;
 }
 

@@ -26,6 +26,8 @@ and closing what was missing or wrong on the way.
 - **A conversation: `MessageList` with an `input`.** Messages on each side, what each one holds (any component), its own
   buttons, an answer that appears as it is written, Stop, and files picked, dropped or pasted. It takes the height of the
   page and stays at the last message.
+- **A planning board by hours**: `PlanningBoard` with `slotMinutes` puts vehicles, rooms or people against the clock of a day;
+  what is at the same time goes one under another.
 - `SplitLayout` with `masterLabel`: on a phone the master folds behind a button with that name. `masterWidth` is the width it
   starts with.
 - **`Code`**: a file or a snippet in colour, with line numbers, Copy, the difference from another version and an action on a

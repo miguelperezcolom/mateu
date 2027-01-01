@@ -3067,6 +3067,35 @@ class WireConformanceTest {
     }
   }
 
+  /** A planning board by hours: what is assigned to each vehicle, against the clock of a day. */
+  @UI("/conformance/planning-hours")
+  @Title("Planning by hours")
+  public static class PlanningHoursPage {
+    Component board =
+        io.mateu.uidl.data.PlanningBoard.builder()
+            .id("board")
+            .from(LocalDate.of(2027, 1, 4))
+            .slotMinutes(30)
+            .dayStart(java.time.LocalTime.of(6, 0))
+            .dayEnd(java.time.LocalTime.of(22, 0))
+            .resources(List.of(new io.mateu.uidl.data.PlanningResource("v1", "Van 1", "Vans")))
+            .blocks(
+                List.of(
+                    io.mateu.uidl.data.PlanningBlock.builder()
+                        .id("t1")
+                        .resourceId("v1")
+                        .start(LocalDate.of(2027, 1, 4))
+                        .startTime(java.time.LocalTime.of(8, 10))
+                        .endTime(java.time.LocalTime.of(8, 55))
+                        .label("Transfer")
+                        .build()))
+            .moveActionId("move")
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public void move() {}
+  }
+
   /** A side panel beside a page: its width, and the name that folds it where there is no room. */
   @UI("/conformance/side-panel")
   @Title("Side panel")
@@ -4111,6 +4140,7 @@ class WireConformanceTest {
           "code",
           "conversation",
           "side-panel",
+          "planning-hours",
           "app-context-default",
           "kanban-column-limit",
           "triggers",
@@ -4354,6 +4384,7 @@ class WireConformanceTest {
             CodePage.class,
             ConversationPage.class,
             SidePanelPage.class,
+            PlanningHoursPage.class,
             ContextDefaultApp.class,
             LimitedBoard.class,
             TriggersForm.class,

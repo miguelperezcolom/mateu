@@ -300,8 +300,8 @@ same concepts.
 - `io.mateu.uidl.data.MetricCard`: `load`, `lowerIsBetter`, `timeframe`
 - `io.mateu.uidl.data.MicroFrontend`: `chrome`, `resolve`, `resolvedByServer`, `timeoutMs`
 - `io.mateu.uidl.data.OrgChart`: `display`, `focus`
-- `io.mateu.uidl.data.PlanningBlock`: `icon`, `summary`
-- `io.mateu.uidl.data.PlanningBoard`: `attributeColumns`, `openActionId`, `rangeSelectActionId`, `resizeActionId`
+- `io.mateu.uidl.data.PlanningBlock`: `endTime`, `icon`, `startTime`, `summary`
+- `io.mateu.uidl.data.PlanningBoard`: `attributeColumns`, `dayEnd`, `dayStart`, `openActionId`, `rangeSelectActionId`, `resizeActionId`, `slotMinutes`
 - `io.mateu.uidl.data.PlanningResource`: `attributes`, `icon`
 - `io.mateu.uidl.data.Popover`: `trigger`
 - `io.mateu.uidl.data.ProgressReporter`: `step`
