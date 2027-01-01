@@ -481,6 +481,122 @@ impl Assistant {
 }
 ```
 
+## The request, the address and what a page starts with
+
+`Page::opened` loads what a page needs. Like Java's `Hydratable`, it runs on **every request**: when the page is loaded
+and again before each action, after the fields are filled with what the browser holds. What it writes on a field the user
+can change overwrites what they picked: write it only when `request.is_load()`, or only while the field is empty.
+
+`RequestContext` says what is asked:
+
+| | |
+|---|---|
+| `route` | The path, with no query: `report/Coast`. |
+| `query` | The parameters after the `?`. |
+| `action_id` | The action being run; empty on a load (`is_load()`). |
+| `app_state` | The values of the `#[app_context]` selectors, by the method's name in camelCase. |
+
+A field takes its value from, in this order: the route (`/report/:company`), what the browser holds, the query
+(`?year=2025`), and what `Default` gives. A route or a query writes an enum as its wire value (`COAST`) or as the variant
+is written in Rust (`Coast`). A value that a field cannot take is said in the log, and the field keeps the one it had.
+
+An `#[app_context]` method goes in the `#[actions]` of the struct with `app`: it returns the enum whose variants are the
+options. A trigger with `on = "OnValueChange"` runs an action when a field changes, and `on = "OnLoad"` when the page
+opens.
+
+```rust
+use mateu::prelude::*;
+use serde_json::Value;
+
+#[derive(Debug, Clone, Copy, Default, Choices)]
+enum Company {
+    #[default]
+    Coast,
+    City,
+}
+
+#[derive(Choices)]
+enum Hotel {
+    Palma,
+    Madrid,
+}
+
+#[ui("", app = "Finance")]
+#[derive(Default)]
+struct Shell {}
+
+#[actions]
+impl Shell {
+    #[app_context(label = "Hotel", default_value = "PALMA")]
+    fn hotel(&self) -> Hotel {
+        Hotel::Palma
+    }
+}
+
+#[ui(
+    "/report/:company",
+    title = "Report",
+    trigger(on = "OnLoad", action = "load_figures"),
+    trigger(on = "OnValueChange", action = "load_figures", property_name = "company")
+)]
+#[derive(Default)]
+struct Report {
+    company: Option<Company>,
+    year: Option<i32>,
+    #[field(read_only)]
+    hotel: String,
+    #[field(read_only)]
+    figures: String,
+    cards: Component,
+    chart: Component,
+}
+
+impl Page for Report {
+    fn opened(&mut self, request: &RequestContext) {
+        // Runs for a load and before every action: what the user may change is set on a load, or only while empty.
+        if request.is_load() {
+            self.year.get_or_insert(2026);
+        }
+        self.hotel = request.app_state.get("hotel").and_then(Value::as_str).unwrap_or("PALMA").into();
+        self.cards = MetricCard::new("Revenue", "1.2M").action_id("load_figures").into();
+        let chart = wire::ChartDto::new()
+            .chart_type(wire::ChartTypeDto::Bar)
+            .chart_data(wire::ChartDataDto::new().labels(["May".to_string(), "June".to_string()]))
+            .chart_options(wire::ChartOptionsDto::new().maintain_aspect_ratio(false));
+        // A chart keeps its proportions unless its options say otherwise: then it takes this height.
+        self.chart = Component::from(chart).style("height: 320px");
+    }
+}
+
+#[actions]
+impl Report {
+    #[action]
+    fn load_figures(&mut self) -> Effect {
+        self.figures = format!("{:?} in {:?}", self.company, self.year);
+        Effect::State
+    }
+}
+```
+
+### Action ids
+
+On the wire an action is its method in camelCase (`load_figures` is `loadFigures`). Wherever you name one, in a
+component (`action_id`, `cell_action_id`…), a trigger or a `UiCommand`, write the method as you wrote it: the server
+sends the right id. An id that no method has does nothing; the log says it, once, when a component or a trigger names it.
+
+## Components
+
+A field of type `Component` holds a component. Those with a builder are in the prelude: `Text`, `Button`,
+`VerticalLayout`, `HorizontalLayout`, `Card`, `Badge`, `MetricCard`, `Scoreboard`, `Notice`, `Drawer`, `Dialog`,
+`Grid`, `GridColumn`, `Calendar`, `Gantt`, `TaskQueue`, `MessageList`, `Code`, `Listing` and more; the list is
+[`component.rs`](https://github.com/miguelperezcolom/mateu/blob/master/backend/rust/mateu/src/component.rs). The matrix
+is `mateu::matrix::MatrixGrid`. Any other component of the wire is a type `wire::<Name>Dto` (`wire::ChartDto`,
+`wire::KanbanDto`, `wire::CommentThreadDto`), and `Component::from` or `.into()` makes a component of it; find the names
+and their members in
+[`wire/generated.rs`](https://github.com/miguelperezcolom/mateu/blob/master/backend/rust/mateu/src/wire/generated.rs).
+What each component does is the same in every backend: see [the components](/java-ui-definition/components/).
+`#[field(div_style = "…")]` styles the box of a component, and `Component::style` the component itself.
+
 ## The `Page` trait
 
 What a screen decides while it runs goes in `impl Page`. Every method has a default.
