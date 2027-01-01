@@ -72,7 +72,7 @@ function show(message: ToastMessage, initiator: HTMLElement) {
         }
         const text = document.createElement('span')
         text.textContent = message.text
-        text.style.cssText = 'flex: 1; min-width: 0;'
+        text.style.cssText = 'flex: 1; min-width: 0; white-space: pre-line;'
         row.append(text)
         for (const control of controls) {
             const button = document.createElement('button')

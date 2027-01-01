@@ -104,6 +104,7 @@ public class MessageMapper {
         .persistence(persistenceOf(message))
         .actions(actionsOf(message))
         .key(message.key())
+        .fieldErrors(message.fieldErrors())
         .build();
   }
 

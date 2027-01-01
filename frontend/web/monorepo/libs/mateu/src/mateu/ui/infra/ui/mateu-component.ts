@@ -381,6 +381,21 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         return !!validation.fieldId && isListEditorField(validation.fieldId, this.state)
     }
 
+    /** What the server refused in its last answer: field → message (showServiceFieldErrors). */
+    private _refusedFields: Record<string, string> = {}
+
+    /** The refusals of a field the user edits — and those that name no field of the form — or all. */
+    private forgetRefusals = (fieldId?: string) => {
+        const gone = Object.keys(this._refusedFields)
+            .filter(name => !fieldId || name === fieldId || !(name in this.buildFieldLabelMap()))
+        if (gone.length === 0) return
+        const errors = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
+        const left = { ...this._refusedFields }
+        for (const name of gone) { delete left[name]; delete errors[name] }
+        this._refusedFields = left
+        this.data = { ...(this.data ?? {}), errors }
+    }
+
     /** The fields a client-side rule made required at the last validation (see checkValidations). */
     private _ruleRequiredFields: string[] = []
 
@@ -469,10 +484,16 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             valid = false
             newData['errors'][field] = [message]
         }
+        // what the server refused stays until its field is edited or the form is sent again; it is not
+        // a rule of the form, so it does not keep it from being sent
+        for (const [field, message] of Object.entries(this._refusedFields)) {
+            if (!newData['errors'][field]?.length) newData['errors'][field] = [message]
+        }
         // (a field the rule USED to require is compared too, so its message goes once the rule lets go)
         const ruleRequiredBefore = this._ruleRequiredFields
         this._ruleRequiredFields = ruleRequired
-        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0 || unreadable.length > 0) {
+        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0 || unreadable.length > 0
+            || Object.keys(this._refusedFields).length > 0) {
             // The data is replaced (and the form re-rendered) only when the errors CHANGED: per
             // field, by their joined messages, plus any field whose errors are no longer computed
             // (they are dropped). Written as `a?[b]?.join(','):''` this used to parse as a ternary,
@@ -1261,6 +1282,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // `.state` with its older copy and paint the pre-edit value — see
                 // ComponentElement._keepEditedFieldValues.
                 this.adoptEditedState(detail.fieldId, newState)
+                this.forgetRefusals(detail.fieldId)
 
                 // Once a submit has been refused, the errors follow the user's typing: a field the
                 // user fixes stops showing its error AS they fix it. Left until the field lost focus,
@@ -1670,6 +1692,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     // validated once the parts are there: a required field in a part not loaded
                     // yet (on: shown, never shown) is loaded for the save, not reported empty
                     if (action.validationRequired) {
+                        initiatorComponent.forgetRefusals()
                         initiatorComponent.checkValidations(action.fieldsToValidate)
                         if (!initiatorComponent.data._valid) {
                             initiatorComponent.notifyValidationErrors()
@@ -1681,6 +1704,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     }
                 }
                 const saveOf = saveForm ? { _saveForm: saveForm } : {}
+                // what is sent now is judged again (a trigger's own request judges nothing)
+                if (detail._origin?.kind !== 'trigger') (_pendingInitiatorComponent ?? this).forgetRefusals()
                 _pendingInitiatorComponent = null
                 const finalDetail = {
                     ...detail,
@@ -1755,24 +1780,27 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
      * validation and the focus goes to the first. A field the form does not have is still listed,
      * by its name. False when there is nothing to show (the caller toasts as before).
      *
-     * The messages last until the next validation of the form (any edit), like a rule's would.
+     * Each message lasts until its field is edited, and all of them until the form is sent again.
+     * `said` is what the server says besides: a title for the toast, a text for its first line.
      */
-    showServiceFieldErrors = (fieldErrors: Record<string, string> | undefined): boolean => {
+    showServiceFieldErrors = (fieldErrors: Record<string, string> | undefined, said: { title?: string, text?: string } = {}): boolean => {
         if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false
         const ids = Object.keys(this.buildFieldLabelMap())
         const errors: Record<string, string[]> = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
         for (const [name, message] of Object.entries(fieldErrors)) {
-            errors[fieldErrorTarget(name, ids) ?? name] = [message]
+            const field = fieldErrorTarget(name, ids) ?? name
+            errors[field] = [message]
+            this._refusedFields = { ...this._refusedFields, [field]: message }
         }
         this.data = { ...(this.data ?? {}), errors }
-        this.notifyValidationErrors()
+        this.notifyValidationErrors(said)
         return true
     }
 
     /** this form raised a validation toast: it goes when the form does (its drawer closed, its step left) */
     private _validationToast: number | undefined
 
-    notifyValidationErrors = () => {
+    notifyValidationErrors = (said: { title?: string, text?: string } = {}) => {
         const errors = (this.data?.errors ?? {}) as Record<string, string[]>
         const labelMap = this.buildFieldLabelMap()
         const lines: Array<{label: string | undefined, msg: string}> = []
@@ -1791,7 +1819,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             this._validationToast = toastMark()
             return
         }
-        const text = chromeText('validationErrors') + '\n'
+        const text = (said.title || chromeText('validationErrors')) + '\n' + (said.text ? said.text + '\n' : '')
             + lines.map(({ label, msg }) => label ? `• ${label}: ${msg}` : `• ${msg}`).join('\n')
         showToast({ text, variant: 'error', position: 'bottomEnd', duration: Math.max(3000, 1500 + lines.length * 1000), key: VALIDATION_TOAST }, this)
         this._validationToast = toastMark()

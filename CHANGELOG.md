@@ -23,6 +23,8 @@ and closing what was missing or wrong on the way.
 
 ### Added
 
+- **The server can say which field is wrong**: `Message.invalid("email", "That email is already used")`. The field says it
+  in its place, as the form's own rules do, until it is edited or the form is sent again.
 - **A conversation: `MessageList` with an `input`.** Messages on each side, what each one holds (any component), its own
   buttons, an answer that appears as it is written, Stop, and files picked, dropped or pasted. It takes the height of the
   page and stays at the last message.

@@ -147,19 +147,29 @@ To check a rule of your own:
 
 - If it can be written as an expression over the form, use `@Validation` on the class. The browser
   checks it. See [Validation annotations](/java-ui-definition/annotations/validation/).
-- If it needs the server, check it in the action and refuse with a `UserFacingException`. Its
-  message is shown to the user as written:
+- If it needs the server, check it in the action and answer with `Message.invalid`, which names the
+  field. The field says it in its place, as one of the form's own rules would:
 
 ```java
 @Button
 public Message save() {
     if (!productNames.isValid(name)) {
-        throw new UserFacingException("Invalid product name", "Use letters, digits and spaces only");
+        return Message.invalid("name", "Use letters, digits and spaces only");
     }
     productRepository.rename(id, name);
     return new Message("Saved");
 }
 ```
+
+Each message stays until its field is edited, and all of them go when the form is sent again. They never
+keep the form from being sent: the server decides again. For several fields, pass a map
+(`Message.invalid(Map.of("name", "…", "code", "…"))`) or add them one by one with `withFieldError`. A
+title or a text of your own (`Message.error("The supplier refused it").withFieldError("code", "…")`) goes
+above the list of fields in the toast.
+
+When the rule is not about a field, or the check is deep inside your code, throw a
+`UserFacingException`: its message is shown to the user as written, in a toast. A
+`ConstraintViolationException` of Bean Validation thrown by your own code marks the fields it names.
 
 ---
 

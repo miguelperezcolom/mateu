@@ -3750,6 +3750,21 @@ class WireConformanceTest {
     }
   }
 
+  /** A rule only the server knows: the message names the fields that are wrong. */
+  @SuppressWarnings("unused")
+  @UI("/conformance/field-errors")
+  @Title("Field errors")
+  public static class FieldErrorsPage {
+    public String email = "ada@example.com";
+    public String code = "X1";
+
+    @io.mateu.uidl.annotations.Action
+    public Object create() {
+      return io.mateu.uidl.data.Message.invalid("email", "That email is already used")
+          .withFieldError("code", "Unknown code");
+    }
+  }
+
   /**
    * An action that fails unexpectedly: the error boundary answers "Something went wrong" with a
    * reference id (normalised away, it is per request) and never the exception.
@@ -3961,6 +3976,7 @@ class WireConformanceTest {
           java.util.Map.entry("view-toolbar-button", ProductsWithViewButton.class),
           java.util.Map.entry("rejected-save", RejectedSaveForm.class),
           java.util.Map.entry("error-boundary", FailingActionPage.class),
+          java.util.Map.entry("field-errors", FieldErrorsPage.class),
           java.util.Map.entry("wizard-step-2", SignUpWizard.class),
           java.util.Map.entry("wizard-accordion", AccordionSignUpWizard.class),
           java.util.Map.entry("wizard-accumulative", AccumulativeSignUpWizard.class),
@@ -4114,6 +4130,7 @@ class WireConformanceTest {
           "action-panel-overlay",
           "rejected-save",
           "error-boundary",
+          "field-errors",
           "wizard-step-2",
           "wizard-accordion",
           "wizard-accumulative",
@@ -4372,6 +4389,7 @@ class WireConformanceTest {
             DrawerPage.class,
             RejectedSaveForm.class,
             FailingActionPage.class,
+            FieldErrorsPage.class,
             GenericComponentsPage.class,
             ButtonGroupsPage.class,
             MatrixConformanceFixtures.InventoryStripPage.class,

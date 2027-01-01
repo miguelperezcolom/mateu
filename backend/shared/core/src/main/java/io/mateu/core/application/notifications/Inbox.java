@@ -140,7 +140,8 @@ public final class Inbox {
         m.undoParameters(),
         m.persistence(),
         m.actions(),
-        key);
+        key,
+        m.fieldErrors());
   }
 
   private static UIIncrementDto withMessages(UIIncrementDto i, List<MessageDto> messages) {

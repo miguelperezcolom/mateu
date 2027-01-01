@@ -19,6 +19,7 @@ rows), and may return:
 | Return | Effect |
 |---|---|
 | `Message.success("…")` | toast |
+| `Message.invalid("email", "Already used")` | a field is wrong and only the server can tell: it says so in its place |
 | `"/route"` | navigate |
 | `UICommand.focus("amount")` | move the focus to a field |
 | `Drawer` / `Dialog` | opens over the page |

@@ -43,6 +43,10 @@ public Message save() {
 | `key` | any string | A message with the same key replaces the one on screen (and the inbox entry) instead of stacking |
 | `position` | topEnd, bottomStretch… | A hint for the web renderers only; the others ignore it |
 
+When what is wrong is a **field of the form**, say which one: `Message.invalid("email", "That email is
+already used")`. The field says it in its place and takes the focus — see
+[Validation](/java-user-manual/concepts/validation/#custom-validators).
+
 An **error is sticky** unless it says otherwise: read in three seconds and gone, the user often
 never saw why the save failed. When something the user does next makes it untrue, give both messages
 the same key: `Message.error("6.00 still open").withKey("checkout")`, and the payment's
@@ -59,7 +63,7 @@ the app is not in front.
 ## Wire
 
 `MessageDto {variant, position, title, text, duration, persistence, actions: [{label, actionId,
-parameters, route, style}], key}` plus the legacy `undoLabel/undoActionId/undoParameters`. The
+parameters, route, style}], key, fieldErrors: {field: message}}` plus the legacy `undoLabel/undoActionId/undoParameters`. The
 .NET and Python servers send the same.
 
 ## Related

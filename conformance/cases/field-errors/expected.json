@@ -1,0 +1,13 @@
+{
+  "messages" : [ {
+    "duration" : 0,
+    "fieldErrors" : {
+      "code" : "Unknown code",
+      "email" : "That email is already used"
+    },
+    "persistence" : "sticky",
+    "text" : "That email is already used\nUnknown code",
+    "variant" : "error"
+  } ],
+  "wireVersion" : "3.0"
+}

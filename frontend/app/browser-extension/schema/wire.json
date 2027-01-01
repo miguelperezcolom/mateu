@@ -4392,6 +4392,12 @@
         "duration" : {
           "type" : "integer"
         },
+        "fieldErrors" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        },
         "key" : {
           "type" : "string"
         },

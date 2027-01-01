@@ -59,8 +59,30 @@ export const toastOf = (message: Partial<Message>, initiator: HTMLElement): Toas
     }
 }
 
+type RefusedForm = HTMLElement & { showServiceFieldErrors?: (errors: Record<string, string>, said: { title?: string, text?: string }) => boolean }
+
+/**
+ * A message that says which fields are wrong goes to the form that asked: each field says it in its
+ * place, and the toast lists them as it does for the form's own rules. False when there is no form
+ * to say it in: then it is a toast like any other (its text says it all).
+ */
+const saidByTheForm = (message: Message, initiator: HTMLElement): boolean => {
+    const errors = message.fieldErrors
+    if (!errors || Object.keys(errors).length === 0) return false
+    // the server's own text is only worth saying when it is not the list of the fields' messages
+    const text = message.text && message.text !== Object.values(errors).join('\n') ? message.text : undefined
+    let at: Node | null = initiator
+    while (at) {
+        const form = at as RefusedForm
+        if (form.showServiceFieldErrors) return form.showServiceFieldErrors(errors, { title: message.title || undefined, text })
+        at = at.parentNode ?? (at as ShadowRoot).host ?? null
+    }
+    return false
+}
+
 /** Shows a server message: the toast, and for persistence `inbox` its entry in the inbox. */
 export const showServerMessage = (message: Message, initiator: HTMLElement): void => {
+    if (saidByTheForm(message, initiator)) return
     notify(toastOf(message, initiator), initiator)
     // kept for a moment: a NavigateTo in the same answer reloads the page, and carries it over
     noteShownMessage(message)

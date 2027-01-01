@@ -1443,6 +1443,7 @@ export interface MessageActionDto {
 export interface MessageDto {
   actions?: Array<MessageActionDto>;
   duration?: number;
+  fieldErrors?: Record<string, string>;
   key?: string;
   persistence?: MessagePersistenceDto;
   position?: NotificationPositionDto;

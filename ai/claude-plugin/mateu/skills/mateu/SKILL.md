@@ -96,6 +96,7 @@ An action returns what to do next, never pixels:
 ```
 
 Return values: `void`/`null` (stay), `new Message("…")` / `Message.error("…")` (toast),
+`Message.invalid("email", "Already used")` (a field is wrong and only the server can tell: it says so in its place),
 `new State(this)` (new field values), `this` (draw the whole screen again, component fields included), `URI.create("/path")` (navigate), **any Java
 object** (open it as a view), `PageBanner`, `UICommand.…` (dispatch an event, close a modal…),
 or a `List.of(...)` of several in one round trip. There is no `Navigation` type.

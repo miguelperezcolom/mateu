@@ -1590,6 +1590,7 @@ wire_object! { MessageActionDto {
 wire_object! { MessageDto {
     actions "actions": Vec<MessageActionDto>,
     duration "duration": i64,
+    field_errors "fieldErrors": BTreeMap<String, String>,
     key "key": String,
     persistence "persistence": Box<MessagePersistenceDto>,
     position "position": Box<NotificationPositionDto>,

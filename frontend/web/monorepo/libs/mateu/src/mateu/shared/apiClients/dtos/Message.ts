@@ -18,4 +18,6 @@ export default interface Message {
     actions?: MessageAction[] | null,
     /** a message with the same key replaces the one on screen (and the inbox entry) */
     key?: string | null,
+    /** the fields of the form that are wrong (field → message): each says it in its place */
+    fieldErrors?: Record<string, string> | null,
 }
