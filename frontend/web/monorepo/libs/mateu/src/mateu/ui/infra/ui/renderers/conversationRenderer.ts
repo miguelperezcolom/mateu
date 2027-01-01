@@ -4,26 +4,15 @@ import MessageInput from "@mateu/shared/apiClients/dtos/componentmetadata/Messag
 import MessageList from "@mateu/shared/apiClients/dtos/componentmetadata/MessageList";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
-import { filledMarkdown } from "@infra/ui/renderers/markdownRenderer.ts";
+import { isConversation, isMessageBox, saysHeight, shownMessages } from "@infra/ui/conversationModel.ts";
 import '@infra/ui/mateu-conversation'
 
-/** A list that says something only <mateu-conversation> draws: the design system's own list keeps the rest. */
-export const isConversation = (metadata: MessageList | undefined): boolean =>
-    !!metadata && (!!metadata.input || !!metadata.emptyText
-        || !!metadata.items?.some(item => item.mine || item.writing || item.content?.length || item.actions?.length))
-
-/** An input that says something only <mateu-message-box> has. */
-export const isMessageBox = (metadata: MessageInput | undefined): boolean =>
-    !!metadata && !!(metadata.attachments || metadata.busy || metadata.stopActionId || metadata.placeholder || metadata.text)
-
-const saysHeight = (style: string | undefined) => /(^|;)\s*(block-size|height)\s*:/i.test(style ?? '')
+export { isConversation, isMessageBox }
 
 export const renderConversation = (container: LitElement, component: ClientSideComponent, baseUrl: string | undefined,
                                    state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     const metadata = component.metadata as MessageList
-    // only what is being written takes the page's values: a message somebody wrote is what it says
-    const items = (metadata.items ?? []).map(item => item.writing
-        ? { ...item, text: filledMarkdown(item.text, { state, data, appState, appData }) ?? '' } : item)
+    const items = shownMessages(metadata.items as never, { state, data, appState, appData }) as NonNullable<MessageList['items']>
     const draw = (child: unknown) => renderComponent(container, child as never, baseUrl, state, data, appState, appData)
     return html`
         <mateu-conversation ?sized="${saysHeight(component.style)}" class="${component.cssClasses || nothing}" slot="${component.slot ?? nothing}"

@@ -102,6 +102,25 @@ describe('mateu-kanban', () => {
         expect(titlesOf(el)).toEqual([['Write', 'Review'], []])
     })
 
+    it('says "moved to" to a screen reader only once the server took the move', async () => {
+        const said: string[] = []
+        const watch = new MutationObserver(() => {
+            for (const region of document.querySelectorAll('[aria-live]')) if (region.textContent) said.push(region.textContent)
+        })
+        watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+        const el = await mount({ columns, moveActionId: 'moveTask' })
+        let settled: ((ok: boolean) => void) | undefined
+        el.addEventListener('action-requested', (e: Event) => { settled = (e as CustomEvent).detail.settled })
+        const wait = () => new Promise(resolve => setTimeout(resolve, 200))
+        el.commit({ cardId: 't1', fromColumnId: 'todo', toColumnId: 'done', toIndex: 0 })
+        await wait()
+        expect(said.some(text => text.includes('moved to'))).toBe(false)
+        settled!(true)
+        await wait()
+        expect(said.some(text => text.includes('Write moved to Done'))).toBe(true)
+        watch.disconnect()
+    })
+
     it('a server re-render replaces the moved board with its own', async () => {
         const el = await mount({ columns, moveActionId: 'moveTask' })
         el.commit({ cardId: 't1', fromColumnId: 'todo', toColumnId: 'done', toIndex: 0 })

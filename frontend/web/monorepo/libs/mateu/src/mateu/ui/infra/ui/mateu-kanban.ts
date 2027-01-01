@@ -267,7 +267,9 @@ export class MateuKanban extends LitElement {
             const ours = (e: Event) => !!this.moveActionId && (e as CustomEvent).detail?.actionId === this.moveActionId
             const failed = (e: Event) => { if (ours(e)) this.revert() }
             const succeeded = (e: Event) => {
-                if (!ours(e) || !this.optimistic || !this.rowsSource) return
+                if (!ours(e)) return
+                this.taken()
+                if (!this.optimistic || !this.rowsSource) return
                 this.load(this.rowsSource)
                     .then(() => { this.optimistic = undefined })
                     .catch(() => { /* load() reports its own failure */ })
@@ -367,7 +369,16 @@ export class MateuKanban extends LitElement {
         }))
     }
 
+    /** What is said of the move in flight, once the server has taken it. */
+    private toSay?: string
+
+    private taken() {
+        if (this.toSay) announce(this.toSay)
+        this.toSay = undefined
+    }
+
     private revert() {
+        this.toSay = undefined
         if (!this.optimistic) return
         this.optimistic = undefined
         announce(chromeText('kanbanMoveFailed'), { politeness: 'assertive' })
@@ -381,7 +392,7 @@ export class MateuKanban extends LitElement {
         const after = moveCard(before, move)
         this.optimistic = after
         const column = before.find(c => c.id === move.toColumnId)
-        announce(chromeTextf('kanbanMoved', { card: card?.title ?? '', column: column?.title ?? '', position: move.toIndex + 1 }))
+        this.toSay = chromeTextf('kanbanMoved', { card: card?.title ?? '', column: column?.title ?? '', position: move.toIndex + 1 })
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
                 actionId: this.moveActionId,
@@ -393,6 +404,7 @@ export class MateuKanban extends LitElement {
                         this.revert()
                         return
                     }
+                    this.taken()
                     if (this.rowsSource) {
                         this.load(this.rowsSource)
                             .then(() => { this.optimistic = undefined })
