@@ -6,6 +6,10 @@ use crate::document::Document;
 use crate::{Model, wire};
 use base64::Engine;
 use serde_json::{Map, Value, json};
+use std::collections::VecDeque;
+use std::future::poll_fn;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::Poll;
 
 /// What the browser sent with an action.
 #[derive(Debug, Clone, Default)]
@@ -168,6 +172,10 @@ pub enum Effect {
         append: bool,
     },
     Many(Vec<Effect>),
+    /// Only the page's state travels, as the action left it: the page is not drawn again (Java's `new State(this)`).
+    State,
+    /// Answers that keep coming while the action works: see [`Effect::stream`].
+    Stream(Answers),
 }
 
 impl Effect {
@@ -182,8 +190,104 @@ impl Effect {
             other => (false, other),
         }
     }
+    /// Answers that keep coming, for an `#[action(sse)]` (Java's `Flux`). `work` runs after the action and says what the
+    /// browser gets and when, through [`Out`]; it works on a copy of the page of its own, as the action's `self` does
+    /// not outlive the action.
+    ///
+    /// ```ignore
+    /// let mut view = self.clone();
+    /// Effect::stream(|out| async move {
+    ///     out.view(&view).await;             // the page, drawn
+    ///     view.answer.push_str("There are ");
+    ///     out.state(&view).await;            // only its state
+    ///     Ok(())
+    /// })
+    /// ```
+    pub fn stream<F, Fut>(work: F) -> Self
+    where
+        F: FnOnce(Out) -> Fut,
+        Fut: Future<Output = Result<(), ActionError>> + Send + 'static,
+    {
+        let frames = Frames::default();
+        let work = Box::pin(work(Out(frames.clone())));
+        Self::Stream(Answers { frames, work: Some(work) })
+    }
     pub fn navigate(route: impl Into<String>) -> Self {
         Self::Command(UiCommand::navigate_to(route))
+    }
+}
+
+type Frames = Arc<Mutex<VecDeque<Frame>>>;
+type Work = std::pin::Pin<Box<dyn Future<Output = Result<(), ActionError>> + Send>>;
+
+/// One answer of a stream: the page drawn, or only its state.
+pub(crate) enum Frame {
+    View(Arc<dyn Model>),
+    State(Arc<dyn Model>),
+}
+
+/// Where the work of an [`Effect::stream`] says what the browser gets.
+pub struct Out(Frames);
+
+impl Out {
+    /// The page, drawn with what `page` holds now.
+    pub async fn view<T: Model + Clone>(&self, page: &T) {
+        self.send(Frame::View(Arc::new(page.clone()))).await;
+    }
+
+    /// Only the state of `page`: nothing is drawn again.
+    pub async fn state<T: Model + Clone>(&self, page: &T) {
+        self.send(Frame::State(Arc::new(page.clone()))).await;
+    }
+
+    // The work waits here until its answer has been taken.
+    async fn send(&self, frame: Frame) {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).push_back(frame);
+        let mut taken = false;
+        poll_fn(|context| {
+            if std::mem::replace(&mut taken, true) {
+                return Poll::Ready(());
+            }
+            context.waker().wake_by_ref();
+            Poll::Pending
+        })
+        .await;
+    }
+}
+
+/// The answers of an [`Effect::stream`], as they come.
+pub struct Answers {
+    frames: Frames,
+    work: Option<Work>,
+}
+
+impl std::fmt::Debug for Answers {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Answers")
+    }
+}
+
+impl Answers {
+    /// The next one, running the work as far as it takes; none when it has ended.
+    pub(crate) async fn next(&mut self) -> Option<Result<Frame, ActionError>> {
+        poll_fn(|context| {
+            let taken = || self.frames.lock().unwrap_or_else(PoisonError::into_inner).pop_front();
+            if let Some(frame) = taken() {
+                return Poll::Ready(Some(Ok(frame)));
+            }
+            let Some(work) = self.work.as_mut() else { return Poll::Ready(None) };
+            match work.as_mut().poll(context) {
+                Poll::Ready(ended) => {
+                    self.work = None;
+                    match ended {
+                        Err(why) => Poll::Ready(Some(Err(why))),
+                        Ok(()) => Poll::Ready(taken().map(Ok)),
+                    }
+                }
+                Poll::Pending => taken().map_or(Poll::Pending, |frame| Poll::Ready(Some(Ok(frame)))),
+            }
+        })
+        .await
     }
 }
 

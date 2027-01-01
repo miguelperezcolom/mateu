@@ -6,7 +6,7 @@ use super::drawing::Drawing;
 use super::expression::Expression;
 use super::fields::NESTED_ACTION;
 use super::header::{enablement, triggered};
-use super::increment::Increment;
+use super::increment::{Increment, Streamed};
 use super::naming::action_id;
 use super::request::{Exchange, Rq};
 use super::rows;
@@ -16,7 +16,7 @@ use super::way::text_of;
 use crate::Model;
 use crate::component::{Json, Prop};
 use crate::core::view::has_row_buttons;
-use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Record, UserError};
+use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Frame, Record, UserError};
 use crate::meta::{ActionMeta, FieldMeta, RestAction, TypeMeta};
 use serde_json::{Value, json};
 
@@ -49,6 +49,13 @@ struct Target<'t> {
     /// The nested forms down to it, and the same as the start of its keys: `supplier-`.
     path: Vec<String>,
     prefix: String,
+}
+
+/// `new State(page)`: the state a drawing of the page would bring, and nothing else.
+fn state_only(drawing: &Drawing, page: &dyn Model, rq: &Rq) -> Increment {
+    let drawn = drawing.page_answer(page, rq);
+    let state = drawn.fragments.iter().find_map(|f| f.get("state").filter(|s| !s.is_null()).cloned()).unwrap_or_else(|| json!({}));
+    Increment::fragment(json!({"targetComponentId": rq.initiator, "state": state, "action": "ReplaceKeepData"}))
 }
 
 impl<'a> Exchange<'a> {
@@ -346,12 +353,25 @@ impl<'a> Exchange<'a> {
         }
     }
 
+    /// One answer of an action's stream, drawn.
+    pub async fn frame(&self, frame: Frame) -> Result<Increment, ActionError> {
+        let mut drawing = self.drawing();
+        let (page, state) = match frame {
+            Frame::View(page) => (page, false),
+            Frame::State(page) => (page, true),
+        };
+        self.with_lists(&mut drawing, &*page).await?;
+        Ok(if state { state_only(&drawing, &*page, self.rq) } else { drawing.page_answer(&*page, self.rq) })
+    }
+
     /// What an action answered, for the browser.
     pub fn answer(&self, drawing: &Drawing, page: &dyn Model, effect: Effect) -> Increment {
         let rq = self.rq;
         match effect {
             Effect::None => Increment::default(),
             Effect::Refresh => drawing.page_answer(page, rq),
+            Effect::State => state_only(drawing, page, rq),
+            Effect::Stream(answers) => Increment { streams: vec![Streamed::new(rq.clone(), answers)], ..Increment::default() },
             Effect::Message(message) => {
                 let mut wire = message.wire();
                 for name in ["title", "text"] {

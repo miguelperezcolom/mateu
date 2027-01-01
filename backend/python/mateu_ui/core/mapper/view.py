@@ -428,6 +428,8 @@ class ViewMapperMixin(MixinBase):
         # @rest_data: fire the synthetic __restdata__ action on load (the action is advertised above).
         if rest_data_desc is not None:
             triggers = list(triggers) + [Trigger(type="OnLoad", action_id="__restdata__")]
+        from .. import nested_forms
+
         initial_data: dict = {}
         if tree is not None and self.components is not None:
             # what a business component it draws keeps from the caller is not in its state either
@@ -454,6 +456,13 @@ class ViewMapperMixin(MixinBase):
                 value = getattr(instance, name, None)
                 if value is None or isinstance(value, (str, int, float, bool)):
                     initial_data[camel_case(name)] = value
+                elif isinstance(value, list) and all(
+                    isinstance(v, (str, int, float, bool)) or nested_forms.is_nested_form_type(type(v))
+                    for v in value
+                ):
+                    # a list of the application's own data (what a conversation said) is state too,
+                    # with what the caller may read of each
+                    initial_data[camel_case(name)] = self.readable(value)
         else:
             initial_data = self.form_initial_data(cls, instance)
         from mateu_ui.uidl import CollectionDetail

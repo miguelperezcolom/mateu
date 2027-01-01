@@ -46,7 +46,9 @@ const ACTION_MARKERS = ["action", "button", "toolbar", "fab"];
 
 export function actionOf(id: string, cls: Function, overrides: Json = {}): Json {
   const m = methodMarkersByActionId(cls, id);
-  return withActionOptions({ id, validationRequired: true, ...overrides }, m);
+  // an async generator streams its answers (Java infers it from a Flux)
+  const streams = Object.getOwnPropertyNames(cls.prototype).some((n) => camelCase(n) === id && isAsyncGeneratorMethod(cls.prototype, n));
+  return withActionOptions({ id, validationRequired: true, ...(streams ? { sse: true } : {}), ...overrides }, m);
 }
 
 /** An action with the knobs its method declares (`@action` / `@actionOptions`). */
@@ -304,7 +306,8 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   if (tree !== undefined) {
     for (const [k, v] of Object.entries(readableState(cls, instance as Json))) {
       if (k.startsWith("_")) continue;
-      if (v === null || ["string", "number", "boolean"].includes(typeof v)) initialData[k] = v;
+      // plain values, and a list of the application's own data (what a conversation said)
+      if (v === null || ["string", "number", "boolean"].includes(typeof v) || isDataList(v)) initialData[k] = v;
     }
   } else {
     initialData = mapper.formInitialData(cls, instance);
@@ -471,6 +474,15 @@ function nestedFormActionsAt(mapper: Mapper, cls: Function, instance: object | n
     out.push(...own.map((a) => ({ ...a, id: prefix + a["id"] })));
   }
   return out;
+}
+
+function isAsyncGeneratorMethod(prototype: object, name: string): boolean {
+  const fn = Object.getOwnPropertyDescriptor(prototype, name)?.value as { constructor?: { name?: string } } | undefined;
+  return fn?.constructor?.name === "AsyncGeneratorFunction";
+}
+
+function isDataList(v: unknown): boolean {
+  return Array.isArray(v) && v.every((x) => x !== null && (["string", "number", "boolean"].includes(typeof x) || (typeof x === "object" && !isComponent(x))));
 }
 
 /** Every actionId / *ActionId a fluent tree references. */

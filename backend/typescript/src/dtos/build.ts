@@ -85,3 +85,33 @@ export function newId(): string {
   counter = (counter + 1) % 1_000_000_000;
   return `fe${Date.now().toString(36)}${counter.toString(36)}`;
 }
+
+/** A MessageInput's members: the optional ones travel only when they say something. */
+export function messageInputMembers(props: Json): Json {
+  const out = { ...props };
+  for (const key of ["placeholder", "attachments", "busy", "stopActionId"]) {
+    if (out[key] === false || out[key] === undefined || out[key] === null) delete out[key];
+  }
+  return out;
+}
+
+/** A MessageList's members (`props` already mapped): each message's optional members only when they say
+ * something, and `input` as the metadata of a MessageInput. */
+export function messageListMembers(props: Json): Json {
+  const items = ((props["items"] as Json[] | undefined) ?? []).map((item) => {
+    const out = { ...item };
+    for (const key of ["id", "mine", "content", "actions", "writing"]) {
+      const v = out[key];
+      if (v === false || v === undefined || v === null || (Array.isArray(v) && !v.length)) delete out[key];
+    }
+    return out;
+  });
+  const input = props["input"] as Json | undefined;
+  const emptyText = props["emptyText"] as string | undefined;
+  return stripUndefined({
+    ...props,
+    items,
+    input: input ? { ...((input["metadata"] as Json) ?? {}) } : undefined,
+    emptyText: emptyText ?? undefined,
+  });
+}

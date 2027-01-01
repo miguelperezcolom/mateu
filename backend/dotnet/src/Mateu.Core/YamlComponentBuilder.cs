@@ -425,6 +425,21 @@ internal static class YamlComponentBuilder
                 FirstLine = int.TryParse(Str(map, "firstLine"), out var first) ? first : 0,
                 LineActionId = Str(map, "lineActionId"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
             },
+            "MessageList" => new MessageList
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                EmptyText = Str(map, "emptyText"),
+                Input = map.TryGetValue("input", out var box) && box is IDictionary<object, object> input
+                    ? MessageBox(input) : null,
+                Items = Maps(map, "items").Select(i => new MessageListItem(Str(i, "text"), Str(i, "userName"))
+                {
+                    Time = Str(i, "time"), UserImg = Str(i, "userImg"), UserAbbr = Str(i, "userAbbr"),
+                    UserColorIndex = int.TryParse(Str(i, "userColorIndex"), out var colour) ? colour : null,
+                    Id = Str(i, "id"), Mine = Bool(i, "mine"), Writing = Bool(i, "writing"),
+                    Content = Drawn(i, "content", partials, chain), Actions = Drawn(i, "actions", partials, chain),
+                }).ToList(),
+            },
+            "MessageInput" => MessageBox(map),
             "Markdown" => new Markdown { MarkdownText = Str(map, "markdown") ?? "", Style = Str(map, "style"), CssClasses = Str(map, "cssClasses") },
             "Form" => BuildForm(map, partials, chain),
             // A reference to a named business component (components.yaml / [BusinessComponent]).
@@ -470,6 +485,17 @@ internal static class YamlComponentBuilder
             .Where(t => !t.IsAbstract && typeof(IComponent).IsAssignableFrom(t))
             .GroupBy(t => t.Name)
             .ToDictionary(g => g.Key, g => g.First()));
+
+    private static MessageInput MessageBox(IDictionary<object, object> map) => new(Str(map, "actionId"))
+    {
+        Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+        Placeholder = Str(map, "placeholder"), Attachments = Bool(map, "attachments"), Busy = Bool(map, "busy"),
+        StopActionId = Str(map, "stopActionId"),
+    };
+
+    private static IReadOnlyList<IComponent> Drawn(
+        IDictionary<object, object> map, string key, Ctx partials, List<string> chain) =>
+        Maps(map, key).Select(m => Build(m, partials, chain)).OfType<IComponent>().ToList();
 
     private static IComponent? Generic(string? kind, IDictionary<object, object> map, Ctx partials, List<string> chain)
     {

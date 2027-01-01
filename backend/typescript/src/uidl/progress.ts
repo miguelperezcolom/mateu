@@ -266,3 +266,10 @@ export class LongTask {
     return new LongTaskRun(this, work);
   }
 }
+
+/** What an action answers to set the page's STATE from an object — typically `new State(this)` after changing the
+ * view's fields — without drawing the page again (Java's `io.mateu.uidl.data.State`). Yielded by an action that is
+ * an async generator, which the SSE endpoint streams as Java's `Flux`. */
+export class State {
+  constructor(readonly state: object) {}
+}

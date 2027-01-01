@@ -2089,11 +2089,22 @@ Mateu.Uidl.MessageAction property System.String Style { get;init; }
 Mateu.Uidl.MessageAction static method Mateu.Uidl.MessageAction Open(System.String, System.String)
 Mateu.Uidl.MessageAction static method Mateu.Uidl.MessageAction Run(System.String, System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null)
 Mateu.Uidl.MessageInput ctor(System.String)
+Mateu.Uidl.MessageInput property System.Boolean Attachments { get;init; }
+Mateu.Uidl.MessageInput property System.Boolean Busy { get;init; }
 Mateu.Uidl.MessageInput property System.String ActionId { get;init; }
+Mateu.Uidl.MessageInput property System.String Placeholder { get;init; }
+Mateu.Uidl.MessageInput property System.String StopActionId { get;init; }
 Mateu.Uidl.MessageList ctor()
+Mateu.Uidl.MessageList property Mateu.Uidl.MessageInput Input { get;init; }
 Mateu.Uidl.MessageList property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MessageListItem> Items { get;init; }
+Mateu.Uidl.MessageList property System.String EmptyText { get;init; }
 Mateu.Uidl.MessageListItem ctor(System.String, System.String)
+Mateu.Uidl.MessageListItem property System.Boolean Mine { get;init; }
+Mateu.Uidl.MessageListItem property System.Boolean Writing { get;init; }
+Mateu.Uidl.MessageListItem property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Actions { get;init; }
+Mateu.Uidl.MessageListItem property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Content { get;init; }
 Mateu.Uidl.MessageListItem property System.Int32? UserColorIndex { get;init; }
+Mateu.Uidl.MessageListItem property System.String Id { get;init; }
 Mateu.Uidl.MessageListItem property System.String Text { get;init; }
 Mateu.Uidl.MessageListItem property System.String Time { get;init; }
 Mateu.Uidl.MessageListItem property System.String UserAbbr { get;init; }
@@ -2869,6 +2880,8 @@ Mateu.Uidl.Stat property System.String Label { get;init; }
 Mateu.Uidl.Stat property System.String Trend { get;init; }
 Mateu.Uidl.Stat property System.String Unit { get;init; }
 Mateu.Uidl.Stat property System.String Value { get;init; }
+Mateu.Uidl.State ctor(System.Object)
+Mateu.Uidl.State property System.Object Source { get;init; }
 Mateu.Uidl.StaticViewAttribute ctor()
 Mateu.Uidl.StatusAttribute ctor(Mateu.Uidl.StatusType = None)
 Mateu.Uidl.StatusAttribute property Mateu.Uidl.StatusType DefaultStatus { get; }

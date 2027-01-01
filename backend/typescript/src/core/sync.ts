@@ -44,7 +44,7 @@ import * as presence from "./presence.js";
 import { keepInboxMessages } from "./appLevel.js";
 import { InMemoryInboxStore, type InboxStore } from "../uidl/inbox.js";
 import type { PresenceStore } from "../uidl/presenceStore.js";
-import { LongTaskRun } from "../uidl/progress.js";
+import { LongTaskRun, State } from "../uidl/progress.js";
 import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
 import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
@@ -1208,14 +1208,62 @@ export class SyncHandler {
   }
 
   async afterAction(type: Function, instance: object, rq: RunActionRq, result: unknown, options: MapViewOptions = {}): Promise<Increment> {
+    if (isAsyncGenerator(result)) return this.answers(type, instance, rq, result, options);
     if (result === instance) return this.render(type, instance, rq, options);
+    if (result instanceof State) return this.stateOnly(type, instance, rq, result.state, options);
     built(result); // what the application's own code answered, from its page
-    if (Array.isArray(result) && result.includes(instance)) {
-      const rest = result.filter((r) => r !== instance);
-      const rendered = await this.render(type, instance, rq, options);
-      return rest.length ? merge(rendered, await this.mapResult(rest, rq)) : rendered;
+    if (Array.isArray(result) && (result.includes(instance) || result.some((r) => r instanceof State))) {
+      let merged = increment();
+      for (const item of result) merged = merge(merged, await this.afterAction(type, instance, rq, item, options));
+      return merged;
     }
     return this.mapResult(result, rq);
+  }
+
+  /** `new State(x)`: only the state travels. The view's is the one a render of it would carry, so it holds nothing
+   * the caller may not read. */
+  private async stateOnly(type: Function, instance: object, rq: RunActionRq, state: object, options: MapViewOptions): Promise<Increment> {
+    let carried: unknown = state;
+    if (state === instance) {
+      const rendered = await this.render(type, instance, rq, options);
+      carried = ((rendered["fragments"] as Json[]) ?? []).find((f) => f["state"] !== undefined)?.["state"] ?? {};
+    }
+    return increment({ fragments: [{ targetComponentId: this.target(rq), state: carried as Json, action: "ReplaceKeepData" }] });
+  }
+
+  /**
+   * An action that is an async generator (Java's `Flux`): each item it yields is an answer of its own. The SSE
+   * endpoint streams them; the sync one runs it to the end.
+   */
+  private async answers(type: Function, instance: object, rq: RunActionRq, items: AsyncGenerator<unknown>, options: MapViewOptions): Promise<Increment> {
+    const ctx = currentRequest();
+    const next = later(() => items.next());
+    const draw = later((item: unknown) => this.afterAction(type, instance, rq, item, options));
+    const finish = async (inc: Increment) => this.finishIncrement(await keepInboxMessages(this.inboxStore, inc, this.push), rq);
+    async function* increments(): AsyncGenerator<Json> {
+      try {
+        for (let n = await next(); !n.done; n = await next()) yield (await draw(n.value)) as Json;
+      } finally {
+        await items.return(undefined);
+      }
+    }
+    const stream = increments();
+    const holder = ctx.pendingStreams;
+    if (!holder) return finish(await progress.drain(stream));
+    const first = await stream.next();
+    const logger = this.logger;
+    const rest = (async function* () {
+      try {
+        for (let n = await stream.next(); !n.done; n = await stream.next()) yield await finish(n.value);
+      } catch (error) {
+        yield increment({ messages: [describeError(error, rq.actionId ?? null, undefined, undefined, logger)] });
+      } finally {
+        await stream.return(undefined);
+      }
+    })();
+    answerStreams.add(rest);
+    holder.push(rest);
+    return first.done ? increment() : finish(first.value as Increment);
   }
 
   /**
@@ -1400,6 +1448,13 @@ export class SyncHandler {
     }
     return increment();
   }
+}
+
+/** The streams of async generator actions: not tasks, sent as they come. */
+export const answerStreams = new WeakSet<object>();
+
+function isAsyncGenerator(value: unknown): value is AsyncGenerator<unknown> {
+  return typeof value === "object" && value !== null && typeof (value as AsyncGenerator)[Symbol.asyncIterator] === "function" && typeof (value as AsyncGenerator).next === "function";
 }
 
 function stringOrUndefined(v: unknown): string | undefined {

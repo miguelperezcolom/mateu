@@ -596,6 +596,7 @@ Mateu.Uidl.SplitCrudAttribute
 Mateu.Uidl.SplitLayout
 Mateu.Uidl.SplitLayoutVariant
 Mateu.Uidl.Stat
+Mateu.Uidl.State
 Mateu.Uidl.StaticViewAttribute
 Mateu.Uidl.StatusAttribute
 Mateu.Uidl.StatusItem

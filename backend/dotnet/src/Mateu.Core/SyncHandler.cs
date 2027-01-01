@@ -1577,18 +1577,35 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private UIIncrementDto ActionResult(object? result, RunActionRqDto rq)
     {
         result = Awaited(result);
+        // A stream of answers (Java's Flux): each one is an answer like this one
+        if (result is IAsyncEnumerable<object> answers and not LongTaskRun)
+            return ParkAnswers(answers, item => ActionResult(item, rq), rq);
+        if (result is State state) return StateOnly(state.Source, rq);
         // An action returning a routed view (itself, or the model of the view's next state)
         // re-renders it in place — how a multi-state island switches between its states.
         if (IsRoutedViewResult(result)) return Render(result!.GetType(), PageScope.Built(result), rq);
         // The new state AND something else in one answer — `[this, PageBanners.Append(...)]`,
         // `[this, Message]` (Java's FragmentListMapper over a returned Collection): the view
         // re-renders and the rest maps as usual, merged in order.
-        if (result is IEnumerable<object> many && many.FirstOrDefault(IsRoutedViewResult) is { } view)
+        if (result is IEnumerable<object> many && many.Any(r => r is State))
+            return Merge(many.Select(r => ActionResult(r, rq)).ToList());
+        if (result is IEnumerable<object> mixed && mixed.FirstOrDefault(IsRoutedViewResult) is { } view)
             return Merge([
                 Render(view.GetType(), PageScope.Built(view), rq),
-                MapResult(many.Where(r => !ReferenceEquals(r, view)).ToList(), rq),
+                MapResult(mixed.Where(r => !ReferenceEquals(r, view)).ToList(), rq),
             ]);
         return MapResult(result, rq);
+    }
+
+    /// <summary><c>new State(x)</c>: only the state travels. The view's is the one a render of it would
+    /// carry, so it holds nothing the caller may not read.</summary>
+    private UIIncrementDto StateOnly(object source, RunActionRqDto rq)
+    {
+        var state = IsRoutedViewResult(source)
+            ? Render(source.GetType(), PageScope.Built(source), rq).Fragments
+                .Select(f => f.State).FirstOrDefault(s => s is not null) ?? new Dictionary<string, object?>()
+            : ReadableValues.Of(source);
+        return UIIncrementDto.Of(fragments: [new UIFragmentDto(Target(rq), null, state, null, "ReplaceKeepData", null)]);
     }
 
     /// <summary>Fills a method's parameters from the action request: a row-click's _clickedRow

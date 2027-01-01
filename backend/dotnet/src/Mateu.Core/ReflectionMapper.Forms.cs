@@ -1012,6 +1012,11 @@ internal sealed partial class ReflectionMapper
         _ => TemporalWire.Format(value),
     };
 
+    /// <summary>Whether an action returning <paramref name="type"/> streams its answers.</summary>
+    private static bool Streams(Type type) =>
+        type == typeof(LongTaskRun)
+        || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>));
+
     /// <summary>
     /// Copies the method's [ActionOptions] onto the action heading to the client. The action id is
     /// the camel-cased method name, so the declaring method is found by matching that back.
@@ -1022,7 +1027,8 @@ internal sealed partial class ReflectionMapper
         var method = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .FirstOrDefault(m => Naming.CamelCase(m.Name) == actionId);
         // a method answering a LongTask streams its progress: the client calls it over SSE
-        if (method?.ReturnType == typeof(LongTaskRun)) action = action with { Sse = true };
+        // and so does one answering a stream of its own (Java's Flux)
+        if (method is not null && Streams(method.ReturnType)) action = action with { Sse = true };
         var options = method?.Find<ActionOptionsAttribute>();
         if (options is null) return action;
         return ActionOptionsOf(action, options);

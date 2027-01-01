@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, posix, relative, resolve, sep } from "node:path";
 import { kindOfUnreadable, readSpec } from "./unreadable.js";
-import { client, meta, stripUndefined, type ComponentDto, type Json, codeMembers } from "../dtos/build.js";
+import { client, meta, stripUndefined, type ComponentDto, type Json, codeMembers, messageInputMembers, messageListMembers } from "../dtos/build.js";
 import type { TranslationRegistry } from "./translations.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
@@ -1073,6 +1073,16 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
   }
   const md = (t: string, p: Json) => (YAML_DEFAULTS.has(t) ? meta(t, p) : { type: t, ...stripUndefined(p) });
   switch (type) {
+    case "MessageList": {
+      // its messages are not components, but what they hold is; its box travels as its metadata
+      const drawn = (v: unknown) => (v === undefined || v === null ? v : (Array.isArray(v) ? v : [v]).map((c) => mapYamlNode(mapper, c as never)));
+      const items = ((n["items"] as Json[] | undefined) ?? []).map((i) => stripUndefined({ ...i, content: drawn(i["content"]), actions: drawn(i["actions"]) }));
+      const box = n["input"] as Json | undefined;
+      const input = box ? { metadata: { type: "MessageInput", ...messageInputMembers(box) } } : undefined;
+      return client({ type: "MessageList", ...messageListMembers({ items, input, emptyText: n["emptyText"] }) } as never, envelope);
+    }
+    case "MessageInput":
+      return client(md("MessageInput", messageInputMembers(props)), envelope);
     case "FormField":
       return client(
         md("FormField", {

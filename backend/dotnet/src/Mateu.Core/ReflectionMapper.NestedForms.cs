@@ -308,7 +308,7 @@ internal sealed partial class ReflectionMapper
                 {
                     Shortcut = m.Find<ShortcutAttribute>()?.Keys,
                 };
-                if (m.ReturnType == typeof(LongTaskRun)) a = a with { Sse = true };
+                if (Streams(m.ReturnType)) a = a with { Sse = true };
                 return m.Find<ActionOptionsAttribute>() is { } options ? ActionOptionsOf(a, options) : a;
             }
             foreach (var m in methods.Where(m => m.Find<ActionAttribute>() != null)) Add(Of(m, false));

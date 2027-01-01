@@ -1025,6 +1025,64 @@ def pantalla_compacta(cls):
     return compact(read_only(cls))
 ```
 
+## A conversation with an assistant
+
+A `MessageList` with an `input` is a whole conversation: it takes the height left on the page and the box stays
+at the bottom. An action that is a generator (`def` or `async def` with `yield`) streams:
+`yield self` draws the view, `yield State(self)` sends only the state.
+Its items, box and properties are the same as in Java: see [MessageList](/java-ui-definition/components/message-list/).
+
+```python
+import asyncio
+from dataclasses import dataclass, field
+
+from mateu_ui.uidl import ActionRequest, ComponentTreeSupplier, State, action, ui
+from mateu_ui.uidl import components as fl
+
+
+@dataclass
+class Said:
+    mine: bool = False
+    text: str = ""
+
+
+@ui("assistant")
+class Assistant(ComponentTreeSupplier):
+    said: list[Said] = field(default_factory=list)
+    answer: str = ""
+    busy: bool = False
+
+    def __init__(self):
+        self.said = []
+
+    def component(self):
+        items = [
+            fl.MessageListItem(mine=each.mine, user_name="You" if each.mine else "Assistant", text=each.text)
+            for each in self.said
+        ]
+        if self.busy:
+            items.append(fl.MessageListItem(user_name="Assistant", text="${state.answer}", writing=True))
+        return fl.MessageList(
+            items=tuple(items),
+            empty_text="Ask about a booking, a rate or a guest.",
+            input=fl.MessageInput(action_id="send", placeholder="Ask the assistant", busy=self.busy),
+        )
+
+    @action
+    async def send(self, request: ActionRequest):
+        self.said = [*self.said, Said(True, request.parameters["message"])]
+        self.answer = ""
+        self.busy = True
+        yield self  # the question, and the answer's place
+        for piece in ("There are ", "three rooms ", "left."):
+            await asyncio.sleep(0.2)
+            self.answer += piece
+            yield State(self)  # only the text: the page is not drawn again
+        self.said.append(Said(False, self.answer))
+        self.busy = False
+        yield self
+```
+
 ## AI chat (SSE)
 
 `@ai(sse="/ai/chat")` on the `@app` class emits `sseUrl` in the app metadata; every renderer then

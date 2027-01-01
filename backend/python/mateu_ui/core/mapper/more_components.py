@@ -48,6 +48,13 @@ from .. import held_values
 from ._base import MixinBase
 
 
+def _message_input(c) -> MessageInputMetadata:
+    return MessageInputMetadata(
+        action_id=c.action_id, placeholder=c.placeholder, attachments=c.attachments,
+        busy=c.busy, stop_action_id=c.stop_action_id,
+    )
+
+
 class MoreComponentsMapperMixin(MixinBase):
     def map_more_component(self, c) -> ClientSideComponent | None:
         """The wire component of one of the :mod:`mateu_ui.uidl.more_components` types; None for
@@ -155,12 +162,20 @@ class MoreComponentsMapperMixin(MixinBase):
                 MessageListItemRecord(
                     text=i.text, user_name=i.user_name, time=i.time, user_img=i.user_img,
                     user_abbr=i.user_abbr, user_color_index=i.user_color_index,
+                    id=i.id, mine=i.mine, writing=i.writing,
+                    content=[self.map_component(x) for x in i.content] or None,
+                    actions=[self.map_component(x) for x in i.actions] or None,
                 )
                 for i in c.items
             ]
-            return _client(MessageListMetadata(items=items), c.id or "messageList", [], c)
+            metadata = MessageListMetadata(
+                items=items,
+                input=_message_input(c.input) if c.input is not None else None,
+                empty_text=c.empty_text,
+            )
+            return _client(metadata, c.id or "messageList", [], c)
         if isinstance(c, mc.MessageInput):
-            return _client(MessageInputMetadata(action_id=c.action_id), c.id or "messageInput", [], c)
+            return _client(_message_input(c), c.id or "messageInput", [], c)
         if isinstance(c, mc.NotFound):
             return _client(
                 NotFoundMetadata(

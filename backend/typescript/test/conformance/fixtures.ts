@@ -39,6 +39,8 @@ import {
   app,
   appContext,
   Code,
+  MessageInput,
+  MessageList,
   Kanban,
   menuItem,
   AppHeaderAction,
@@ -1921,7 +1923,33 @@ class LimitedBoard {
   board = new Kanban({ id: "board", columns: [{ id: "doing", title: "Doing", limit: 1, cards: [] }, { id: "done", title: "Done", cards: [] }] });
 }
 
+// A conversation: whose each message is, what it holds, and the box to write the next one.
+@ui("/conformance/conversation")
+@title("Conversation")
+class ConversationPage {
+  talk = new MessageList({
+    id: "talk",
+    emptyText: "Ask me",
+    items: [
+      { id: "q1", text: "Plan my week", userName: "You", mine: true, actions: [new Button({ label: "Edit", actionId: "edit", id: "edit" })] },
+      { text: "${state.answer}", userName: "Assistant", content: [new Text({ text: "A chart" })], writing: true },
+    ],
+    input: new MessageInput({ actionId: "send", placeholder: "Ask", attachments: true, busy: true, stopActionId: "stop" }),
+  });
+
+  @action() send() {
+    return Message.success("ok");
+  }
+  @action() stop() {
+    return Message.success("ok");
+  }
+  @action() edit() {
+    return Message.success("ok");
+  }
+}
+
 const cases: Record<string, Function> = {
+  conversation: ConversationPage,
   code: CodePage,
   "app-context-default": ContextDefaultApp,
   "kanban-column-limit": LimitedBoard,

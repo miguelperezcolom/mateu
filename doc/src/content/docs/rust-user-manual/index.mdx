@@ -412,6 +412,75 @@ Several instances must share `.step_up_secret(…)` or `MATEU_STEP_UP_SECRET`. M
 Use `UiCommand::announce("Saved")` for routine screen reader updates. Reserve
 `UiCommand::announce_assertive("Connection lost")` for urgent messages that should interrupt speech.
 
+### A conversation with an assistant
+
+A `MessageList` with an `input` is a whole conversation: it takes the height left on the page and the box stays
+at the bottom. An `#[action(sse = true)]` answering `Effect::stream` streams: `out.view(&view)` draws the page,
+`out.state(&view)` sends only the state (`Effect::State` does that for a plain action). The work outlives the
+action, so it runs on a copy of the page.
+Its items, box and properties are the same as in Java: see [MessageList](/java-ui-definition/components/message-list/).
+
+```rust
+use mateu::prelude::*;
+use serde_json::Value;
+use std::time::Duration;
+
+#[model]
+#[derive(Default, Clone)]
+struct Said {
+    mine: bool,
+    text: String,
+}
+
+#[ui("/assistant")]
+#[derive(Default, Clone)]
+struct Assistant {
+    said: Vec<Said>,
+    answer: String,
+    busy: bool,
+}
+
+impl Page for Assistant {
+    fn component(&self) -> Option<Component> {
+        let mut items: Vec<_> =
+            self.said.iter().map(|s| MessageListItem::new(&s.text, if s.mine { "You" } else { "Assistant" }).mine(s.mine)).collect();
+        if self.busy {
+            items.push(MessageListItem::new("${state.answer}", "Assistant").writing(true));
+        }
+        Some(
+            MessageList::new(items)
+                .empty_text("Ask about a booking, a rate or a guest.")
+                .input(MessageInput::new("send").placeholder("Ask the assistant").busy(self.busy))
+                .into(),
+        )
+    }
+}
+
+#[actions]
+impl Assistant {
+    #[action(sse = true)]
+    fn send(&mut self, call: &Call) -> Effect {
+        let message = call.parameters.get("message").and_then(Value::as_str).unwrap_or_default();
+        self.said.push(Said { mine: true, text: message.into() });
+        self.answer.clear();
+        self.busy = true;
+        let mut view = self.clone();
+        Effect::stream(|out| async move {
+            out.view(&view).await; // the question, and the answer's place
+            for piece in ["There are ", "three rooms ", "left."] {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                view.answer.push_str(piece);
+                out.state(&view).await; // only the text: the page is not drawn again
+            }
+            view.said.push(Said { mine: false, text: view.answer.clone() });
+            view.busy = false;
+            out.view(&view).await;
+            Ok(())
+        })
+    }
+}
+```
+
 ## The `Page` trait
 
 What a screen decides while it runs goes in `impl Page`. Every method has a default.

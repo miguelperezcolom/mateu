@@ -273,7 +273,8 @@ impl Drawing<'_> {
         };
         let mut initial = self.state_of(page);
         if tree.is_some() {
-            initial.retain(|k, v| !k.starts_with('_') && !v.is_array() && !v.is_object());
+            // plain values, and the page's lists of its own data (what a conversation said)
+            initial.retain(|k, v| !k.starts_with('_') && !v.is_object() && (!v.is_array() || meta.field(k).is_some()));
         }
         if let Some(seal) = self.sealed(page) {
             initial.insert(SEAL.into(), seal.into());

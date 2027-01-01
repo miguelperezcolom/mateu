@@ -112,6 +112,14 @@ impl Drawing<'_> {
                 }
                 children.splice(0..0, slots);
             }
+            // the box travels as its metadata, and it says only what it has to
+            "MessageList" => {
+                if let Some(metadata) = props.get_mut("input").and_then(|input| input.get_mut("metadata")) {
+                    let metadata = metadata.take();
+                    props.insert("input".into(), metadata);
+                }
+            }
+            "MessageInput" => props.retain(|_, v| !v.is_null() && *v != false),
             "Badge" if absent(&props, "color") => {
                 props.insert("color".into(), "normal".into());
             }

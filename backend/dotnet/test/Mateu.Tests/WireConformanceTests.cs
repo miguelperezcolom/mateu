@@ -363,6 +363,7 @@ public class WireConformanceTests
         { "fixed-rows-field", typeof(Wire.FixedRows) },
         { "record-page-banner-buttons", typeof(Wire.OverdueStays) },
         { "split-listing", typeof(Wire.SplitBooks) },
+        { "conversation", typeof(Wire.ConversationPage) },
         { "code", typeof(Wire.CodePage) },
         { "app-context-default", typeof(Wire.ContextDefaultApp) },
         { "kanban-column-limit", typeof(Wire.LimitedBoard) },

@@ -6431,6 +6431,15 @@
     ]
    ]
   },
+  "State": {
+   "class": [
+    [
+     "state",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "Status": {
    "class": [
     [
@@ -14308,6 +14317,26 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "placeholder",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attachments",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "busy",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "stop_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -14330,6 +14359,16 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "input",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "empty_text",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -14364,6 +14403,31 @@
     ],
     [
      "user_color_index",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mine",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "content",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "writing",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

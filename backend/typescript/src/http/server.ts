@@ -26,7 +26,7 @@ import { MateuForbiddenException, UserFacingException } from "../uidl/messages.j
 import { authoringDevMode } from "../core/authoring/service.js";
 import { handleJsonRpc, type McpOptions, type PushTools, type SyncFn } from "../core/mcp.js";
 import { AGENT_KEY_HEADER, AgentChannel, agentPushCommand, AgentSessions, type AgentSessionsOptions, callPushTool, Caller, CHANNEL_ACTION, HEARTBEAT_MILLIS, MAX_STREAM_MILLIS } from "../core/agentPush.js";
-import { increment } from "../core/sync.js";
+import { answerStreams, increment } from "../core/sync.js";
 import * as page from "./ui-page.js";
 import { serveDocument } from "../core/documents.js";
 import { trimSlashes } from "../core/paths.js";
@@ -265,6 +265,16 @@ export function acceptLanguage(value: string | undefined): string | undefined {
 }
 
 const warnedRenderers = new Set<string>();
+
+/** The SSE body of an action that is an async generator: its first answer, then each one as it comes. */
+async function* answered(first: string, rest: AsyncGenerator<Json>): AsyncGenerator<string> {
+  try {
+    yield `data: ${first}\n\n`;
+    for await (const item of rest) yield `data: ${JSON.stringify(item)}\n\n`;
+  } finally {
+    await rest.return(undefined);
+  }
+}
 
 export class MateuHttp {
   readonly handler: SyncHandler;
@@ -666,6 +676,7 @@ export class MateuHttp {
     const json = JSON.stringify(payload);
     if (kind === "sse" && status === 200) {
       const sseHeaders = { ...headers, ...SSE_HEADERS, "Content-Type": "text/event-stream; charset=utf-8" };
+      if (streams?.length && answerStreams.has(streams[0]!)) return { status, headers: sseHeaders, body: answered(json, streams[0]!) };
       if (streams?.length && ctx) return { status, headers: sseHeaders, body: this.taskStream(payload, streams[0]!, ctx) };
       if (parsed?.actionId === "_live-updates" && ctx) return { status, headers: sseHeaders, body: this.liveStream(payload, parsed, ctx) };
       return { status, headers: sseHeaders, body: `data: ${json}\n\n` };

@@ -1169,6 +1169,63 @@ public class Invoice
 
 Routing attributes (`[UI]`, `[App]`) are the exception — they stay direct, like in Java.
 
+## A conversation with an assistant
+
+A `MessageList` with an `input` is a whole conversation: it takes the height left on the page and the box stays
+at the bottom. An action returning `IAsyncEnumerable<object>` streams:
+`yield return this` draws the view, `yield return new State(this)` sends only the state.
+Its items, box and properties are the same as in Java: see [MessageList](/java-ui-definition/components/message-list/).
+
+```csharp
+using Mateu.Dtos;
+using Mateu.Uidl;
+
+public class Said
+{
+    public bool Mine { get; set; }
+    public string Text { get; set; } = "";
+}
+
+[UI("assistant")]
+public class Assistant : IComponentTreeSupplier
+{
+    public List<Said> Said { get; set; } = [];
+    public string Answer { get; set; } = "";
+    public bool Busy { get; set; }
+
+    public IComponent Component()
+    {
+        var items = Said.Select(s => new MessageListItem(s.Text, s.Mine ? "You" : "Assistant") { Mine = s.Mine })
+            .ToList();
+        if (Busy) items.Add(new MessageListItem("${state.answer}", "Assistant") { Writing = true });
+        return new MessageList
+        {
+            Items = items,
+            EmptyText = "Ask about a booking, a rate or a guest.",
+            Input = new MessageInput("send") { Placeholder = "Ask the assistant", Busy = Busy },
+        };
+    }
+
+    [Action]
+    public async IAsyncEnumerable<object> Send(RunActionRqDto rq)
+    {
+        Said = [.. Said, new Said { Mine = true, Text = $"{rq.Parameters["message"]}" }];
+        Answer = "";
+        Busy = true;
+        yield return this; // the question, and the answer's place
+        foreach (var piece in new[] { "There are ", "three rooms ", "left." })
+        {
+            await Task.Delay(200);
+            Answer += piece;
+            yield return new State(this); // only the text: the page is not drawn again
+        }
+        Said.Add(new Said { Text = Answer });
+        Busy = false;
+        yield return this;
+    }
+}
+```
+
 ## AI chat (SSE)
 
 `[AI("/ai/chat")]` on the `[App]` class emits `sseUrl` in the app metadata; every renderer then
