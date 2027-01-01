@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { theme, themed } from '../theme';
 import { MateuButton } from '../ui/controls';
@@ -7,18 +7,9 @@ import { chromeLanguageOf } from '../core/chromeLanguage';
 import { chromeCatalogue, diffRows, foldRows, linesOf, type DiffRow } from '../shared/mateuLib';
 import { uiLocale } from '../core/money';
 import { useViewController } from './MateuViewHost';
+import { copyText } from './copyText';
 
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' });
-
-/** Copies on the web; on a device with the core's clipboard, else through the share sheet. */
-async function copyText(text: string): Promise<boolean> {
-  const web = (globalThis as { navigator?: { clipboard?: { writeText: (t: string) => Promise<void> } } }).navigator?.clipboard;
-  if (web) return web.writeText(text).then(() => true, () => false);
-  const core = (require('react-native') as { Clipboard?: { setString: (t: string) => void } }).Clipboard;
-  if (core) { core.setString(text); return true; }
-  await Share.share({ message: text });
-  return false;
-}
 
 /**
  * A piece of code: monospaced, its spaces as written, scrolling sideways (wrapping with `wrapLines`),

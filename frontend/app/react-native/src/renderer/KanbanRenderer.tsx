@@ -110,8 +110,10 @@ export function KanbanRenderer({ component }: { component: unknown }) {
     if (!ok) {
       setOptimistic(undefined);
       announce('The card could not be moved; it is back where it was');
-    } else if (rowsSource) {
-      setReload((r) => r + 1);
+    } else {
+      // said only once the server took the move
+      announce(`${card.title ?? 'Card'} moved to ${after.find((c) => c.id === move.toColumnId)?.title ?? move.toColumnId}`);
+      if (rowsSource) setReload((r) => r + 1);
     }
   };
   const open = (card: BoardCard) => {
@@ -240,8 +242,6 @@ export function KanbanRenderer({ component }: { component: unknown }) {
     }
     const move = current.target && moveOfDrop(shown, current.card.id!, current.columnId, current.target);
     if (move) {
-      const column = shown.find((c) => c.id === move.toColumnId);
-      announce(`${current.card.title ?? 'Card'} moved to ${column?.title ?? move.toColumnId}`);
       void commit(move);
     }
   };

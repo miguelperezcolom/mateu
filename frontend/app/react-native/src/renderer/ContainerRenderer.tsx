@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { accordionLook, drawsNothing, segmentsFit, tabLayoutLook } from './patternGaps';
 import { Text } from '../ui/Text';
@@ -320,6 +320,12 @@ export function SplitRenderer({ component, state }: { component: unknown; state:
   const box = cssToRn(((component as Dict)?.['style'] as string) ?? '', SPLIT_BOX);
   const bounded = typeof box['height'] === 'number';
   const panes = childrenOf(component);
+  // a named side panel (masterLabel) has no room beside the other on a phone: it folds behind a button
+  const label = declaredVertical ? '' : String(meta(component)['masterLabel'] ?? '');
+  if (label && width < 720 && panes.length > 1) {
+    return <FoldedSplit label={label} master={panes[0]} detail={panes[1]} state={state} />;
+  }
+  const masterW = vertical ? undefined : cssToRn(`width: ${String(meta(component)['masterWidth'] ?? '')}`, new Set(['width']))['width'];
   return (
     <View style={[styles.split, { flexDirection: vertical ? 'column' : 'row' }, box, vertical && bounded && !declaredVertical ? { height: undefined } : null]}>
       {panes.map((c, i) => (
@@ -334,10 +340,37 @@ export function SplitRenderer({ component, state }: { component: unknown; state:
               <ComponentRenderer component={c} state={state} />
             </ScrollView>
           ) : (
-            <View style={[styles.flex1, styles.splitPane]}><ComponentRenderer component={c} state={state} /></View>
+            <View style={[i === 0 && masterW !== undefined ? { width: masterW as number } : styles.flex1, styles.splitPane]}><ComponentRenderer component={c} state={state} /></View>
           )}
         </React.Fragment>
       ))}
+    </View>
+  );
+}
+
+/** The side panel of a split layout behind a button with its name; an answer to something chosen in it
+ *  draws the view anew, which closes it. */
+function FoldedSplit({ label, master, detail, state }: { label: string; master: unknown; detail: unknown; state: Dict }) {
+  const [open, setOpen] = useState(false);
+  const { session } = useViewController();
+  // something chosen in the panel runs an action: the panel has done its part
+  useEffect(() => session.activity.subscribeActions(() => setOpen(false)), [session]);
+  return (
+    <View style={styles.split}>
+      <TouchableOpacity {...buttonA11y({ label })} accessibilityState={{ expanded: open }} style={styles.splitOpen} onPress={() => setOpen(true)}>
+        <Text style={styles.splitOpenText}>☰  {label}</Text>
+      </TouchableOpacity>
+      <View style={styles.splitPane}><ComponentRenderer component={detail as never} state={state} /></View>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={styles.drawerRow}>
+          <View style={styles.drawer} accessibilityViewIsModal accessibilityLabel={label}>
+            <ScrollView contentContainerStyle={styles.splitPane} keyboardShouldPersistTaps="handled">
+              <ComponentRenderer component={master as never} state={state} />
+            </ScrollView>
+          </View>
+          <Pressable style={styles.backdrop} accessibilityRole="button" accessibilityLabel={`Close ${label}`} onPress={() => setOpen(false)} />
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -463,6 +496,11 @@ const styles = themed(() => StyleSheet.create({
   cardElevated: { borderWidth: 0 },
   split: { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border, borderRadius: theme.radiusSm, overflow: 'hidden' },
   splitPane: { padding: 10 },
+  splitOpen: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, margin: 4, borderWidth: 1, borderColor: theme.border, borderRadius: theme.radiusSm },
+  splitOpenText: { fontSize: 14, fontWeight: '600', color: theme.ink },
+  drawerRow: { flex: 1, flexDirection: 'row' },
+  drawer: { width: '88%', maxWidth: 352, backgroundColor: theme.white, paddingTop: 44 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
   splitDividerV: { width: 1, backgroundColor: theme.border },
   splitDividerH: { height: 1, backgroundColor: theme.border },
   flex1: { flex: 1 },

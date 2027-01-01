@@ -115,7 +115,7 @@ export function GridColumnRenderer({ metadata }: { metadata: Dict }) {
 
 // ── Avatar ────────────────────────────────────────────────────────────────────
 
-function AvatarCircle({ name, abbreviation, image, colorIndex, size = 36, ring = false }: {
+export function AvatarCircle({ name, abbreviation, image, colorIndex, size = 36, ring = false }: {
   name?: string; abbreviation?: string; image?: string; colorIndex?: number | null; size?: number; ring?: boolean;
 }) {
   const box = { width: size, height: size, borderRadius: size / 2 };
