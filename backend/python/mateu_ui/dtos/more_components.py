@@ -3,9 +3,10 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, TYPE_CHECKING
+from typing import Any, ClassVar, Literal, TYPE_CHECKING
 
-from pydantic import Field
+from pydantic import Field, model_serializer
+from pydantic.alias_generators import to_camel
 
 from .base import Wire
 
@@ -210,23 +211,56 @@ class ChatMetadata(Wire):
     upload_url: str | None = None
 
 
-class MessageListItemRecord(Wire):
+class _Said(Wire):
+    """Members that travel only when they say something (Java's NON_NULL / NON_DEFAULT)."""
+
+    _OPTIONAL: ClassVar[tuple[str, ...]] = ()
+
+    @model_serializer(mode="wrap")
+    def _omit_unsaid(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            for name in self._OPTIONAL:
+                for key in (name, to_camel(name)):
+                    if key in data and (data[key] is None or data[key] is False):
+                        del data[key]
+        return data
+
+
+class MessageListItemRecord(_Said):
+    _OPTIONAL: ClassVar[tuple[str, ...]] = ("id", "mine", "content", "actions", "writing")
+
     text: str | None = None
     user_name: str | None = None
     time: str | None = None
     user_img: str | None = None
     user_abbr: str | None = None
     user_color_index: int | None = None
+    id: str | None = None
+    mine: bool = False
+    content: "list[Component] | None" = None
+    actions: "list[Component] | None" = None
+    writing: bool = False
 
 
-class MessageListMetadata(Wire):
-    type: Literal["MessageList"] = "MessageList"
-    items: list[MessageListItemRecord] = Field(default_factory=list)
+class MessageInputMetadata(_Said):
+    _OPTIONAL: ClassVar[tuple[str, ...]] = ("placeholder", "attachments", "busy", "stop_action_id")
 
-
-class MessageInputMetadata(Wire):
     type: Literal["MessageInput"] = "MessageInput"
     action_id: str | None = None
+    placeholder: str | None = None
+    attachments: bool = False
+    busy: bool = False
+    stop_action_id: str | None = None
+
+
+class MessageListMetadata(_Said):
+    _OPTIONAL: ClassVar[tuple[str, ...]] = ("input", "empty_text")
+
+    type: Literal["MessageList"] = "MessageList"
+    items: list[MessageListItemRecord] = Field(default_factory=list)
+    input: MessageInputMetadata | None = None
+    empty_text: str | None = None
 
 
 class NotFoundMetadata(Wire):

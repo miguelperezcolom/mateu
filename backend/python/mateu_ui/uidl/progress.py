@@ -236,3 +236,12 @@ class LongTask:
     def run(self, work: Callable[[ProgressReporter], Iterable[Any]]) -> LongTaskRun:
         """The task with its work — return it from the action."""
         return LongTaskRun(self, work)
+
+
+class State:
+    """What an action answers to set the page's STATE from an object — typically ``State(self)`` after
+    changing the view's fields — without drawing the page again (Java's ``io.mateu.uidl.data.State``).
+    Yielded by an action that is a generator it streams, as Java's ``Flux`` does."""
+
+    def __init__(self, state):
+        self.state = state

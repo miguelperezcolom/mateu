@@ -834,6 +834,24 @@ def add_mateu(
                 media_type="text/event-stream",
                 headers=headers,
             )
+        if task_streams and isinstance(task_streams[0], progress.Answers):
+            # an action that is a generator: each answer as it comes, the work running off the loop
+            answers = task_streams[0].increments
+
+            async def answered():
+                try:
+                    yield event(first)
+                    while (following := await run_in_threadpool(next, answers, None)) is not None:
+                        yield event(following)
+                        if await request.is_disconnected():
+                            break
+                finally:
+                    await run_in_threadpool(answers.close)
+
+            return StreamingResponse(
+                observed_stream(answered(), observation, mateu_request),
+                media_type="text/event-stream", headers=headers,
+            )
         if task_streams:
             # a LongTask: its updates as they come. The work runs once, hot, and outlives this
             # stream for the reattach grace period (a reload resumes it); then it is cancelled.

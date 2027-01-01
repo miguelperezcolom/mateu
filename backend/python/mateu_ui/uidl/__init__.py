@@ -163,7 +163,7 @@ from .offline import (  # noqa: F401
     OfflineManifestBuilder, OfflineManifestSupplier, OfflineScreen, Preload, PushOutcome, RecordChange,
     SyncDirection, SyncPage, SyncSource, offline, offline_dataset,
 )
-from .progress import LongTask, LongTaskRun, ProgressReporter  # noqa: F401
+from .progress import LongTask, LongTaskRun, ProgressReporter, State  # noqa: F401
 from .suppliers import (  # noqa: F401
     AppShortcutEntry,
     AppAiChat,
@@ -619,7 +619,7 @@ __all__ = [
     "AppAiChat", "AppContextSelector", "AppGlobalSearchSource", "AppNotificationsSource",
     "WidgetSupplier", "Widget", "logo", "favicon", "drawer_closed",
     # Progress and notifications patterns (EXPERIMENTAL)
-    "LongTask", "LongTaskRun", "ProgressReporter", "MessageAction", "MessagePersistence",
+    "LongTask", "LongTaskRun", "ProgressReporter", "State", "MessageAction", "MessagePersistence",
     "LiveNotifications", "NotificationChange", "InboxStore", "InMemoryInboxStore",
     # remote push (EXPERIMENTAL)
     "PushToken", "PushMessage", "PushResult", "PushTokenStore", "PushSender",

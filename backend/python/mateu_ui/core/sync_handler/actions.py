@@ -10,6 +10,7 @@ import inspect
 
 from mateu_ui.dtos import (
     Banner as BannerDto,
+    Message as MessageDto,
     UICommand,
     UIFragment,
     UIIncrement,
@@ -25,6 +26,7 @@ from mateu_ui.uidl import (
     Message,
     PageBanner,
     PageBanners,
+    State,
 )
 
 from .. import row_buttons
@@ -73,19 +75,76 @@ class ActionHandlerMixin(MixinBase):
             self.save_host_islands(type_, rq)
         method = fn.__get__(instance, type_)
         result = awaited(method(*self._build_arguments(method, rq)))
+        if inspect.isgenerator(result) or inspect.isasyncgen(result):
+            return self._streamed(result, type_, instance, rq, layout_override)
+        return self._answer(result, type_, instance, rq, layout_override)
+
+    def _answer(self, result, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
+        """What a view action answered (or one of the items it streams), as an increment."""
         if result is instance:
             # returning the view itself re-renders it in place with its new state (Java's
             # `return this`)
             return self.render(type_, instance, rq, layout_override)
-        if isinstance(result, (list, tuple)) and any(item is instance for item in result):
+        if isinstance(result, State):
+            return self._answer_state(result.state, type_, instance, rq, layout_override)
+        if isinstance(result, (list, tuple)) and any(item is instance or isinstance(item, State) for item in result):
             # the new state AND something else in one answer — `[self, Message("Saved")]`: the
             # view re-renders and the rest maps as usual, merged in order (Java's
             # FragmentListMapper over a returned Collection, .NET's RunAction). Mapped element by
             # element, the view itself maps to nothing: the toast showed, the screen did not change.
-            rest = [item for item in result if item is not instance]
-            rendered = self.render(type_, instance, rq, layout_override)
-            return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
+            merged = UIIncrement.of()
+            for item in result:
+                merged = _merge(merged, self._answer(item, type_, instance, rq, layout_override))
+            return merged
         return self.map_result(result, rq)
+
+    def _answer_state(self, state, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
+        """``State(x)``: only the state travels. The view's is the one a render of it would carry, so it
+        holds nothing the caller may not read."""
+        if state is instance:
+            rendered = self.render(type_, instance, rq, layout_override)
+            state = next((f.state for f in rendered.fragments if f.state is not None), {})
+        return UIIncrement.of(fragments=[
+            UIFragment(target_component_id=self.target(rq), state=state, action="ReplaceKeepData")])
+
+    def _streamed(self, generator, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
+        """An action that is a generator (Java's ``Flux``): each item it yields is an answer of its own.
+        The SSE endpoint streams them; the sync one runs it to the end."""
+        from .. import error_boundary, page_scope, progress
+
+        from . import aimed_at_the_initiator
+
+        items = progress.items_of(generator)
+        end = object()
+        step = page_scope.later(lambda: next(items, end))
+        draw = page_scope.later(lambda item: self._answer(item, type_, instance, rq, layout_override))
+
+        def increments():
+            try:
+                while (item := step()) is not end:
+                    yield draw(item)
+            finally:
+                items.close()
+
+        answers = increments()
+        holder = progress.pending_streams.get()
+        if holder is None:
+            return progress.drain(answers)
+        first = next(answers, None)
+
+        def rest():
+            try:
+                for increment in answers:
+                    yield self._as_the_caller_reads(increment)
+            except Exception as error:  # noqa: BLE001 - the error boundary: the stream ends with it
+                toast = error_boundary.describe(error, rq.action_id)
+                yield UIIncrement.of(messages=[MessageDto(**toast)])
+            finally:
+                answers.close()
+
+        holder.append(progress.Answers(
+            self.store_inbox_messages(aimed_at_the_initiator(i, rq.initiator_component_id)) for i in rest()))
+        return first if first is not None else UIIncrement.of()
 
     def _form_row_method(self, type_, name: str):
         """The form method a row button of one of its own lists runs: one the rows — as the server builds

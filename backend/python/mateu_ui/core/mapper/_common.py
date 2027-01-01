@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import dataclasses
+import inspect
 
 import uuid
 from contextvars import ContextVar
@@ -263,7 +264,7 @@ def with_action_options(action: Action, cls, action_id: str) -> Action:
     Python only knows the DECLARED return type: an unannotated method needs
     ``@action_options(sse=True)``.
     """
-    if any(camel_case(name) == action_id and returns_long_task_run(fn)
+    if any(camel_case(name) == action_id and (returns_long_task_run(fn) or _yields(fn))
            for name, fn in methods_with(cls, "__call__")):
         action = action.model_copy(update={"sse": True})
     for name, fn in methods_with(cls, "__mateu_action_options__"):
@@ -283,6 +284,11 @@ def asks_what_it_writes(action: Action) -> Action:
     """A toolbar button asks before running if its flag is set or its question is written (Java's
     ToolbarButtons.toolbarAction)."""
     return action if action.confirmation_texts is None else action.model_copy(update={"confirmation_required": True})
+
+
+def _yields(fn) -> bool:
+    """Whether ``fn`` is a generator (Java's ``Flux``): its answers stream."""
+    return inspect.isgeneratorfunction(fn) or inspect.isasyncgenfunction(fn)
 
 
 def returns_long_task_run(fn) -> bool:
