@@ -34,6 +34,10 @@ define([
         return;
       }
 
+      // infinite scrolling: only the page after the rows on screen adds to them; anything else starts over
+      const more = !!listing.infinite && page > 0 && !!listing.paging && page === listing.paging.pageNumber + 1;
+      if (listing.infinite && !more) page = 0;
+
       // applied filters (the smart search chips) and the header's sort → travel in the
       // componentState, which is where SearchActionHandler reads them; a range takes two keys.
       // Paging keeps text, filters and sort; searching or filtering goes back to the first page.
@@ -50,6 +54,7 @@ define([
       const route = $application.variables.mateuSelectedRoute;
       const increment = await bridge.runMateuAction(base, host, route, 'search', componentState, { appState: $application.variables.mateuAppState || {} });
       const reg = bridge.reduceContexts(before, increment);
+      if (more) bridge.appendListingRows(before, reg);
       bridge.applyDomEffects(reg.effects, reg);
       $application.variables.mateuRegistry = reg;
 
@@ -59,7 +64,7 @@ define([
       // to the previous one (onMateuNavigate reloads it from the URL), as the listing doc promises
       const full = bridge.listingUrlOf(route || '', $application.variables.mateuFilterValues || {},
         $application.variables.mateuLastSearchText || '',
-        { page: page || 0, sort: $application.variables.mateuListingSort || [],
+        { page: more ? 0 : page || 0, sort: $application.variables.mateuListingSort || [],
           size: bridge.listingSearchSizeOf(listing), defaultSize: listing.declaredPageSize });
       bridge.pushListingUrl(full);
 
@@ -67,11 +72,14 @@ define([
       bridge.noteAppliedFilters($application.variables.mateuFilterValues);
       const refreshed = bridge.listingOf(reg.contexts[bridge.HOST_ID]);
       const rowsMoved = !bridge.sameRowsInPlace(refreshed ? refreshed.rows : [], $application.variables.mateuListingRows);
-      $application.variables.mateuListing = refreshed;
+      // more rows of an infinite listing redraw its cards: their boxes stay as checked
+      $application.variables.mateuListing = more
+        ? bridge.withCheckedCards(refreshed, $application.variables.mateuListingSelection) : refreshed;
       $application.variables.mateuListingRows = refreshed ? refreshed.rows : [];
       bridge.forgetEditedRows(); // the rows are the server's again (inline editing, R-3)
       // another page, another order, other rows: the selection (the page's _rowNumber keys) is not inherited
-      if (page || rowsMoved) {
+      // (rows added at the end move nothing: what is checked stays)
+      if (!more && (page || rowsMoved)) {
         bridge.clearTableSelection(document.getElementById('mateuTable'));
         $application.variables.mateuListingSelection = { all: false, keys: [], except: [] };
       }

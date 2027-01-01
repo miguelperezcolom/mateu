@@ -717,3 +717,27 @@ console.log(`${passed} client conformance cases OK (expressions, route params, s
   }
   console.log(`cases added: ${custom.length} free values, ${fixed.length} fixed rows, ${focus.length} focus, ${tree.press.length + tree.open.length} tree rows of the corpus`)
 }
+
+// what the cases added: infinite rows, emptied sections, context defaults, figures with a unit
+{
+  const { listingNextRows } = await import('./core/listing.mjs')
+  const { withContextDefaults } = await import('./core/shellNav.mjs')
+  const { isSectionEmptied } = (await import('./vendor/bundleResolver.mjs')).mateuBundleResolver
+  const { meterAtomOf } = await import('./core/content.mjs')
+  const cases = (name) => JSON.parse(readFileSync(corpusFile(name), 'utf8')).cases
+  for (const c of cases('infinite-scrolling.json')) {
+    const md = { infiniteScrolling: c.infiniteScrolling }
+    const page = { pageNumber: c.pageNumber, totalElements: c.totalElements, content: Array.from({ length: c.loaded }, () => ({})) }
+    assert.equal(listingNextRows(md, page), c.expected, `infinite rows — ${c.name}`)
+  }
+  for (const c of cases('hidden-sections.json')) assert.equal(isSectionEmptied(c.component, c.data), c.expected, `hidden sections — ${c.name}`)
+  for (const c of cases('app-context-default.json')) {
+    const state = withContextDefaults(c.picked, c.selectors)
+    assert.deepEqual(state, { ...c.picked, ...Object.fromEntries(c.expected.map((e) => [e.fieldName, e.value])) }, `context default — ${c.name}`)
+  }
+  // (a meter without a unit reads `value / max`, its own rule; the comma is another locale's)
+  for (const c of cases('meter-unit.json').filter((c) => c.unit && c.unit !== '€' && !c.number.includes(','))) {
+    assert.equal(meterAtomOf({ value: Number(c.number), unit: c.unit }).valueText, c.expected, `meter unit — ${c.number} ${c.unit}`)
+  }
+  console.log('cases added: infinite rows, hidden sections, context defaults and meter units of the corpus')
+}

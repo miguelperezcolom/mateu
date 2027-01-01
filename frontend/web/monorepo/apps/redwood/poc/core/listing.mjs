@@ -1,4 +1,5 @@
 import { BAR_CELL_SUFFIX, barCellOf, barCellRows } from './barCell.mjs'
+import { mateuBundleResolver } from '../vendor/bundleResolver.mjs'
 import { textPx, withSlack } from './textWidth.mjs'
 import { applyColumnPrefs, chosenGridLayout, gridLayoutScope, listingScope, offeredGridLayouts, readGridLayout } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
@@ -699,7 +700,13 @@ export function listingBaseOf(ctx, opts = {}) {
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
-    paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
+    // infinite scrolling: no pager; the next page is added on reaching the end (runMateuSearch)
+    infinite: !!md.infiniteScrolling,
+    moreRows: listingNextRows(md, page) != null,
+    moreLabel: chromeText('showMore'),
+    paging: md.infiniteScrolling
+      ? { ...listingPagingOf(page, pageSize, opts.lang), visible: false, shown: false }
+      : withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
     title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
@@ -995,6 +1002,24 @@ export function listingPagingOf(page, fallbackSize, lang) {
   }
 }
 
+/** The page an infinite listing asks for at the end of its rows, or null (every row is there). */
+export function listingNextRows(md, page) {
+  const p = page || {}
+  return mateuBundleResolver.nextRowsPage({ infiniteScrolling: !!(md && md.infiniteScrolling),
+    pageNumber: p.pageNumber || 0, loaded: (p.content || []).length, totalElements: p.totalElements || 0 })
+}
+
+/** An infinite listing's next answer, under the rows already there (the registry just reduced). */
+export function appendListingRows(before, after, hostId = '__root__') {
+  const previous = listingDataOf((before.contexts || {})[hostId])
+  const next = listingDataOf((after.contexts || {})[hostId])
+  if (!previous || !previous.page || !next || !next.page || next === previous) return after
+  // only the page that follows: a refresh or a new search replaces what is there
+  if ((next.page.pageNumber || 0) !== (previous.page.pageNumber || 0) + 1) return after
+  next.page = { ...next.page, content: (previous.page.content || []).concat(next.page.content || []) }
+  return after
+}
+
 /**
  * The page a footer button leads to: 'first' | 'prev' | 'next' | 'last' over the current
  * paging → page number, or null if the button leads nowhere.
@@ -1004,6 +1029,8 @@ export function targetPageOf(paging, which) {
   if (which === 'first') return paging.hasPrev ? 0 : null
   if (which === 'prev') return paging.hasPrev ? paging.pageNumber - 1 : null
   if (which === 'next') return paging.hasNext ? paging.pageNumber + 1 : null
+  // an infinite listing's «Show more» (its pager is not shown)
+  if (which === 'more') return paging.hasNext ? paging.pageNumber + 1 : null
   if (which === 'last') return paging.hasLast ? paging.lastPage : null
   const n = Number(which)
   return Number.isInteger(n) && n >= 0 ? n : null
@@ -1728,6 +1755,14 @@ export function listingCardsOf(rows, columns) {
 
 /** The listing selection after a card's checkbox changed: the key added or removed (a «select
  *  all» from the table does not exist in cards, so the selection is always a plain key list). */
+/** A listing's cards with their boxes as the selection has them: cards drawn again (more rows of an
+ *  infinite listing) keep what is checked. */
+export function withCheckedCards(listing, selection) {
+  if (!listing || !listing.cards || !listing.cards.length) return listing
+  const keys = new Set(((selection && selection.keys) || []).map(String))
+  return { ...listing, cards: listing.cards.map((card) => (keys.has(String(card.key)) ? { ...card, checked: ['selected'] } : card)) }
+}
+
 export function toggleSelectionKey(selection, key, checked) {
   const keys = (selection && !selection.all && Array.isArray(selection.keys) ? selection.keys : [])
     .filter((k) => String(k) !== String(key))

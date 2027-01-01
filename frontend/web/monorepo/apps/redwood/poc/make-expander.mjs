@@ -22,7 +22,9 @@ const here = dirname(fileURLToPath(import.meta.url))
 export const INFRA = resolve(here, '../../../libs/mateu/src/mateu/ui/infra')
 export const OUT = join(here, 'vendor', 'bundleResolver.mjs')
 // the entry points: what the static-remote path needs (transport.mjs staticRemoteLoad)
-const ENTRIES = ['http/bundleResolver.ts', 'i18n/translations.ts']
+// plus the pure rules a case added to the web renderer, so this core does not write them twice
+const ENTRIES = ['http/bundleResolver.ts', 'i18n/translations.ts',
+  'ui/codeText.ts', 'ui/hiddenSection.ts', 'ui/infiniteRows.ts', 'ui/appContextDefaults.ts', 'ui/unitFormat.ts']
 
 const idOf = (file) => relative(INFRA, file).split('\\').join('/')
 
@@ -94,7 +96,16 @@ ${modules}
 
   const resolver = __mateuRequire('http/bundleResolver.ts')
   const i18n = __mateuRequire('i18n/translations.ts')
+  const code = __mateuRequire('ui/codeText.ts')
   return Object.freeze({
+    linesOf: code.linesOf,
+    htmlLinesOf: code.htmlLinesOf,
+    diffRows: code.diffRows,
+    foldRows: code.foldRows,
+    isSectionEmptied: __mateuRequire('ui/hiddenSection.ts').isSectionEmptied,
+    nextRowsPage: __mateuRequire('ui/infiniteRows.ts').nextRowsPage,
+    appContextDefaultsOf: __mateuRequire('ui/appContextDefaults.ts').appContextDefaultsOf,
+    withUnit: __mateuRequire('ui/unitFormat.ts').withUnit,
     parseBundleManifest: resolver.parseBundleManifest,
     isBundleManifest: resolver.isBundleManifest,
     resolveLoad: resolver.resolveLoad,

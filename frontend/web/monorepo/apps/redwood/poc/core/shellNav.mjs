@@ -1,4 +1,5 @@
 import { VAADIN_TO_OJ } from './iconMap.mjs'
+import { mateuBundleResolver } from '../vendor/bundleResolver.mjs'
 import { sectionHomeOf, sectionRoutes, isSentinelHome } from '../navTree.mjs'
 import { actionMenuItemsOf, actionState, hasVisibleAction, menuEntries } from '../actionTree.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the shell: icons and the navigation menu.
@@ -323,4 +324,11 @@ export function headerActionRouteOf(headerActions, key) {
     if (inner) return inner
   }
   return ''
+}
+
+/** A context nobody picked yet takes its selector's default, from the first screen's request on. */
+export function withContextDefaults(appState, selectors) {
+  const taken = mateuBundleResolver.appContextDefaultsOf(selectors, appState || {})
+  if (!taken.length) return appState || {}
+  return { ...(appState || {}), ...Object.fromEntries(taken.map((d) => [d.fieldName, d.value])) }
 }

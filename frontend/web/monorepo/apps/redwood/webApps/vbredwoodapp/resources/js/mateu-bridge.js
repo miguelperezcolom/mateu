@@ -84,6 +84,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Hide empty',
       relatedLinks: 'Related',
       showMore: 'Show more',
+      copy: 'Copy',
+      copied: 'Copied',
+      codeLine: 'Line {line}',
+      codeUnchanged: 'Show {count} unchanged lines',
+      codeBlock: 'Code block',
       mapUnavailable: 'The map could not be loaded.',
       surfaceUnavailable: 'This part of the page could not be loaded.',
       // ── shell ──
@@ -496,6 +501,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Ocultar vacíos',
       relatedLinks: 'Relacionado',
       showMore: 'Ver más',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      codeLine: 'Línea {line}',
+      codeUnchanged: 'Mostrar {count} líneas sin cambios',
+      codeBlock: 'Bloque de código',
       mapUnavailable: 'No se ha podido cargar el mapa.',
       surfaceUnavailable: 'No se ha podido cargar esta parte de la página.',
       menu: 'Menú',
@@ -891,6 +901,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Masquer les vides',
       relatedLinks: 'Éléments liés',
       showMore: 'Afficher plus',
+      copy: 'Copier',
+      copied: 'Copié',
+      codeLine: 'Ligne {line}',
+      codeUnchanged: 'Afficher {count} lignes inchangées',
+      codeBlock: 'Bloc de code',
       mapUnavailable: "La carte n'a pas pu être chargée.",
       surfaceUnavailable: "Cette partie de la page n'a pas pu être chargée.",
       menu: 'Menu',
@@ -1294,6 +1309,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Leere ausblenden',
       relatedLinks: 'Verknüpft',
       showMore: 'Mehr anzeigen',
+      copy: 'Kopieren',
+      copied: 'Kopiert',
+      codeLine: 'Zeile {line}',
+      codeUnchanged: '{count} unveränderte Zeilen anzeigen',
+      codeBlock: 'Codeblock',
       mapUnavailable: 'Die Karte konnte nicht geladen werden.',
       surfaceUnavailable: 'Dieser Teil der Seite konnte nicht geladen werden.',
       menu: 'Menü',
@@ -1697,6 +1717,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Ocultar vazios',
       relatedLinks: 'Relacionado',
       showMore: 'Mostrar mais',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      codeLine: 'Linha {line}',
+      codeUnchanged: 'Mostrar {count} linhas sem alterações',
+      codeBlock: 'Bloco de código',
       mapUnavailable: 'Não foi possível carregar o mapa.',
       surfaceUnavailable: 'Não foi possível carregar esta parte da página.',
       menu: 'Menu',
@@ -2100,6 +2125,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Nascondi i vuoti',
       relatedLinks: 'Correlati',
       showMore: 'Mostra altro',
+      copy: 'Copia',
+      copied: 'Copiato',
+      codeLine: 'Riga {line}',
+      codeUnchanged: 'Mostra {count} righe invariate',
+      codeBlock: 'Blocco di codice',
       mapUnavailable: 'Impossibile caricare la mappa.',
       surfaceUnavailable: 'Impossibile caricare questa parte della pagina.',
       menu: 'Menu',
@@ -4267,6 +4297,172 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // `<mateu-code spec="{…}">`: the Code component — a piece of code as written, with its file name and
+  // Copy, line numbers that are not part of a selection (a button that runs an action when the code says
+  // so), the difference with an earlier version (long unchanged runs folded) and colours, from
+  // highlight.js on the CDN when there is code on the screen (without it the code reads the same).
+  // The text only ever becomes text nodes, or the highlighter's own escaped HTML: never a template.
+  // The rules (lines, difference, folding) are the web renderer's own (libs/mateu codeText.ts, bundled).
+
+
+  const HIGHLIGHT_JS = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js'
+  const HIGHLIGHT_JS_INTEGRITY = 'sha512-EBLzUL8XLl+va/zAsmXwS7Z2B1F9HUHkZwyS/VKwh3S7T/U0nF4BaU29EP/ZSf6zgiIxYAnKLu6bJ8dqpmX5uw=='
+  /** Above this size the colours cost more than they help. */
+  const HIGHLIGHT_MOST = 500000
+
+  let highlighterLoading = null
+  /** highlight.js, once; undefined when it cannot be had (offline, a CSP): the next one tries again. */
+  function highlighterOf(win) {
+    if (win.hljs) return Promise.resolve(win.hljs)
+    if (!highlighterLoading) {
+      highlighterLoading = new Promise((resolve) => {
+        const script = win.document.createElement('script')
+        script.src = HIGHLIGHT_JS
+        script.integrity = HIGHLIGHT_JS_INTEGRITY
+        script.crossOrigin = 'anonymous'
+        script.onload = () => resolve(win.hljs)
+        script.onerror = () => { highlighterLoading = null; resolve(undefined) }
+        win.document.head.appendChild(script)
+      })
+    }
+    return highlighterLoading
+  }
+
+  /** The highlighted HTML of a text, or undefined: no such language, too long, or no highlighter. */
+  async function highlightedCode(win, text, language) {
+    if (!language || text.length > HIGHLIGHT_MOST) return undefined
+    const hljs = await highlighterOf(win)
+    if (!hljs || !hljs.getLanguage(language)) return undefined
+    return hljs.highlight(text, { language, ignoreIllegals: true }).value
+  }
+
+  /** A light text around it means a dark page, whatever the theme calls its dark mode. */
+  function codeOnDark(win, el) {
+    const color = win.getComputedStyle ? win.getComputedStyle(el).color : ''
+    const [r, g, b] = (String(color).match(/[\d.]+/g) || ['0', '0', '0']).map(Number)
+    return 0.299 * r + 0.587 * g + 0.114 * b > 140
+  }
+
+  function defineCodeView(win = typeof window !== 'undefined' ? window : null) {
+    if (!win || !win.customElements || win.customElements.get('mateu-code')) return
+    const doc = win.document
+    const make = (tag, className, text) => {
+      const el = doc.createElement(tag)
+      if (className) el.className = className
+      if (text != null) el.textContent = text
+      return el
+    }
+    class MateuCode extends win.HTMLElement {
+      static get observedAttributes() { return ['spec'] }
+      connectedCallback() { this.refresh() }
+      attributeChangedCallback() { if (this.isConnected) this.refresh() }
+      refresh() {
+        const raw = this.getAttribute('spec') || '{}'
+        if (raw === this.raw) return
+        this.raw = raw
+        let spec = {}
+        try { spec = JSON.parse(raw) } catch (e) { /* nothing to draw */ }
+        this.spec = spec
+        this.coloured = {}
+        this.unfolded = new Set()
+        this.copied = false
+        this.render()
+        this.colour(spec, raw)
+      }
+      async colour(spec, raw) {
+        const language = spec.language || (/\.([a-z0-9]+)$/i.exec(spec.fileName || '') || [])[1]
+        const code = await highlightedCode(win, spec.code || '', language)
+        const before = spec.before == null ? undefined : await highlightedCode(win, spec.before, language)
+        if (code === undefined || raw !== this.raw) return
+        const { htmlLinesOf } = mateuBundleResolver
+        this.coloured = { code: htmlLinesOf(code), before: before === undefined ? undefined : htmlLinesOf(before) }
+        this.render()
+      }
+      render() {
+        const { linesOf, diffRows, foldRows } = mateuBundleResolver
+        const spec = this.spec
+        const firstLine = Number(spec.firstLine) || 1
+        const now = linesOf(spec.code || '')
+        const old = spec.before == null ? null : linesOf(spec.before)
+        this.textContent = ''
+        this.classList.add('mateu-code')
+        this.classList.toggle('mateu-code-dark', codeOnDark(win, this.parentElement || this))
+        this.classList.toggle('mateu-code-wrap', !!spec.wrapLines)
+
+        const header = make('div', 'mateu-code-header')
+        header.appendChild(make('span', 'mateu-code-name', spec.fileName || ''))
+        const copy = make('button', 'mateu-code-copy', chromeText(this.copied ? 'copied' : 'copy'))
+        copy.type = 'button'
+        copy.addEventListener('click', () => this.copy())
+        header.appendChild(copy)
+        this.appendChild(header)
+
+        const box = make('div', 'mateu-code-scroll')
+        box.setAttribute('tabindex', '0')
+        box.setAttribute('role', 'group')
+        box.setAttribute('aria-label', spec.fileName || chromeText('codeBlock'))
+        const lines = make('div', 'mateu-code-lines')
+        const numbered = !!(spec.lineNumbers || spec.lineActionId)
+        const number = (index, side) => {
+          if (index === undefined) return make('span', 'mateu-code-number')
+          const line = index + firstLine
+          if (!spec.lineActionId) return make('span', 'mateu-code-number', String(line))
+          const button = make('button', 'mateu-code-number', String(line))
+          button.type = 'button'
+          button.setAttribute('aria-label', chromeText('codeLine', { line }))
+          button.addEventListener('click', () => this.dispatchEvent(new win.CustomEvent('codeLine', { bubbles: true,
+            detail: { actionId: spec.lineActionId, parameters: side ? { _line: line, _side: side } : { _line: line } } })))
+          return button
+        }
+        const text = (plain, html) => {
+          const el = make('span', 'mateu-code-text')
+          if (html !== undefined) el.innerHTML = html
+          else el.textContent = plain
+          return el
+        }
+        const line = (kind, cells) => {
+          const row = make('div', 'mateu-code-line' + (kind ? ' mateu-code-' + kind : ''))
+          cells.forEach((cell) => row.appendChild(cell))
+          lines.appendChild(row)
+        }
+        const coloured = this.coloured
+        if (!old) {
+          now.forEach((value, i) => line('', [...(numbered ? [number(i)] : []), text(value, coloured.code && coloured.code[i])]))
+        } else {
+          foldRows(diffRows(old, now)).forEach((group, at) => {
+            if (group.folded && !this.unfolded.has(at)) {
+              const fold = make('button', 'mateu-code-fold', chromeText('codeUnchanged', { count: group.rows.length }))
+              fold.type = 'button'
+              fold.addEventListener('click', () => { this.unfolded.add(at); this.render() })
+              lines.appendChild(fold)
+              return
+            }
+            group.rows.forEach((r) => {
+              const removed = r.kind === 'removed'
+              const index = removed ? r.before : r.after
+              const html = removed ? coloured.before && coloured.before[index] : coloured.code && coloured.code[index]
+              line(r.kind === 'same' ? '' : r.kind, [
+                ...(numbered ? [number(r.before, 'before'), number(r.after, 'after')] : []),
+                make('span', 'mateu-code-sign', r.kind === 'added' ? '+' : removed ? '−' : ' '),
+                text(removed ? old[index] : now[index], html),
+              ])
+            })
+          })
+        }
+        box.appendChild(lines)
+        this.appendChild(box)
+      }
+      async copy() {
+        try { await win.navigator.clipboard.writeText(this.spec.code || '') } catch (e) { return }
+        this.copied = true
+        this.render()
+        win.setTimeout(() => { this.copied = false; this.render() }, 2000)
+      }
+    }
+    win.customElements.define('mateu-code', MateuCode)
+  }
+
+
 
   // RICH TEXT (P2 #23): a read-only richText/html/markdown field and the Markdown
   // component are painted WITH formatting. VB does not stamp HTML from a binding, so the atom carries the
@@ -4302,6 +4498,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** A wire style (`"font-weight: 600; flex: 1"`) kept to the declarations that can only PRESENT —
    *  the same filter an Element's HTML goes through: known properties, plain values, no url() /
    *  expression(). What is left, as a CSS text. */
+
   function safeStyle(style) {
     const kept = []
     for (const decl of String(style).split(';')) {
@@ -4392,6 +4589,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const ALIGNS = { left: ' align="left"', right: ' align="right"', center: ' align="center"' }
         if (align) attrs += ALIGNS[align[1].toLowerCase()] || ''
       }
+      // a fence's language, for its colours: nothing else of the input reaches the attribute
+      if (tag === 'code') {
+        const language = /\bclass\s*=\s*["'](language-[\w+#.-]+)["']/.exec(m[2] || '')
+        if (language) attrs += ' class="' + language[1] + '"'
+      }
       out.push('<' + tag + attrs + '>')
     }
     return out.join('')
@@ -4424,16 +4626,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let list = null // { tag, items }
     let quote = []
     const flushPara = () => { if (para.length) { html.push('<p>' + inline(para.join(' ')) + '</p>'); para = [] } }
-    const flushList = () => { if (list) { html.push('<' + list.tag + '>' + list.items.map((i) => '<li>' + inline(i) + '</li>').join('') + '</' + list.tag + '>'); list = null } }
+    const flushList = () => { if (list) { html.push('<' + list.tag + '>' + list.items.map((i) => '<li>' + inline(i.replace(/^\[( |x|X)\](?=\s)/, (_, mark) => (mark === ' ' ? '☐' : '☑'))) + '</li>').join('') + '</' + list.tag + '>'); list = null } }
     const flushQuote = () => { if (quote.length) { html.push('<blockquote><p>' + inline(quote.join(' ')) + '</p></blockquote>'); quote = [] } }
     const flushAll = () => { flushPara(); flushList(); flushQuote() }
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]
       if (/^\s*```/.test(line)) {
+        const language = (/^\s*```\s*([\w+#.-]+)/.exec(line) || [])[1]
         flushAll()
         const code = []
         while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i])
-        html.push('<pre><code>' + escapeText(code.join('\n')) + '</code></pre>')
+        html.push('<pre><code' + (language ? ' class="language-' + language + '"' : '') + '>' + escapeText(code.join('\n')) + '</code></pre>')
         continue
       }
       if (!line.trim()) { flushAll(); continue }
@@ -4713,16 +4916,31 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     win.customElements.define('mateu-rich-text-field', MateuRichTextField)
   }
 
+  /** The fenced blocks that say their language get their colours (the highlighter's escaped HTML). */
+  function colourFences(win, el) {
+    if (!win || !el.querySelectorAll) return
+    for (const code of el.querySelectorAll('pre code[class^="language-"]')) {
+      highlightedCode(win, code.textContent, code.className.slice('language-'.length)).then((html) => {
+        if (html === undefined) return
+        code.innerHTML = html
+        code.parentElement.classList.add('mateu-code-colours')
+        code.parentElement.classList.toggle('mateu-code-dark', codeOnDark(win, el))
+      })
+    }
+  }
+
   /** Dumps the sanitised HTML of each [data-mateu-html] into its container (and when it changes). */
   function installRichText(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuRichText || typeof MutationObserver === 'undefined') return
     doc.__mateuRichText = true
+    defineCodeView(doc.defaultView)
     const fill = (el) => {
       const html = el.getAttribute('data-mateu-html') || ''
       if (el.__mateuHtml === html) return
       el.__mateuHtml = html
       // the value already comes sanitised from the bridge; it is sanitised again here in case someone writes the attribute
       el.innerHTML = sanitizeHtml(html)
+      colourFences(doc.defaultView, el)
     }
     const scan = (root) => {
       if (root.nodeType !== 1) return
@@ -8297,7 +8515,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
     // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
     // carries fields the generic form wins (it only paints fields) and the atom disappears
-    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isCode', 'isMap',
     // the display components of core/display.mjs
     'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
     'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
@@ -9511,6 +9729,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the shell: icons and the navigation menu.
 
   /** Shell NAVIGATION projection: top-level items + groups with their children.
@@ -9834,6 +10053,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     return ''
   }
+
+  /** A context nobody picked yet takes its selector's default, from the first screen's request on. */
+  function withContextDefaults(appState, selectors) {
+    const taken = mateuBundleResolver.appContextDefaultsOf(selectors, appState || {})
+    if (!taken.length) return appState || {}
+    return { ...(appState || {}), ...Object.fromEntries(taken.map((d) => [d.fieldName, d.value])) }
+  }
+
 
 
 
@@ -10734,6 +10961,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // inside a component-holder field (a CustomField whose content is a component, not fields): its
     // atoms are marked, the generic form cannot draw them (hostContentShown)
     let inHolder = 0
+    let holderId = ''
     // a block CUT by a hoisted grid (a column grid nested in a card: see the ResponsiveGrid branch)
     // → the block that carries on after it; what the card still had to say goes there, in order
     const continued = new Map()
@@ -10746,6 +10974,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const atom = (a, container) => {
       stampNode(a)
       if (inHolder && a && typeof a === 'object') a.fromHolder = true
+      if (holderId && a && typeof a === 'object') a.holderId = holderId
       if (container) { live(container).items.push(a); return }
       if (!plain) { plain = { isPlain: true, items: [] }; blocks.push(plain) }
       plain.items.push(a)
@@ -11520,7 +11749,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const kids = kidsOf(node)
         const holder = !kids.some((k) => hasFormField(k) || k.type === 'ServerSide')
         if (holder) inHolder++
-        try { for (const child of kids) visit(child, container) } finally { if (holder) inHolder-- }
+        // its id is the member's name: what it brings carries it, so a rule that hides the member
+        // finds it in the page (rules.mjs)
+        const outerHolder = holderId
+        if (holder && node.id && node.id !== 'fieldId') holderId = node.id
+        try { for (const child of kids) visit(child, container) } finally { holderId = outerHolder; if (holder) inHolder-- }
         return
       }
       if (t === 'Element') {
@@ -12053,6 +12286,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           buttons: [...own, ...collectButtons({ children: kids }, [])],
         }, container)
         for (const child of kids) if (!holdsButtons(child)) visit(child, container)
+        return
+      }
+      if (t === 'Code') {
+        // painted by <mateu-code> (codeView.mjs). NOT interpolated: `${…}` in code is code
+        const words = (v) => (v == null ? undefined : String(v))
+        atom({ isCode: true, spec: JSON.stringify({
+          code: String(m.code || ''), before: words(m.before), fileName: words(m.fileName), language: words(m.language),
+          lineNumbers: !!m.lineNumbers, firstLine: m.firstLine || 1, wrapLines: !!m.wrapLines, lineActionId: words(m.lineActionId),
+        }) }, container)
         return
       }
       if (t === 'Markdown') {
@@ -12783,10 +13025,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const value = Number(m.value) || 0
     const max = Number(m.max) || 100
     const percent = Math.round(Math.min(Math.max(max > 0 ? value / max : 0, 0), 1) * 100)
-    const num = (v) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(v) || 0)
     const unit = m.unit || ''
     const valueText = unit === '€' ? money(m.value, '€') + ' / ' + money(m.max, '€')
-      : unit ? num(value) + ' ' + unit : String(m.value == null ? '' : m.value) + ' / ' + String(max)
+      : unit
+        // decimals stay with a currency; points or gigabytes are not money (`53 pts`, `12.5 GB`)
+        ? mateuBundleResolver.withUnit(new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value), unit)
+        : String(m.value == null ? '' : m.value) + ' / ' + String(max)
     const thresholds = m.warnAt != null || m.dangerAt != null
     const tone = m.dangerAt != null && value >= m.dangerAt ? 'error'
       : m.warnAt != null && value >= m.warnAt ? 'warning' : 'success'
@@ -14028,6 +14272,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -14713,7 +14958,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
-      paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
+      // infinite scrolling: no pager; the next page is added on reaching the end (runMateuSearch)
+      infinite: !!md.infiniteScrolling,
+      moreRows: listingNextRows(md, page) != null,
+      moreLabel: chromeText('showMore'),
+      paging: md.infiniteScrolling
+        ? { ...listingPagingOf(page, pageSize, opts.lang), visible: false, shown: false }
+        : withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
       title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
@@ -15009,6 +15260,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  /** The page an infinite listing asks for at the end of its rows, or null (every row is there). */
+  function listingNextRows(md, page) {
+    const p = page || {}
+    return mateuBundleResolver.nextRowsPage({ infiniteScrolling: !!(md && md.infiniteScrolling),
+      pageNumber: p.pageNumber || 0, loaded: (p.content || []).length, totalElements: p.totalElements || 0 })
+  }
+
+  /** An infinite listing's next answer, under the rows already there (the registry just reduced). */
+  function appendListingRows(before, after, hostId = '__root__') {
+    const previous = listingDataOf((before.contexts || {})[hostId])
+    const next = listingDataOf((after.contexts || {})[hostId])
+    if (!previous || !previous.page || !next || !next.page || next === previous) return after
+    // only the page that follows: a refresh or a new search replaces what is there
+    if ((next.page.pageNumber || 0) !== (previous.page.pageNumber || 0) + 1) return after
+    next.page = { ...next.page, content: (previous.page.content || []).concat(next.page.content || []) }
+    return after
+  }
+
   /**
    * The page a footer button leads to: 'first' | 'prev' | 'next' | 'last' over the current
    * paging → page number, or null if the button leads nowhere.
@@ -15018,6 +15287,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (which === 'first') return paging.hasPrev ? 0 : null
     if (which === 'prev') return paging.hasPrev ? paging.pageNumber - 1 : null
     if (which === 'next') return paging.hasNext ? paging.pageNumber + 1 : null
+    // an infinite listing's «Show more» (its pager is not shown)
+    if (which === 'more') return paging.hasNext ? paging.pageNumber + 1 : null
     if (which === 'last') return paging.hasLast ? paging.lastPage : null
     const n = Number(which)
     return Number.isInteger(n) && n >= 0 ? n : null
@@ -15742,6 +16013,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** The listing selection after a card's checkbox changed: the key added or removed (a «select
    *  all» from the table does not exist in cards, so the selection is always a plain key list). */
+  /** A listing's cards with their boxes as the selection has them: cards drawn again (more rows of an
+   *  infinite listing) keep what is checked. */
+  function withCheckedCards(listing, selection) {
+    if (!listing || !listing.cards || !listing.cards.length) return listing
+    const keys = new Set(((selection && selection.keys) || []).map(String))
+    return { ...listing, cards: listing.cards.map((card) => (keys.has(String(card.key)) ? { ...card, checked: ['selected'] } : card)) }
+  }
+
   function toggleSelectionKey(selection, key, checked) {
     const keys = (selection && !selection.all && Array.isArray(selection.keys) ? selection.keys : [])
       .filter((k) => String(k) !== String(key))
@@ -20288,7 +20567,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return {
           columnId: str(col.id),
           title: titleOf(col),
-          countText: String(cards.length),
+          countText: String(cards.length) + (col.limit ? '/' + col.limit : ''),
+          // past its limit the count is a warning, not a neutral figure
+          countClass: 'oj-badge oj-badge-subtle oj-badge-' + (col.limit && cards.length > col.limit ? 'warning' : 'neutral'),
           headerClass: 'mateu-kanban-head' + (tone ? ' mateu-tone-' + tone : ''),
           headerStyle: color ? { borderTopColor: color } : {},
           cards: keyed(cards.map((card, index) => {
@@ -29877,6 +30158,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * that names no `route` of its own gets it from its `data`, so `${route.customerId}` works wherever
    * `${data.x}` does.
    */
+
+
   function withRouteScope(scope) {
     if (!scope || typeof scope !== 'object' || scope.route !== undefined) return scope || {}
     const params = scope.data && typeof scope.data === 'object' ? scope.data._routeParams : undefined
@@ -30319,11 +30602,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
   }
 
+  /** The titles of the sections whose fields are all hidden, and of the rest (the web's rule). Pure. */
+  function emptiedSectionsOf(tree, data) {
+    const out = new Map()
+    const walk = (n) => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) { n.forEach(walk); return }
+      if (isSectionNode(n)) {
+        const title = String(sectionHeadOf(n).title || '').trim()
+        if (title) out.set(title, mateuBundleResolver.isSectionEmptied(n, data))
+      }
+      for (const [k, v] of Object.entries(n)) {
+        if (k !== 'rules' && k !== 'initialData' && k !== 'validations' && v && typeof v === 'object') walk(v)
+      }
+    }
+    walk(tree)
+    return out
+  }
+
+  /** A section with nothing left to show is not drawn, its title included, nor listed in the index. */
+  function hideEmptiedSections(doc, tree, data, inSurface) {
+    for (const [title, emptied] of emptiedSectionsOf(tree, data)) {
+      for (const el of doc.querySelectorAll('[data-mateu-section="' + attrSelectorValue(title) + '"]')) {
+        if (inSurface(el)) el.style.display = emptied ? 'none' : ''
+      }
+      for (const el of doc.querySelectorAll('.mateu-toc-item')) {
+        if ((el.textContent || '').trim() === title && inSurface(el)) el.style.display = emptied ? 'none' : ''
+      }
+    }
+  }
+
   function applySurface(doc, entry) {
     const { ctx, appState, liveState, surface } = entry
     const result = computeRules(ctx.tree.rules, { state: liveState, data: ctx.data || {}, appState, appData: {}, component: ctx.tree })
     const inSurface = (el) => surfaceOfElement(el) === surface
     let touched = 0
+    hideEmptiedSections(doc, ctx.tree, result.data, inSurface)
     const flags = fieldFlagsOf(result.data)
     for (const fieldId of Object.keys(flags)) {
       for (const el of doc.querySelectorAll('[data-field-id="' + attrSelectorValue(fieldId) + '"]')) {
@@ -36231,6 +36545,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }, true)
   }
 
+  /**
+   * Infinite scrolling: the «Show more» under the rows of a `.mateu-more-rows` is pressed by itself
+   * when it comes into view — once per number of rows, so an answer that is on its way is not asked
+   * for twice. The button stays for who does not scroll (and where there is no IntersectionObserver).
+   */
+  function installMoreRows(doc = typeof document !== 'undefined' ? document : null) {
+    const win = doc && doc.defaultView
+    if (!win || doc.__mateuMoreRows || !win.IntersectionObserver || !win.MutationObserver) return
+    doc.__mateuMoreRows = true
+    const press = (el) => {
+      const rows = el.getAttribute('data-rows') || ''
+      if (el.__mateuAskedAt === rows) return
+      el.__mateuAskedAt = rows
+      const button = el.querySelector('button') || el
+      button.click()
+    }
+    const seen = new win.IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) press(entry.target)
+    }, { rootMargin: '0px 0px 300px 0px' })
+    const watch = (root) => {
+      if (!root || root.nodeType !== 1) return
+      const found = root.matches('.mateu-more-rows') ? [root] : [...root.querySelectorAll('.mateu-more-rows')]
+      // (observing again reports again: more rows arrived and the end may still be on screen)
+      for (const el of found) { seen.unobserve(el); seen.observe(el) }
+    }
+    watch(doc.body)
+    new win.MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'attributes') watch(r.target)
+        else r.addedNodes.forEach(watch)
+      }
+    }).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-rows', 'class'] })
+  }
+
 
   // SECTIONS INDEX (@Toc): the right-hand index of a long sectioned page — one entry per titled @Section,
   // click / Enter to scroll there, the one in view selected (scrollspy), Ctrl+Alt+1..9 jump to the first
@@ -38056,8 +38404,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
-  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 644251a5bdfd462d8900aabf7448d9978d9ddfa0de6cddaf33ae10a9e2e001a0
+  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts
+  // source sha256 559e239ab1c44a257efe77f6faefcb8cfb094bb8ee15bf20aa50ea6899a0b779
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -40769,9 +41117,202 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
     }
 
+    // ── ui/codeText.ts ──
+    __defs["ui/codeText.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "linesOf", { enumerable: true, get: () => linesOf });
+      Object.defineProperty(exports, "htmlLinesOf", { enumerable: true, get: () => htmlLinesOf });
+      Object.defineProperty(exports, "diffRows", { enumerable: true, get: () => diffRows });
+      Object.defineProperty(exports, "foldRows", { enumerable: true, get: () => foldRows });
+      /**
+       * The pure half of <mateu-code>: coloured HTML cut into lines, the lines two versions of a text share,
+       * and which of them are worth showing.
+       */
+
+
+
+
+
+
+
+
+      const linesOf = (text        )           => text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n')
+
+      /** Cuts highlighted HTML by line: a colour that spans several (a comment, a text block) is closed at the end of each and opened again in the next. */
+      const htmlLinesOf = (html        )           => {
+          const open           = []
+          return html.replace(/\n$/, '').split('\n').map(line => {
+              const start = open.join('')
+              for (const tag of line.match(/<span[^>]*>|<\/span>/g) ?? []) {
+                  if (tag === '</span>') open.pop()
+                  else open.push(tag)
+              }
+              return start + line + '</span>'.repeat(open.length)
+          })
+      }
+
+      /** Past this many comparisons the middle is shown as replaced: a page must not freeze over a diff. */
+      const MOST_COMPARISONS = 4_000_000
+
+      /** The rows of a diff: the longest run of lines both texts share stays, the rest is removed or added. */
+      const diffRows = (before          , after          )            => {
+          let start = 0
+          while (start < before.length && start < after.length && before[start] === after[start]) start++
+          let end = 0
+          while (end < before.length - start && end < after.length - start
+              && before[before.length - 1 - end] === after[after.length - 1 - end]) end++
+
+          const n = before.length - start - end
+          const m = after.length - start - end
+          const rows            = []
+          for (let i = 0; i < start; i++) rows.push({ kind: 'same', before: i, after: i })
+
+          let i = 0
+          let j = 0
+          if (n > 0 && m > 0 && n * m <= MOST_COMPARISONS) {
+              // shared[i][j]: how many lines the rest of both still shares
+              const shared = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1))
+              for (let a = n - 1; a >= 0; a--) {
+                  for (let b = m - 1; b >= 0; b--) {
+                      shared[a][b] = before[start + a] === after[start + b]
+                          ? shared[a + 1][b + 1] + 1
+                          : Math.max(shared[a + 1][b], shared[a][b + 1])
+                  }
+              }
+              while (i < n && j < m) {
+                  if (before[start + i] === after[start + j]) rows.push({ kind: 'same', before: start + i++, after: start + j++ })
+                  else if (shared[i + 1][j] >= shared[i][j + 1]) rows.push({ kind: 'removed', before: start + i++ })
+                  else rows.push({ kind: 'added', after: start + j++ })
+              }
+          }
+          while (i < n) rows.push({ kind: 'removed', before: start + i++ })
+          while (j < m) rows.push({ kind: 'added', after: start + j++ })
+
+          for (let k = end; k > 0; k--) rows.push({ kind: 'same', before: before.length - k, after: after.length - k })
+          return rows
+      }
+
+      /** Lines kept around each change. */
+      const CONTEXT = 3
+
+      /** Groups the rows: changes with their surroundings, and the long unchanged runs between them, to be folded. */
+      const foldRows = (rows           )                                         => {
+          const near = new Array         (rows.length).fill(false)
+          rows.forEach((row, at) => {
+              if (row.kind === 'same') return
+              for (let k = Math.max(0, at - CONTEXT); k <= Math.min(rows.length - 1, at + CONTEXT); k++) near[k] = true
+          })
+          const groups                                         = []
+          rows.forEach((row, at) => {
+              const last = groups[groups.length - 1]
+              if (last && last.folded === !near[at]) last.rows.push(row)
+              else groups.push({ folded: !near[at], rows: [row] })
+          })
+          // one or two lines take as much room as the button that hides them
+          return groups.map(g => g.folded && g.rows.length < 3 ? { ...g, folded: false } : g)
+      }
+
+    }
+
+    // ── ui/hiddenSection.ts ──
+    __defs["ui/hiddenSection.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "isSectionEmptied", { enumerable: true, get: () => isSectionEmptied });
+      /**
+       * A form section whose fields are all hidden by rules is not drawn: its title, alone on the page,
+       * announced something that is not there.
+       */
+
+
+
+
+      const CONTAINERS = new Set(['VerticalLayout', 'HorizontalLayout', 'FormLayout', 'FormRow', 'FormSection', 'FormSubSection'])
+
+      /** How many things under `nodes` a rule hid, or null as soon as one of them shows. */
+      const hiddenUnder = (nodes        , data                         )                => {
+          let hidden = 0
+          for (const [index, node] of nodes.entries()) {
+              if (node.id && data[node.id + '.hidden'] === true) {
+                  hidden++
+                  continue
+              }
+              const type = node.metadata?.type
+              // the section's heading comes first, before what it heads
+              if (type === 'Text' && index === 0 && nodes.length > 1) continue
+              if (!type || !CONTAINERS.has(type)) return null
+              const inside = hiddenUnder(node.children ?? [], data)
+              if (inside === null) return null
+              hidden += inside
+          }
+          return hidden
+      }
+
+      const isSectionEmptied = (component                     , data         )          => {
+          const section = component
+          const type = section.metadata?.type
+          if (type !== 'Card' && type !== 'FormSection' && type !== 'FormSubSection') return false
+          const content = section.metadata?.content
+          const inside = [...(content ? [content] : []), ...(section.children ?? [])]
+          return (hiddenUnder(inside, (data ?? {})                           ) ?? 0) > 0
+      }
+
+    }
+
+    // ── ui/infiniteRows.ts ──
+    __defs["ui/infiniteRows.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "nextRowsPage", { enumerable: true, get: () => nextRowsPage });
+      /** The page an infinite listing asks for on reaching the end of its rows (pages from 0); null: there is no more. */
+      const nextRowsPage = (listing                                                                                            )                =>
+          listing.infiniteScrolling && listing.loaded < listing.totalElements ? listing.pageNumber + 1 : null
+
+    }
+
+    // ── ui/appContextDefaults.ts ──
+    __defs["ui/appContextDefaults.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "appContextDefaultsOf", { enumerable: true, get: () => appContextDefaultsOf });
+
+
+
+
+
+
+      /** The selectors with a default and nothing picked, each with the value it takes and that option's label. */
+      const appContextDefaultsOf = (selectors                                          , picked                         ) =>
+          (selectors ?? []).flatMap(({ fieldName, options, defaultValue }) => {
+              if (defaultValue === undefined || defaultValue === null || defaultValue === '') return []
+              if (picked[fieldName] !== undefined && picked[fieldName] !== '') return []
+              return [{ fieldName, value: defaultValue, label: options?.find(o => String(o.value) === String(defaultValue))?.label }]
+          })
+
+    }
+
+    // ── ui/unitFormat.ts ──
+    __defs["ui/unitFormat.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "withUnit", { enumerable: true, get: () => withUnit });
+      /** A currency's symbol or its three-letter code. */
+      const isMoneyUnit = (unit        )          => /\p{Sc}/u.test(unit) || /^[A-Z]{3}$/.test(unit.trim())
+
+      /**
+       * A number already written, with its unit after it. Money keeps its two decimals; anything else only
+       * those it needs: "53.00" pts → "53 pts", "12.50" GB → "12.5 GB". Without a unit it stays as written.
+       */
+      const withUnit = (number        , unit         )         => {
+          if (!unit) return number
+          return `${isMoneyUnit(unit) ? number : number.replace(/[.,]00$|(?<=[.,]\d)0$/, '')} ${unit}`
+      }
+
+    }
+
     const resolver = __mateuRequire('http/bundleResolver.ts')
     const i18n = __mateuRequire('i18n/translations.ts')
+    const code = __mateuRequire('ui/codeText.ts')
     return Object.freeze({
+      linesOf: code.linesOf,
+      htmlLinesOf: code.htmlLinesOf,
+      diffRows: code.diffRows,
+      foldRows: code.foldRows,
+      isSectionEmptied: __mateuRequire('ui/hiddenSection.ts').isSectionEmptied,
+      nextRowsPage: __mateuRequire('ui/infiniteRows.ts').nextRowsPage,
+      appContextDefaultsOf: __mateuRequire('ui/appContextDefaults.ts').appContextDefaultsOf,
+      withUnit: __mateuRequire('ui/unitFormat.ts').withUnit,
       parseBundleManifest: resolver.parseBundleManifest,
       isBundleManifest: resolver.isBundleManifest,
       resolveLoad: resolver.resolveLoad,
@@ -51851,7 +52392,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
-    'installFieldActions', 'installLevelSwitchers',
+    'installFieldActions', 'installLevelSwitchers', 'installMoreRows',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -51993,6 +52534,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       reg.shell.menu = await b.expandRemoteMenus(reg.shell.menu, { sections: reg.shell.variant === 'HAMBURGER_SECTIONS' })
     }
     vars.mateuRegistry = reg
+    if (b.withContextDefaults) vars.mateuAppState = b.withContextDefaults(vars.mateuAppState, reg.shell && reg.shell.appContext)
     const nav = b.shellNavOf(reg)
     vars.mateuShellSST = nav.serverSideType || ''
     Object.assign(vars, embeddedShellVarsOf(nav, reg.shell, config))
@@ -52543,6 +53085,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     adoptShellSources,
     installTileReorder,
     installRichText,
+    installMoreRows,
+    withContextDefaults,
+    appendListingRows,
+    withCheckedCards,
     setTileReorderSink,
     bannerNotificationOf,
     staleNoticesOf,

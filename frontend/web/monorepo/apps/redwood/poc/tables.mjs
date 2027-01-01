@@ -433,3 +433,37 @@ export function installBulkBars(doc = typeof document !== 'undefined' ? document
     if (bar) refreshBulkBar(doc, bar, { values: () => [] })
   }, true)
 }
+
+/**
+ * Infinite scrolling: the «Show more» under the rows of a `.mateu-more-rows` is pressed by itself
+ * when it comes into view — once per number of rows, so an answer that is on its way is not asked
+ * for twice. The button stays for who does not scroll (and where there is no IntersectionObserver).
+ */
+export function installMoreRows(doc = typeof document !== 'undefined' ? document : null) {
+  const win = doc && doc.defaultView
+  if (!win || doc.__mateuMoreRows || !win.IntersectionObserver || !win.MutationObserver) return
+  doc.__mateuMoreRows = true
+  const press = (el) => {
+    const rows = el.getAttribute('data-rows') || ''
+    if (el.__mateuAskedAt === rows) return
+    el.__mateuAskedAt = rows
+    const button = el.querySelector('button') || el
+    button.click()
+  }
+  const seen = new win.IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) press(entry.target)
+  }, { rootMargin: '0px 0px 300px 0px' })
+  const watch = (root) => {
+    if (!root || root.nodeType !== 1) return
+    const found = root.matches('.mateu-more-rows') ? [root] : [...root.querySelectorAll('.mateu-more-rows')]
+    // (observing again reports again: more rows arrived and the end may still be on screen)
+    for (const el of found) { seen.unobserve(el); seen.observe(el) }
+  }
+  watch(doc.body)
+  new win.MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === 'attributes') watch(r.target)
+      else r.addedNodes.forEach(watch)
+    }
+  }).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-rows', 'class'] })
+}
