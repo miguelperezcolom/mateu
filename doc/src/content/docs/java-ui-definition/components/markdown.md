@@ -69,8 +69,8 @@ Callable<Component> reply = () -> Markdown.builder().markdown("${state.answer}")
 
 ## Code and task lists
 
-A fenced block that says its language gets its colours (` ```json `). For a whole file, line numbers, a Copy
-button or a difference use [`Code`](/java-ui-definition/components/code/). `- [ ]` and `- [x]` are drawn as
+A fenced block that says its language gets its colours (` ```json `), and every block has a Copy
+button. For a whole file, line numbers or a difference use [`Code`](/java-ui-definition/components/code/). `- [ ]` and `- [x]` are drawn as
 boxes, which are not for ticking: that is a field's job.
 
 ## Tip

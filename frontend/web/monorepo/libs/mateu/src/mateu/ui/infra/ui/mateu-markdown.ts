@@ -11,6 +11,8 @@
  * <mateu-unsupported>). marked + dompurify are lazy-loaded to stay out of the initial bundle.
  */
 import { dataHtmlPolicy, installDataHtmlHooks } from './sanitizePolicy'
+import { announce } from '@infra/a11y/announcer.ts'
+import { chromeText } from './chromeTexts'
 import { CODE_COLORS, CODE_COLORS_DARK, followTheme, highlighted, isOnDark, tokenStyles } from './codeHighlight'
 
 // HTMLElement does not exist under plain node (vitest); use a no-op base there so this module
@@ -62,6 +64,7 @@ export class MateuMarkdown extends Base {
         const html = codeLines(DOMPurify.sanitize(taskMarks(await marked.parse(content)), dataHtmlPolicy()) as unknown as string)
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
         scrollableCodeBlocks(this)
+        copyableCodeBlocks(this)
         void colouredCodeBlocks(this).then(any => {
             this.#stopFollowing?.()
             this.#stopFollowing = any && this.isConnected ? followTheme(() => this.#noteDark()) : undefined
@@ -104,7 +107,7 @@ export class MateuMarkdown extends Base {
  */
 export const READING_STYLES = `
 mateu-markdown { overflow-wrap: break-word; }
-mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }
+mateu-markdown > :not(pre, .mateu-md-code, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }
 `
 
 /**
@@ -212,6 +215,26 @@ export const scrollableCodeBlocks = (root: ParentNode): void => {
     })
 }
 
+/** A Copy button on every block, which copies what the block says. */
+export const copyableCodeBlocks = (root: ParentNode): void => {
+    root.querySelectorAll('pre').forEach((pre) => {
+        const box = document.createElement('div')
+        box.className = 'mateu-md-code'
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = chromeText('copy')
+        button.addEventListener('click', async () => {
+            const done = await navigator.clipboard?.writeText((pre.textContent ?? '').replace(/\n$/, '')).then(() => true, () => false)
+            if (!done) return
+            button.textContent = chromeText('copied')
+            announce(chromeText('agentCodeCopied'))
+            setTimeout(() => { button.textContent = chromeText('copy') }, 2000)
+        })
+        pre.replaceWith(box)
+        box.append(pre, button)
+    })
+}
+
 /** A fenced block that says its language gets its colours, once the highlighter is there. */
 export const colouredCodeBlocks = async (root: ParentNode): Promise<boolean> => {
     const done = await Promise.all(Array.from(root.querySelectorAll<HTMLElement>('pre > code[class*="language-"]')).map(async (code) => {
@@ -227,6 +250,15 @@ export const colouredCodeBlocks = async (root: ParentNode): Promise<boolean> => 
 
 /** A coloured block looks like <mateu-code>. */
 export const CODE_STYLES = `
+mateu-markdown .mateu-md-code { position: relative; }
+mateu-markdown .mateu-md-code > button {
+    position: absolute; inset-block-start: .375rem; inset-inline-end: .5rem; opacity: 0; cursor: pointer;
+    font: 500 .75rem/1.4 var(--lumo-font-family, system-ui, sans-serif); color: inherit; padding: .25rem .625rem;
+    background: var(--lumo-base-color, Canvas); border: 1px solid var(--lumo-contrast-20pct, color-mix(in srgb, currentColor 20%, transparent)); border-radius: 6px;
+}
+mateu-markdown .mateu-md-code:is(:hover, :focus-within) > button { opacity: 1; }
+@media (hover: none) { mateu-markdown .mateu-md-code > button { opacity: 1; } }
+mateu-markdown .mateu-md-code > button:focus-visible { outline: 2px solid var(--lumo-primary-color, currentColor); outline-offset: 1px; }
 mateu-markdown .mateu-md-coloured {
     ${CODE_COLORS}
     padding: .75rem 1rem;
