@@ -40,7 +40,7 @@ in-memory). `store()` is abstract — every `AutoCrud` overrides it. The old
 
 ```java
 // nested in Products (or a Spring @Service you return from store())
-static class ProductStore implements CrudStore<Product> {
+class ProductStore implements CrudStore<Product> {
     private static final Map<String, Product> db = new LinkedHashMap<>(); // static: the view model is per request
     public Optional<Product> findById(String id) { return Optional.ofNullable(db.get(id)); }
     public String save(Product e) {

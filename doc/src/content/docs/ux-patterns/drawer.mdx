@@ -31,7 +31,8 @@ wildcard imports of both packages fail with "reference is ambiguous" — see
 [Java imports](/reference/java-imports/).
 :::
 
-Return a `Drawer` from any action method. Its `content` is any component — typically a form:
+Return a `Drawer` from any action method. Its `content` is a component. To show a form or any other view model of yours, wrap it in a
+`ModelViewComponent`:
 
 ```java
 @Toolbar
@@ -41,7 +42,7 @@ Drawer editContact() {
       .headerTitle("Editar contacto")
       .position(DrawerPosition.end)   // end (default) or start
       .width("28rem")
-      .content(new ContactEditDrawerForm())
+      .content(new ModelViewComponent(new ContactEditDrawerForm()))
       .build();
 }
 ```

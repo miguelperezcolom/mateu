@@ -14,7 +14,8 @@ public class PedidoAdapter implements ComponentAdapter<Pedido> {
 
     @Override
     public AdaptedView adapt(Pedido model, HttpRequest req) {
-        var form = FormLayout.builder()   // io.mateu.uidl.data.FormLayout (not the annotation).autoResponsive(true).content(List.of(
+        var form = FormLayout.builder()   // io.mateu.uidl.data.FormLayout (not the annotation)
+            .autoResponsive(true).content(List.of(
             FormField.builder().id("code").label("Code").dataType(FieldDataType.string).build(),
             FormField.builder().id("name").label("Name").dataType(FieldDataType.string).build()
         )).build();

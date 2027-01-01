@@ -11,7 +11,7 @@ The screen is identical whether the store is JPA or a `Map`. Keep the map `stati
 singleton service): the view model itself is re-created on every request.
 
 ```java
-static class ProductStore implements CrudStore<Product> {
+class ProductStore implements CrudStore<Product> {
     private static final Map<String, Product> db = new LinkedHashMap<>();
     public Optional<Product> findById(String id) { return Optional.ofNullable(db.get(id)); }
     public String save(Product e) {

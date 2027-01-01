@@ -200,11 +200,12 @@ record OrderRow(String id, String customer, double total, String status) {}
 @UI("/customer/:id")
 @Trigger(type = TriggerType.OnLoad, actionId = "load")
 public class CustomerForm {
+    @Hidden String id;   // filled from the address: a field with the name of the :variable
     String name;
     String email;
 
-    Object load(HttpRequest req) {
-        var c = repo.find(req.pathVariable("id"));
+    Object load() {
+        var c = repo.find(id);
         name = c.name(); email = c.email();
         return new State(this);
     }
@@ -259,7 +260,9 @@ public class SalesDashboard extends Dashboard {
 
     // @Panel component fields → titled tiles on a responsive grid
     @Panel(title = "Monthly sales", colSpan = 2)
-    Chart sales = Chart.builder().chartType(ChartType.bar).chartData(...).build();
+    Chart sales = Chart.builder().chartType(ChartType.bar).chartData(ChartData.builder()
+            .labels(List.of("Jan", "Feb"))
+            .datasets(List.of(ChartDataset.builder().label("Sales").data(List.of(12d, 19d)).build())).build()).build();
 
     @Action Object openOrders() { return URI.create("/orders"); }  // metric drill-in
 }

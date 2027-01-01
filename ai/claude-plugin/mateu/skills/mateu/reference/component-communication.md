@@ -25,7 +25,7 @@ that name on **object** payloads.
 ## Subscribe — run an action when an event fires
 
 ```java
-@SubscribeTo(event = "pax-selected", action = "reload", source = COMPONENT, from = "guests")
+@SubscribeTo(event = "pax-selected", action = "reload", source = SubscriptionSource.COMPONENT, from = "guests")
 class CardexView extends AutoEditableView<Cardex> { ... }
 ```
 

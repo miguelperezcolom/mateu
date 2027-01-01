@@ -107,7 +107,7 @@ single domain annotation that bundles configuration — model intent, not widget
 
 ```java
 @Lookup(search = ProveedorOptions.class, label = ProveedorLabel.class)
-@Target(ElementType.FIELD) @Retention(RUNTIME)
+@Target(ElementType.FIELD) @Retention(RetentionPolicy.RUNTIME)
 public @interface ProveedorId {}
 
 // usage
