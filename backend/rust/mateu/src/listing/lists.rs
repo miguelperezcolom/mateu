@@ -385,9 +385,14 @@ impl<'a> Served<'a> {
         let asked = self.ex.rq.action_id.as_str();
         let on_toolbar = asked.strip_prefix(ON_RECORD);
         let meta = view.record();
-        let found = meta.actions.iter().find(|a| match on_toolbar {
-            Some(name) => a.id == name && a.toolbar.is_some(),
-            None => a.id == asked && a.button.is_some() && a.toolbar.is_none() && a.for_grid().is_none(),
+        // A `#[button]` of a record with no edit form is pressed on this page, under the same prefix as the others.
+        let editable = Abilities::of(list).edit;
+        let found = meta.actions.iter().find(|a| {
+            let plain = |name: &str| a.id == name && a.button.is_some() && a.toolbar.is_none() && a.for_grid().is_none();
+            match on_toolbar {
+                Some(name) => a.id == name && a.toolbar.is_some() || !editable && plain(name),
+                None => plain(asked),
+            }
         });
         let Some(action) = found else { return Ok(None) };
         let mut record = self.find(list, id, false).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;

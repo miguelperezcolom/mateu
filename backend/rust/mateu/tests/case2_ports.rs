@@ -135,18 +135,18 @@ fn server_type(value: &Value) -> String {
 async fn the_record_page_draws_and_runs_the_details_buttons() {
     let page = ask("/rates/7", "", "", json!({}), json!({})).await;
     assert!(says(&page, "actionId", "action-on-view-publish"), "{page}");
-    assert!(says(&page, "actionId", "save"), "{page}");
+    assert!(says(&page, "actionId", "action-on-view-save"), "{page}");
     let kind = server_type(&page);
     let published = ask("/rates/7", "action-on-view-publish", &kind, json!({}), json!({})).await;
     assert!(says(&published, "text", "published 7"), "{published}");
-    let saved = ask("/rates/7", "save", &kind, json!({}), json!({})).await;
+    let saved = ask("/rates/7", "action-on-view-save", &kind, json!({}), json!({})).await;
     assert!(says(&saved, "text", "saved 7"), "{saved}");
 }
 
 #[tokio::test]
 async fn the_record_page_runs_only_the_declared_buttons() {
     let kind = server_type(&ask("/rates/7", "", "", json!({}), json!({})).await);
-    for action in ["undrawn", "action-on-view-undrawn", "action-on-view-save", "publish", "view"] {
+    for action in ["undrawn", "action-on-view-undrawn", "publish", "view"] {
         let answer = ask("/rates/7", action, &kind, json!({}), json!({})).await;
         for text in ["undrawn", "published 7", "saved 7"] {
             assert!(!says(&answer, "text", text), "{action}: {answer}");

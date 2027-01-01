@@ -249,6 +249,12 @@ pub struct FieldMeta {
     pub read_only: bool,
     pub use_radio_buttons: bool,
     pub bulleted_list: bool,
+    /// A combobox whose options are suggestions: what is typed is a value too.
+    pub allow_custom_value: bool,
+    /// On a list: the rows it came with are all there are.
+    pub not_creatable: bool,
+    /// On a list: its rows have no remove.
+    pub not_deletable: bool,
     pub separator_before: bool,
     pub signature: bool,
     pub photo_capture: bool,
@@ -345,6 +351,9 @@ impl FieldMeta {
             read_only: false,
             use_radio_buttons: false,
             bulleted_list: false,
+            allow_custom_value: false,
+            not_creatable: false,
+            not_deletable: false,
             separator_before: false,
             signature: false,
             photo_capture: false,

@@ -377,6 +377,10 @@ impl UiCommand {
         let content = base64::engine::general_purpose::STANDARD.encode(content);
         Self { kind: "DownloadFile", data: json!({"filename": filename.into(), "mimeType": media_type.into(), "base64Content": content}) }
     }
+    /// Moves the focus to a field (its id: `"amount"`) or to any component with that id, and brings it into view.
+    pub fn focus(target_id: impl Into<String>) -> Self {
+        Self { kind: "Focus", data: target_id.into().into() }
+    }
     /// Said by screen readers, not shown.
     pub fn announce(text: impl Into<String>) -> Self {
         Self { kind: "Announce", data: json!({"text": text.into(), "assertive": false}) }

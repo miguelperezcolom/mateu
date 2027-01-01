@@ -50,6 +50,15 @@ impl Offered {
     }
 }
 
+/// Whether a list field offers the row action of this suffix (`not_creatable` / `not_deletable`).
+pub fn rows_allow(field: &FieldMeta, suffix: &str) -> bool {
+    match suffix {
+        "_add" | "_create" | "_create-and-stay" => !field.not_creatable,
+        "_remove" => !field.not_deletable,
+        _ => true,
+    }
+}
+
 /// Whether a form (not a list) has a list whose rows carry buttons.
 pub fn has_row_buttons(page: &TypeMeta) -> bool {
     !page.is_list() && page.fields.iter().any(|f| f.row().is_some_and(|row| row.fields.iter().any(|c| is_row_action(&c.kind))))
@@ -342,6 +351,9 @@ impl Drawing<'_> {
             let constrained = |c: &&FieldMeta| c.required || c.min.is_some() || c.max.is_some() || c.length.is_some() || c.pattern.is_some();
             let columns = field.row().map(|r| r.fields.iter().filter(constrained).map(|c| c.id).collect::<Vec<_>>().join(",")).unwrap_or_default();
             for suffix in LIST_ACTIONS {
+                if !rows_allow(field, suffix) {
+                    continue;
+                }
                 let validates = VALIDATING.contains(&suffix);
                 out.add(obj(json!({
                     "id": format!("{}{suffix}", field.id), "validationRequired": validates,
