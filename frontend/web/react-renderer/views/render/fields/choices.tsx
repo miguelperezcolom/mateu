@@ -97,7 +97,9 @@ export function TreeSelect({ options, leavesOnly, value, editable, onChange, a11
  * field's `search-<field>` action; the page of options arrives as the field's data
  * (`{content: [{value, label}]}`), handed over by the controller's field data handler.
  */
-export function Lookup({ label, fieldId, value, valueLabel, action, editable, onChange, a11y, buttonRef, placeholder }: {
+export function Lookup({ label, fieldId, value, valueLabel, action, editable, onChange, a11y, buttonRef, placeholder, custom }: {
+  /** `@AllowCustomValue`: the text searched for is a value too */
+  custom?: boolean
   label: string; fieldId: string; value: string; valueLabel?: string; action?: string | null; editable: boolean; onChange: (v: string) => void; a11y?: A11y; buttonRef?: React.Ref<HTMLButtonElement>; placeholder?: string
 }) {
   const controller = useController()
@@ -105,6 +107,7 @@ export function Lookup({ label, fieldId, value, valueLabel, action, editable, on
   const [loading, setLoading] = useState(false)
   const [found, setFound] = useState<Item[]>([])
   const [picked, setPicked] = useState<string | null>(null)
+  const [typed, setTyped] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const searchAction = action || `search-${fieldId}`
 
@@ -134,20 +137,22 @@ export function Lookup({ label, fieldId, value, valueLabel, action, editable, on
       open={open}
       onOpenChange={(o) => {
         setOpen(o)
+        setTyped('')
         if (o) search('')
       }}
-      items={found}
+      items={custom && typed.trim() && !found.some((f) => f.text.toLowerCase() === typed.trim().toLowerCase()) ? [...found, { id: typed.trim(), text: typed.trim() }] : found}
       selected={selected}
       onSelectedChange={((item: Item | undefined) => {
         setPicked(item ? item.text : null)
         onChange(item ? item.id : '')
       }) as never}
       onFilterChange={(text) => {
+        setTyped(text)
         if (timer.current) clearTimeout(timer.current)
         timer.current = setTimeout(() => search(text), 300)
       }}
       loading={loading}
-      message={!loading && found.length === 0 ? { title: tx('noResults'), body: tx('tryAnotherSearch'), variant: 'empty' } : undefined}
+      message={!loading && found.length === 0 && !(custom && typed.trim()) ? { title: tx('noResults'), body: tx('tryAnotherSearch'), variant: 'empty' } : undefined}
       renderAnchor={(props) => <ChoiceAnchor props={props} text={display} placeholder={placeholder ?? tx('selectPlaceholder')} a11y={a11y} buttonRef={buttonRef} />}
     />
   )

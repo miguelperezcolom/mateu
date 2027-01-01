@@ -41,8 +41,8 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   list with `rowsNotCreatable` / `rowsNotDeletable` offers. `focus-command.json` — where the `Focus`
   command sends the user. `tree-row-action.json` — a tree whose first column has an `actionId`: what
   pressing the text sends, and that open branches stay open when the rows come again. Run by
-  `casesRenderers.conformance.test.ts` (React Native, also Primer, UI5 and SLDS, and
-  apps/vaadin vitest) and `poc/test-conformance.mjs` (Redwood); IntelliJ does not run them yet.
+  `casesRenderers.conformance.test.ts` (React Native, also Primer, UI5 and SLDS) and
+  `poc/test-conformance.mjs` (Redwood); the web reference and IntelliJ have no runner for them yet.
 - `list-holder.json` — whose state travels with a list field's own action when the row's editor sends it: the
   form's that holds the list, known by `<field>_rowClass`. The servers run its `server` half (the key is in the answer
   that opens the editor; a list action that comes without its list changes nothing)

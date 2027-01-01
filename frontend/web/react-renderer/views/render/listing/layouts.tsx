@@ -6,9 +6,10 @@ import { labelVariantOf } from '../looks'
 import { ComponentRenderer } from '../ComponentRenderer'
 import { childrenOf, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
+import { RowPick, type Pick } from './RowPick'
 
 /** gridLayout = cards: one bordered box per row, its picture and title first (the title opens it). */
-export function Cards({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef[]; cellOf: (r: Row, c: ColDef) => React.ReactNode }) {
+export function Cards({ rows, defs, cellOf, pick }: { rows: Row[]; defs: ColDef[]; cellOf: (r: Row, c: ColDef) => React.ReactNode; pick?: Pick }) {
   const { picture, columns } = cardLayoutOf(defs)
   const [head, ...rest] = columns
   return (
@@ -19,7 +20,10 @@ export function Cards({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef[]; cel
           <div key={String(row['__mateuRowKey'])} className="mateu-listing-card" style={{ border: 'var(--borderWidth-thin) solid var(--borderColor-default)', borderRadius: 'var(--borderRadius-medium)', background: 'var(--bgColor-default)', overflow: 'hidden' }}>
             {src && <img src={src} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />}
             <div style={{ padding: 'var(--base-size-16)', display: 'grid', gap: 'var(--base-size-4)' }}>
-              {head && <Text weight="semibold">{cellOf(row, head)}</Text>}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--base-size-8)' }}>
+                {pick && <RowPick pick={pick} row={row} name={head ? rowCellText(row, head) : ''} />}
+                {head && <Text weight="semibold">{cellOf(row, head)}</Text>}
+              </div>
               {rest.map((c) => (
                 <div key={c.fieldId} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--base-size-8)' }}>
                   <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>{c.label}</Text>
@@ -35,38 +39,44 @@ export function Cards({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef[]; cel
 }
 
 /** gridLayout = list (and masterDetail's rail): Primer's ActionList, the row's headline, line and chips. */
-export function List({ rows, defs, onOpen, opens, selected, label }: {
+export function List({ rows, defs, onOpen, opens, selected, label, pick }: {
   rows: Row[]; defs: ColDef[]; onOpen: (r: Row) => void
   /** Whether the row opens (a `viewable: false` row does not). */
   opens?: (r: Row) => boolean
   /** The row on screen that is the selected one (a collection-detail page's). */
   selected?: (r: Row) => boolean
   label?: string
+  /** Row boxes (rowsSelectionEnabled): each box beside its item, not inside it (the item is what opens). */
+  pick?: Pick
 }) {
+  const item = (row: Row) => {
+    const model = listRowModel(row, defs, (v, c) => cellText(v, c.valueLabels, c as never))
+    const isSelected = !!selected?.(row)
+    const canOpen = opens ? opens(row) : true
+    return (
+      <ActionList.Item key={String(row['__mateuRowKey'])} active={isSelected || undefined} aria-current={isSelected || undefined}
+        onSelect={canOpen ? () => onOpen(row) : undefined}>
+        {model.leading && <ActionList.LeadingVisual><Avatar src={model.leading} alt="" /></ActionList.LeadingVisual>}
+        {model.headline}
+        {model.supporting && <ActionList.Description variant="block">{model.supporting}</ActionList.Description>}
+        {model.chips.length > 0 && (
+          <ActionList.TrailingVisual>
+            <Stack direction="horizontal" gap="condensed">
+              {model.chips.map((c, i) => <Label key={i} variant={labelVariantOf({ color: c.tone })}>{c.label}</Label>)}
+            </Stack>
+          </ActionList.TrailingVisual>
+        )}
+      </ActionList.Item>
+    )
+  }
   return (
     <div style={{ gridArea: 'table', border: 'var(--borderWidth-thin) solid var(--borderColor-default)', borderRadius: 'var(--borderRadius-medium)' }}>
-      <ActionList showDividers aria-label={label}>
-        {rows.map((row) => {
-          const model = listRowModel(row, defs, (v, c) => cellText(v, c.valueLabels, c as never))
-          const isSelected = !!selected?.(row)
-          const canOpen = opens ? opens(row) : true
-          return (
-            <ActionList.Item key={String(row['__mateuRowKey'])} active={isSelected || undefined} aria-current={isSelected || undefined}
-              onSelect={canOpen ? () => onOpen(row) : undefined}>
-              {model.leading && <ActionList.LeadingVisual><Avatar src={model.leading} alt="" /></ActionList.LeadingVisual>}
-              {model.headline}
-              {model.supporting && <ActionList.Description variant="block">{model.supporting}</ActionList.Description>}
-              {model.chips.length > 0 && (
-                <ActionList.TrailingVisual>
-                  <Stack direction="horizontal" gap="condensed">
-                    {model.chips.map((c, i) => <Label key={i} variant={labelVariantOf({ color: c.tone })}>{c.label}</Label>)}
-                  </Stack>
-                </ActionList.TrailingVisual>
-              )}
-            </ActionList.Item>
-          )
-        })}
-      </ActionList>
+      {pick ? rows.map((row, i) => (
+        <div key={String(row['__mateuRowKey'])} style={{ display: 'flex', alignItems: 'center', gap: 'var(--base-size-8)', paddingInlineStart: 'var(--base-size-12)', borderTop: i ? 'var(--borderWidth-thin) solid var(--borderColor-muted)' : undefined }}>
+          <RowPick pick={pick} row={row} name={listRowModel(row, defs, (v, c) => cellText(v, c.valueLabels, c as never)).headline} />
+          <div style={{ flex: 1, minWidth: 0 }}><ActionList aria-label={label}>{item(row)}</ActionList></div>
+        </div>
+      )) : <ActionList showDividers aria-label={label}>{rows.map(item)}</ActionList>}
     </div>
   )
 }

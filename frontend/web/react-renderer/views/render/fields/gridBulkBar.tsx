@@ -5,6 +5,7 @@ import { useController } from '@mr/render/ViewHost'
 import { useActionRunner } from '../actions/ActionMenus'
 import { BulkBar } from '../actions/BulkBar'
 import { GridField, gridColumnsOf } from './grid'
+import { rowChangesOf } from '@rn/core/fixedRows'
 
 type Dict = Record<string, unknown>
 
@@ -45,7 +46,7 @@ export function GridWithBulkBar({ fieldId, label, meta, rows, state, editable, o
       <BulkBar count={selected.length} buttons={bulkActionsOf(meta)} ctx={ctx}
         scope={actionScopeOf(ctx, fieldId, selected)} onRun={onRun} onClear={() => select([])} />
       <GridField label={label} columns={gridColumnsOf(meta['columns'], rows)} rows={rows} editable={editable} inlineEditing={meta['inlineEditing'] === true}
-        onChange={onChange} onRowSelected={onRowSelected} onCellAction={onCellAction} selection={selected} onSelectionChange={select} />
+        changes={rowChangesOf(meta)} onChange={onChange} onRowSelected={onRowSelected} onCellAction={onCellAction} selection={selected} onSelectionChange={select} />
     </div>
   )
 }

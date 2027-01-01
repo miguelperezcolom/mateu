@@ -35,8 +35,9 @@ const cellText = (v: unknown): string => {
  * go to the form that holds the list with the edited row as their initiator state. Whether the
  * editor shows is the holder's state: `<field>_show_detail` / `_show_detail[<field>]`.
  */
-export function RowEditorGrid({ fieldId, label, columns, rows, state, formPosition }: {
+export function RowEditorGrid({ fieldId, label, columns, rows, state, formPosition, changes }: {
   fieldId: string; label: string; columns: Column[]; rows: Dict[]; state: Dict; formPosition?: string
+  changes: { add: boolean; delete: boolean }
 }) {
   const controller = useController()
   const [, setTick] = useState(0)
@@ -102,8 +103,8 @@ export function RowEditorGrid({ fieldId, label, columns, rows, state, formPositi
   )
   const toolbar = (
     <Stack direction="horizontal" gap="condensed">
-      <IconButton icon={PlusIcon} size="small" aria-label={tx('addTo', { name: label })} onClick={() => run('add')} />
-      <IconButton icon={DashIcon} size="small" aria-label={tx('removeSelectedRows')} disabled={selected.size === 0} onClick={() => { run('remove'); select(new Set()) }} />
+      {changes.add && <IconButton icon={PlusIcon} size="small" aria-label={tx('addTo', { name: label })} onClick={() => run('add')} />}
+      {changes.delete && <IconButton icon={DashIcon} size="small" aria-label={tx('removeSelectedRows')} disabled={selected.size === 0} onClick={() => { run('remove'); select(new Set()) }} />}
       <ButtonGroup>
         <IconButton icon={ArrowUpIcon} size="small" aria-label={tx('moveUp')} disabled={selected.size === 0} onClick={() => run('move-up')} />
         <IconButton icon={ArrowDownIcon} size="small" aria-label={tx('moveDown')} disabled={selected.size === 0} onClick={() => run('move-down')} />
