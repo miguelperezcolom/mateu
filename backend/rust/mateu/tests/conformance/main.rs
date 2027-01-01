@@ -28,6 +28,7 @@ const MEDIATED: &[&str] = &[
     "crud",
     "crud-grouped",
     "listing-navigable",
+    "listing-navigable-header",
     "wizard",
     "wizard-step-2",
     "wizard-accordion",

@@ -242,8 +242,15 @@ impl Served<'_> {
         });
         let (layout, layouts) = layouts(&look, if hero.is_some() { "cards" } else { "auto" });
         let filters_layout = if records { "auto" } else { filters_layout(&filters) };
+        // What the list says over its rows; an island's host draws its header itself.
+        let island = self.island.is_some();
+        let subtitle = (!island).then(|| drawing.opt_t(list.hooks().subtitle().or_else(|| meta.subtitle.clone()).as_deref())).flatten();
+        let banners = if island { vec![] } else { drawing.banners(list) };
+        // A crud's title goes up with them (a subtitle reads under its title).
+        let title_on_page = records && (subtitle.as_deref().is_some_and(|s| !s.trim().is_empty()) || !banners.is_empty());
+        let banners = (!banners.is_empty()).then_some(banners);
         let props = json!({
-            "title": (records && !self.hides(&title)).then_some(&title), "columns": self.columns(&drawing, row, opens), "toolbar": toolbar,
+            "title": (records && !title_on_page && !self.hides(&title)).then_some(&title), "columns": self.columns(&drawing, row, opens), "toolbar": toolbar,
             "filters": filters, "filtersLayout": filters_layout, "searchable": searchable, "crudlType": "table",
             "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off || meta.drag_rows.is_some()),
             "dragType": meta.drag_rows,
@@ -266,13 +273,18 @@ impl Served<'_> {
                 Node::new("VerticalLayout", json!({"spacing": true, "horizontalAlignment": "STRETCH", "fullWidth": true})).children(vec![head, grid]).done()
             }
             None if records => {
-                let page = Node::new("Page", json!({})).children(vec![grid]);
+                let shown = (title_on_page && !self.hides(&title)).then_some(&title);
+                let props = json!({"title": shown, "subtitle": subtitle, "banners": banners});
+                let page = Node::new("Page", props).children(vec![grid]);
                 if compact.is_some() { page.done() } else { page.style(FULL_WIDTH).done() }
             }
             None => {
                 let buttons: Vec<_> = bulk.into_iter().chain(exports).chain(history.clone()).collect();
                 let shown = (!self.hides(&title)).then_some(&title);
-                let props = json!({"title": shown, "pageTitle": drawing.t(&humanize(meta.name)), "pageType": page_type, "toolbar": buttons});
+                let props = json!({
+                    "title": shown, "pageTitle": drawing.t(&humanize(meta.name)), "pageType": page_type, "toolbar": buttons,
+                    "subtitle": subtitle, "banners": banners,
+                });
                 Node::new("Page", props).children(vec![grid]).done()
             }
         };

@@ -49,5 +49,6 @@ areas! { actions app components forms header listings nested definitions routed 
 /// What does not pass yet, each area with its own.
 pub const KNOWN_GAPS: &[&str] = &[];
 
-/// Parts that come after the page: only the reference backend answers them.
-pub const PENDING: &[&str] = &["deferred-card", "deferred-column", "deferred-column-batch", "deferred-column-stale", "deferred-hidden", "deferred-yaml-page"];
+/// Parts that come after the page, and the row buttons (ColumnAction) of a list: only the reference backend answers them.
+pub const PENDING: &[&str] =
+    &["form-grid-row-action", "deferred-card", "deferred-column", "deferred-column-batch", "deferred-column-stale", "deferred-hidden", "deferred-yaml-page"];

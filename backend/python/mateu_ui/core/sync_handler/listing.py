@@ -24,6 +24,7 @@ from mateu_ui.uidl import (
     Selector,
     SortSpec,
 )
+from mateu_ui.uidl.suppliers import TitleSupplier
 
 from .. import action_guard, id_set_filter, searchable_selection, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
@@ -395,7 +396,8 @@ class ListingHandlerMixin(MixinBase):
             if navigable or editable or creatable or deletable:
                 # a listing bridged to a CRUD sits at its own route, like a crud (Java parity)
                 return self.fragment_response(
-                    self.title(cls), self.mapper.map_view(cls, view, base_route), rq,
+                    self.record_title(cls, view) if isinstance(view, TitleSupplier) else self.title(cls),
+                    self.mapper.map_view(cls, view, base_route), rq,
                 )
             return self.render(cls, view, rq)
         # Anything else: a @button/@toolbar method declared on the listing class.

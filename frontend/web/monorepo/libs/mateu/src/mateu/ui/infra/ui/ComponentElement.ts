@@ -1,3 +1,4 @@
+import { installDecimalComma } from '@infra/ui/decimalComma.ts'
 import UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
 import { echoed, sentWith } from "@infra/ui/echo";
 import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
@@ -38,6 +39,8 @@ const keepIslandWithoutBreadcrumbs = (before: unknown[] | undefined, after: unkn
         }
     })
 }
+
+installDecimalComma()
 
 /** An event's payload as the parameters of the action it runs: an object as it is, one value as `value`. */
 const eventParameters = (detail: unknown): unknown =>

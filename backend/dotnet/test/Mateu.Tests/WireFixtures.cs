@@ -832,6 +832,15 @@ public class NavigableBooks : IListing<Book>, INavigable<Book, string>
     public Book View(string id) => Books.All()[0];
 }
 
+// What a listing says over its rows is said when it is navigable too: subtitle and banner.
+[UI("conformance/listing-navigable-header"), Title("Books")]
+public class NavigableBooksWithHeader : NavigableBooks, ISubtitleSupplier, IBannerSupplier
+{
+    public string Subtitle() => "Two on loan";
+
+    public IReadOnlyList<PageBanner> Banners() => [new PageBanner(BannerTheme.Info, "Stocktaking", "On Friday")];
+}
+
 // A sale: grouped by region, totals over amount and a count over invoice.
 public class Sale
 {

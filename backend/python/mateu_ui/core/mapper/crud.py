@@ -13,7 +13,7 @@ from datetime import (
 )
 from decimal import Decimal
 
-from .. import routed_tabs
+from .. import routed_tabs, subresources
 from mateu_ui.dtos import (
     Action,
     Button,
@@ -73,6 +73,7 @@ from ..naming import (
 )
 from ..page_type_inference import page_type_of
 from mateu_ui.uidl.field_types import FieldType
+from mateu_ui.uidl.suppliers import SubtitleSupplier, TitleSupplier
 from ..reflection import (
     class_flag,
     methods_with,
@@ -279,6 +280,18 @@ class CrudMapperMixin(MixinBase):
         )
         # A listing fills the space its parent leaves and scrolls internally (coherence-plan #8).
         crud = crud.model_copy(update={"sizing": "fill", "style": LISTING_BOX_STYLE})
+        # what the crud says over its rows (subtitle, banners): its title goes up with them
+        subtitle, banners = None, []
+        if not subresources.hides_title(routed_tabs.request_route()):
+            shown = instance if instance is not None else cls()
+            subtitle = self._opt_t(
+                shown.subtitle() if isinstance(shown, SubtitleSupplier)
+                else class_flag(cls, "__mateu_subtitle__", None)
+            )
+            banners = self.banners(cls, shown)
+        title_on_page = bool((subtitle and subtitle.strip()) or banners)
+        if title_on_page:
+            crud = crud.model_copy(update={"metadata": crud.metadata.model_copy(update={"title": None})})
         page_children = []
         if hero is not None:
             page_children.append(self.client(
@@ -290,7 +303,12 @@ class CrudMapperMixin(MixinBase):
             ))
         page_children.append(crud)
         # The crud's page is a bare frame: the title rides on the listing (Java's ListRouteResolver)
-        page = self.client(PageMetadata(), None, page_children)
+        # unless it declares a subtitle or banners
+        page = self.client(
+            PageMetadata(title=routed_tabs.dedupe_title(self.T(title)) if title_on_page else None,
+                         subtitle=subtitle, banners=banners),
+            None, page_children,
+        )
         page = page.model_copy(update={
             # @compact: the page carries the high-density preset + --mateu-compact:1, as a view
             "style": COMPACT_STYLE if class_flag(cls, "__mateu_compact__", False) else FULL_WIDTH,
@@ -559,7 +577,7 @@ class CrudMapperMixin(MixinBase):
             actions.append(action)
         return buttons, actions
 
-    def map_listing(self, cls, route: str) -> ServerSideComponent:
+    def map_listing(self, cls, route: str, instance=None) -> ServerSideComponent:
         """A capability Listing view: columns from the Row type, and every further feature only
         because the class DECLARES the capability (mirrors Java's ``CapabilityCrud``) —
         Searchable the search box, Filterable the smart search bar built from the Filters type
@@ -600,6 +618,18 @@ class CrudMapperMixin(MixinBase):
         # CapabilityCrud); a plain one is a page holding a listing (Java's PageListingBuilder):
         # its title is the PAGE's, its row/view actions are open wildcards, nothing is validated.
         bridged = navigable or editable or creatable or deletable
+        # what the listing says over its rows: its own title, subtitle and banners
+        if isinstance(instance, TitleSupplier):
+            title = instance.title()
+        subtitle, banners = None, []
+        if instance is not None and not subresources.hides_title(routed_tabs.request_route()):
+            subtitle = self._opt_t(
+                instance.subtitle() if isinstance(instance, SubtitleSupplier)
+                else class_flag(cls, "__mateu_subtitle__", None)
+            )
+            banners = self.banners(cls, instance)
+        # a crud's title goes up with them (a subtitle reads under its title)
+        title_on_page = bridged and bool((subtitle and subtitle.strip()) or banners)
         actions = [Action(id="search", validation_required=False)]
         if not bridged and not issubclass(cls, Selector):
             actions.append(Action(id="action-on-row-*", validation_required=False))
@@ -656,7 +686,7 @@ class CrudMapperMixin(MixinBase):
             actions.append(Action(id="action-on-row-select", validation_required=False))
         listing_filters = self.listing_filters(filters_type) if filters_type is not None else []
         crud = self.client(
-            CrudMetadata(title=routed_tabs.dedupe_title(title) if bridged else None, columns=columns, toolbar=toolbar,
+            CrudMetadata(title=routed_tabs.dedupe_title(title) if bridged and not title_on_page else None, columns=columns, toolbar=toolbar,
                          filters_layout="auto" if bridged else select_filters_layout(
                              searchable, listing_filters),
                          searchable=searchable,
@@ -719,13 +749,19 @@ class CrudMapperMixin(MixinBase):
             page_style = None
         elif bridged:
             # a crud: a bare frame, the title rides on the listing (Java's ListRouteResolver)
-            page = self.client(PageMetadata(), None, page_children)
+            # unless it declares a subtitle or banners
+            page = self.client(
+                PageMetadata(title=routed_tabs.dedupe_title(title) if title_on_page else None,
+                             subtitle=subtitle, banners=banners),
+                None, page_children,
+            )
             page_style = FULL_WIDTH
         else:
             page = self.client(
                 # the page header shows the title and the listing's bulk buttons on one line
                 # (Java's ReflectionPageMapper.listingPageToolbar)
                 PageMetadata(title=title, page_title=humanize(cls.__name__),
+                             subtitle=subtitle, banners=banners,
                              page_type=page_type_of(cls), toolbar=list(bulk_buttons)),
                 None, page_children,
             )

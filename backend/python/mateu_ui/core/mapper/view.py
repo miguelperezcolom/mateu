@@ -87,7 +87,7 @@ class ViewMapperMixin(MixinBase):
         if element is not None:
             return self.map_crud(cls, element, route, instance)
         if listing_types(cls) is not None:
-            return self.map_listing(cls, route)
+            return self.map_listing(cls, route, instance)
 
         # the declared @title, else the record's own name, else the class name (record_title)
         # a TitleSupplier wins over @title (Java's PageMetadataExtractor.getTitle)

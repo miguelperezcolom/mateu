@@ -17,7 +17,7 @@ import { defaultGridLayout, offeredGridLayouts } from "./gridLayouts.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
 import { answerLookup, isLookupSearch, nestedLookupActions } from "./lookups.js";
-import { fieldActionsOf, nestedFormActions, withActionOptions } from "./mapper/view.js";
+import { fieldActionsOf, nestedFormActions, subtitleOf, withActionOptions } from "./mapper/view.js";
 import { camelCase, humanize, humanizeConstant } from "./naming.js";
 import { enumMembers, methodMarkers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
@@ -42,6 +42,7 @@ import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
 import { EditableView } from "../uidl/editableViews.js";
+import { supplier } from "../uidl/suppliers.js";
 import { fieldsKeptFrom, KeptFields, visibleTrail } from "./auditedFields.js";
 
 /** The data-type weights of a filter (Java's WeightEstimator.base by wire type). */
@@ -518,9 +519,14 @@ export class CrudMapper {
     // Auditable: History, at the head of the toolbar (Java's ListRouteResolver; Crud.historyLabel)
     if (isAuditable(cls)) toolbar.unshift({ type: "Button", label: historyLabel(instance), actionId: HISTORY_ACTION });
     const compact = classMarker<boolean>(cls, "compact") === true;
+    // what the crud says over its rows (subtitle, banners): its title goes up with them
+    const island = hidesListingTitle();
+    const subtitle = island ? undefined : this.mapper.optT(subtitleOf(cls, instance));
+    const banners = island ? [] : this.mapper.banners(cls, instance);
+    const titleOnPage = !!subtitle?.trim() || banners.length > 0;
     const crud = client(
       meta("Crud", {
-        title: hidesListingTitle() ? undefined : dedupeTitle(title),
+        title: island || titleOnPage ? undefined : dedupeTitle(title),
         columns,
         toolbar,
         filters: this.crudFilters(element),
@@ -542,7 +548,7 @@ export class CrudMapper {
       { id: "crud", sizing: "fill", style: LISTING_BOX_STYLE },
     );
     const heroSection = hero ? client(meta("HeroSection", { title: this.mapper.optT(hero.heroTitle()), subtitle: this.mapper.optT(hero.heroSubtitle()), image: hero.heroImage(), centered: true })) : undefined;
-    const page = client(meta("Page"), { children: heroSection ? [heroSection, crud] : [crud], style: compact ? undefined : FULL_WIDTH });
+    const page = client(meta("Page", { title: titleOnPage ? dedupeTitle(title) : undefined, subtitle, banners: banners.length ? banners : undefined }), { children: heroSection ? [heroSection, crud] : [crud], style: compact ? undefined : FULL_WIDTH });
     const actions: Json[] = [
       { id: "search", validationRequired: false },
       { id: "new", validationRequired: false },
@@ -576,7 +582,7 @@ export class CrudMapper {
   mapListing(cls: Function, route: string): Json {
     const lt = listingTypes(cls)!;
     const rowType = lt.row;
-    const title = this.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
+    let title = this.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
     const caps = capabilities(cls);
     const rowsClickable = caps.navigable || caps.editable;
     const grouped = groupByOf(rowType, this.mayRead) !== undefined;
@@ -611,6 +617,15 @@ export class CrudMapper {
       titleButtons = [...bulkButtons, history];
       actions.push({ id: HISTORY_ACTION, validationRequired: false });
     }
+    // what the listing says over its rows: its own title, subtitle and banners (an island's
+    // host draws its header itself)
+    const titled = supplier<() => unknown>(instance, "title");
+    if (titled) title = this.mapper.T(String(titled() ?? ""));
+    const island = hidesListingTitle();
+    const subtitle = island ? undefined : this.mapper.optT(subtitleOf(cls, instance));
+    const banners = island ? [] : this.mapper.banners(cls, instance);
+    // a crud's title goes up with them (a subtitle reads under its title)
+    const titleOnPage = bridged && (!!subtitle?.trim() || banners.length > 0);
     const exportButtons = this.mapper.exporters.buttons(instance);
     // between the list's own buttons and New / Delete
     toolbar.splice(bulkButtons.length, 0, ...exportButtons);
@@ -623,7 +638,7 @@ export class CrudMapper {
     const compact = classMarker<boolean>(cls, "compact") === true;
     const crud = client(
       meta("Crud", {
-        title: bridged ? dedupeTitle(title) : undefined,
+        title: bridged && !titleOnPage ? dedupeTitle(title) : undefined,
         columns,
         toolbar,
         filtersLayout: bridged ? "auto" : selectFiltersLayout(listingFilters),
@@ -664,8 +679,8 @@ export class CrudMapper {
     if (hero) {
       const heroSection = client(meta("HeroSection", { title: this.mapper.optT(heroView.heroTitle?.()), subtitle: this.mapper.optT(heroView.heroSubtitle?.()), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
       page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, ...pageChildren] });
-    } else if (bridged) page = client(meta("Page"), { children: pageChildren, style: FULL_WIDTH });
-    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons }), { children: pageChildren });
+    } else if (bridged) page = client(meta("Page", { title: titleOnPage ? dedupeTitle(title) : undefined, subtitle, banners: banners.length ? banners : undefined }), { children: pageChildren, style: FULL_WIDTH });
+    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons, subtitle, banners: banners.length ? banners : undefined }), { children: pageChildren });
     return stripUndefined({
       type: "ServerSide",
       id: newId(),
@@ -1720,7 +1735,7 @@ export class CrudHandler {
       }
       const bridged = caps.navigable || caps.editable || caps.creatable || caps.deletable;
       const route = bridged ? baseRoute : (rq.consumedRoute ?? "_empty");
-      return this.handler.fragmentResponse(this.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name)), this.crudMapper.mapListing(cls, route), rq);
+      return this.handler.fragmentResponse(this.mapper.T(supplier<() => string>(view, "title")?.() ?? classMarker<string>(cls, "title") ?? humanize(cls.name)), this.crudMapper.mapListing(cls, route), rq);
     }
     return this.handler.runAction(cls, view, rq);
   }

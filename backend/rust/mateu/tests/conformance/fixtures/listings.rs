@@ -239,6 +239,25 @@ impl Navigable for NavigableBooks {
     }
 }
 
+#[ui("/conformance/listing-navigable-header", title = "Books")]
+#[derive(Default)]
+struct NavigableBooksWithHeader;
+listing_over!(NavigableBooksWithHeader, Book, NoFilters, all books());
+impl Navigable for NavigableBooksWithHeader {
+    type Detail = Book;
+    async fn view(&self, _: &str) -> Result<Option<Book>, ActionError> {
+        Ok(books().into_iter().next())
+    }
+}
+impl Page for NavigableBooksWithHeader {
+    fn subtitle(&self) -> Option<String> {
+        Some("Two on loan".into())
+    }
+    fn banners(&self) -> Option<Vec<PageBanner>> {
+        Some(vec![PageBanner::new("INFO", "Stocktaking").description("On Friday")])
+    }
+}
+
 #[derive(Choices, Clone, Copy, Default)]
 enum Tone {
     #[default]
@@ -869,6 +888,7 @@ cases! {
     "bulk-bar-listing" => BulkBarBooks,
     "bulk-actions-unlabeled" => UnlabeledBulkBooks,
     "listing-navigable" => NavigableBooks,
+    "listing-navigable-header" => NavigableBooksWithHeader,
     "listing-columns" => MeasurementsListing,
     "crud-grouped" => SalesCrud,
     "crud-hidden-in" => EmployeesCrud,

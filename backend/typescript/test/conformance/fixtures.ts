@@ -155,6 +155,7 @@ import {
   RouteEntrySupplier,
   type RouteEntry,
   typeName,
+  PageBanner,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
 import { matrixCases } from "./matrixFixtures.js";
@@ -873,6 +874,17 @@ class NavigableBooks extends Listing(Book) {
   }
   view(): Book {
     return BOOKS[0]!;
+  }
+}
+
+@ui("/conformance/listing-navigable-header")
+@title("Books")
+class NavigableBooksWithHeader extends NavigableBooks {
+  subtitle(): string {
+    return "Two on loan";
+  }
+  banners(): PageBanner[] {
+    return [new PageBanner("INFO", "Stocktaking", "On Friday")];
   }
 }
 
@@ -1859,6 +1871,7 @@ const cases: Record<string, Function> = {
   "dense-header-bulk-bar-action": DenseHeaderOrder,
   "dense-header-bulk-bar-refused": DenseHeaderOrder,
   "listing-navigable": NavigableBooks,
+  "listing-navigable-header": NavigableBooksWithHeader,
   "listing-columns": MeasurementsListing,
   "crud-grouped": SalesCrud,
   "action-effects": ActionEffectsPage,
