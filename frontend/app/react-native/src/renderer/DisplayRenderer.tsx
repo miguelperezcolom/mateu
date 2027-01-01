@@ -25,7 +25,7 @@ import { initialOrgPath, moreLevelsLabel, orgAncestors, orgChildren, orgDisplay,
 import { foldoutSummaryOf, heroToneColors } from './patternGaps';
 import { ganttSelection } from './ganttSelection';
 import { ganttLayout, todayDayNumber, todayOffset } from './timeline';
-import { addOnTotal, addOnToggleA11y, fmtAmount, heroHeight, ledgerAmount, toggleAddOn } from './displayModels';
+import { emptyStateText, addOnTotal, addOnToggleA11y, fmtAmount, heroHeight, ledgerAmount, toggleAddOn } from './displayModels';
 import { factAction } from './factAction';
 import { calloutColors, comparisonDelta, displayIcon, meterModel, noticeLook, paletteColor, PALETTE, processDotColor, statTrend, stepLook, taskProgressBackground } from './displayTones';
 import { foldoutOpenStates } from '../core/foldoutFit';
@@ -177,7 +177,7 @@ export function EmptyStateRenderer({ metadata }: { metadata: EmptyState }) {
       {/* a web icon token ("vaadin:list-select") is not a glyph: it printed as raw text */}
       <Text style={styles.emptyIcon}>{displayIcon(metadata.icon) || '🗂'}</Text>
       {!!metadata.title && <Text style={styles.emptyTitle}>{metadata.title}</Text>}
-      <Text style={styles.emptyDescription}>{metadata.description ?? 'Nothing here yet.'}</Text>
+      {!!emptyStateText(metadata) && <Text style={styles.emptyDescription}>{emptyStateText(metadata)}</Text>}
       {!!actionId && !!metadata.actionLabel && (
         <TouchableOpacity {...buttonA11y()} style={styles.emptyBtn} onPress={() => runAction(actionId)}>
           <Text style={styles.emptyBtnText}>{metadata.actionLabel}</Text>

@@ -18,7 +18,7 @@ import {
   formatMoney,
   ImagePreview,
   LinkText,
-  MultiSelectField,
+  MultiSelectField, TypedValueInput,
   CheckboxGroupField,
   FileUploadField,
   ListBoxField,
@@ -31,6 +31,11 @@ import {
   UploadableImageField,
 } from './FieldWidgets';
 import { LookupField } from './LookupField';
+import { rowChangesOf } from '../core/fixedRows';
+import { typedPick, withTypedOptions } from '../core/customValues';
+import { gridColumnBox } from './wireWidgets';
+
+type RowChanges = ReturnType<typeof rowChangesOf>;
 import { showsAsReadOnlyText } from './readOnlyText';
 import { lookupLabelOf, readOnlyLookupText } from '../core/readOnlyDisplay';
 import { interpolate, interpolateUrl } from '../core/expressions';
@@ -67,6 +72,8 @@ interface GridColumnMeta extends Partial<Pick<ColDef, 'tones' | 'valueLabels' | 
   align?: string | null;
   editorType?: string | null;
   editorOptions?: Option[] | null;
+  width?: string | null;
+  flexGrow?: string | number | null;
 }
 
 interface FieldMeta {
@@ -80,6 +87,8 @@ interface FieldMeta {
   description?: string;
   dataType?: string;
   stereotype?: string;
+  /** @AllowCustomValue: a combobox / multiSelect takes what is typed. */
+  allowCustomValue?: boolean;
   required?: boolean;
   readOnly?: boolean;
   disabled?: boolean;
@@ -252,9 +261,12 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
     // opens a row form on tap (mobile-friendly counterpart of the web's inline editors).
     if (stereotype === 'grid' || (dataType === 'array' && (metadata.columns?.length ?? 0) > 0)) {
       // with bulk actions (§4): rows are selected (a checkbox, or a long press) and the bar acts on them
+      const rowChanges = rowChangesOf(metadata as unknown as Record<string, unknown>);
       if (gridSelects(metadata)) {
         return (
           <GridWithBulkBar
+            rowChanges={rowChanges}
+            readOnly={readOnly}
             fieldId={fieldId}
             buttons={bulkActionsOf(metadata)}
             state={state}
@@ -267,6 +279,8 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
       }
       return (
         <GridField
+          rowChanges={rowChanges}
+          readOnly={readOnly}
           columns={flattenColumnGroups(metadata.columns ?? []).map((c) => c.metadata).filter(Boolean) as GridColumnMeta[]}
           rows={Array.isArray(rawValue) ? (rawValue as Record<string, unknown>[]) : []}
           editable={editable}
@@ -351,7 +365,7 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
       // @Stereotype(checkbox) on a collection: a checkbox group (a list of values, like multiSelect)
       if (stereotype === 'checkbox') return <CheckboxGroupField options={options} value={selected} editable={editable} onChange={commitPicked} />;
       if (stereotype === 'listBox') return <ListBoxField options={options} value={selected} multiple editable={editable} onChange={commitPicked} />;
-      return <MultiSelectField options={options} value={selected} editable={editable} onChange={commitPicked} />;
+      return <MultiSelectField options={options} value={selected} editable={editable} onChange={commitPicked} allowCustom={metadata.allowCustomValue === true} label={label || fieldId} />;
     }
 
     // @Stereotype(listBox): the options always visible, one chosen
@@ -464,6 +478,7 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
           value={stringValue}
           editable={editable}
           action={metadata.remoteCoordinates?.action}
+          allowCustom={metadata.allowCustomValue === true}
           valueLabel={lookupLabelOf(controller.rendered.data, state, fieldId)}
           onChange={(v) => commit(fieldId, v)}
         />
@@ -497,14 +512,14 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
     // @RestOptions: a select over the source's options (fetched above), even while they load
     if (metadata.optionsSource) {
       ownLabel = true;
-      return <OptionsField label={label || fieldId} required={required} error={error} options={options} value={stringValue} editable={editable} onChange={commitOne} />;
+      return <OptionsField label={label || fieldId} required={required} error={error} options={options} value={stringValue} editable={editable} onChange={commitOne} allowCustom={metadata.allowCustomValue === true} />;
     }
 
     // Options (enum / static list)
-    if (options.length > 0) {
+    if (options.length > 0 || metadata.allowCustomValue) {
       if (!editable) return <ReadOnlyValue label={label || fieldId} text={optionLabelOf(metadata, rawValue) ?? stringValue} />;
       ownLabel = true;
-      return <OptionsField label={label || fieldId} required={required} error={error} options={options} value={stringValue} editable={editable} onChange={(v) => commit(fieldId, v)} />;
+      return <OptionsField label={label || fieldId} required={required} error={error} options={options} value={stringValue} editable={editable} onChange={(v) => commit(fieldId, v)} allowCustom={metadata.allowCustomValue === true} />;
     }
 
     // RN-08: a read-only value is TEXT, not an input box. A disabled TextInput looked exactly like
@@ -714,7 +729,9 @@ function ReadOnlyValue({ label, text, multiline }: { label: string; text: string
  * `<fieldId>_selected_items` where the server reads it, and the bulk bar under the rows while any
  * are selected ("{n} selected", the actions — the rest under "More" —, "Clear selection").
  */
-function GridWithBulkBar({ fieldId, buttons, state, columns, rows, editable, onChange }: {
+function GridWithBulkBar({ fieldId, buttons, state, columns, rows, editable, onChange, rowChanges, readOnly }: {
+  rowChanges: RowChanges;
+  readOnly: boolean;
   fieldId: string;
   buttons: Record<string, unknown>[];
   state: Record<string, unknown>;
@@ -742,7 +759,7 @@ function GridWithBulkBar({ fieldId, buttons, state, columns, rows, editable, onC
   const ctx = { state, appState: controller.session.appState };
   return (
     <View>
-      <GridField columns={columns} rows={rows} editable={editable} onChange={onChange} selection={selected} onSelectionChange={select} />
+      <GridField rowChanges={rowChanges} readOnly={readOnly} columns={columns} rows={rows} editable={editable} onChange={onChange} selection={selected} onSelectionChange={select} />
       <BulkBar
         count={selected.length}
         buttons={buttons}
@@ -758,7 +775,10 @@ function GridWithBulkBar({ fieldId, buttons, state, columns, rows, editable, onC
   );
 }
 
-function GridField({ columns, rows, editable, onChange, onRowSelected, selection, onSelectionChange }: {
+function GridField({ columns, rows, editable, onChange, onRowSelected, selection, onSelectionChange, rowChanges, readOnly }: {
+  /** @NotCreatable / @NotDeletable on the list: what may be done with its rows. */
+  rowChanges: RowChanges;
+  readOnly: boolean;
   columns: GridColumnMeta[];
   rows: Record<string, unknown>[];
   editable: boolean;
@@ -783,17 +803,19 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
       : Object.keys(rows[0] ?? {}).map((k) => ({ id: k, label: k }))
   ).filter((c) => !c.id.startsWith('_'));
 
+  const boxOf = (c: GridColumnMeta) => gridColumnBox(c, cols, readOnly);
+
   // a cell reads as a listing's: its icon, its chip, its tone, its date and money in the UI's locale
   const cell = (c: GridColumnMeta, row: Record<string, unknown>) => {
     const v = row[c.id];
-    const style = [styles.gridCell, c.align === 'end' && styles.gridCellEnd];
+    const style = [styles.gridCell, c.align === 'end' && styles.gridCellEnd, boxOf(c)];
     if (v === null || v === undefined || typeof v === 'boolean') {
       return <Text key={c.id} style={style} numberOfLines={1}>{typeof v === 'boolean' ? (v ? '✓' : '—') : ''}</Text>;
     }
     const col = columnDefsOf([{ metadata: c as unknown as Record<string, unknown> }], undefined)[0];
     if (!col) return null;
     return (
-      <View key={c.id} style={[styles.gridCellBox, c.align === 'end' && styles.gridCellBoxEnd]}>
+      <View key={c.id} style={[styles.gridCellBox, c.align === 'end' && styles.gridCellBoxEnd, boxOf(c)]}>
         <CellValue col={col} row={row} textStyle={styles.gridCellText} numberOfLines={1} />
       </View>
     );
@@ -823,7 +845,7 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
           </TouchableOpacity>
         )}
         {cols.map((c) => (
-          <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText, c.align === 'end' && styles.gridCellEnd]} numberOfLines={1}>
+          <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText, c.align === 'end' && styles.gridCellEnd, boxOf(c)]} numberOfLines={1}>
             {c.label || c.id}
           </Text>
         ))}
@@ -858,13 +880,13 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
         <View style={[styles.gridRow, styles.gridTotals]}>
           {selects && <View style={styles.gridSelect} />}
           {cols.map((c) => (
-            <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText, c.align === 'end' && styles.gridCellEnd]} numberOfLines={1}>
+            <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText, c.align === 'end' && styles.gridCellEnd, boxOf(c)]} numberOfLines={1}>
               {footers[c.id] ?? ''}
             </Text>
           ))}
         </View>
       )}
-      {editable && (
+      {editable && rowChanges.add && (
         <TouchableOpacity {...buttonA11y()} style={styles.gridAdd} onPress={() => setEditingIndex(rows.length)}>
           <Text style={styles.gridAddText}>+ Add</Text>
         </TouchableOpacity>
@@ -876,6 +898,7 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
           isNew={editingIndex >= rows.length}
           onSave={commitRow}
           onDelete={deleteRow}
+          canDelete={rowChanges.delete}
           onCancel={() => setEditingIndex(-1)}
         />
       )}
@@ -885,7 +908,8 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
 
 /** Modal row editor: one input per column, typed by the column dataType (falling back to the
  *  current value's type — column dataType is often 'string' even for numeric cells). */
-export function GridRowForm({ columns, row, isNew, onSave, onDelete, onCancel }: {
+export function GridRowForm({ columns, row, isNew, onSave, onDelete, onCancel, canDelete = true }: {
+  canDelete?: boolean;
   columns: GridColumnMeta[];
   row: Record<string, unknown>;
   isNew: boolean;
@@ -951,7 +975,7 @@ export function GridRowForm({ columns, row, isNew, onSave, onDelete, onCancel }:
             ))}
           </ScrollView>
           <View style={styles.rowFormButtons}>
-            {!isNew && <MateuButton label="Delete" buttonStyle="tertiary" color="error" onPress={onDelete} />}
+            {!isNew && canDelete && <MateuButton label="Delete" buttonStyle="tertiary" color="error" onPress={onDelete} />}
             <View style={{ flex: 1 }} />
             <MateuButton label="Cancel" buttonStyle="tertiary" onPress={onCancel} />
             <MateuButton label="Save" buttonStyle="primary" onPress={() => onSave(draft)} />
@@ -995,8 +1019,9 @@ function useSourcedOptions(
   return source ? options : null;
 }
 
-function OptionsField({ label, required, error, options, value, editable, onChange }: { label?: string; required?: boolean; error?: string; options: Option[]; value: string; editable: boolean; onChange: (v: string) => void }) {
+function OptionsField({ label, required, error, options: offered, value, editable, onChange, allowCustom }: { allowCustom?: boolean; label?: string; required?: boolean; error?: string; options: Option[]; value: string; editable: boolean; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
+  const options: Option[] = allowCustom ? withTypedOptions(offered, [value]) : offered;
   const selected = options.find((o) => o.value === value);
   const shown = selected?.label ?? (value || 'Select…');
 
@@ -1037,6 +1062,12 @@ function OptionsField({ label, required, error, options, value, editable, onChan
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             {!!label && <PaperText variant="titleMedium" style={styles.sheetTitle} accessibilityRole="header">{label}</PaperText>}
+            {allowCustom && (
+              <TypedValueInput label={label ?? ''} onTyped={(text) => {
+                const pick = typedPick(offered, true, text);
+                if (pick !== null) { onChange(pick); setOpen(false); }
+              }} />
+            )}
             <ScrollView>
               {options.map((opt) => (
                 <TouchableOpacity {...buttonA11y({ selected: opt.value === value })}

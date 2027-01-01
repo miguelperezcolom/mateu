@@ -5,6 +5,7 @@ import { Text, TextInput } from '../ui/Text';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { buttonA11y } from '../a11y/a11y';
+import { typedPick } from '../core/customValues';
 
 interface LookupOption {
   value: string;
@@ -22,6 +23,8 @@ interface Props {
   /** Remote search action; defaults to the `search-<fieldId>` convention. */
   action?: string | null;
   onChange: (value: string) => void;
+  /** @AllowCustomValue: Enter keeps the typed text, option or not. */
+  allowCustom?: boolean;
 }
 
 /**
@@ -31,7 +34,7 @@ interface Props {
  * controller's field data handler. The picked label is kept locally so the button can display
  * selections beyond the loaded page (the wire only stores the value).
  */
-export function LookupField({ fieldId, label, value, editable, action, onChange, valueLabel }: Props) {
+export function LookupField({ fieldId, label, value, editable, action, onChange, valueLabel, allowCustom }: Props) {
   const controller = useViewController();
   const [open, setOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -91,6 +94,13 @@ export function LookupField({ fieldId, label, value, editable, action, onChange,
                 style={styles.search}
                 value={searchText}
                 onChangeText={onType}
+                onSubmitEditing={() => {
+                  const typed = allowCustom ? typedPick(options, true, searchText) : null;
+                  if (typed === null) return;
+                  // a search still waiting would only answer a closed panel
+                  if (debounce.current) clearTimeout(debounce.current);
+                  pick(options.find((o) => String(o.value) === typed) ?? { value: typed, label: typed });
+                }}
                 placeholder="Search…"
                 autoFocus
                 autoCapitalize="none"

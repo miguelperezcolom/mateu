@@ -205,6 +205,20 @@ export function responsiveColumns(template: string | null | undefined, width: nu
   return Math.max(1, Math.floor(width / 280));
 }
 
+/** How a list (a grid field) column takes its room; null = an equal share of what is left. A declared
+ *  width is where it starts: it stays there when it may not grow (`flexGrow: 0`) and — in a read-only
+ *  list, whose columns otherwise all grow — some other column has no width, to take the rest. */
+export function gridColumnBox(
+  column: { width?: string | null; flexGrow?: string | number | null },
+  all: readonly { width?: string | null }[],
+  readOnly: boolean,
+): { flexGrow: number; flexShrink: number; flexBasis: number } | null {
+  const width = cssLengthPx(column.width);
+  if (width === null) return null;
+  const fixed = String(column.flexGrow) === '0' && (!readOnly || all.some((c) => cssLengthPx(c.width) === null));
+  return { flexGrow: fixed ? 0 : 1, flexShrink: 1, flexBasis: width };
+}
+
 /** A CSS length in px (px, rem/em at 16px, or a bare number); null when it is not one. */
 export function cssLengthPx(value: string | null | undefined): number | null {
   const m = /^(\d+(?:\.\d+)?)(px|rem|em)?$/.exec((value ?? '').trim());
