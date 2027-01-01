@@ -1119,7 +1119,10 @@ export function treeDisclosureOf({ depth, hasChildren, expanded, uiKey, uiValue,
 export function flattenTreeRows(rows, isExpanded = () => true, childrenKey = 'children', depth = 0, path = '') {
   const out = []
   ;(rows || []).forEach((row, i) => {
-    const key = path ? path + '.' + i : String(i)
+    // told apart by its id — so the branches the user opened stay open when an answer brings the
+    // rows again — and by its position where rows carry none (core/treeRows.ts)
+    const id = row && row.id
+    const key = id !== undefined && id !== null ? '#' + id : (path ? path + '.' + i : String(i))
     const kids = Array.isArray(row && row[childrenKey]) ? row[childrenKey] : []
     const expanded = kids.length ? isExpanded(key) : false
     const { [childrenKey]: _ignored, ...flat } = row || {}

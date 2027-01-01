@@ -481,6 +481,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     sameRowsInPlace,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    toggleNestedSelection,
     gateNestedToolbar,
     openRowByItsLink,
     surfaceNeedsRows,

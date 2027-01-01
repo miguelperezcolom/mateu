@@ -399,6 +399,16 @@
         }
       ]
     },
+    "nestedCardSelected": {
+      "chains": [
+        {
+          "parameters": {
+            "event": "{{ $event }}"
+          },
+          "chain": "nestedCardSelected"
+        }
+      ]
+    },
     "mateuCardSelected": {
       "chains": [
         {
@@ -1901,6 +1911,12 @@
         "path": "ojs/ojdialog"
       },
       "oj-select-one": {
+        "path": "ojs/ojselectcombobox"
+      },
+      "oj-combobox-one": {
+        "path": "ojs/ojselectcombobox"
+      },
+      "oj-combobox-many": {
         "path": "ojs/ojselectcombobox"
       },
       "oj-select-many": {

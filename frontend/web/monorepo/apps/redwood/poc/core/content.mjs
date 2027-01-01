@@ -1488,6 +1488,10 @@ export function islandContentOf(ctx, opts = {}) {
             if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
             // an enum is read by its label («In house»): the cell reads <id>__labelCell
             if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
+            // a width the column declares is kept; the ones without share what is left
+            Object.assign(def, columnWidthOf(c))
+            // …and its header is read: no sort icon beside it in a column that narrow, unless asked for
+            if (def.width && !c.sortable) def.sortable = 'disabled'
             return def
           })
         if (rowEditable) {
@@ -2244,12 +2248,12 @@ export function islandContentOf(ctx, opts = {}) {
       const paging = gridPageOf(flat, tree ? 0 : (m.size || 0), uiValueOf(gridKey + ':page', 0))
       // a column's actionId makes its cells LINKS that run it with the row's values (the web's
       // contract); the cell reads <id>__actionCell = {text, actionId, parameters}
-      const actionCols = leafColumns.filter((c) => c.actionId && !(tree && c === leafColumns[0]))
+      const actionCols = leafColumns.filter((c) => c.actionId)
       const rows = labelCellRows(paging.rows, leafColumns).map((r, i) => {
         const out = { ...r, _rowNumber: r._rowNumber == null ? i : r._rowNumber }
         for (const c of actionCols) {
           const values = {}
-          for (const k of Object.keys(r)) if (!k.startsWith('__') && k !== 'children' && !k.endsWith(LABEL_CELL_SUFFIX)) values[k] = r[k]
+          for (const k of Object.keys(r)) if (!k.startsWith('__') && k !== 'children' && !k.endsWith(LABEL_CELL_SUFFIX) && !(tree && k === '_rowNumber')) values[k] = r[k]
           const shown = labelColumn(c) ? out[c.id + LABEL_CELL_SUFFIX] : r[c.id]
           out[c.id + GRID_ACTION_CELL_SUFFIX] = { text: shown == null ? '' : String(shown), actionId: c.actionId, parameters: values }
         }
@@ -2258,7 +2262,8 @@ export function islandContentOf(ctx, opts = {}) {
       const columns = leafColumns.map((c, i) => {
         // sortable ONLY where declared (every column showed a sort icon)
         const def = { headerText: interp(c.label || c.id), field: c.id, sortable: c.sortable ? 'enabled' : 'disabled' }
-        if (tree && i === 0) def.template = 'cellTreeToggle'
+        if (tree && i === 0 && c.actionId) { def.field = c.id + GRID_ACTION_CELL_SUFFIX; def.template = 'cellTreeAction'; def.sortable = 'disabled' }
+        else if (tree && i === 0) def.template = 'cellTreeToggle'
         else if (c.actionId) { def.field = c.id + GRID_ACTION_CELL_SUFFIX; def.template = 'cellGridAction'; def.sortable = 'disabled' }
         // money formatted in the UI's locale, booleans Yes/No, dates localised (the raw value was shown)
         else if (labelColumn(c)) def.field = c.id + LABEL_CELL_SUFFIX

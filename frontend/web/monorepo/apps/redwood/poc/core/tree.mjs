@@ -218,7 +218,7 @@ export function fieldListOf(tree, state, data) {
     // (bridge.loadLookups) when the screen opens, like the row editor's
     const widget = fieldWidgetOf(f, data, { lookups: true, value: raw, textWhenEmpty: true })
     let value = raw == null ? null : (widget.isSelect ? plainValueOf(raw) : raw)
-    if (widget.isMultiSelect || widget.isCheckboxSet)
+    if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet)
       value = Array.isArray(raw) ? raw.map((v) => plainValueOf(v)) : (raw == null || raw === '' ? [] : String(raw).split(','))
     else if (widget.isMoney) {
       // an Amount travels as {currency, value, locale}: the input shows its number

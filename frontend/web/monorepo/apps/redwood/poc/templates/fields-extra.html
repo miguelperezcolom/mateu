@@ -41,6 +41,30 @@
       :data-field-id="[[ $current.data.fieldId ]]"
       on-value-changed="[[ $listeners.{{change}} ]]"></oj-select-many>
 </oj-bind-if>
+<!-- allowCustomValue (isFreeCombo / isFreeMulti): the options are suggestions; a text typed and
+     confirmed with Enter is a value too (core/freeValues.mjs) -->
+<oj-bind-if test="[[ $current.data.isFreeCombo ]]">
+  <oj-combobox-one
+      :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
+      options="[[ $current.data.options ]]"
+      label-hint="[[ $current.data.label ]]"
+      help.instruction="[[ $current.data.help ]]"
+      value="[[ $current.data.value ]]"
+      required="[[ $current.data.required ]]"
+      :data-field-id="[[ $current.data.fieldId ]]"
+      on-value-changed="[[ $listeners.{{change}} ]]"></oj-combobox-one>
+</oj-bind-if>
+<oj-bind-if test="[[ $current.data.isFreeMulti ]]">
+  <oj-combobox-many
+      :data-mateu-span="[[ $current.data.colspanAttr || null ]]"
+      options="[[ $current.data.options ]]"
+      label-hint="[[ $current.data.label ]]"
+      help.instruction="[[ $current.data.help ]]"
+      value="[[ $current.data.value ]]"
+      required="[[ $current.data.required ]]"
+      :data-field-id="[[ $current.data.fieldId ]]"
+      on-value-changed="[[ $listeners.{{change}} ]]"></oj-combobox-many>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isCheckboxSet ]]">
   <oj-checkboxset
       :data-mateu-span="[[ $current.data.colspanAttr || null ]]"

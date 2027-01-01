@@ -41,6 +41,8 @@ import {
 import { cellIconOf, cellToneOf, groupSpanMarksOf, rowToneByRulesOf } from './core/cellRules.mjs'
 import { effectiveDensity } from './density.mjs'
 import { busyPresentation } from './busy.mjs'
+import { typedValue } from './core/freeValues.mjs'
+import { HOST_ID, islandContentOf, setUiValue, reduceContexts } from './reduceContexts.mjs'
 import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
@@ -667,4 +669,51 @@ console.log(`${passed} client conformance cases OK (expressions, route params, s
     if (c.expected.traceEnd) assert.deepEqual(trace.slice(-c.expected.traceEnd.length), c.expected.traceEnd, label)
   }
   console.log(`flows that wait: ${flowCorpus.conditions.length} conditions and ${flowCorpus.flows.length} runs of the corpus`)
+}
+
+// ── what the back-office cases added (custom-values / fixed-rows / focus-command / tree-row-action) ──
+{
+  const corpus = (name) => JSON.parse(readFileSync(corpusFile(name), 'utf8'))
+  const node = (metadata, extra = {}) => ({ type: 'ClientSide', metadata, ...extra })
+  const atomsOf = (children, state = {}) => (islandContentOf({ id: HOST_ID, state, data: {}, tree: node({ type: 'VerticalLayout' }, { children }) }) || []).flatMap((b) => b.items)
+
+  const custom = corpus('custom-values.json').cases
+  for (const c of custom) assert.deepEqual(typedValue(c.options, c.value, c.multiple, c.allow, c.typed), c.expected, `custom value — ${c.name}`)
+
+  // a list of the form, in both the ways it is edited: its rows in place, or a row at a time in a dialog
+  const fixed = corpus('fixed-rows.json').cases
+  for (const c of fixed) {
+    for (const how of [{ inlineEditing: true }, { formPosition: 'modal' }]) {
+      const m = { type: 'FormField', fieldId: 'lines', dataType: 'array', columns: [{ id: 'name', label: 'Name' }], ...how, ...c.field }
+      const atom = atomsOf([node(m, { id: 'lines' })], { lines: [{ _rowNumber: 0, name: 'x' }] }).find((a) => a.isGrid || a.isRowsInPlace)
+      const remove = atom.rows[0].__removeActionId ?? atom.rows[0].removeActionId ?? atom.removeActionId
+      assert.deepEqual({ add: !!atom.addActionId, delete: !!remove }, c.expected, `fixed rows — ${c.name} (${Object.keys(how)[0]})`)
+    }
+  }
+
+  const focus = corpus('focus-command.json').cases
+  for (const c of focus) {
+    const { effects } = reduceContexts({ contexts: {}, stack: [] }, { commands: c.commands, messages: [], fragments: [] })
+    assert.equal(effects.focus ?? null, c.expected, `focus — ${c.name}`)
+  }
+
+  const tree = corpus('tree-row-action.json')
+  const gridOf = (rows) => atomsOf([node({ type: 'Grid', tree: true, content: [{ ...tree.column, type: 'GridColumn' }], page: { content: rows } }, { id: 'files' })]).find((a) => a.isGrid)
+  const open = (rows, ids) => {
+    for (const id of ids) {
+      const row = gridOf(rows).rows.find((r) => r.id === id)
+      setUiValue(row.__uiKey, true)
+    }
+    return gridOf(rows)
+  }
+  for (const c of tree.press) {
+    const grid = open(tree.rows, ['src'])
+    const cell = grid.rows.find((r) => r.id === c.row)[grid.columns[0].field]
+    assert.deepEqual({ actionId: cell.actionId, parameters: cell.parameters }, c.expected, `tree row action — ${c.name}`)
+  }
+  for (const c of tree.open) {
+    open(tree.rows, c.open)
+    assert.deepEqual(gridOf(c.nextRows).rows.map((r) => r.id), c.expected, `tree row action — ${c.name}`)
+  }
+  console.log(`cases added: ${custom.length} free values, ${fixed.length} fixed rows, ${focus.length} focus, ${tree.press.length + tree.open.length} tree rows of the corpus`)
 }

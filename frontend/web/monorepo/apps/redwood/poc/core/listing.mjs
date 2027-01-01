@@ -214,7 +214,17 @@ export function nestedListingAtomOf(node, ctx) {
   const asCards = md.gridLayout === 'cards' || !!md.showCards
   // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
   const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
+  // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
+  // page's own listing does: the table's selection column, or a box on each card
+  const selectable = !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
+  const marked = selectable ? nestedSelectionOf(key) : null
+  const checkedOf = (rowKey) => (marked && (marked.all ? !(marked.except || []).map(String).includes(rowKey)
+    : marked.keys.map(String).includes(rowKey)) ? ['selected'] : [])
   const cards = asCards ? rows.map((row, i) => ({
+    selectable,
+    nestedKey: key,
+    rowKey: String(row._rowNumber != null ? row._rowNumber : i),
+    checked: checkedOf(String(row._rowNumber != null ? row._rowNumber : i)),
     key: String(row._rowNumber != null ? row._rowNumber : i),
     image: imageCol ? text(row[imageCol.id]) : '',
     title: titleCol ? cellOf(row, titleCol) : '',
@@ -239,9 +249,6 @@ export function nestedListingAtomOf(node, ctx) {
     else if (md.rowRoute && c === titleCol) def.template = 'cellNestedLink'
     return def
   })
-  // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
-  // page's own listing does — on a table; a card grid has no selection in Redwood
-  const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
   const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
   const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
     .filter((b) => b && b.actionId)
@@ -268,7 +275,8 @@ export function nestedListingAtomOf(node, ctx) {
     rows: tableRows,
     toolbar,
     hasToolbar: toolbar.length > 0,
-    selectionMode: selectable ? { row: 'multiple' } : { row: 'none' },
+    selectionMode: selectable && !asCards ? { row: 'multiple' } : { row: 'none' },
+    selectable,
     adp: !asCards && dataProviderFactory ? dataProviderFactory(tableRows) : null,
     loaded: !!loaded,
     isEmpty: !!loaded && rows.length === 0,
@@ -1158,6 +1166,15 @@ export function setNestedSelection(key, keySet, table) {
   if (table && table.isConnected === false) return
   if (table) nestedSelectionTables.set(String(key), table)
   const selection = selectionOfKeySet(keySet)
+  if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
+  else nestedSelections.delete(String(key))
+}
+
+/** The box of a nested listing's card ticked or cleared (nestedCardSelected). */
+export function toggleNestedSelection(key, rowKey, on) {
+  if (!key) return
+  const before = nestedSelectionOf(key) || { all: false, keys: [], except: [] }
+  const selection = toggleSelectionKey(before, Number.isNaN(Number(rowKey)) ? rowKey : Number(rowKey), on)
   if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
   else nestedSelections.delete(String(key))
 }
