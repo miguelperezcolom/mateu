@@ -266,6 +266,59 @@ impl ConversationPage {
     }
 }
 
+#[ui("/conformance/side-panel", title = "Side panel")]
+struct SidePanelPage {
+    split: Component,
+}
+
+impl Default for SidePanelPage {
+    fn default() -> Self {
+        let input = MessageInput::new("ask").id("box").text("Where is it?");
+        let split = SplitLayout::new(Text::new("Trip to Rome"), input).id("split").master_width("18rem").master_label("Conversations");
+        Self { split: split.into() }
+    }
+}
+
+#[actions]
+impl SidePanelPage {
+    #[action]
+    fn ask(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/planning-hours", title = "Planning by hours")]
+struct PlanningHoursPage {
+    board: Component,
+}
+
+impl Default for PlanningHoursPage {
+    fn default() -> Self {
+        let board = wire::PlanningBoardDto::new()
+            .from("2027-01-04")
+            .slot_minutes(30)
+            .day_start("06:00")
+            .day_end("22:00")
+            .resources(vec![wire::PlanningResourceDto::new().id("v1").label("Van 1").group("Vans")])
+            .blocks(vec![wire::PlanningBlockDto::new()
+                .id("t1")
+                .resource_id("v1")
+                .start("2027-01-04T08:10")
+                .end("2027-01-04T08:55")
+                .label("Transfer")])
+            .move_action_id("move");
+        Self { board: board.into() }
+    }
+}
+
+#[actions]
+impl PlanningHoursPage {
+    #[action]
+    fn r#move(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
 #[ui("/conformance/kanban-column-limit", title = "Board")]
 struct LimitedBoard {
     board: Component,
@@ -279,6 +332,8 @@ impl Default for LimitedBoard {
 }
 
 cases! {
+    "side-panel" => SidePanelPage,
+    "planning-hours" => PlanningHoursPage,
     "conversation" => ConversationPage,
     "code" => CodePage,
     "kanban-column-limit" => LimitedBoard,

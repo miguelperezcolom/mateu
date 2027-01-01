@@ -43,6 +43,11 @@ fn blank(value: &Value) -> bool {
     value.is_null() || value.as_str().is_some_and(|t| t.trim().is_empty())
 }
 
+/// `HH:mm`, without the seconds it may be written with.
+fn hour(time: &str) -> String {
+    time.chars().take(5).collect()
+}
+
 /// The members of `node` that are there, of these.
 fn picked(node: &Json, names: &[&str]) -> Json {
     names.iter().filter_map(|n| Some((n.to_string(), node.get(*n).filter(|v| !v.is_null())?.clone()))).collect()
@@ -342,6 +347,33 @@ impl Drawing<'_> {
                 props.insert("items".into(), items);
                 bare(kind, props)
             }
+            // a block that says its time travels with a local date and time
+            "PlanningBoard" => {
+                for name in ["dayStart", "dayEnd"] {
+                    if let Some(time) = props.get(name).and_then(Value::as_str).map(hour) {
+                        props.insert(name.into(), time.into());
+                    }
+                }
+                if props.get("slotMinutes").is_some_and(|m| m == 0) {
+                    props.remove("slotMinutes");
+                }
+                for block in props.get_mut("blocks").and_then(Value::as_array_mut).into_iter().flatten().filter_map(Value::as_object_mut) {
+                    let [start, end] = ["startTime", "endTime"].map(|name| block.remove(name).and_then(|t| t.as_str().map(hour)));
+                    if end.is_some()
+                        && block.get("end").is_none_or(Value::is_null)
+                        && let Some(date) = block.get("start").cloned()
+                    {
+                        block.insert("end".into(), date);
+                    }
+                    for (name, time) in [("start", start), ("end", end)] {
+                        if let (Some(time), Some(date)) = (time, block.get(name).and_then(Value::as_str)) {
+                            let moment = format!("{date}T{time}");
+                            block.insert(name.into(), moment.into());
+                        }
+                    }
+                }
+                bare(kind, props)
+            }
             "FormField" => {
                 for (name, default) in [("dataType", json!("string")), ("stereotype", json!("regular")), ("optionsColumns", json!(0)), ("sliderMax", json!(0))]
                 {
@@ -541,7 +573,7 @@ impl Drawing<'_> {
         let said_or_none = |name: &str| if blank(of(name)) { Value::Null } else { of(name).clone() };
         let (metadata, node, children) = match kind {
             "Container" | "FullWidth" | "Scroller" => (own(&[]), node, vec![place("content")]),
-            "SplitLayout" => (own(&["orientation", "variant", "fullWidth"]), node, vec![place("master"), place("detail")]),
+            "SplitLayout" => (own(&["orientation", "variant", "fullWidth", "masterWidth", "masterLabel"]), node, vec![place("master"), place("detail")]),
             "MasterDetailLayout" => (own(&["orientation", "variant"]), node, [one("master"), one("detail")].concat()),
             "AccordionLayout" => (own(&["variant"]), node, all("panels")),
             "AccordionPanel" => (own(&["label", "active", "disabled"]), &unnamed, vec![place("content")]),
