@@ -95,11 +95,18 @@ export const MICRO_FRONTEND_ATTRIBUTE = 'micro-frontend'
  * the breadcrumb: an island's automatic trail traced the HOST's menu and address (a remote page
  * embedded with the default chrome drew the host's trail inside the box).
  */
-export const isInsideMicroFrontend = (node: Node | null | undefined): boolean => {
+export const isInsideMicroFrontend = (node: Node | null | undefined): boolean => insideUxWith(node, MICRO_FRONTEND_ATTRIBUTE)
+
+/** Set on the `mateu-ux` holding the LIST of a split (@SplitCrud, appRenderer): the record is the other panel's. */
+export const SPLIT_LIST_ATTRIBUTE = 'data-split-list'
+
+export const isInsideSplitList = (node: Node | null | undefined): boolean => insideUxWith(node, SPLIT_LIST_ATTRIBUTE)
+
+const insideUxWith = (node: Node | null | undefined, attribute: string): boolean => {
     let current: Node | null = node ?? null
     let guard = 0
     while (current && guard++ < 500) {
-        if (isUx(current) && (current as Element).hasAttribute?.(MICRO_FRONTEND_ATTRIBUTE)) return true
+        if (isUx(current) && (current as Element).hasAttribute?.(attribute)) return true
         current = parentOf(current)
     }
     return false

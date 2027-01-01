@@ -32,7 +32,7 @@ Return one, or a `List.of(...)` of several, applied in one round-trip:
 | Return | Meaning |
 |---|---|
 | `void` / `null` | stay on the current page, just re-render |
-| `new Message("…")`, `Message.success/warning/error("…")` | toast (an error toast stays until closed) |
+| `new Message("…")`, `Message.success/warning/error("…")` | toast (an error toast stays until closed; give it `.withKey("checkout")` and the same key to the message that makes it untrue, which then replaces it) |
 | `new State(this)` | send the new field values to the screen (no navigation); component fields are not built again |
 | `this` | draw the whole screen again: also `Callable<Component>` fields, descriptions and read-only states |
 | `URI.create("/route")` | navigate to a route |

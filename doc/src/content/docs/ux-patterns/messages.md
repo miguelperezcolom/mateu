@@ -44,7 +44,9 @@ public Message save() {
 | `position` | topEnd, bottomStretch… | A hint for the web renderers only; the others ignore it |
 
 An **error is sticky** unless it says otherwise: read in three seconds and gone, the user often
-never saw why the save failed. Everything else is a toast. [Undo](/ux-patterns/undo/) is one of the
+never saw why the save failed. When something the user does next makes it untrue, give both messages
+the same key: `Message.error("6.00 still open").withKey("checkout")`, and the payment's
+`Message.success("Paid").withKey("checkout")` takes its place. Everything else is a toast. [Undo](/ux-patterns/undo/) is one of the
 actions (style `undo`, labelled by the renderer's own "Undo" when unlabelled) — `Message.undoable`
 fills both the action and the older `undo*` fields.
 

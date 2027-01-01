@@ -39,7 +39,7 @@ import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
-import { embeddingChromeOf, isInsideMicroFrontend, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
+import { embeddingChromeOf, isInsideMicroFrontend, isInsideSplitList, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
 import { isInsideEmbeddedIsland } from '@infra/ui/embeddedIsland.ts'
 import { keyFigureText, type KeyFigure } from '@infra/ui/keyFigure.ts'
 import { pressedControl } from '@infra/ui/pendingIndicator.ts'
@@ -553,7 +553,7 @@ export class MateuContentHeader extends LitElement {
     private automaticPeerNav(metadata: Form): NonNullable<Form['peerNav']> | undefined {
         this.automaticPeers = undefined
         if ((metadata.level ?? 0) > 0 || metadata.noHeader) return undefined
-        if (embeddingChromeOf(this) || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this)) return undefined
+        if (embeddingChromeOf(this) || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this) || isInsideSplitList(this)) return undefined
         const root = this.getRootNode() as ShadowRoot
         if ((root?.host as HTMLElement | undefined)?.localName === 'mateu-table-crud') return undefined
         const peers = automaticPeersOf(currentRoute(this))

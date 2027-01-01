@@ -11,6 +11,7 @@ import io.mateu.dtos.UIIncrementDto;
 import io.mateu.uidl.annotations.GroupBy;
 import io.mateu.uidl.annotations.RangeFilter;
 import io.mateu.uidl.annotations.ReadOnly;
+import io.mateu.uidl.annotations.SplitCrud;
 import io.mateu.uidl.annotations.Stereotype;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.UI;
@@ -126,11 +127,26 @@ class ListingHeaderAndRowButtonsSyncTest {
     }
   }
 
+  @UI("/split")
+  @SplitCrud
+  public static class Split implements Listing<Guest>, Navigable<Guest, String> {
+    @Override
+    public ListingData<Guest> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.of(List.of(new Guest("1", "Ann", "Arrivals")));
+    }
+
+    @Override
+    public Guest view(String id, HttpRequest httpRequest) {
+      return new Guest(id, "Ann", "Arrivals");
+    }
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(Today.class, Account.class, Movements.class, Prices.class);
+    mateu =
+        TestMateu.withUis(Today.class, Account.class, Movements.class, Prices.class, Split.class);
   }
 
   @AfterAll
@@ -202,6 +218,23 @@ class ListingHeaderAndRowButtonsSyncTest {
                 .initiatorComponentId("x")
                 .build());
     assertThat(found.toString()).contains("nights").contains("gte");
+  }
+
+  @Test
+  void aNavigableListingIsSplitAndItsPanelAsksForARowWhereNothingIsCreated() {
+    assertThat(mateu.sync("/split").toString()).contains("layout=SPLIT");
+    var panel =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/split/new")
+                .consumedRoute("/split")
+                .actionId("")
+                .componentState(Map.of())
+                .parameters(Map.of())
+                .serverSideType(Split.class.getName())
+                .initiatorComponentId("x")
+                .build());
+    assertThat(panel.toString()).contains("Select one row").doesNotContain("Ann");
   }
 
   @Test

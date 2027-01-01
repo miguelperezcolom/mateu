@@ -635,6 +635,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                     <div style="display: block; width: calc(100% - 1rem);">
                                     <mateu-ux
                                             data-content-view
+                                            data-split-list
                                             route="${chooseConsumedRoute(container, metadata)}"
                                             id="${cuid}"
                                             baseUrl="${chooseBaseUrl(container, metadata)}"

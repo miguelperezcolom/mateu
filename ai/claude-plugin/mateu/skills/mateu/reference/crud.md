@@ -150,6 +150,7 @@ by default (`gridLayout()` = `auto` = table); override it for `cards`, `list`, `
   `Set<SomeEnum>`, `DateRange`, `NumberRange`; each arrives filled in `filters(request)`.
 - A record that does not exist (`view`, or a page's loading): throw `NoSuchElementException("Booking X not found")`
   and Mateu shows a not-found page with that text. Any other exception is an error with a reference.
+- `@SplitCrud` on a CRUD or on a `Navigable` listing: list on the left, record on the right.
 - `SearchRequest` carries `searchText/filters/criteria/pageable` — the signature never changes.
 - `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on
   capability listings too.

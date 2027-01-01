@@ -537,10 +537,12 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
 
   @Override
   protected AppLayout layout() {
-    if (MetaAnnotations.isPresent(getClass(), SplitCrud.class)) {
-      return AppLayout.SPLIT;
-    }
-    return super.layout();
+    return split() ? AppLayout.SPLIT : super.layout();
+  }
+
+  /** {@link SplitCrud}, on this crud or on the listing behind it (a capability listing's class). */
+  public boolean split() {
+    return MetaAnnotations.isPresent(metadataSource(), SplitCrud.class);
   }
 
   @Override

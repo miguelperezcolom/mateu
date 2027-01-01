@@ -7,8 +7,6 @@ import static io.mateu.core.infra.declarative.FormViewModel.createBadges;
 import io.mateu.core.domain.out.componentmapper.DeclaredPageMetadata;
 import io.mateu.core.domain.out.fragmentmapper.mappers.ValidationMapper;
 import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
-import io.mateu.core.infra.reflection.MetaAnnotations;
-import io.mateu.uidl.annotations.SplitCrud;
 import io.mateu.uidl.data.Button;
 import io.mateu.uidl.data.ButtonStyle;
 import io.mateu.uidl.fluent.Action;
@@ -126,7 +124,7 @@ public class CrudFormComponentBuilder {
   private static List<UserTrigger> buildToolbar(
       boolean isCreation, Crud orchestrator, HttpRequest httpRequest) {
     List<UserTrigger> buttons = new ArrayList<>();
-    if (!isCreation || !MetaAnnotations.isPresent(orchestrator.getClass(), SplitCrud.class)) {
+    if (!isCreation || !orchestrator.split()) {
       buttons.add(
           new Button(
               io.mateu.core.infra.declarative.BuiltInTexts.translate(
