@@ -264,6 +264,15 @@ export function stepperValue(raw: unknown): number | null {
 }
 
 /**
+ * The number a typed text stands for. One that is not a number — nothing, a minus sign alone, a
+ * pasted word — is no value: it used to be NaN, and the field then showed "NaN".
+ */
+export function typedNumber(text: string, whole = false): number | null {
+  const n = whole ? parseInt(text, 10) : parseFloat(text.replace(',', '.'));
+  return Number.isNaN(n) ? null : n;
+}
+
+/**
  * A decimal input keeps what the user is TYPING ("12.", "0,", "") while the committed value is the
  * parsed number: re-deriving the text from the number turned "12." into "12" (so 12.5 became 125)
  * and a cleared amount into "0". The draft gives way only when the value changes from elsewhere.

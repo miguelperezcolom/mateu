@@ -17,11 +17,34 @@ mateu-unsupported {
   position: absolute;
   left: var(--base-size-8);
   top: var(--base-size-8);
-  z-index: 1000;
+  z-index: 10000; /* over any shell: the header of SLDS is at 9000 */
   transform: translateY(-200%);
+  padding: var(--base-size-8);
+  border-radius: var(--borderRadius-medium);
+  background: var(--bgColor-default);
+  color: var(--fgColor-accent);
 }
 .mateu-skip-link:focus {
   transform: none;
+}
+
+/* A word wider than its box (a long badge, a code, a German compound) breaks rather than taking the
+   whole page sideways on a phone. Tables keep their columns: they scroll in their own box. */
+.mateu-app-main { overflow-wrap: anywhere; }
+.mateu-app-main :is(table, [role=grid], pre) { overflow-wrap: break-word; }
+.mateu-app-main fieldset { min-width: 0; }
+
+/* A grid whose cells may span columns, on a phone: one column, and nothing spans. A cell that spans
+   two of an auto-fit grid's columns where only one fits makes the browser add a second one 0px wide,
+   and the next fields land in it. */
+@media (max-width: 560px) {
+  .mateu-fluid-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .mateu-fluid-grid > * { grid-column: 1 / -1 !important; }
+}
+/* a dashboard's panels need more room: one column on a tablet too, where a side menu takes its part */
+@media (max-width: 800px) {
+  .mateu-st-dashboard { grid-template-columns: minmax(0, 1fr) !important; }
+  .mateu-st-dashboard > * { grid-column: 1 / -1 !important; }
 }
 
 

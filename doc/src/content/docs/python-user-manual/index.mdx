@@ -71,7 +71,7 @@ it:
 ```python
 from enum import Enum
 from typing import Annotated
-from mateu_ui.uidl import ui, title, app, menu_item, Crud, EditableOnlyWhenCreating, Required, Money
+from mateu_ui.uidl import ui, title, app, menu_item, Crud, EditableOnlyWhenCreating, Required, Money, Status
 
 
 class ProductStatus(Enum):
@@ -85,7 +85,7 @@ class Product:
     id: Annotated[str, Required(), EditableOnlyWhenCreating()] = ""
     name: Annotated[str, Required()] = ""
     price: Annotated[float, Money()] = 0.0
-    status: ProductStatus = ProductStatus.AVAILABLE
+    status: Annotated[ProductStatus, Status({"AVAILABLE": "SUCCESS", "OUT_OF_STOCK": "WARNING"})] = ProductStatus.AVAILABLE
 
 
 store: dict[str, Product] = {}   # shared: the view models are created fresh on every request

@@ -78,7 +78,7 @@ generate it as a project of your own. Build the server from the repository first
 
 ```ts
 // views.ts
-import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, required, title, ui } from "@mateu-io/server";
+import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, required, status, title, ui } from "@mateu-io/server";
 
 export enum ProductStatus { Available = "Available", OutOfStock = "OutOfStock" }
 
@@ -86,7 +86,7 @@ export class Product {
   @required() @editableOnlyWhenCreating() id = "";
   @required() name = "";
   @money() price = 0;
-  @enumOf(ProductStatus) status = ProductStatus.Available;
+  @enumOf(ProductStatus) @status({ Available: "SUCCESS", OutOfStock: "WARNING" }) status = ProductStatus.Available;
   toString() { return this.name || "New product"; }
 }
 

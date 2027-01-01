@@ -157,7 +157,7 @@ const formLayout: Draw = ({ component, m, state, data }) => {
   }
   // labelsAside (the dense back-office idiom, inferred or declared): label left in a 10rem column
   return (
-    <div className={m['labelsAside'] === true ? 'mateu-labels-aside' : undefined} style={{
+    <div className={`mateu-fluid-grid${m['labelsAside'] === true ? ' mateu-labels-aside' : ''}`} style={{
       display: 'grid', gap: 'var(--stack-gap-normal)',
       gridTemplateColumns: columns > 1 ? `repeat(auto-fit, minmax(min(16rem, 100%), 1fr))` : '1fr',
     }}>

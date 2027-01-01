@@ -1,5 +1,5 @@
 const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./vendor-ol.js","./rolldown-runtime.js","./marked.esm.js","./vendor.js","./mateu-chat.js","./vendor-lit.js","./messageToast.js","./vendor-vaadin.js","./AxiosMateuApiClient.js","./chromeTexts.js","./authToken.js","./sessionGuard.js","./expression.js","./safeNavigate.js","./dirtyGuard.js","./confirmDialog.js","./focusTrap.js","./interpolation.js","./uiLocale.js","./neutralChrome.js","./mateu-workflow.js","./mateu-form-editor.js","./mateu-planning-board.js","./mateu-gantt.js","./mateu-matrix-grid.js","./mateu-signature-pad.js","./mateu-camera-capture.js","./reattach.js","./mateu-agent-operating.js","./webMcpHost.js","./vendor-chartjs.js","./vendor-diagrams.js","./signInFlow.js","./mateu-sign-out-corner.js","./mateu-agent-connect-dialog.js","./mateu-mobile-qr-dialog.js","./vendor-editor.js","./mateu-multilingual-field.js","./vcf-date-range-picker.js"])))=>i.map(i=>d[i]);
-/* mateu sources 4aff202b4b871729 */
+/* mateu sources 6edf055b82b33fa8 */
 import{t as e}from"./rolldown-runtime.js";import{C as t,E as n,V as r,_ as i,b as a,g as o,h as s,k as c,m as l,v as u,w as d,x as f,y as p,z as m}from"./vendor-vaadin.js";import{E as h,F as g,N as _,O as v,T as y,a as b,b as x,c as S,d as ee,g as C,i as te,j as ne,k as re,l as ie,m as ae,n as oe,o as w,r as se,s as T,t as ce,v as le,w as E,x as ue,y as de}from"./vendor-lit.js";import{$ as fe,A as pe,B as me,C as he,D as ge,E as _e,F as ve,G as ye,H as be,I as xe,J as Se,K as Ce,L as we,M as Te,N as Ee,O as De,P as Oe,Q as ke,R as Ae,S as je,T as Me,U as Ne,V as Pe,W as Fe,X as Ie,Y as Le,Z as Re,_ as ze,_t as Be,a as Ve,at as He,b as Ue,bt as We,c as Ge,ct as Ke,d as qe,dt as Je,et as Ye,f as Xe,ft as Ze,g as Qe,gt as D,h as $e,ht as et,i as tt,it as nt,j as rt,k as it,l as at,lt as ot,m as st,mt as ct,n as lt,nt as ut,o as dt,ot as ft,p as pt,pt as mt,q as ht,r as gt,rt as _t,st as vt,t as yt,tt as bt,u as xt,ut as St,v as Ct,vt as wt,w as Tt,x as Et,xt as Dt,y as Ot,yt as kt,z as At}from"./AxiosMateuApiClient.js";import{A as jt,B as Mt,C as Nt,D as Pt,E as Ft,F as It,H as Lt,I as Rt,L as zt,M as Bt,N as Vt,O as Ht,P as Ut,R as Wt,S as Gt,T as Kt,U as qt,V as Jt,_ as Yt,c as Xt,f as Zt,i as Qt,j as $t,k as en,l as tn,n as nn,o as rn,r as an,s as on,t as sn,w as cn,x as ln,z as un}from"./messageToast.js";import{i as dn,n as fn,o as pn}from"./vendor.js";import{i as O,n as mn,r as k,t as hn}from"./chromeTexts.js";import{C as gn,D as _n,E as vn,O as yn,S as bn,T as xn,_ as Sn,a as Cn,b as wn,c as Tn,d as En,f as Dn,g as On,h as kn,m as A,o as An,r as jn,t as Mn,v as Nn,w as Pn,x as Fn,y as In}from"./authToken.js";import{n as j,r as Ln,t as Rn}from"./safeNavigate.js";import{n as zn,t as M}from"./dirtyGuard.js";import{a as Bn,c as Vn,i as Hn,l as Un,n as Wn,o as Gn,r as N,s as Kn,t as qn,u as Jn}from"./interpolation.js";import{n as Yn,r as Xn,t as Zn}from"./expression.js";import{t as Qn}from"./confirmDialog.js";import{t as $n}from"./uiLocale.js";import{t as er}from"./focusTrap.js";import{n as tr,t as nr}from"./sessionGuard.js";(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),t.credentials=e.crossOrigin===`use-credentials`?`include`:e.crossOrigin===`anonymous`?`omit`:`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var rr=`:root,mateu-ui,mateu-ux{--lumo-header-text-color:var(--vaadin-text-color);--lumo-body-text-color:var(--vaadin-text-color);--lumo-secondary-text-color:var(--vaadin-text-color-secondary);--lumo-tertiary-text-color:color-mix(in srgb, var(--vaadin-text-color-secondary) 80%, transparent);--lumo-disabled-text-color:var(--vaadin-text-color-disabled);--lumo-base-color:var(--vaadin-background-color);--lumo-contrast:var(--vaadin-text-color);--lumo-contrast-5pct:color-mix(in srgb, var(--vaadin-text-color) 5%, transparent);--lumo-contrast-10pct:color-mix(in srgb, var(--vaadin-text-color) 10%, transparent);--lumo-contrast-20pct:color-mix(in srgb, var(--vaadin-text-color) 20%, transparent);--lumo-contrast-30pct:color-mix(in srgb, var(--vaadin-text-color) 30%, transparent);--lumo-contrast-40pct:color-mix(in srgb, var(--vaadin-text-color) 40%, transparent);--lumo-contrast-50pct:color-mix(in srgb, var(--vaadin-text-color) 50%, transparent);--lumo-contrast-60pct:color-mix(in srgb, var(--vaadin-text-color) 60%, transparent);--lumo-contrast-70pct:color-mix(in srgb, var(--vaadin-text-color) 70%, transparent);--lumo-contrast-80pct:color-mix(in srgb, var(--vaadin-text-color) 80%, transparent);--lumo-contrast-90pct:color-mix(in srgb, var(--vaadin-text-color) 90%, transparent);--lumo-shade-10pct:color-mix(in srgb, var(--aura-shadow-color) 50%, transparent);--lumo-shade-20pct:var(--aura-shadow-color);--lumo-shade-30pct:#0000004d;--lumo-shade-40pct:#0006;--lumo-shade-50pct:#00000080;--lumo-tint-10pct:#ffffff1a;--lumo-primary-color:var(--aura-accent-color);--lumo-primary-color-10pct:color-mix(in srgb, var(--aura-accent-color) 10%, transparent);--lumo-primary-color-50pct:color-mix(in srgb, var(--aura-accent-color) 50%, transparent);--lumo-primary-text-color:var(--aura-accent-text-color);--lumo-primary-contrast-color:var(--aura-accent-contrast-color);--lumo-error-color:var(--aura-red);--lumo-error-color-10pct:color-mix(in srgb, var(--aura-red) 10%, transparent);--lumo-error-color-50pct:color-mix(in srgb, var(--aura-red) 50%, transparent);--lumo-error-text-color:var(--aura-red-text);--lumo-error-contrast-color:#fff;--lumo-success-color:var(--aura-green);--lumo-success-color-10pct:color-mix(in srgb, var(--aura-green) 10%, transparent);--lumo-success-color-50pct:color-mix(in srgb, var(--aura-green) 50%, transparent);--lumo-success-text-color:var(--aura-green-text);--lumo-success-contrast-color:#fff;--lumo-warning-color:var(--aura-yellow);--lumo-warning-color-10pct:color-mix(in srgb, var(--aura-yellow) 14%, transparent);--lumo-warning-color-50pct:color-mix(in srgb, var(--aura-yellow) 50%, transparent);--lumo-warning-text-color:var(--aura-yellow-text);--lumo-warning-contrast-color:oklch(20% .02 90);--lumo-required-field-indicator-color:var(--aura-red-text);--lumo-font-family:var(--aura-font-family);--lumo-font-family-monospace:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;--lumo-font-size-xxs:round(var(--aura-font-size-xs) * .9, .0625rem);--lumo-font-size-xs:var(--aura-font-size-xs);--lumo-font-size-s:var(--aura-font-size-s);--lumo-font-size-m:var(--aura-font-size-m);--lumo-font-size-l:var(--aura-font-size-l);--lumo-font-size-xl:var(--aura-font-size-xl);--lumo-font-size-xxl:round(var(--aura-font-size-xl) * 1.3, .0625rem);--lumo-font-size-xxxl:round(var(--aura-font-size-xl) * 1.75, .0625rem);--mateu-page-title-size:round(var(--aura-font-size-xl) * 1.2, .0625rem);--lumo-line-height-xs:1.25;--lumo-line-height-s:1.375;--lumo-line-height-m:var(--aura-base-line-height);--lumo-border-radius-s:var(--vaadin-radius-s);--lumo-border-radius-m:var(--vaadin-radius-m);--lumo-border-radius-l:var(--vaadin-radius-l);--lumo-space-xs:var(--vaadin-gap-xs);--lumo-space-s:var(--vaadin-gap-s);--lumo-space-m:var(--vaadin-gap-m);--lumo-space-l:var(--vaadin-gap-l);--lumo-space-xl:var(--vaadin-gap-xl);--lumo-size-s:calc(var(--aura-line-height-s) + 2 * var(--vaadin-padding-xs) + 2px);--lumo-size-m:calc(var(--aura-line-height-m) + 2 * var(--vaadin-padding-block-container) + 2px);--lumo-size-l:calc(var(--aura-line-height-m) + 2 * var(--vaadin-padding-s) + 2px);--lumo-icon-size-s:1.25em;--lumo-icon-size-m:1.5em;--lumo-icon-size-l:2.25em;--lumo-icon-size:var(--lumo-icon-size-m);--lumo-box-shadow-xs:var(--aura-shadow-xs);--lumo-box-shadow-s:var(--aura-shadow-s);--lumo-box-shadow-m:var(--aura-shadow-m);--lumo-box-shadow-l:0 16px 32px -6px var(--aura-shadow-color);--lumo-box-shadow-xl:0 24px 48px -8px var(--aura-shadow-color);--lumo-clickable-cursor:pointer}:root[theme~=dark],mateu-ui[theme~=dark],mateu-ux[theme~=dark]{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark}:root[theme~=light],mateu-ui[theme~=light],mateu-ux[theme~=light]{--lightningcss-light:initial;--lightningcss-dark: ;color-scheme:light}body{color:var(--vaadin-text-color);background-color:#0000}`,ir=`:where(h1){margin-block:.67em}:where(h2){margin-block:.83em}:where(h3){margin-block:1em}:where(h4){margin-block:1.33em}:where(h5){margin-block:1.67em}:where(h6){margin-block:2.33em}:host(mateu-filter-bar) .bar{background:var(--vaadin-background-color);border:1px solid var(--vaadin-border-color);box-shadow:var(--aura-shadow-xs)}.mateu-hero{--vaadin-button-text-color:var(--mateu-hero-ink,#fff);--vaadin-button-background:var(--mateu-hero-control-background,#ffffff24);--vaadin-button-border-color:var(--mateu-hero-control-border,#ffffff5c)}`,ar=`:root[data-mateu-density=compact],:root[data-mateu-density=compact][theme],:root[data-mateu-density=compact] :is(mateu-ui,mateu-ux),:root[data-mateu-density=compact] :is(mateu-ui,mateu-ux)[theme]{--aura-base-size:12;--vaadin-form-layout-row-spacing:.2rem;--vaadin-form-layout-label-spacing:.05rem;--vaadin-card-gap:.15rem;--mateu-label-font-size:var(--lumo-font-size-xs);--mateu-label-padding-bottom:1px;--mateu-label-line-height:1.1;--mateu-compact:1}`;function or(e){let t=window.Vaadin=window.Vaadin||{},n=t.suppressPostFinalizeStylesWarning;t.suppressPostFinalizeStylesWarning=!0;try{e(m,_)}finally{t.suppressPostFinalizeStylesWarning=n}}var sr=(e,t)=>e(`vaadin-card`,t`
         :host(.mateu-section) {
           border-width: 0 !important;
@@ -4674,7 +4674,8 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         background: var(--lumo-warning-color-10pct, rgba(245, 158, 11, .15));
     }
     .chip.error {
-        color: var(--lumo-error-text-color, #c5221f);
+        /* a little of the heading ink in it: on a tinted row the error ink alone gives 4.3:1 */
+        color: color-mix(in srgb, var(--lumo-error-text-color, #c5221f) 88%, var(--lumo-header-text-color, #1a1a1a));
         background: var(--lumo-error-color-10pct, rgba(225, 29, 72, .12));
     }
     .chip.contrast {
@@ -5515,8 +5516,12 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             font-size: var(--lumo-font-size-xs, .75rem); font-weight: 600;
             color: var(--lumo-primary-text-color, #1a73e8);
             background: none; border: 1px solid var(--lumo-contrast-20pct, rgba(0,0,0,.15));
-            border-radius: var(--lumo-border-radius-m, 8px); padding: .2rem .6rem;
+            border-radius: var(--lumo-border-radius-m, 8px); padding: .2rem .6rem; min-height: 1.75rem;
         }
+        .item-action:focus-visible, .pick:focus-visible {
+            outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: 2px;
+        }
+        .pick { display: flex; flex-direction: column; gap: .25rem; min-width: 0; border-radius: var(--lumo-border-radius-m, 8px); }
         .item-action:hover { border-color: var(--lumo-primary-color, #1a73e8); }
         .caption {
             /* a person as often as a reference: figures line up, words read as words */
@@ -5528,15 +5533,18 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
     `]}willUpdate(e){e.has(`groups`)&&(this.selectedId=this.groups.flatMap(e=>e.items??[]).find(e=>e.selected)?.id)}itemAction(e,t,n){e.stopPropagation(),t&&this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:t,parameters:{_item:n}},bubbles:!0,composed:!0}))}select(e){this.selectedId=e,this.actionId&&this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:this.actionId,parameters:{_item:e}},bubbles:!0,composed:!0}))}render(){return v`
             <div class="rail">
                 ${this.groups.map(e=>v`
-                    <div class="group" role="listbox" aria-label="${e.label||y}">
+                    <div class="group" role="list" aria-label="${e.label||y}">
                         ${e.label?v`<span class="group-label">${e.label}</span>`:y}
                         ${(e.items??[]).map(e=>v`
-                            <div role="option" tabindex="0" aria-selected="${e.id===this.selectedId}" class="card ${e.id===this.selectedId?`selected`:``}"
-                                 @click="${()=>this.select(e.id)}" @keydown="${G(t=>{t.target===t.currentTarget&&this.select(e.id)})}">
-                                <span class="title">${e.title}</span>
-                                <div class="meta">
-                                    ${e.caption?v`<span class="caption">${e.caption}</span>`:y}
-                                    ${(e.badges??[]).map(e=>v`<span class="chip ${e.color??``}">${e.label}</span>`)}
+                            <div role="listitem" class="card ${e.id===this.selectedId?`selected`:``}" @click="${()=>this.select(e.id)}">
+                                <!-- the card's button is beside the item's own, not around it: a control inside another is not reachable for a screen reader -->
+                                <div class="pick" role="button" tabindex="0" aria-current="${e.id===this.selectedId?`true`:y}"
+                                     @keydown="${G(()=>this.select(e.id))}">
+                                    <span class="title">${e.title}</span>
+                                    <div class="meta">
+                                        ${e.caption?v`<span class="caption">${e.caption}</span>`:y}
+                                        ${(e.badges??[]).map(e=>v`<span class="chip ${e.color??``}">${e.label}</span>`)}
+                                    </div>
                                 </div>
                                 ${e.actionLabel&&e.actionId?v`
                                     <button class="item-action"
@@ -7081,7 +7089,7 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
            roots. An app can set --mateu-header-link-color on mateu-app to have them stand out. */
         .mateu-app-widgets { --mateu-link-color: var(--mateu-header-link-color, var(--lumo-body-text-color, #1a1a1a)); }
         .mateu-app-widgets ::slotted(*) { color: var(--lumo-body-text-color, #1a1a1a); }
-        /* Below 600px the title goes (the logo still says whose app this is) and the header turns
+        /* Below 600px the title goes when there is a logo (it still says whose app this is) and the header turns
            compact. What a widget shows then is the widget's to say, and a class could not reach it —
            widgets are other components, in shadow roots of their own — but a custom property is
            inherited through those, so the header sets two:
@@ -7097,8 +7105,12 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         .mateu-app-header--tabs .mateu-app-title,
         .mateu-app-header--tabs .mateu-app-brand img,
         .mateu-app-header--tabs > .mateu-back-link { margin-inline-start: 0 !important; }
+        /* heading a side menu the name has the menu's width and no more: a long one takes a second line */
+        .mateu-left-menu-brand .mateu-app-title { white-space: normal !important; text-align: start; line-height: 1.25; margin-inline-end: var(--lumo-space-s, .5rem) !important; }
         @media (max-width: 600px) {
-            .mateu-app-header .mateu-app-title { display: none; }
+            .mateu-app-header .mateu-app-brand:has(img) .mateu-app-title { display: none; }
+            /* with no logo the title is all that says it: it stays, cut short if it is long */
+            .mateu-app-header .mateu-app-title { max-width: 38vw; }
             /* the title is gone: the tab strip starts the row, its first tab's TEXT at the gutter
                (a tab pads itself 1rem) */
             .mateu-app-header--tabs { padding-inline: 1rem; }
@@ -7306,6 +7318,11 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
             width: calc(100% - 4rem);
             height: calc(100vh - 6rem);
             overflow-y: auto;
+        }
+
+        /* a phone: the content starts where the header's row does, and has the room a table needs */
+        @media (max-width: 600px) {
+            .app-content { padding-left: 1rem; padding-right: 1rem; width: calc(100% - 2rem); }
         }
 
         .app-content.no-padding {
@@ -12377,6 +12394,10 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
         vaadin-grid-cell-content[style*="text-align: end"] > vaadin-grid-sorter {
             flex-direction: row-reverse;
             gap: var(--lumo-space-xs, 0.25rem);
+        }
+        /* a phone: less air at the sides of each cell, so one more column is in view */
+        @media (max-width: 600px) {
+            vaadin-grid:not([theme~='compact']) { --vaadin-grid-cell-padding: var(--lumo-space-xs, 0.25rem) var(--lumo-space-s, 0.5rem); }
         }
         /* as tall as its rows, scrolling inside when the room left for the listing is less */
         :host([fits-rows]) vaadin-grid[all-rows-visible] {

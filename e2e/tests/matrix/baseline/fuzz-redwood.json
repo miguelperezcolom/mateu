@@ -1,4 +1,10 @@
 {
- "1001": "invalid wrong-member-types: screen blank",
- "1014": "valid Card: screen blank"
+ "1017": "invalid children-not-a-list: screen blank",
+ "1037": "invalid children-not-a-list: screen blank",
+ "1059": "invalid html-payload: screen blank",
+ "1063": "invalid type-not-clientside: screen blank",
+ "1069": "invalid children-not-a-list: screen blank",
+ "1073": "invalid wrong-member-types: screen blank",
+ "1087": "invalid wrong-member-types: screen blank",
+ "1099": "invalid wrong-member-types: screen blank"
 }

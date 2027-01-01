@@ -31,7 +31,8 @@
 .mateu-hero__subtitle { margin: 0; font: var(--text-body-shorthand-large); color: var(--fgColor-muted); }
 .mateu-hero__ctas { margin-top: var(--base-size-8); }
 /* on a photo or a dark tone band the ink is the on-emphasis one */
-.mateu-hero--band { border-color: transparent; }
+/* (on the band too: a kit whose texts take the ink around them, UI5, reads it from there) */
+.mateu-hero--band { border-color: transparent; color: var(--fgColor-onEmphasis); }
 .mateu-hero--band .mateu-hero__title,
 .mateu-hero--band .mateu-hero__subtitle,
 .mateu-hero--band .mateu-hero__overline { color: var(--fgColor-onEmphasis); }

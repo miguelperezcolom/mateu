@@ -11,7 +11,7 @@ cargo test         # the screens, asked for with no browser
 The web page is the renderer, a jar on Maven Central. Download it and point `MATEU_UI` at it:
 
 ```bash
-V=3.10.0
+V=3.11.0
 curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/$V/mateu-vaadin-$V.jar
 MATEU_UI=mateu-vaadin-$V.jar cargo run
 ```

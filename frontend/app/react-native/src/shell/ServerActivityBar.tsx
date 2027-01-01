@@ -63,7 +63,7 @@ export function ServerActivityBar({ activity }: { activity?: ServerActivity } = 
   }, [counter]);
 
   return (
-    <View style={styles.host} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={styles.host} pointerEvents="none" accessibilityElementsHidden aria-hidden importantForAccessibility="no-hide-descendants">
       {visible && (
         <View style={styles.bar} testID="server-activity-bar">
           {reduceMotion ? (

@@ -16,7 +16,8 @@
 :root {
   /* text */
   --fgColor-default: var(--slds-g-color-on-surface-3, #181818);
-  --fgColor-muted: var(--slds-g-color-on-surface-1, #5c5c5c);
+  /* a step darker than SLDS's own: on the grey bands (a page header, a timetable's heads) that one gives 4.15:1 */
+  --fgColor-muted: color-mix(in srgb, var(--slds-g-color-on-surface-1, #5c5c5c) 85%, #000);
   --fgColor-accent: var(--slds-g-color-accent-1, #0250d9);
   --fgColor-success: var(--slds-g-color-success-1, #2e844a);
   --fgColor-attention: var(--slds-g-color-palette-orange-40, #a96404);
@@ -244,6 +245,13 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .slds-page-header__col-actions .mateu-page-header__actions { flex: 1 1 auto; min-width: 0; }
 .mateu-page-header__details { width: 100%; }
 .mateu-underline-nav .slds-tabs_default__nav { flex-wrap: wrap; }
+/* tabs that do not fit scroll in their own strip, not with the page */
+[role=tablist].slds-tabs_default__nav { overflow-x: auto; overflow-y: hidden; }
+[role=tablist].slds-tabs_default__nav > .slds-tabs_default__item { flex: none; }
+/* SLDS keeps a badge on one line and lets a label be as wide as its text: a long one left a phone's screen */
+.mateu-app-main .slds-badge { max-width: 100%; height: auto; white-space: normal; }
+.mateu-app-main .slds-form-element { min-width: 0; }
+.mateu-app-main :is(.slds-form-element__label, .slds-form-element__legend) { max-width: 100%; overflow-wrap: anywhere; }
 .mateu-nav-toggle { width: 100%; border: 0; background: transparent; text-align: start; cursor: pointer; display: flex; align-items: center; }
 .mateu-nav-label { display: grid; min-width: 0; }
 .mateu-nav-desc { display: block; }

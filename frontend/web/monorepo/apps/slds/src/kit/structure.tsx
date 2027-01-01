@@ -16,14 +16,16 @@ const isPart = (el: React.ReactNode, type: unknown) => React.isValidElement(el) 
 // ── NavList (blueprint: Vertical Navigation) ─────────────────────────────────────────────────────
 
 const NavDepth = createContext(0)
+/** Inside a list already: a group drawn there is one of its items. */
+const InNavList = createContext(false)
 
 function NavListRoot({ children, 'aria-label': ariaLabel, className }: P) {
   const kids = React.Children.toArray(children)
   const grouped = kids.some((k) => isPart(k, NavGroup))
   return (
     <nav className={cx('slds-nav-vertical', 'slds-nav-vertical_compact', className)} aria-label={ariaLabel}>
-      {grouped ? kids.map((k, i) => (isPart(k, NavGroup) ? k : <div key={i} className="slds-nav-vertical__section"><ul>{k}</ul></div>)) : (
-        <div className="slds-nav-vertical__section"><ul>{children}</ul></div>
+      {grouped ? kids.map((k, i) => (isPart(k, NavGroup) ? k : <div key={i} className="slds-nav-vertical__section"><ul><InNavList.Provider value>{k}</InNavList.Provider></ul></div>)) : (
+        <div className="slds-nav-vertical__section"><ul><InNavList.Provider value>{children}</InNavList.Provider></ul></div>
       )}
     </nav>
   )
@@ -31,11 +33,12 @@ function NavListRoot({ children, 'aria-label': ariaLabel, className }: P) {
 
 function NavGroup({ title, children }: P) {
   const id = useId()
+  const Section = useContext(InNavList) ? 'li' : 'div'
   return (
-    <div className="slds-nav-vertical__section">
+    <Section className="slds-nav-vertical__section">
       {title && <h2 id={id} className="slds-nav-vertical__title">{title}</h2>}
       <ul aria-labelledby={title ? id : undefined}>{children}</ul>
-    </div>
+    </Section>
   )
 }
 

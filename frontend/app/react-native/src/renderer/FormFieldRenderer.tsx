@@ -40,7 +40,7 @@ import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { fieldA11y, buttonA11y, modalA11y, headingA11y, announce } from '../a11y/a11y';
 import { fieldPlaceholder, fieldStereotype } from '../core/uxRules';
-import { moneyInputCommit, moneyInputText, stepperValue } from '../core/uxRules';
+import { moneyInputCommit, typedNumber, moneyInputText, stepperValue } from '../core/uxRules';
 import { flattenColumnGroups } from './columnGroups';
 import { CellValue } from './ListingCell';
 import { columnDefsOf, type ColDef } from './crudListing';
@@ -577,10 +577,10 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
       }
       ownLabel = true;
       return (
-        <OutlinedInput
+        <OutlinedDecimalInput
           {...outlined}
-          value={stringValue}
-          onChangeText={(v) => commit(fieldId, v === '' ? null : parseInt(v, 10))}
+          text={stringValue}
+          onChangeText={(v) => commit(fieldId, typedNumber(v, true))}
           keyboardType="number-pad"
           editable={editable}
           placeholder={placeholder}
@@ -600,7 +600,7 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
           {...outlined}
           text={money ? moneyInputText(rawValue) : stringValue}
           blurredText={money && stringValue !== "" ? formatMoney(rawValue) : undefined}
-          onChangeText={(v) => commit(fieldId, money ? moneyInputCommit(rawValue, v) : v === '' ? null : parseFloat(v.replace(',', '.')))}
+          onChangeText={(v) => commit(fieldId, money ? moneyInputCommit(rawValue, v) : typedNumber(v))}
           keyboardType="decimal-pad"
           editable={editable}
           placeholder={placeholder}

@@ -39,3 +39,12 @@ mateu-ui, #mateu-primer {
 .mateu-cell-centered { padding-inline: 0.75rem; }
 th button:has(> .mateu-cell-centered) { position: relative; width: 100%; }
 th button > .mateu-cell-centered + svg { position: absolute; inset-inline-end: -0.25rem; }
+
+/* A phone. Primer keeps a Label on one line and a page header's actions as wide as they are: a long
+   label, or three actions beside the title, took the page sideways. The label wraps, and where the
+   page is narrow (a phone, or a tablet with the side menu) the actions go to a row of their own. */
+.mateu-app-main [class*="prc-Label-Label"] { max-width: 100%; height: auto; white-space: normal; }
+@media (max-width: 800px) {
+  .mateu-app-main [class*="prc-PageHeader-PageHeader"] { display: flex; flex-direction: column; align-items: stretch; }
+  .mateu-app-main [class*="prc-PageHeader-Actions"] { flex-wrap: wrap; min-width: 0; }
+}

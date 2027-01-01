@@ -140,8 +140,12 @@ jobs:
       fail-fast: false
       matrix:
         group:
-          - { name: java, backends: 'mvc,webflux,quarkus,micronaut,helidon' }
-          - { name: ports, backends: 'mvc,python,ts,dotnet,static' }
+          # Two backends each: with four the job ran out of its 75 minutes. mvc is there for the
+          # contract diff to compare with; its pages are the browser's in the `renderers` job.
+          - { name: java-1, backends: 'mvc,webflux,quarkus', browser: 'webflux,quarkus' }
+          - { name: java-2, backends: 'mvc,micronaut,helidon', browser: 'micronaut,helidon' }
+          - { name: ports-1, backends: 'mvc,python,ts', browser: 'python,ts' }
+          - { name: ports-2, backends: 'mvc,dotnet,static', browser: 'dotnet,static', dotnet: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,12 +154,12 @@ jobs:
       - uses: ./.github/actions/self-hosted-setup
       - uses: ./.github/actions/conformance-matrix-setup
         with:
-          dotnet: ${{ matrix.group.name == 'ports' }}
+          dotnet: ${{ matrix.group.dotnet == true }}
       - name: Build the other adapters' SUT apps
-        if: matrix.group.name == 'java'
+        if: startsWith(matrix.group.name, 'java')
         run: mvn -B -q package -Dmaven.test.skip=true -Dgpg.skip=true --file e2e/sut/pom.xml -pl apps/webflux-app1,apps/quarkus-app1,apps/micronaut-app1,apps/helidon-app1
       - name: Full matrix — Vaadin on ${{ matrix.group.backends }}
-        run: MATRIX_FUZZ=0 conformance/matrix/run.sh --no-build --full --renderers vaadin --backends ${{ matrix.group.backends }}
+        run: MATRIX_FUZZ=0 MATRIX_BROWSER_BACKENDS=${{ matrix.group.browser }} conformance/matrix/run.sh --no-build --full --renderers vaadin --backends ${{ matrix.group.backends }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -197,8 +201,9 @@ jobs:
             src="$d"; [ -d "$d/e2e/matrix-results" ] && src="$d/e2e/matrix-results"
             cp -r "$src"/. e2e/matrix-results/ 2>/dev/null || true
           done
-          wire=$(ls all/matrix-results-backends-ports/conformance/matrix/results/wire-diff.json 2>/dev/null || true)
-          if [ -n "$wire" ]; then mkdir -p conformance/matrix/results && cp "$wire" conformance/matrix/results/; fi
+          # one contract diff from the two halves of the ports (the Java adapters must all be equal)
+          wires=$(ls all/matrix-results-backends-ports-*/conformance/matrix/results/wire-diff.json 2>/dev/null || true)
+          if [ -n "$wires" ]; then mkdir -p conformance/matrix/results && jq -s '.[0] + {results: (map(.results) | add)}' $wires > conformance/matrix/results/wire-diff.json; fi
           node conformance/matrix/report.mjs
           cat conformance/matrix/report/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
