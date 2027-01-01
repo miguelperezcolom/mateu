@@ -82,4 +82,4 @@ content:
         - {type: Text, text: Row 28}
         - {type: Text, text: Row 29}
         - {type: Text, text: Row 30}
-    detail: {type: Text, text: Detail next to a long master list (master should scroll, not grow the page)}
+    detail: {type: Text, text: "Detail next to a long master list (master should scroll, not grow the page)"}
