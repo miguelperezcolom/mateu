@@ -397,7 +397,7 @@ internal sealed partial class ReflectionMapper
             selectors.Add(new AppContextSelectorDto(
                 Naming.CamelCase(property.Name),
                 attribute.Label != "" ? T(attribute.Label) : Naming.Humanize(property.Name),
-                options));
+                options) { DefaultValue = Blank(attribute.DefaultValue) });
         }
         foreach (var method in appType.GetMethods())
         {
@@ -416,7 +416,7 @@ internal sealed partial class ReflectionMapper
             selectors.Add(new AppContextSelectorDto(
                 Naming.CamelCase(method.Name),
                 attribute.Label != "" ? T(attribute.Label) : Naming.Humanize(method.Name),
-                options));
+                options) { DefaultValue = Blank(attribute.DefaultValue) });
         }
         return selectors;
     }

@@ -57,7 +57,7 @@ internal sealed partial class ReflectionMapper
             ContextSelectors = [.. (shell.ContextSelectors ?? []).Where(s => Blank(s.FieldName) is not null)
                 .Select(s => YamlAppShell.ContextSelectorOf(s.FieldName, Blank(s.Label),
                     (s.Options ?? []).Select(o => new OptionDto(o.Value, o.Label)).ToList(),
-                    s.OptionsSource is null ? null : SourceOf(s.OptionsSource))), .. meta.ContextSelectors],
+                    s.OptionsSource is null ? null : SourceOf(s.OptionsSource), s.DefaultValue)), .. meta.ContextSelectors],
             ContextActions = [.. (shell.HeaderActions ?? []).Select(a => CodeHeaderAction(a, appRoute)), .. meta.ContextActions],
         };
         if (shell.Notifications?.Source is { } notifications)

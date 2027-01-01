@@ -2532,3 +2532,43 @@ public class BulkBarBooks : IListing<Book>
     [ListToolbarButton(Selection = Selection.Many)]
     public Message Archive(List<Book> selection) => Message.Success($"{selection.Count} archived");
 }
+
+/// <summary>Code as it is written, and the difference between two versions of it.</summary>
+[UI("conformance/code"), Title("Code")]
+public class CodePage
+{
+    public IComponent File { get; set; } = new Code
+    {
+        Id = "file", FileName = "src/rates.json", CodeText = "{\n  \"hotel\": \"${state.hotel} <b>\"\n}\n",
+        LineNumbers = true, FirstLine = 41, LineActionId = "comment",
+    };
+
+    public IComponent Change { get; set; } = new Code
+    {
+        Id = "change", Language = "yaml", Before = "rooms: 120\n", CodeText = "rooms: 125\n", WrapLines = true,
+    };
+
+    [Action] public Message Comment() => new("ok");
+}
+
+/// <summary>The option an application context selector starts with.</summary>
+[UI("conformance/app-context-default"), App("Context default")]
+public class ContextDefaultApp
+{
+    [AppContext("City", DefaultValue = "madrid")]
+    public ConformanceHotel City { get; set; } = ConformanceHotel.madrid;
+
+    [MenuItem("Home")]
+    public void Home() { }
+}
+
+/// <summary>A board whose column says how many cards it should hold.</summary>
+[UI("conformance/kanban-column-limit"), Title("Board")]
+public class LimitedBoard
+{
+    public IComponent Board { get; set; } = new Kanban
+    {
+        Id = "board",
+        Columns = [new KanbanColumn { Id = "doing", Title = "Doing", Limit = 1 }, new KanbanColumn { Id = "done", Title = "Done" }],
+    };
+}

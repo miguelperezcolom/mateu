@@ -218,13 +218,17 @@ internal static class YamlAppShell
     private static AppContextSelectorDto ContextSelector(IDictionary<object, object> s) =>
         ContextSelectorOf(Str(s, "fieldName"), Str(s, "label"),
             Maps(s, "options").Select(o => new OptionDto(Str(o, "value") ?? "", Str(o, "label") ?? Str(o, "value") ?? "")).ToList(),
-            RawSource(s, "optionsSource"));
+            RawSource(s, "optionsSource"), Str(s, "defaultValue"));
 
     /// <summary>A header context picker — what a YAML shell's <c>contextSelectors:</c> entry and a
     /// code <c>AppShell</c>'s <c>ContextSelectors</c> both lower to.</summary>
     internal static AppContextSelectorDto ContextSelectorOf(string? fieldName, string? label,
-        IReadOnlyList<OptionDto> options, RestDataSourceDto? optionsSource) =>
-        new(fieldName ?? "", label ?? Naming.Humanize(fieldName ?? ""), options) { OptionsSource = optionsSource };
+        IReadOnlyList<OptionDto> options, RestDataSourceDto? optionsSource, string? defaultValue = null) =>
+        new(fieldName ?? "", label ?? Naming.Humanize(fieldName ?? ""), options)
+        {
+            OptionsSource = optionsSource,
+            DefaultValue = string.IsNullOrEmpty(defaultValue) ? null : defaultValue,
+        };
 
     private static AppHeaderActionDto HeaderAction(IDictionary<object, object> h, string appRoute) =>
         HeaderActionOf(Str(h, "actionId"), Str(h, "label"), Str(h, "icon"), Str(h, "route"),

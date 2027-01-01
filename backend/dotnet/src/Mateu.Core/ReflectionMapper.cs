@@ -370,10 +370,18 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         else
         {
             // A [ReadOnly] class renders as a display view (fields read-only, tabs inference may apply).
-            content = FormCards(type, instance, type.Find<ReadOnlyAttribute>() != null);
-            content = WrapAside(type, instance, content);
-            // [Inline] island: a single-section form drops its card — the host section frames it
-            if (inline) content = UnwrapSingleSectionCard(content);
+            if (BareComponents(type, instance) is { } parts)
+            {
+                // nothing but components: no form to lay out, each is drawn as it is (Java's FormDetector)
+                content = parts;
+            }
+            else
+            {
+                content = FormCards(type, instance, type.Find<ReadOnlyAttribute>() != null);
+                content = WrapAside(type, instance, content);
+                // [Inline] island: a single-section form drops its card — the host section frames it
+                if (inline) content = UnwrapSingleSectionCard(content);
+            }
         }
 
         // A [WelcomeBanner] prepends a centered HeroSection (id "welcome-banner") to the page

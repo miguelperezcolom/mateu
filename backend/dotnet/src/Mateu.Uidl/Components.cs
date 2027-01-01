@@ -428,6 +428,9 @@ public sealed record KanbanColumn
     public string? Title { get; init; }
     public string? Color { get; init; }
     public IReadOnlyList<KanbanCard> Cards { get; init; } = [];
+    /// <summary>How many cards it should hold (its work-in-progress limit): the header says <c>3/5</c>. The board
+    /// tells; refusing the move that goes past it is the action's.</summary>
+    public int? Limit { get; init; }
 }
 
 /// <summary>A kanban board: columns of cards. Cards may carry an ActionId to be clickable. With a
@@ -1360,6 +1363,26 @@ public sealed record Text(string Content) : ComponentBase
 /// <summary>A horizontal divider line (&lt;hr&gt;) separating contents inside a section, form or
 /// layout. Declaratively, mark a property with [SeparatorBefore] to paint one above it.</summary>
 public sealed record Separator : ComponentBase;
+
+/// <summary>A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button; a
+/// <c>${…}</c> in it is code. With <see cref="Before"/> it shows what changed from that text to <see cref="CodeText"/>.
+/// With a <see cref="LineActionId"/> each line's number runs that action with <c>_line</c> (and, in a difference,
+/// <c>_side</c>). (Mirrors io.mateu.uidl.data.Code; the text is <c>code</c> in YAML.) Experimental.</summary>
+public sealed record Code : ComponentBase
+{
+    // a C# member cannot share its record's name: the `code` key is CodeText
+    public string CodeText { get; init; } = "";
+    /// <summary>What it is written in; none: what the extension of FileName says.</summary>
+    public string? Language { get; init; }
+    public string? FileName { get; init; }
+    /// <summary>The text <see cref="CodeText"/> replaces: the difference is shown.</summary>
+    public string? Before { get; init; }
+    public bool LineNumbers { get; init; }
+    /// <summary>The number of the first line (0 reads as 1).</summary>
+    public int FirstLine { get; init; }
+    public bool WrapLines { get; init; }
+    public string? LineActionId { get; init; }
+}
 
 /// <summary>Formatted text written in Markdown.</summary>
 public sealed record Markdown : ComponentBase

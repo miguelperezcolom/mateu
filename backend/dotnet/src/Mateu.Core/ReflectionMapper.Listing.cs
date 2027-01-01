@@ -255,6 +255,7 @@ internal sealed partial class ReflectionMapper
             RowStatusField = RowStatusFieldOf(row),
             DragType = DragTypeOf(viewType),
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
+            InfiniteScrolling = viewType.Find<InfiniteScrollingAttribute>() != null,
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             // [RestListing]: rows fetched client-side from an arbitrary REST endpoint.
@@ -500,6 +501,7 @@ internal sealed partial class ReflectionMapper
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = canDelete,
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
+            InfiniteScrolling = viewType.Find<InfiniteScrollingAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, crud),
             // Crud.GridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
@@ -650,6 +652,7 @@ internal sealed partial class ReflectionMapper
             // a bulk button works on the checked rows: it brings the boxes
             RowsSelectionEnabled = profile.CanDelete || bulkActions.Any(a => a.RowsSelectedRequired),
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
+            InfiniteScrolling = viewType.Find<InfiniteScrollingAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, instance),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
@@ -1188,7 +1191,7 @@ internal sealed partial class ReflectionMapper
     {
         var triggers = new List<object>();
         // The browser reads a [RestListing]'s rows by itself: a search would put none in their place (Java's TriggerMapper).
-        if (preload && RestListingOf(viewType) is null) triggers.Add(PreloadSearch());
+        if (preload && viewType.Find<SearchFirstAttribute>() is null && RestListingOf(viewType) is null) triggers.Add(PreloadSearch());
         triggers.AddRange(EventsOf(viewType).Triggers);
         return triggers;
     }

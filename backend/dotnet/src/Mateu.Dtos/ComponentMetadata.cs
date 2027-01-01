@@ -64,6 +64,7 @@ namespace Mateu.Dtos;
 [JsonDerivedType(typeof(DropZoneMetadataDto), "DropZone")]
 [JsonDerivedType(typeof(SeparatorMetadataDto), "Separator")]
 [JsonDerivedType(typeof(MarkdownMetadataDto), "Markdown")]
+[JsonDerivedType(typeof(CodeMetadataDto), "Code")]
 [JsonDerivedType(typeof(ImageMetadataDto), "Image")]
 [JsonDerivedType(typeof(BadgeMetadataDto), "Badge")]
 [JsonDerivedType(typeof(AvatarMetadataDto), "Avatar")]
@@ -272,7 +273,12 @@ public record KanbanMetadataDto(IReadOnlyList<KanbanColumnDto> Columns) : Compon
 }
 
 /// <summary>One kanban column with its cards.</summary>
-public record KanbanColumnDto(string? Id, string? Title, string? Color, IReadOnlyList<KanbanCardDto> Cards);
+public record KanbanColumnDto(string? Id, string? Title, string? Color, IReadOnlyList<KanbanCardDto> Cards)
+{
+    /// <summary>How many cards the column should hold. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Limit { get; init; }
+}
 
 /// <summary>One kanban card; ActionId — when set — makes the card clickable.</summary>
 public record KanbanCardDto(string? Id, string? Title, string? Description, string? Badge, string? Color, string? ActionId);
