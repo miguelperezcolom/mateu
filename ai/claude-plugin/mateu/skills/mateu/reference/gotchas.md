@@ -105,6 +105,13 @@ Read this before generating; each line is a trap and its fix.
 - **`Text` is HTML in its default container (`div`).** For data somebody typed or sent name another:
   `Text.builder().container(TextContainer.span).text(subject)`, or a `@PlainText` field.
 
+- **A tab in the address: `@Tab(value = "Commits", key = "commits")`** (and `Tab.key` in the fluent API). Without a
+  `key` a reload comes back to the first tab.
+
+- **An assistant or a chat is one `MessageList` with an `input`**: bubbles (`mine`), what a message holds
+  (`content`), its buttons (`actions`), `writing`, Stop, files. Its height, its scroll and the box at the bottom
+  are its own. The list of conversations goes in the app's menu, which folds on a phone.
+
 - **Text that is being written: one `@Action(sse = true)` returning a `Flux` of `new State(this)`**, with
   `Markdown` or `Text` showing `${state.answer}`. Emit `this` only when the structure changes. Do not chain an
   action that returns `UICommand.runAction` of itself: the browser cuts an identical request repeated a dozen

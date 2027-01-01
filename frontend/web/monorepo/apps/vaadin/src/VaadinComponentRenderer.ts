@@ -28,6 +28,9 @@ import type { HeaderIconButton, ToolbarButtonExtra } from "@infra/ui/renderers/C
 import type { ActionMenuSpec } from "@infra/ui/actionBar.ts"
 import { renderVaadinActionMenu } from "./renderers/actionMenu"
 import { renderButton as renderVaadinButton } from "./renderers/renderButton"
+import { isConversation, isMessageBox, renderConversation, renderMessageBox } from "@infra/ui/renderers/conversationRenderer.ts"
+import type MessageInput from "@mateu/shared/apiClients/dtos/componentmetadata/MessageInput"
+import type MessageList from "@mateu/shared/apiClients/dtos/componentmetadata/MessageList"
 import { renderMessageInput as renderVaadinMessageInput, renderMessageList as renderVaadinMessageList } from "./renderers/renderMessages"
 import { renderConfirmDialog as renderVaadinConfirmDialog } from "./renderers/renderConfirmDialog"
 import { renderVaadinFoldout } from "./renderers/renderVaadinFoldout"
@@ -61,8 +64,9 @@ const VAADIN_WIDGETS: Partial<Record<ComponentMetadataType, WidgetRenderer>> = {
     [ComponentMetadataType.AvatarGroup]: (_c, comp) => renderAvatarGroup(comp),
     [ComponentMetadataType.Card]: (c, comp, b, s, d, as, ad) => renderCard(c, comp, b, s, d, as, ad),
     [ComponentMetadataType.Button]: (_c, comp, _b, s, d, as, ad) => renderVaadinButton(comp, s, d, as, ad) as TemplateResult,
-    [ComponentMetadataType.MessageInput]: (_c, comp) => renderVaadinMessageInput(comp),
-    [ComponentMetadataType.MessageList]: (_c, comp) => renderVaadinMessageList(comp),
+    [ComponentMetadataType.MessageInput]: (_c, comp) => isMessageBox(comp.metadata as MessageInput) ? renderMessageBox(comp) : renderVaadinMessageInput(comp),
+    [ComponentMetadataType.MessageList]: (c, comp, b, s, d, as, ad) => isConversation(comp.metadata as MessageList)
+        ? renderConversation(c, comp, b, s, d, as, ad) : renderVaadinMessageList(comp),
     [ComponentMetadataType.ConfirmDialog]: (c, comp, b, s, d, as, ad) => renderVaadinConfirmDialog(c, comp, b, s, d, as, ad),
     // Layout subsystem (moved from the core switch — pixel-perfect vaadin-* layout elements)
     [ComponentMetadataType.FormLayout]: (c, comp, b, s, d, as, ad) => vLayouts.renderFormLayout(c, comp, b, s, d, as, ad),

@@ -52,6 +52,7 @@ explains it.
 | [Text](text/) | Styled text block |
 | [Markdown](markdown/) | Rendered Markdown content |
 | [Code](code/) | Code in colour, and the difference between two versions of it |
+| [MessageList](message-list/) | A conversation: messages, what each one holds, and the box to write in |
 | [BulletedList](bulleted-list/) | Plain bulleted list of texts |
 | [HeroSection](hero-section/) | Title band that opens a landing or welcome page |
 | [Image](image/) | Image from URL or data URI |

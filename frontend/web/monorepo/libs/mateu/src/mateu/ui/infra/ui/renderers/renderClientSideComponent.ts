@@ -21,9 +21,12 @@ import {
 import {renderAvatar, renderAvatarGroup} from "@infra/ui/renderers/avatarRenderer";
 import { renderVirtualList } from "@infra/ui/renderers/virtualRenderer";
 import { renderNeutralTable, gridRows } from "@infra/ui/renderers/neutralTableRenderer.ts";
+import { isConversation, isMessageBox, renderConversation, renderMessageBox } from "@infra/ui/renderers/conversationRenderer";
 import { renderMessageList } from "@infra/ui/renderers/messageListRenderer";
 import { renderContextMenu, renderMenuBar } from "@infra/ui/renderers/menuRenderer";
 import { customFieldRenderer } from "@infra/ui/renderers/customFieldRenderer";
+import type MessageInput from "@mateu/shared/apiClients/dtos/componentmetadata/MessageInput";
+import type MessageList from "@mateu/shared/apiClients/dtos/componentmetadata/MessageList";
 import { renderMessageInput } from "@infra/ui/renderers/messageInputRenderer";
 import { renderTooltip } from "@infra/ui/renderers/tooltipRenderer";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
@@ -316,8 +319,9 @@ export const RENDERERS: Record<SwitchRenderedType, (c: RenderContext) => Templat
     [ComponentMetadataType.Popover]: full(renderPopover),
     [ComponentMetadataType.CarouselLayout]: full(renderCarouselLayout),
     [ComponentMetadataType.Tooltip]: full(renderTooltip),
-    [ComponentMetadataType.MessageInput]: ({ component }) => renderMessageInput(component),
-    [ComponentMetadataType.MessageList]: ({ component }) => renderMessageList(component),
+    [ComponentMetadataType.MessageInput]: ({ component }) => isMessageBox(component.metadata as MessageInput) ? renderMessageBox(component) : renderMessageInput(component),
+    [ComponentMetadataType.MessageList]: ({ container, component, baseUrl, state, data, appState, appData }) => isConversation(component.metadata as MessageList)
+        ? renderConversation(container, component, baseUrl, state, data, appState, appData) : renderMessageList(component),
     [ComponentMetadataType.CustomField]: full(customFieldRenderer),
     [ComponentMetadataType.MenuBar]: ({ container, component, baseUrl, state, data }) => renderMenuBar(container, component, baseUrl, state, data),
     [ComponentMetadataType.Grid]: ({ component, state }) => renderNeutralTable(component, gridRows(component, state)),

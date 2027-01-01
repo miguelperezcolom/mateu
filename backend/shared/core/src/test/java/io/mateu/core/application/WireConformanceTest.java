@@ -3067,6 +3067,55 @@ class WireConformanceTest {
     }
   }
 
+  /** A conversation: whose each message is, what it holds, and the box to write the next one. */
+  @UI("/conformance/conversation")
+  @Title("Conversation")
+  public static class ConversationPage {
+    Component talk =
+        io.mateu.uidl.data.MessageList.builder()
+            .id("talk")
+            .emptyText("Ask me")
+            .items(
+                List.of(
+                    io.mateu.uidl.data.MessageListItem.builder()
+                        .id("q1")
+                        .text("Plan my week")
+                        .userName("You")
+                        .mine(true)
+                        .actions(List.of(new io.mateu.uidl.data.Button("Edit", "edit")))
+                        .build(),
+                    io.mateu.uidl.data.MessageListItem.builder()
+                        .text("${state.answer}")
+                        .userName("Assistant")
+                        .content(List.of(new io.mateu.uidl.data.Text("A chart")))
+                        .writing(true)
+                        .build()))
+            .input(
+                io.mateu.uidl.data.MessageInput.builder()
+                    .actionId("send")
+                    .placeholder("Ask")
+                    .attachments(true)
+                    .busy(true)
+                    .stopActionId("stop")
+                    .build())
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public Message send() {
+      return Message.success("ok");
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message stop() {
+      return Message.success("ok");
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message edit() {
+      return Message.success("ok");
+    }
+  }
+
   /** The option an application context selector starts with. */
   @UI("/conformance/app-context-default")
   @Title("Context default")
@@ -4038,6 +4087,7 @@ class WireConformanceTest {
           "dense-header-bulk-bar-refused",
           "bulk-bar-listing",
           "code",
+          "conversation",
           "app-context-default",
           "kanban-column-limit",
           "triggers",
@@ -4279,6 +4329,7 @@ class WireConformanceTest {
             DenseHeaderOrder.class,
             BulkBarBooks.class,
             CodePage.class,
+            ConversationPage.class,
             ContextDefaultApp.class,
             LimitedBoard.class,
             TriggersForm.class,

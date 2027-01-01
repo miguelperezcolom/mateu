@@ -65,7 +65,8 @@ final class OverlayComponentDispatcher {
       return mapMessageInputToDto(messageInput);
     }
     if (component instanceof MessageList messageList) {
-      return mapMessageListToDto(messageList);
+      return mapMessageListToDto(
+          messageList, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
     }
     if (component instanceof CustomField customField) {
       return mapCustomFieldToDto(

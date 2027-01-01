@@ -1,0 +1,73 @@
+{
+  "commands" : [ {
+    "data" : "Conversation",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "send"
+      }, {
+        "id" : "stop"
+      }, {
+        "id" : "edit"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "emptyText" : "Ask me",
+            "input" : {
+              "actionId" : "send",
+              "attachments" : true,
+              "busy" : true,
+              "placeholder" : "Ask",
+              "stopActionId" : "stop",
+              "type" : "MessageInput"
+            },
+            "items" : [ {
+              "actions" : [ {
+                "id" : "edit",
+                "metadata" : {
+                  "actionId" : "edit",
+                  "color" : "normal",
+                  "label" : "Edit",
+                  "type" : "Button"
+                },
+                "type" : "ClientSide"
+              } ],
+              "mine" : true,
+              "text" : "Plan my week",
+              "userName" : "You"
+            }, {
+              "content" : [ {
+                "metadata" : {
+                  "container" : "div",
+                  "text" : "A chart",
+                  "type" : "Text"
+                },
+                "type" : "ClientSide"
+              } ],
+              "text" : "${state.answer}",
+              "userName" : "Assistant",
+              "writing" : true
+            } ],
+            "type" : "MessageList"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Conversation page",
+          "pageType" : "form",
+          "title" : "Conversation",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}
