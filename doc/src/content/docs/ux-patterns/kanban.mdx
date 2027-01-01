@@ -83,7 +83,7 @@ Component board = Kanban.builder()
         .moveActionId("moveTask")
         .build();
 
-// a plain method: the board naming it is what advertises it
+@Action
 public Object moveTask(HttpRequest httpRequest) {
     var p = httpRequest.runActionRq().parameters();
     tasks.move((String) p.get("_cardId"), (String) p.get("_toColumnId"), ((Number) p.get("_toIndex")).intValue());

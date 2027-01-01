@@ -11,6 +11,7 @@
  * <mateu-unsupported>). marked + dompurify are lazy-loaded to stay out of the initial bundle.
  */
 import { dataHtmlPolicy, installDataHtmlHooks } from './sanitizePolicy'
+import { CODE_COLORS, CODE_COLORS_DARK, followTheme, highlighted, isOnDark, tokenStyles } from './codeHighlight'
 
 // HTMLElement does not exist under plain node (vitest); use a no-op base there so this module
 // stays importable from unit tests. The element is only defined when customElements exists.
@@ -58,11 +59,21 @@ export class MateuMarkdown extends Base {
         // which must survive sanitization; custom elements only from the allow-list (a
         // `<mateu-ux baseurl=…>` in an answer must not boot a client against another origin).
         installDataHtmlHooks(DOMPurify as never)
-        const html = codeLines(DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string)
+        const html = codeLines(DOMPurify.sanitize(taskMarks(await marked.parse(content)), dataHtmlPolicy()) as unknown as string)
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
         scrollableCodeBlocks(this)
+        void colouredCodeBlocks(this).then(any => {
+            this.#stopFollowing?.()
+            this.#stopFollowing = any && this.isConnected ? followTheme(() => this.#noteDark()) : undefined
+        })
         installStyles(this.getRootNode())
         this.#watchTables()
+    }
+
+    #stopFollowing: (() => void) | undefined
+
+    #noteDark() {
+        this.querySelectorAll('.mateu-md-coloured').forEach(block => block.toggleAttribute('data-dark', isOnDark(this)))
     }
 
     #tables: ResizeObserver | undefined
@@ -80,6 +91,7 @@ export class MateuMarkdown extends Base {
     }
 
     disconnectedCallback() {
+        this.#stopFollowing?.()
         this.#tables?.disconnect()
     }
 }
@@ -140,18 +152,22 @@ const installStyles = (root: Node): void => {
     const target = root as Document | ShadowRoot
     if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined') {
         const sheet = new CSSStyleSheet()
-        sheet.replaceSync(READING_STYLES + TABLE_STYLES)
+        sheet.replaceSync(READING_STYLES + TABLE_STYLES + CODE_STYLES)
         target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet]
         return
     }
     const style = document.createElement('style')
-    style.textContent = READING_STYLES + TABLE_STYLES
+    style.textContent = READING_STYLES + TABLE_STYLES + CODE_STYLES
     ;((target as Document).head ?? target).appendChild(style)
 }
 
 /** Marks the paragraphs that are nothing but one piece of code (sanitised HTML in and out). */
 export const codeLines = (html: string): string =>
     html.replace(/<p>(<code>[^<]*<\/code>)<\/p>/g, '<p class="mateu-md-code-line">$1</p>')
+
+/** A task list's boxes (`- [x] done`) as what they say: an input is not content, and the policy drops it. */
+export const taskMarks = (html: string): string =>
+    html.replace(/<input\b[^>]*\btype="checkbox"[^>]*>/g, (input) => /\bchecked\b/.test(input) ? '☑' : '☐')
 
 /** Puts every table in a box of its own that scrolls sideways; returns the boxes. */
 export const scrollableTables = (root: ParentNode): HTMLElement[] =>
@@ -195,6 +211,33 @@ export const scrollableCodeBlocks = (root: ParentNode): void => {
         pre.tabIndex = 0
     })
 }
+
+/** A fenced block that says its language gets its colours, once the highlighter is there. */
+export const colouredCodeBlocks = async (root: ParentNode): Promise<boolean> => {
+    const done = await Promise.all(Array.from(root.querySelectorAll<HTMLElement>('pre > code[class*="language-"]')).map(async (code) => {
+        const language = /language-(\S+)/.exec(code.className)?.[1]
+        const html = await highlighted(code.textContent ?? '', language)
+        if (html === undefined) return false
+        code.innerHTML = html // the library's own escaping: the text and its spans
+        code.parentElement!.classList.add('mateu-md-coloured')
+        return true
+    }))
+    return done.includes(true)
+}
+
+/** A coloured block looks like <mateu-code>. */
+export const CODE_STYLES = `
+mateu-markdown .mateu-md-coloured {
+    ${CODE_COLORS}
+    padding: .75rem 1rem;
+    border: 1px solid var(--mateu-code-line);
+    border-radius: var(--lumo-border-radius-m, 6px);
+    color: var(--mateu-code-text);
+    background: var(--mateu-code-background);
+}
+mateu-markdown .mateu-md-coloured > code { font: .8125rem/1.6 ui-monospace, Menlo, Consolas, monospace; color: inherit; background: none; padding: 0; }
+mateu-markdown .mateu-md-coloured[data-dark] { ${CODE_COLORS_DARK} }
+${tokenStyles('mateu-markdown .mateu-md-coloured')}`
 
 /**
  * The HTML with every image that would be FETCHED (not a `data:` one) turned into its alt text (S13):

@@ -1,0 +1,47 @@
+{
+  "commands" : [ {
+    "data" : "Code",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "comment"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "code" : "{\n  \"hotel\": \"${state.hotel} <b>\"\n}\n",
+            "fileName" : "src/rates.json",
+            "firstLine" : 41,
+            "lineActionId" : "comment",
+            "lineNumbers" : true,
+            "type" : "Code"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "before" : "rooms: 120\n",
+            "code" : "rooms: 125\n",
+            "language" : "yaml",
+            "type" : "Code",
+            "wrapLines" : true
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Code page",
+          "pageType" : "form",
+          "title" : "Code",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

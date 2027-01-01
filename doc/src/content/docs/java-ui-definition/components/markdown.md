@@ -55,6 +55,12 @@ String content = new String(
 var readme = Markdown.builder().markdown(content).build();
 ```
 
+## Code and task lists
+
+A fenced block that says its language gets its colours (` ```json `). For a whole file, line numbers, a Copy
+button or a difference use [`Code`](/java-ui-definition/components/code/). `- [ ]` and `- [x]` are drawn as
+boxes, which are not for ticking: that is a field's job.
+
 ## Tip
 
 When building help panels, release notes, or any user-facing rich content, `Markdown` is more maintainable than constructing nested `Text` components by hand.

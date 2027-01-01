@@ -1,0 +1,36 @@
+{
+  "commands" : [ {
+    "data" : "Board",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "columns" : [ {
+              "limit" : 1,
+              "title" : "Doing"
+            }, {
+              "title" : "Done"
+            } ],
+            "type" : "Kanban"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Limited board",
+          "pageType" : "form",
+          "title" : "Board",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

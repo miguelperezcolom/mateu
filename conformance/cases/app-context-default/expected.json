@@ -1,0 +1,45 @@
+{
+  "commands" : [ {
+    "data" : "Context default",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "metadata" : {
+        "contextSelectors" : [ {
+          "defaultValue" : "madrid",
+          "fieldName" : "city",
+          "label" : "City",
+          "options" : [ {
+            "label" : "Palma",
+            "value" : "palma"
+          }, {
+            "label" : "Madrid",
+            "value" : "madrid"
+          } ]
+        } ],
+        "homeConsumedRoute" : "/conformance/app-context-default",
+        "homeRoute" : "/conformance/app-context-default/home",
+        "layout" : "SINGLE_SLOT",
+        "menu" : [ {
+          "consumedRoute" : "/conformance/app-context-default",
+          "label" : "Home",
+          "path" : "/home",
+          "route" : "/conformance/app-context-default/home",
+          "uriPrefix" : "/conformance/app-context-default",
+          "visible" : true
+        } ],
+        "requiredCapabilities" : [ "context-selectors" ],
+        "rootRoute" : "/conformance/app-context-default",
+        "route" : "/conformance/app-context-default",
+        "title" : "Context default",
+        "totalMenuOptions" : 1,
+        "type" : "App",
+        "variant" : "TABS"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

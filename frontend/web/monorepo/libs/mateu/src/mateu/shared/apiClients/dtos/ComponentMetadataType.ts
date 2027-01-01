@@ -57,6 +57,7 @@ export enum ComponentMetadataType {
     Image = "Image",
     Map = "Map",
     Markdown = "Markdown",
+    Code = "Code",
     Notification = "Notification",
     ProgressBar = "ProgressBar",
     Popover = "Popover",

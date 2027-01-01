@@ -46,7 +46,8 @@ return Listing.builder()
     .build();
 ```
 
-Common components: `VerticalLayout`, `HorizontalLayout`, `Card`, `Badge`, `Text`, `Markdown`,
+Common components: `VerticalLayout`, `HorizontalLayout`, `Card`, `Badge`, `Text`, `Markdown`, `Code` (a file
+or a snippet in colour, `before` for a difference, `lineActionId` to comment a line),
 `Chart`, `Avatar`, `Form`, `Listing`, `PageView`, `MicroFrontend`, `Drawer`, `Dialog`, `Notice`,
 `EmptyState`, `Element` (any HTML/custom element). Catalogue: https://mateu.io/java-ui-definition/components/.
 

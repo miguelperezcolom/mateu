@@ -249,6 +249,9 @@ final class DisplayComponentDispatcher {
     if (component instanceof Image image) {
       return mapImageToDto(image);
     }
+    if (component instanceof io.mateu.uidl.data.Code code) {
+      return io.mateu.core.domain.out.fragmentmapper.mappers.CodeMapper.mapCodeToDto(code);
+    }
     if (component instanceof Markdown markdown) {
       return mapMarkdownToDto(markdown);
     }

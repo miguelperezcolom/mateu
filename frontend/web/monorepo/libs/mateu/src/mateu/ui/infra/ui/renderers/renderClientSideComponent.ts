@@ -42,6 +42,7 @@ import { renderDialog } from "@infra/ui/renderers/dialogRenderer";
 import { renderDrawer } from "@infra/ui/renderers/drawerRenderer";
 import { renderMicroFrontend } from "@infra/ui/renderers/microFrontendRenderer";
 import { renderMarkdown } from "@infra/ui/renderers/markdownRenderer";
+import { renderCode } from "@infra/ui/renderers/codeRenderer.ts";
 import { renderNotification } from "@infra/ui/renderers/notificationrenderer";
 import { renderProgressBar } from "@infra/ui/renderers/progressBarRenderer";
 import { renderPopover } from "@infra/ui/renderers/popoverRenderer";
@@ -308,6 +309,7 @@ export const RENDERERS: Record<SwitchRenderedType, (c: RenderContext) => Templat
     [ComponentMetadataType.Image]: ({ component, state, data }) => renderImage(component, state, data),
     [ComponentMetadataType.Map]: ({ component }) => renderMap(component),
     [ComponentMetadataType.Markdown]: ({ component }) => renderMarkdown(component),
+    [ComponentMetadataType.Code]: ({ component }) => renderCode(component),
     [ComponentMetadataType.MicroFrontend]: ({ component }) => renderMicroFrontend(component),
     [ComponentMetadataType.Notification]: ({ component }) => renderNotification(component),
     [ComponentMetadataType.ProgressBar]: ({ component, state }) => renderProgressBar(component, state),

@@ -3038,6 +3038,73 @@ class WireConformanceTest {
     }
   }
 
+  /** Code as it is written, and the difference between two versions of it. */
+  @UI("/conformance/code")
+  @Title("Code")
+  public static class CodePage {
+    Component file =
+        io.mateu.uidl.data.Code.builder()
+            .id("file")
+            .fileName("src/rates.json")
+            .code("{\n  \"hotel\": \"${state.hotel} <b>\"\n}\n")
+            .lineNumbers(true)
+            .firstLine(41)
+            .lineActionId("comment")
+            .build();
+
+    Component change =
+        io.mateu.uidl.data.Code.builder()
+            .id("change")
+            .language("yaml")
+            .before("rooms: 120\n")
+            .code("rooms: 125\n")
+            .wrapLines(true)
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public Message comment() {
+      return Message.success("ok");
+    }
+  }
+
+  /** The option an application context selector starts with. */
+  @UI("/conformance/app-context-default")
+  @Title("Context default")
+  public static class ContextDefaultApp {
+    public enum City {
+      palma,
+      madrid
+    }
+
+    @io.mateu.uidl.annotations.AppContext(defaultValue = "madrid")
+    City city;
+
+    @io.mateu.uidl.annotations.Menu String home = "/";
+  }
+
+  /** A board whose column says how many cards it should hold. */
+  @UI("/conformance/kanban-column-limit")
+  @Title("Board")
+  public static class LimitedBoard {
+    Component board =
+        io.mateu.uidl.data.Kanban.builder()
+            .id("board")
+            .columns(
+                List.of(
+                    io.mateu.uidl.data.KanbanColumn.builder()
+                        .id("doing")
+                        .title("Doing")
+                        .limit(1)
+                        .cards(List.of())
+                        .build(),
+                    io.mateu.uidl.data.KanbanColumn.builder()
+                        .id("done")
+                        .title("Done")
+                        .cards(List.of())
+                        .build()))
+            .build();
+  }
+
   /**
    * A plain listing whose bulk method declares no {@code @Label}: Java labels the button with the
    * bare method name (not humanised), in the listing's toolbar and in the page header's.
@@ -3872,6 +3939,9 @@ class WireConformanceTest {
           "dense-header-bulk-bar-action",
           "dense-header-bulk-bar-refused",
           "bulk-bar-listing",
+          "code",
+          "app-context-default",
+          "kanban-column-limit",
           "triggers",
           "field-help",
           "field-hints",
@@ -4105,6 +4175,9 @@ class WireConformanceTest {
             ActionTreePage.class,
             DenseHeaderOrder.class,
             BulkBarBooks.class,
+            CodePage.class,
+            ContextDefaultApp.class,
+            LimitedBoard.class,
             TriggersForm.class,
             FieldHelpForm.class,
             FieldActionsForm.class,
