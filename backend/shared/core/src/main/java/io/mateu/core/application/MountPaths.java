@@ -14,6 +14,35 @@ public final class MountPaths {
 
   private MountPaths() {}
 
+  /** How many parameters {@code path} declares: of two that fit an address, the fewest wins. */
+  public static int parameters(String path) {
+    int count = 0;
+    for (var segment : path.split("/")) {
+      if (segment.startsWith(":")) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /** Whether {@code address} is a concrete form of {@code pattern}, a path with parameters. */
+  public static boolean isAddressOf(String pattern, String address) {
+    return pattern != null
+        && address != null
+        && parameters(pattern) > 0
+        && RouteAnnotationMatcher.matches(address, pattern);
+  }
+
+  /** {@code address} without percent-encoding: what its parameters are worth. */
+  public static String decoded(String address) {
+    try {
+      return java.net.URLDecoder.decode(
+          address.replace("+", "%2B"), java.nio.charset.StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException malformed) {
+      return address;
+    }
+  }
+
   /** The mount the request was served by ({@code shop}), or {@code ""} for the root mount. */
   public static String mountOf(RunActionCommand command) {
     if (command == null) {

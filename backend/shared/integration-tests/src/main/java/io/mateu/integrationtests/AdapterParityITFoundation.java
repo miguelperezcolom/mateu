@@ -1238,6 +1238,102 @@ public class AdapterParityITFoundation {
     }
   }
 
+  /**
+   * {@code @UI("/rooms/:id")}: the page, its deep links and its actions live at the concrete
+   * address ({@code /rooms/7}), the field {@code id} takes the value, and the UIs at {@code
+   * /rooms/new} and {@code /rooms} keep answering their own paths. The fixtures are {@code
+   * RoomPage}, {@code NewRoom} and {@code Rooms}.
+   */
+  public void servesAUiWithAPathParameter(String roomPageType) {
+    var pages =
+        java.util.Map.of(
+            "/rooms/7", "/rooms/7",
+            "/rooms/7/some/link", "/rooms/7",
+            "/rooms/Jos%C3%A9", "/rooms/Jos%C3%A9",
+            "/rooms/ana.perez", "/rooms/ana.perez",
+            "/rooms/new", "/rooms/new",
+            "/rooms/new/some/link", "/rooms/new",
+            "/rooms", "/rooms");
+    pages.forEach(
+        (path, baseUrl) ->
+            given()
+                .urlEncodingEnabled(false)
+                .accept("text/html")
+                .when()
+                .get(path)
+                .then()
+                .statusCode(200)
+                .body(containsString("<mateu-ui baseUrl=\"" + baseUrl + "\"")));
+    // a file is no room
+    given()
+        .accept("text/html")
+        .when()
+        .get("/rooms/logo.png")
+        .then()
+        .body(not(containsString("/rooms/logo.png")));
+    // not a plain segment: never in a page (404, or a deep link of /rooms where it does not match)
+    for (String path : new String[] {"/rooms/a'b", "/rooms/a&b"}) {
+      given()
+          .urlEncodingEnabled(false)
+          .accept("text/html")
+          .when()
+          .get(path)
+          .then()
+          .body(not(containsString("baseUrl=\"/rooms/")));
+    }
+    given()
+        .when()
+        .get("/rooms/7/mateu/v3/pwa/sw.js")
+        .then()
+        .statusCode(200)
+        .header("Service-Worker-Allowed", equalTo("/rooms/7"));
+
+    for (String route : new String[] {"", "/some/link"}) {
+      assertRoom("/rooms/7", route, "One room", "\"id\":\"7\"");
+    }
+    assertRoom("/rooms/Jos%C3%A9", "", "One room", "\"id\":\"José\"");
+    assertRoom("/rooms/new", "", "A new room", "");
+    assertRoom("/rooms", "", "All the rooms", "");
+
+    // the action gets it from the address too, whatever the state brings
+    for (String operation : new String[] {"sync", "sse"}) {
+      given()
+          .contentType(ContentType.JSON)
+          .body(
+              "{\"route\": \"\", \"consumedRoute\": \"\", \"actionId\": \"open\","
+                  + " \"serverSideType\": \""
+                  + roomPageType
+                  + "\", \"componentState\": {}, \"parameters\": {}, \"appState\": {}}")
+          .when()
+          .post("/rooms/7/mateu/v3/" + operation + "/_no_route")
+          .then()
+          .statusCode(200)
+          .body(containsString("opened room 7"));
+    }
+  }
+
+  private static void assertRoom(String mount, String route, String title, String state) {
+    var body =
+        given()
+            .urlEncodingEnabled(false)
+            .contentType(ContentType.JSON)
+            .body(
+                "{\"route\": \""
+                    + route
+                    + "\", \"consumedRoute\": \"_empty\", \"actionId\": \"\","
+                    + " \"componentState\": {}, \"parameters\": {}, \"appState\": {}}")
+            .when()
+            .post(mount + "/mateu/v3/sync/_no_route")
+            .then()
+            .statusCode(200)
+            .extract()
+            .asByteArray();
+    var json = new String(body, java.nio.charset.StandardCharsets.UTF_8);
+    if (!json.contains(title) || !json.contains(state)) {
+      throw new AssertionError(mount + " + '" + route + "' answered " + json);
+    }
+  }
+
   /** A deep link under a UI answers that UI's index page. */
   public void answersDeepLinksWithTheIndex() {
     given()

@@ -25,7 +25,7 @@ import reactor.core.publisher.Mono;
 
 // No @CrossOrigin: cross-origin access is the opt-in mateu.cors.allowed-origins allow-list
 // (io.mateu.MateuCorsServerFilter), the same in every adapter.
-@Controller("${path}/mateu")
+@Controller("${mappedPath}/mateu")
 public class ${simpleClassName}MateuController implements MateuController {
 
     private final MateuService service;
@@ -63,7 +63,10 @@ public class ${simpleClassName}MateuController implements MateuController {
     // registration script and the default icons, under v3/pwa/.
     @io.micronaut.http.annotation.Get(value = "v3/pwa/{file}", produces = MediaType.ALL)
     public HttpResponse<byte[]> pwa(@PathVariable("file") String file,
-            @io.micronaut.http.annotation.Header("X-Forwarded-Prefix") @io.micronaut.core.annotation.Nullable String forwardedPrefix) {
+            @io.micronaut.http.annotation.Header("X-Forwarded-Prefix") @io.micronaut.core.annotation.Nullable String forwardedPrefix<#if mappedPath != path>, io.micronaut.http.HttpRequest<?> request</#if>) {
+<#if mappedPath != path>
+        var baseUrl = baseOf(request);
+</#if>
         // the manifest's scope and the worker's allowed scope are the PUBLIC ones
         var asset = io.mateu.core.infra.Pwa.asset(file, uiId, io.mateu.core.infra.PublicBase.of(io.mateu.core.infra.PublicBase.configuredContextPath(), forwardedPrefix) + baseUrl);
         if (asset == null) {
@@ -86,6 +89,9 @@ public class ${simpleClassName}MateuController implements MateuController {
         @Body @Nullable String body,
         HttpRequest<?> serverHttpRequest) throws Throwable {
         var rq = io.mateu.MicronautBodies.runActionRq(body);
+<#if mappedPath != path>
+        var baseUrl = baseOf(serverHttpRequest);
+</#if>
         var httpRequest = new MicronautHttpRequest(serverHttpRequest).storeRunActionRqDto(rq);
         httpRequest.setAttribute("uiId", uiId);
         httpRequest.setAttribute("baseUrl", baseUrl);
@@ -101,6 +107,9 @@ public class ${simpleClassName}MateuController implements MateuController {
         @Body @Nullable String body,
         HttpRequest<?> serverHttpRequest) throws Throwable {
         var rq = io.mateu.MicronautBodies.runActionRq(body);
+<#if mappedPath != path>
+        var baseUrl = baseOf(serverHttpRequest);
+</#if>
         var httpRequest = new MicronautHttpRequest(serverHttpRequest).storeRunActionRqDto(rq);
         httpRequest.setAttribute("uiId", uiId);
         httpRequest.setAttribute("baseUrl", baseUrl);
@@ -122,5 +131,16 @@ public class ${simpleClassName}MateuController implements MateuController {
                 io.micronaut.http.HttpStatus.valueOf(ClientErrorLog.handle(
                         body, user, remote == null ? null : remote.getHostString())));
     }
+<#if mappedPath != path>
+
+    // The address this request was sent to (/orders/7 for /orders/:id): the base url of its page.
+    private static String baseOf(io.micronaut.http.HttpRequest<?> request) {
+        var base = io.mateu.core.infra.MountAddress.of("${path?j_string}", request.getUri().getRawPath(), io.mateu.core.infra.PublicBase.configuredContextPath());
+        if (base == null) {
+            throw new io.micronaut.http.exceptions.HttpStatusException(io.micronaut.http.HttpStatus.NOT_FOUND, "Not found");
+        }
+        return base;
+    }
+</#if>
 
 }

@@ -177,15 +177,19 @@ public class RouteInstanceCreator {
     if (mount.length() <= 1 || !mount.startsWith("/")) {
       return Optional.empty();
     }
-    for (var resolver : routeResolvers) {
+    for (var resolver :
+        routeResolvers.stream()
+            .sorted(
+                DirectClassResolver.fewestParameters(
+                    mount, io.mateu.uidl.RouteConstants.NO_PARENT_ROUTE))
+            .toList()) {
       var pattern = resolver.matchingPattern(mount, io.mateu.uidl.RouteConstants.NO_PARENT_ROUTE);
       if (pattern.isPresent()) {
         var resolved =
             resolver.resolveRoute(
                 mount, io.mateu.uidl.RouteConstants.NO_PARENT_ROUTE, command.httpRequest());
         if (resolved != null) {
-          return Optional.of(
-              new ResolvedRoute(route, pattern.get().routeRegex().pattern(), resolved));
+          return Optional.of(new ResolvedRoute(route, pattern.get().route(), resolved));
         }
       }
     }

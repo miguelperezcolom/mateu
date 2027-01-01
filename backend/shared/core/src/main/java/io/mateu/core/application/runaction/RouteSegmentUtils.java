@@ -1,5 +1,6 @@
 package io.mateu.core.application.runaction;
 
+import io.mateu.core.application.MountPaths;
 import io.mateu.core.application.ResolvedRoute;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.ArrayList;
@@ -43,9 +44,10 @@ final class RouteSegmentUtils {
   static Map<String, Object> hydrationState(
       String className,
       Map<String, Object> data,
-      String route,
+      String relativeRoute,
       ResolvedRoute matchingRoute,
       HttpRequest httpRequest) {
+    var route = underItsMount(relativeRoute, matchingRoute, httpRequest);
     // of a page that embeds a list, what says whose list it is comes from the address (PageScope)
     io.mateu.core.domain.out.componentmapper.ScopeSeals.pageAt(
         className, addressOf(route, matchingRoute), httpRequest);
@@ -80,8 +82,45 @@ final class RouteSegmentUtils {
   /** The state an instance of {@code className} is hydrated from, with no route of its own. */
   static Map<String, Object> hydrationState(
       String className, Map<String, Object> data, HttpRequest httpRequest) {
+    // the address of a UI with parameters says them on every request, whatever its route
+    var type =
+        className == null
+            ? null
+            : io.mateu.core.application.security.WireTypes.loadWithoutInit(className);
+    var pattern = type == null ? null : io.mateu.core.application.RouteAnnotations.routeOf(type);
+    if (MountPaths.isAddressOf(pattern, baseUrlOf(httpRequest))) {
+      return hydrationState(className, data, "", new ResolvedRoute("", pattern, type), httpRequest);
+    }
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
     return guard == null ? data : guard.stateFor(className, data);
+  }
+
+  /**
+   * {@code route} as the declared path spells it. The route of a request is relative to the UI it
+   * was sent to, so for {@code @UI("/orders/:id")} the parameters are in the base url ({@code
+   * /orders/7}), not in the route.
+   */
+  private static String underItsMount(
+      String route, ResolvedRoute matchingRoute, HttpRequest httpRequest) {
+    var pattern = matchingRoute.pattern();
+    var baseUrl = baseUrlOf(httpRequest);
+    if (matchingRoute.entry() != null
+        || baseUrl == null
+        || route == null
+        || pattern == null
+        || MountPaths.parameters(pattern) == 0) {
+      return route;
+    }
+    if (MountPaths.isAddressOf(pattern, baseUrl)) {
+      return MountPaths.decoded(baseUrl);
+    }
+    return MountPaths.isAddressOf(pattern, baseUrl + route) ? baseUrl + route : route;
+  }
+
+  private static String baseUrlOf(HttpRequest httpRequest) {
+    return httpRequest != null && httpRequest.getAttribute("baseUrl") instanceof String baseUrl
+        ? baseUrl
+        : null;
   }
 
   /** What the address itself says: the path's parameters, and what the route table fixes. */

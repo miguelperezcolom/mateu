@@ -69,6 +69,19 @@ class ContextPathIT {
   }
 
   @Test
+  void aPathParameterIsReadBelowTheContextPath() {
+    for (String path : new String[] {"/crm/rooms/7", "/crm/rooms/7/some/link"}) {
+      given()
+          .accept("text/html")
+          .when()
+          .get(path)
+          .then()
+          .statusCode(200)
+          .body(containsString("<mateu-ui baseUrl=\"/crm/rooms/7\""));
+    }
+  }
+
+  @Test
   void theApiAndTheAssetsAnswerUnderTheContextPath() {
     given()
         .contentType(ContentType.JSON)

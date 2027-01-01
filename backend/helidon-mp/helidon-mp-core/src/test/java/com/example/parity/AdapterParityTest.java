@@ -123,6 +123,11 @@ class AdapterParityTest {
   }
 
   @Test
+  void servesAUiWithAPathParameter() {
+    contract.servesAUiWithAPathParameter("com.example.parity.RoomPage");
+  }
+
+  @Test
   void answersDeepLinksWithTheIndex() {
     contract.answersDeepLinksWithTheIndex();
   }
