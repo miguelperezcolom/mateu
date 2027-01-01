@@ -7,7 +7,7 @@ use crate::effect::{ActionError, Pending};
 use serde_json::{Value, json};
 use std::fs::{self, File};
 use std::io::{ErrorKind, Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -253,18 +253,36 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) 
     work()
 }
 
+// The work itself, for `blocking`.
+fn read_piece(mut file: &File) -> std::io::Result<Option<Vec<u8>>> {
+    let mut piece = vec![0; 64 * 1024];
+    let n = file.read(&mut piece)?;
+    piece.truncate(n);
+    Ok(Some(piece).filter(|p| !p.is_empty()))
+}
+fn start(folder: &Path, part: PathBuf) -> std::io::Result<(Half, File)> {
+    fs::create_dir_all(folder)?;
+    let out = File::create_new(&part)?;
+    Ok((Half(part), out))
+}
+fn finish(out: &File, half: &Half, path: &Path, said: &str) -> std::io::Result<()> {
+    out.sync_all()?;
+    fs::write(path.with_extension("json"), said)?;
+    fs::rename(&half.0, path)
+}
+fn opened(path: &Path) -> std::io::Result<(Value, File, u64)> {
+    let said = fs::read(path.with_extension("json")).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
+    let content = File::open(path)?;
+    let size = content.metadata()?.len();
+    Ok((said, content, size))
+}
+
 struct Pieces(Arc<File>);
 impl Chunks for Pieces {
     fn next(&mut self) -> Pending<'_, Option<Vec<u8>>> {
         let file = self.0.clone();
         Box::pin(async {
-            let read = blocking(move || {
-                let mut piece = vec![0; 64 * 1024];
-                (&*file).read(&mut piece).map(|n| {
-                    piece.truncate(n);
-                    Some(piece).filter(|p| !p.is_empty())
-                })
-            });
+            let read = blocking(move || read_piece(&file));
             Ok(read.await?)
         })
     }
@@ -279,24 +297,14 @@ impl FileStorage for LocalFiles {
             let id = format!("{}{}", random_id(), random_id());
             let (folder, path) = (self.folder.clone(), self.folder.join(&id));
             let part = path.with_extension("part");
-            let (half, mut out) = blocking(move || -> std::io::Result<_> {
-                fs::create_dir_all(folder)?;
-                let out = File::create_new(&part)?;
-                Ok((Half(part), out))
-            })
-            .await?;
+            let (half, mut out) = blocking(move || start(&folder, part)).await?;
             let mut size = 0;
             while let Some(piece) = file.content.next().await? {
                 size += piece.len() as u64;
                 out = blocking(move || out.write_all(&piece).map(|()| out)).await?;
             }
             let said = json!({"name": file.name, "contentType": file.content_type}).to_string();
-            blocking(move || -> std::io::Result<()> {
-                out.sync_all()?;
-                fs::write(path.with_extension("json"), said)?;
-                fs::rename(&half.0, &path)
-            })
-            .await?;
+            blocking(move || finish(&out, &half, &path, &said)).await?;
             Ok(StoredFile { id, name: Some(file.name), content_type: Some(file.content_type), size: Some(size), url: None })
         })
     }
@@ -305,13 +313,7 @@ impl FileStorage for LocalFiles {
             let Some(path) = self.path_of(id).filter(|_| self.address.is_some() && self.readable.as_ref().is_none_or(|may| may(id, request))) else {
                 return Ok(None);
             };
-            let (said, content, size) = blocking(move || -> std::io::Result<_> {
-                let said: Value = fs::read(path.with_extension("json")).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
-                let content = File::open(&path)?;
-                let size = content.metadata()?.len();
-                Ok((said, content, size))
-            })
-            .await?;
+            let (said, content, size) = blocking(move || opened(&path)).await?;
             let text = |name: &str, otherwise: &str| said[name].as_str().unwrap_or(otherwise).to_string();
             let (name, content_type) = (text("name", "file"), text("contentType", "application/octet-stream"));
             Ok(Some(OpenedFile { name, content_type, size: Some(size), content: Box::new(Pieces(Arc::new(content))) }))

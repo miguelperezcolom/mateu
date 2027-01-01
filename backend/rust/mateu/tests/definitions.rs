@@ -456,7 +456,8 @@ async fn a_button_keeps_its_shortcut_and_a_confirmation_it_answers_opens_over_th
 
 #[tokio::test]
 async fn a_declared_action_sends_its_modal_title() {
-    let page = "{type: Form, title: T, content: [{type: Button, label: Go, actionId: go}], actions: [{id: go, modalTitle: ' Sure? '}, {id: no, modalTitle: ' '}]}";
+    let page =
+        "{type: Form, title: T, content: [{type: Button, label: Go, actionId: go}], actions: [{id: go, modalTitle: ' Sure? '}, {id: no, modalTitle: ' '}]}";
     let folder = Folder::with("modal-title", &[("routes.yaml", "routes:\n  - {route: ask, layout: ask.yaml}\n"), ("ask.yaml", page)]);
     let mateu = folder.server().build().unwrap();
     let wire = ask(&mateu, &RequestContext::default(), json!({"route": "/ask"})).await.unwrap().to_string();

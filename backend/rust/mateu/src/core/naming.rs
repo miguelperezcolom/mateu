@@ -8,9 +8,7 @@ fn capital(text: &str) -> String {
 /// A version or a code (`V2`, `S3`) keeps its capital, as Java's Humanizer keeps it.
 fn is_code(text: &[char]) -> bool {
     let digits = text.iter().skip(1).take_while(|c| c.is_ascii_digit()).count();
-    text.first().is_some_and(char::is_ascii_uppercase)
-        && digits > 0
-        && !text.get(1 + digits).is_some_and(char::is_ascii_lowercase)
+    text.first().is_some_and(char::is_ascii_uppercase) && digits > 0 && !text.get(1 + digits).is_some_and(char::is_ascii_lowercase)
 }
 
 /// A number is a word of its own after a word (`line1`), not after a single letter (`V2`).
