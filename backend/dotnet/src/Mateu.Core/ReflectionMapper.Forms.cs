@@ -89,7 +89,7 @@ internal sealed partial class ReflectionMapper
             // A record's view is a detail page (Java's crud view answers "detail"); the crud's own
             // type (collection) describes its listing, not its records.
             PageType = mode == "view" ? "detail" : "form",
-            ConfirmOnNavigationIfDirty = mode != "view",
+            ConfirmOnNavigationIfDirty = mode != "view" || element.Find<ConfirmOnNavigationIfDirtyAttribute>() != null,
         };
     }
 

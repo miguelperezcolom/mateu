@@ -216,7 +216,7 @@ public State validate() {
 
 `new State(this)` sends the field values only. When the action changes something that is *built* from
 them — a `Callable<Component>` field, a description, whether a field is read-only — return `this`: the
-whole screen is drawn again.
+whole screen is drawn again, and it loads again: an `OnLoad` trigger runs once more.
 
 `State(this)` pushes the current ViewModel state back to the frontend, refreshing all form fields.
 

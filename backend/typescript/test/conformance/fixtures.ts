@@ -2,6 +2,7 @@
 // fixtures (same routes, fields, declarations). Class names match the other ports' (the page's
 // `pageTitle` is the class name humanized).
 import {
+  confirmOnNavigationIfDirty,
   multiline,
   banner,
   date,
@@ -672,6 +673,7 @@ enum ProductStatus {
   Discontinued = "Discontinued",
 }
 
+@confirmOnNavigationIfDirty()
 class Product {
   id = "";
   name = "";

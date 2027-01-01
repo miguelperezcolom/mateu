@@ -76,7 +76,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
       rules: handler.mapper.mapRules(modelType, model),
       pageWidth: classMarker<string>(modelType, "pageWidth") ?? classMarker<string>(cls, "pageWidth"),
       pageType: editing ? "form" : "detail",
-      confirmOnNavigationIfDirty: editing || undefined,
+      confirmOnNavigationIfDirty: editing || classMarker<boolean>(modelType, "confirmDirty") || undefined,
       validations: clientValidations(handler.mapper, modelType, model),
     });
     return handler.fragmentResponse(title, component, rq, handler.lookupLabels(modelType, model));

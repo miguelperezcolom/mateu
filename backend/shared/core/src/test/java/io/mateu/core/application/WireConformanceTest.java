@@ -2907,6 +2907,7 @@ class WireConformanceTest {
    * The starters' Product: an id, a text, a number and an enum — and, like the starters', a {@code
    * toString()} that names the record, so its record pages are titled after it in every port.
    */
+  @io.mateu.uidl.annotations.ConfirmOnNavigationIfDirty
   public record Product(String id, String name, double price, ProductStatus status)
       implements io.mateu.uidl.interfaces.Identifiable {
     @Override

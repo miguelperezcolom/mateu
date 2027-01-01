@@ -306,7 +306,7 @@ impl<'a> Served<'a> {
             "type": "ServerSide", "id": if form.in_drawer { DRAWER_FORM.into() } else { new_id() }, "serverSideType": self.meta.name, "route": self.route_of(form), "children": [page],
             "style": FULL_WIDTH, "initialData": initial, "actions": actions, "triggers": [], "rules": drawing.rules(record),
             "pageWidth": meta.page_width.as_ref().or(self.meta.page_width.as_ref()), "pageType": if viewing { "detail" } else { "form" },
-            "confirmOnNavigationIfDirty": on(!viewing), "validations": if viewing { vec![] } else { drawing.client_validations(record) },
+            "confirmOnNavigationIfDirty": on(!viewing || meta.confirm_on_navigation_if_dirty), "validations": if viewing { vec![] } else { drawing.client_validations(record) },
         }));
         let labels = drawing.lookup_labels(record);
         if form.in_drawer {

@@ -69,7 +69,8 @@ Read this before generating; each line is a trap and its fix.
 
 - **`new State(this)` sends values; `this` draws the screen again.** A `Callable<Component>` or
   `Component` field, a description or a read-only state that depends on what the action changed stays
-  as it was with `new State(this)`: return `this` (or `List.of(new Message("…"), this)`).
+  as it was with `new State(this)`: return `this` (or `List.of(new Message("…"), this)`). The screen then
+  loads again: its `OnLoad` action runs too, so it must not read over what the person is typing.
 
 - **A component tree of your own inside a `Drawer` / `Dialog` is passed as it is; a class with fields
   (a form) goes in `new ModelViewComponent(new MyForm())`.**

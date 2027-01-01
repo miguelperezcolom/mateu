@@ -657,6 +657,7 @@ public class AccessAnnotations
 public enum ProductStatus { Available, OutOfStock, Discontinued }
 
 // The starters' Product: an id, a text, a number and an enum.
+[ConfirmOnNavigationIfDirty]
 public class Product
 {
     public string Id { get; set; } = "";

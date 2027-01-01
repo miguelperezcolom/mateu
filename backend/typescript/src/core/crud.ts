@@ -751,7 +751,7 @@ export class CrudMapper {
         rules: m.mapRules(element, entity),
         pageWidth: classMarker<string>(element, "pageWidth") ?? classMarker<string>(crudType, "pageWidth"),
         pageType: mode === "view" ? "detail" : "form",
-        confirmOnNavigationIfDirty: mode !== "view" || undefined,
+        confirmOnNavigationIfDirty: mode !== "view" || classMarker<boolean>(element, "confirmDirty") || undefined,
         validations: clientValidations(m, element, entity, mode === "view"),
       });
     });

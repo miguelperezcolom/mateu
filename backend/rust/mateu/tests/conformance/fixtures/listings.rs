@@ -72,7 +72,7 @@ enum ProductStatus {
     Discontinued,
 }
 
-#[model]
+#[model(confirm_on_navigation_if_dirty)]
 #[derive(Default)]
 struct Product {
     id: String,

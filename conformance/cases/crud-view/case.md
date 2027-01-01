@@ -15,3 +15,6 @@ title — window title included — is "Espresso machine", marked `titleIsText` 
 text). A type that does not name itself (no override, or a generated record/dataclass dump) keeps
 the class name; that half is pinned by each port's own title tests. `crud-new` ("New product") and
 `crud-edit` pin the same rule.
+
+The record's class asks before leaving with unsaved changes (`@ConfirmOnNavigationIfDirty`): its page says so
+(`confirmOnNavigationIfDirty: true`) in view mode too, where a page with fields or a matrix of its own can be typed in.

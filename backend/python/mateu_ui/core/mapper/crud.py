@@ -977,7 +977,7 @@ class CrudMapperMixin(MixinBase):
             page_type=form_page_type,
             # a create/edit form guards its unsaved changes, like Java's CRUD forms (the dirty
             # guard is automatic there): leaving it half-typed asked nothing
-            confirm_on_navigation_if_dirty=mode != "view",
+            confirm_on_navigation_if_dirty=mode != "view" or bool(class_flag(element, "__mateu_confirm_dirty__", False)),
             validations=client_validations(self, element, entity, read_only=mode == "view"),
         )
 

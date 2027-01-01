@@ -24,6 +24,7 @@ from mateu_ui.core.errors import error_increment, new_correlation_id  # noqa: E4
 from mateu_ui.core.rest_source_registry import RestSourceRegistry  # noqa: E402
 from mateu_ui.uidl import Section, Timestamp, kpi, overline, subtitle, title, ui  # noqa: E402
 from mateu_ui.uidl import ColorScheme, page_size  # noqa: E402
+from mateu_ui.uidl import confirm_on_navigation_if_dirty  # noqa: E402
 from mateu_ui.uidl import Bar  # noqa: E402
 from typing import Annotated  # noqa: E402
 from datetime import date, datetime  # noqa: E402
@@ -1029,6 +1030,7 @@ class ProductStatus(Enum):
     Discontinued = "Discontinued"
 
 
+@confirm_on_navigation_if_dirty
 class Product:
     """The starters' Product: an id, a text, a number and an enum — and, like the starters', a
     ``__str__`` that names the record, so its record pages are titled after it in every port."""

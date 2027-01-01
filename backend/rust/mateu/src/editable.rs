@@ -225,7 +225,7 @@ impl Page<'_> {
             "children": [head.children(drawing.form_cards(record, !editing)).done()], "style": "width: 100%;",
             "initialData": drawing.state_of(record), "actions": actions, "triggers": [], "rules": drawing.rules(record),
             "pageWidth": meta.page_width.as_ref().or(self.owner.page_width.as_ref()), "pageType": if editing { "form" } else { "detail" },
-            "confirmOnNavigationIfDirty": on(editing), "validations": drawing.client_validations(record),
+            "confirmOnNavigationIfDirty": on(editing || meta.confirm_on_navigation_if_dirty), "validations": drawing.client_validations(record),
         }));
         Ok(drawing.fragment(record, Value::from(component), self.exchange.rq))
     }
