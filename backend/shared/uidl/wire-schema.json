@@ -4432,6 +4432,18 @@
         },
         "actionId" : {
           "type" : "string"
+        },
+        "attachments" : {
+          "type" : "boolean"
+        },
+        "busy" : {
+          "type" : "boolean"
+        },
+        "placeholder" : {
+          "type" : "string"
+        },
+        "stopActionId" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]
@@ -4441,6 +4453,12 @@
       "properties" : {
         "type" : {
           "const" : "MessageList"
+        },
+        "emptyText" : {
+          "type" : "string"
+        },
+        "input" : {
+          "$ref" : "#/$defs/MessageInputDto"
         },
         "items" : {
           "type" : "array",
@@ -4454,6 +4472,24 @@
     "MessageListItemDto" : {
       "type" : "object",
       "properties" : {
+        "actions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ComponentDto"
+          }
+        },
+        "content" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ComponentDto"
+          }
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "mine" : {
+          "type" : "boolean"
+        },
         "text" : {
           "type" : "string"
         },
@@ -4471,6 +4507,9 @@
         },
         "userName" : {
           "type" : "string"
+        },
+        "writing" : {
+          "type" : "boolean"
         }
       }
     },

@@ -1457,20 +1457,31 @@ export interface MessageDto {
 export interface MessageInputDto {
   type: "MessageInput";
   actionId?: string;
+  attachments?: boolean;
+  busy?: boolean;
+  placeholder?: string;
+  stopActionId?: string;
 }
 
 export interface MessageListDto {
   type: "MessageList";
+  emptyText?: string;
+  input?: MessageInputDto;
   items?: Array<MessageListItemDto>;
 }
 
 export interface MessageListItemDto {
+  actions?: Array<ComponentDto>;
+  content?: Array<ComponentDto>;
+  id?: string;
+  mine?: boolean;
   text?: string;
   time?: string;
   userAbbr?: string;
   userColorIndex?: number;
   userImg?: string;
   userName?: string;
+  writing?: boolean;
 }
 
 export type MessagePersistenceDto = "toast" | "sticky" | "inbox";

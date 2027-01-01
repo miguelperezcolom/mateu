@@ -284,6 +284,9 @@
     "AppContextSelectorDto" : {
       "type" : "object",
       "properties" : {
+        "defaultValue" : {
+          "description" : "Any JSON value."
+        },
         "fieldName" : {
           "type" : "string"
         },
@@ -1358,6 +1361,39 @@
       },
       "required" : [ "type" ]
     },
+    "CodeDto" : {
+      "type" : "object",
+      "properties" : {
+        "type" : {
+          "const" : "Code"
+        },
+        "before" : {
+          "type" : "string"
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "fileName" : {
+          "type" : "string"
+        },
+        "firstLine" : {
+          "type" : "integer"
+        },
+        "language" : {
+          "type" : "string"
+        },
+        "lineActionId" : {
+          "type" : "string"
+        },
+        "lineNumbers" : {
+          "type" : "boolean"
+        },
+        "wrapLines" : {
+          "type" : "boolean"
+        }
+      },
+      "required" : [ "type" ]
+    },
     "CommentDto" : {
       "type" : "object",
       "properties" : {
@@ -1499,6 +1535,8 @@
         "$ref" : "#/$defs/ChatDto"
       }, {
         "$ref" : "#/$defs/ChecklistDto"
+      }, {
+        "$ref" : "#/$defs/CodeDto"
       }, {
         "$ref" : "#/$defs/CommentThreadDto"
       }, {
@@ -3581,6 +3619,9 @@
         "id" : {
           "type" : "string"
         },
+        "limit" : {
+          "type" : "integer"
+        },
         "title" : {
           "type" : "string"
         }
@@ -4391,6 +4432,18 @@
         },
         "actionId" : {
           "type" : "string"
+        },
+        "attachments" : {
+          "type" : "boolean"
+        },
+        "busy" : {
+          "type" : "boolean"
+        },
+        "placeholder" : {
+          "type" : "string"
+        },
+        "stopActionId" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]
@@ -4400,6 +4453,12 @@
       "properties" : {
         "type" : {
           "const" : "MessageList"
+        },
+        "emptyText" : {
+          "type" : "string"
+        },
+        "input" : {
+          "$ref" : "#/$defs/MessageInputDto"
         },
         "items" : {
           "type" : "array",
@@ -4413,6 +4472,24 @@
     "MessageListItemDto" : {
       "type" : "object",
       "properties" : {
+        "actions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ComponentDto"
+          }
+        },
+        "content" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ComponentDto"
+          }
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "mine" : {
+          "type" : "boolean"
+        },
         "text" : {
           "type" : "string"
         },
@@ -4430,6 +4507,9 @@
         },
         "userName" : {
           "type" : "string"
+        },
+        "writing" : {
+          "type" : "boolean"
         }
       }
     },

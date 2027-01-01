@@ -637,6 +637,37 @@
       "type" : "list of ChecklistItem"
     } ]
   }, {
+    "type" : "Code",
+    "description" : "A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button.",
+    "attributes" : [ {
+      "name" : "id",
+      "type" : "string"
+    }, {
+      "name" : "code",
+      "type" : "string"
+    }, {
+      "name" : "language",
+      "type" : "string"
+    }, {
+      "name" : "fileName",
+      "type" : "string"
+    }, {
+      "name" : "before",
+      "type" : "string"
+    }, {
+      "name" : "lineNumbers",
+      "type" : "boolean"
+    }, {
+      "name" : "firstLine",
+      "type" : "integer"
+    }, {
+      "name" : "wrapLines",
+      "type" : "boolean"
+    }, {
+      "name" : "lineActionId",
+      "type" : "string"
+    } ]
+  }, {
     "type" : "CommentThread",
     "description" : "A read-only discussion thread: a list of Comments, each with an author, text, timestamp and nested `replies`.",
     "attributes" : [ {
@@ -802,6 +833,9 @@
     "type" : "CustomField",
     "description" : "A form field slot that holds an arbitrary component with a label.",
     "attributes" : [ {
+      "name" : "id",
+      "type" : "string"
+    }, {
       "name" : "label",
       "type" : "string"
     }, {
@@ -2143,23 +2177,41 @@
     } ]
   }, {
     "type" : "MessageInput",
-    "description" : "A chat-style message input.",
+    "description" : "Where a message is written.",
     "attributes" : [ {
       "name" : "id",
       "type" : "string"
     }, {
       "name" : "actionId",
       "type" : "string"
+    }, {
+      "name" : "placeholder",
+      "type" : "string"
+    }, {
+      "name" : "attachments",
+      "type" : "boolean"
+    }, {
+      "name" : "busy",
+      "type" : "boolean"
+    }, {
+      "name" : "stopActionId",
+      "type" : "string"
     } ]
   }, {
     "type" : "MessageList",
-    "description" : "A read-only chat-style list of MessageListItems (the Vaadin message list).",
+    "description" : "A conversation: a list of MessageListItems.",
     "attributes" : [ {
       "name" : "id",
       "type" : "string"
     }, {
       "name" : "items",
       "type" : "list of MessageListItem"
+    }, {
+      "name" : "input",
+      "type" : "Component"
+    }, {
+      "name" : "emptyText",
+      "type" : "string"
     } ]
   }, {
     "type" : "Meter",

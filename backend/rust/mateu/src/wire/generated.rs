@@ -1603,19 +1603,30 @@ wire_object! { MessageDto {
 
 wire_object! { MessageInputDto "MessageInput" {
     action_id "actionId": String,
+    attachments "attachments": bool,
+    busy "busy": bool,
+    placeholder "placeholder": String,
+    stop_action_id "stopActionId": String,
 } }
 
 wire_object! { MessageListDto "MessageList" {
+    empty_text "emptyText": String,
+    input "input": Box<MessageInputDto>,
     items "items": Vec<MessageListItemDto>,
 } }
 
 wire_object! { MessageListItemDto {
+    actions "actions": Vec<ComponentDto>,
+    content "content": Vec<ComponentDto>,
+    id "id": String,
+    mine "mine": bool,
     text "text": String,
     time "time": String,
     user_abbr "userAbbr": String,
     user_color_index "userColorIndex": i64,
     user_img "userImg": String,
     user_name "userName": String,
+    writing "writing": bool,
 } }
 
 wire_enum! { MessagePersistenceDto {
