@@ -12,3 +12,13 @@
 /* a dialog or drawer sits above the floating buttons (30) and the assistant panel (40) */
 [class*="Dialog-Backdrop"] { z-index: 50; }
 .mateu-overlay__head--drag { cursor: move; user-select: none; }
+/* a long form in a dialog or drawer: the body scrolls, the form's own buttons stay at its foot (the
+   negative margin covers the body's bottom padding, where the content would show through) */
+.mateu-overlay .mateu-page-buttons {
+  position: sticky; bottom: calc(-1 * var(--base-size-16)); z-index: 2;
+  margin-bottom: calc(-1 * var(--base-size-16)); padding-bottom: var(--base-size-16);
+  background: var(--overlay-bgColor, var(--bgColor-default));
+}
+/* Primer: the region around the body is what scrolls; the body's own overflow would hold the buttons */
+.mateu-overlay [class*="Dialog-Body"]:has(.mateu-page-buttons) { overflow: visible; }
+.mateu-overlay [class*="Dialog-Body"] .mateu-page-buttons { bottom: 0; }
