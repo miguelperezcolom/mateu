@@ -660,13 +660,20 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install the package
         run: pip install "./backend/python[dev,all]"
+      # every interpreter runs every test; the coverage — which multiplies the time by ten before
+      # Python 3.14 and says the same on each of them — is measured on one
+      - name: Tests
+        if: matrix.python-version != '3.13'
+        run: cd backend/python && python -m pytest -q -p no:cacheprovider tests/
       - name: Tests (with the coverage floor of pyproject's [tool.coverage.report])
+        if: matrix.python-version == '3.13'
         run: |
           cd backend/python
           python -m coverage run -m pytest -q -p no:cacheprovider tests/
           python -m coverage report
       # coverage.py's fail_under is lines+branches COMBINED; gate each one on its own floor too
       - name: Line and branch coverage floors (pyproject's [tool.mateu.coverage])
+        if: matrix.python-version == '3.13'
         run: |
           cd backend/python
           python -m coverage json -q -o "$RUNNER_TEMP/python-coverage.json"
