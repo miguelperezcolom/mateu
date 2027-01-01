@@ -206,6 +206,15 @@ test('dirty tracking: edits mark dirty, MarkAsClean clears, discarding actions a
   assert.deepEqual(changes, [true, false, true, false]);
 });
 
+test('the Focus command asks for the focus of its field; one without a field does nothing', async () => {
+  const { c } = harness([fragment(ssc())]);
+  await c.initialLoad('/orders');
+  c.applyIncrement({ commands: [{ type: 'Focus', data: null }] });
+  assert.equal(c.focusAsked, false);
+  c.applyIncrement({ commands: [{ type: 'Focus', data: 'amount' }] });
+  assert.equal(c.focusAsked, true);
+});
+
 test('messages: toasts with duration and an Undo that runs the reverse action', async () => {
   const { c, calls, notes } = harness([{}]);
   c.applyIncrement({

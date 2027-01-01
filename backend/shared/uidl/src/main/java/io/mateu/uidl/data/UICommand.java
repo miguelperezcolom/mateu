@@ -91,6 +91,17 @@ public record UICommand(UICommandType type, Object data) {
     return new UICommand(UICommandType.Announce, new Announcement(text, false));
   }
 
+  /**
+   * Moves the focus to a field (its id: {@code "amount"}) or to any component with that id, and
+   * brings it into view: the next field of a point of sale, the row the keyboard just moved to, the
+   * section an action filled. What cannot take the focus is only brought into view. It opens the
+   * tab or panel the target is in; an id that is not on screen does nothing.
+   */
+  @Experimental("focus from the server (since 3.13)")
+  public static UICommand focus(String targetId) {
+    return new UICommand(UICommandType.Focus, targetId);
+  }
+
   /** Like {@link #announce(String)}, through the ASSERTIVE region (interrupts — errors only). */
   @Experimental("screen-reader announcements (since 3.0)")
   public static UICommand announceAssertive(String text) {

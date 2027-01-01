@@ -34,6 +34,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 ## Field meaning & presentation
 | Annotation | Use |
 |---|---|
+| `@AllowCustomValue` | with `@Stereotype(combobox)`: what is typed is a value too; on `List<String>`, one element per Enter (recipients, tags) |
 | `@Stereotype(FieldStereotype.X)` | override the control (textarea, email, password, money, badge, uploadableImage, …) |
 | `@Label`, `@Help`, `@Icon` | label / tooltip / icon |
 | `@LinkTo("/customers/${state.customerId}")` | navigation icon at the right of the field; href/title interpolate live against state (icon, title, target attrs; programmatic alternative: `LinkSupplier` returning `NavLink`) |

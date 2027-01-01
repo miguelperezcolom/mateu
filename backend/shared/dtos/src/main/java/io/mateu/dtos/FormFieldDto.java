@@ -87,7 +87,10 @@ public record FormFieldDto(
         boolean foldsToChip,
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
-        java.util.Map<String, String> tones)
+        java.util.Map<String, String> tones,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean allowCustomValue)
     implements ComponentMetadataDto {
 
   public FormFieldDto {

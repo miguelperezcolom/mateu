@@ -881,6 +881,7 @@ export interface FormEditorDto {
 
 export interface FormFieldDto {
   type: "FormField";
+  allowCustomValue?: boolean;
   attributes?: Array<PairDto>;
   autocomplete?: string;
   autofocus?: boolean;
@@ -2149,7 +2150,7 @@ export interface UICommandDto {
   type?: UICommandTypeDto;
 }
 
-export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted" | "Flow";
+export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted" | "Focus" | "Flow";
 
 export type UIFragmentActionDto = "Add" | "Replace" | "ReplaceKeepData";
 

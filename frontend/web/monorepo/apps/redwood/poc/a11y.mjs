@@ -485,6 +485,24 @@ export async function showFieldErrors(fieldIds, fallbackMessage, opts = {}) {
 }
 
 /**
+ * The server's `Focus` command: the field (`data-field-id`) or the element with that id takes the focus and
+ * comes into view, once the answer that may be drawing it is on screen. A drawer's / dialog's own first.
+ */
+export function focusTargetSoon(id, framesLeft = 30) {
+  if (typeof requestAnimationFrame === 'undefined' || typeof document === 'undefined') return
+  requestAnimationFrame(() => {
+    const el = fieldElementsOf(id, true)[0] || fieldElementsOf(id, false)[0] || document.getElementById(String(id))
+    if (!el) {
+      if (framesLeft > 0) focusTargetSoon(id, framesLeft - 1)
+      return
+    }
+    try { el.scrollIntoView({ block: 'nearest' }) } catch (ignored) { /* jsdom */ }
+    const control = el.querySelector && el.querySelector('input, textarea, select, button, [tabindex="0"]')
+    try { (control || el).focus({ preventScroll: true }) } catch (ignored) { /* no box */ }
+  })
+}
+
+/**
  * showFieldErrors once what the answer re-drew is on screen: VB binds asynchronously, so marks set
  * right away land on the old elements and are lost when they are replaced. Waits a few frames,
  * then marks; tries again while no field is found yet.

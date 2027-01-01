@@ -69,6 +69,14 @@ test('A1: applyDomEffects says each announcement through the live region of its 
   assert.deepEqual(said, [['Draft saved', 'polite'], ['Failed', 'assertive']])
 })
 
+test('A1: the Focus command sends the user to a field, the last one asked for', () => {
+  const { effects } = reduceContexts({ contexts: {}, stack: [] }, { commands: [{ type: 'Focus', data: 'amount' }, { type: 'Focus', data: null }], messages: [], fragments: [] })
+  assert.equal(effects.focus, 'amount')
+  const sent = []
+  applyDomEffects(effects, null, { mateuFocusTarget: (id) => sent.push(id) })
+  assert.deepEqual(sent, ['amount'])
+})
+
 // ── A2 record/context switcher ────────────────────────────────────────────────────────────
 
 const SWITCHER = {

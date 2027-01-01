@@ -2000,6 +2000,13 @@ export class MateuViewController {
         if (change) announceLive(change, false);
         break;
       }
+      case 'Focus':
+        // the field the server sends the user to (UICommand.focus), drawn anew by the publish
+        if (typeof cmdData === 'string' && cmdData) {
+          this.requestFocus(cmdData);
+          this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
+        }
+        break;
       case 'Announce': {
         // Tell assistive tech what happened (the Redwood `announcement` slot). Draws nothing.
         const text = typeof cmdData === 'string' ? cmdData : str((cmdData as Json)?.['text']);

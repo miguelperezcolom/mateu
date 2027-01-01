@@ -29,6 +29,7 @@ import { registerRemoteMenuRetry } from "@infra/ui/remoteMenuRetry.ts";
 import { announce } from "@infra/a11y/announcer.ts";
 import { fragmentIsCurrent } from "@infra/ui/callbackTokenGuard.ts";
 import { resolveSafeUrl, safeNavigate } from '@infra/ui/safeNavigate.ts'
+import { focusTarget } from '@infra/a11y/focusTarget.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
 import { ConnectionScope } from '@infra/ui/connectionScope.ts'
 import { setRemoteRestSources, trackRemoteCatalogues } from '@infra/http/restSourceCatalogue.ts'
@@ -275,6 +276,10 @@ export default abstract class ConnectedElement extends LitElement {
             // for a screen-reader user, when nothing on screen takes focus. Draws nothing.
             const data = command.data as { text?: string, assertive?: boolean } | undefined
             if (data?.text) announce(data.text, { politeness: data.assertive ? 'assertive' : 'polite' })
+        }
+        if ('Focus' == command.type && typeof command.data === 'string' && command.data) {
+            // the field or component the server sends the user to (UICommand.focus)
+            focusTarget(() => this.renderRoot as ParentNode, command.data)
         }
         if ('UpdateHeaderValue' == command.type) {
             // a live header value (the business date…): this tab, and the others through storage

@@ -1023,6 +1023,7 @@ wire_object! { FormEditorDto "FormEditor" {
 } }
 
 wire_object! { FormFieldDto "FormField" {
+    allow_custom_value "allowCustomValue": bool,
     attributes "attributes": Vec<PairDto>,
     autocomplete "autocomplete": String,
     autofocus "autofocus": bool,
@@ -2372,6 +2373,7 @@ wire_enum! { UICommandTypeDto {
     PresenceChanged = "PresenceChanged",
     StepUpRequired = "StepUpRequired",
     MatrixEditsAccepted = "MatrixEditsAccepted",
+    Focus = "Focus",
     Flow = "Flow",
 } }
 

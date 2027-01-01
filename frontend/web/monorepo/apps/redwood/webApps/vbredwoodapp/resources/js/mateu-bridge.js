@@ -17629,6 +17629,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           if (d.id) effects.headerValues.push({ id: String(d.id), value: d.value == null ? '' : String(d.value) })
           break
         }
+        case 'Focus':
+          // the field or component the server sends the user to (UICommand.focus)
+          if (typeof c.data === 'string' && c.data) effects.focus = c.data
+          break
         case 'Announce': {
           // the Redwood `announcement` slot: polite by default, assertive when the server says so
           const d = c.data && typeof c.data === 'object' ? c.data : { text: c.data }
@@ -26487,6 +26491,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * The server's `Focus` command: the field (`data-field-id`) or the element with that id takes the focus and
+   * comes into view, once the answer that may be drawing it is on screen. A drawer's / dialog's own first.
+   */
+  function focusTargetSoon(id, framesLeft = 30) {
+    if (typeof requestAnimationFrame === 'undefined' || typeof document === 'undefined') return
+    requestAnimationFrame(() => {
+      const el = fieldElementsOf(id, true)[0] || fieldElementsOf(id, false)[0] || document.getElementById(String(id))
+      if (!el) {
+        if (framesLeft > 0) focusTargetSoon(id, framesLeft - 1)
+        return
+      }
+      try { el.scrollIntoView({ block: 'nearest' }) } catch (ignored) { /* jsdom */ }
+      const control = el.querySelector && el.querySelector('input, textarea, select, button, [tabindex="0"]')
+      try { (control || el).focus({ preventScroll: true }) } catch (ignored) { /* no box */ }
+    })
+  }
+
+  /**
    * showFieldErrors once what the answer re-drew is on screen: VB binds asynchronously, so marks set
    * right away land on the old elements and are lost when they are replaced. Waits a few frames,
    * then marks; tries again while no field is found yet.
@@ -28863,6 +28885,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // assertive for what must not be missed). `env.mateuAnnounce` is the test seam.
     const say = (env && env.mateuAnnounce) || announce
     for (const a of effects.announcements || []) say(a.text, { politeness: a.assertive ? 'assertive' : 'polite' })
+    // UICommand.focus: where the server sends the user
+    if (effects.focus) ((env && env.mateuFocusTarget) || focusTargetSoon)(effects.focus)
     // UICommand.updateHeaderValue: the header repaints and the other tabs follow (appExtras.mjs)
     for (const h of effects.headerValues || []) ((env && env.mateuHeaderValue) || updateHeaderValue)(h.id, h.value)
     return n

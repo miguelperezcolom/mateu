@@ -52,6 +52,7 @@ public class FieldMapper {
             .colspan(formField.colspan() > 0 ? formField.colspan() : 1)
             .options(formField.options().stream().map(o -> mapOption(o, httpRequest)).toList())
             .treeLeavesOnly(formField.treeLeavesOnly())
+            .allowCustomValue(formField.allowCustomValue())
             .remoteCoordinates(mapRemoteCoordinates(formField.remoteCoordinates()))
             .optionsSource(mapRestDataSource(formField.optionsSource()))
             .initialValue(DataMapper.readableValue(formField.initialValue(), httpRequest))

@@ -45,6 +45,9 @@ final class StandardFormFieldBuilder {
                 && io.mateu.core.infra.reflection.MetaAnnotations.find(
                         field, io.mateu.uidl.annotations.TreeSelect.class)
                     .leavesOnly())
+        .allowCustomValue(
+            io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
+                field, io.mateu.uidl.annotations.AllowCustomValue.class))
         .colspan(getColspan(field, instance, httpRequest))
         .description(getDescription(field, instance, httpRequest))
         .attributes(getAttributes(field))

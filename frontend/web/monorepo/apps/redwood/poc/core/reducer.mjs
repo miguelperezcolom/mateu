@@ -570,6 +570,10 @@ export function reduceContexts(reg, increment, opts = {}) {
         if (d.id) effects.headerValues.push({ id: String(d.id), value: d.value == null ? '' : String(d.value) })
         break
       }
+      case 'Focus':
+        // the field or component the server sends the user to (UICommand.focus)
+        if (typeof c.data === 'string' && c.data) effects.focus = c.data
+        break
       case 'Announce': {
         // the Redwood `announcement` slot: polite by default, assertive when the server says so
         const d = c.data && typeof c.data === 'object' ? c.data : { text: c.data }

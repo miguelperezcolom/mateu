@@ -35,5 +35,6 @@ public enum UICommandType {
    * The cells of a {@link MatrixGrid}'s batch edits a save stored, so the page stops sending them;
    * built by {@link MatrixEdits#accepted(io.mateu.uidl.interfaces.HttpRequest, String)}.
    */
-  MatrixEditsAccepted
+  MatrixEditsAccepted,
+  Focus
 }

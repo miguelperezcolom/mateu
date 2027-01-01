@@ -40,7 +40,7 @@ public @interface Stereotype {
 | `checkbox` | Checkbox input |
 | `textarea` | Multi-line text area |
 | `toggle` | Toggle switch |
-| `combobox` | Combo box (typed input with dropdown) |
+| `combobox` | Combo box (typed input with dropdown). With `@AllowCustomValue` what is typed is a value too, see [below](#free-values-in-a-combobox) |
 | `select` | Dropdown select |
 | `email` | Email input |
 | `password` | Password input (masked) |
@@ -89,6 +89,23 @@ String description;
 ```
 
 ![Field stereotypes — email, password, textarea, toggle, radio and slider](/images/docs/annotations/stereotypes.png)
+
+### Free values in a combobox
+
+The options of a combobox are a closed list. `@AllowCustomValue` makes them suggestions: on a `String`
+the text typed is the value, and on a `List<String>` each text confirmed with Enter is one more
+element (recipients, tags). It works without any options too.
+
+```java
+public class Mail {
+    @Stereotype(FieldStereotype.combobox)
+    @AllowCustomValue
+    List<String> to;
+}
+```
+
+In YAML it is `allowCustomValue: true` on the field. The Vaadin renderers take free values; the others
+still offer only the options. What arrives is whatever was typed: validate it in the backend.
 
 ---
 

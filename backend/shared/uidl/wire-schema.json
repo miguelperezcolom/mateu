@@ -2761,6 +2761,9 @@
         "type" : {
           "const" : "FormField"
         },
+        "allowCustomValue" : {
+          "type" : "boolean"
+        },
         "attributes" : {
           "type" : "array",
           "items" : {
@@ -6407,7 +6410,7 @@
     },
     "UICommandTypeDto" : {
       "type" : "string",
-      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged", "StepUpRequired", "MatrixEditsAccepted", "Flow" ]
+      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged", "StepUpRequired", "MatrixEditsAccepted", "Focus", "Flow" ]
     },
     "UIFragmentActionDto" : {
       "type" : "string",

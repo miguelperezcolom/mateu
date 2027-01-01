@@ -102,3 +102,6 @@ dense backoffice forms. `@Colspan(n)` / `@Weight(n)` tune field width.
 An action that returns a route leaves without the unsaved-changes question (the server is taken to have
 saved). For a button that only goes elsewhere on a `@ConfirmOnNavigationIfDirty` page, use the action id
 `back`, `cancel` or `cancel-…` (`@Action(id = "cancel-to-stay")`): those ask first.
+
+`UICommand.focus("amount")` moves the focus to that field (or to a component with that id) and brings it into
+view: after scanning a product, adding a line, moving a cursor row with the keyboard.

@@ -15,6 +15,27 @@ const readColumns = (columns: GridColumnNode[] | undefined): GridColumnNode[] =>
     .map((c) => ({ ...c, metadata: { ...c.metadata, editable: false, ...(c.metadata?.columns ? { columns: readColumns(c.metadata.columns) } : {}) } }))
 
 /** A list a rule disables is shown to be read: no cell, row button or "+" to change it with. */
+/** The picked options plus the values that are none of them: what was typed (`allowCustomValue`), in the value's order. */
+const customCache = new WeakMap<unknown[], { known: unknown[], items: unknown[] }>()
+export const withCustomValues = (known: any[] | undefined, value: unknown): any[] => {
+    if (!Array.isArray(value) || value.length === 0) return known ?? []
+    const picked = known ?? []
+    // the same array for the same value and picks: a new one would be a new selection, and answered as such
+    const cached = customCache.get(value)
+    if (cached && cached.known.length === picked.length && cached.known.every((each, i) => each === picked[i])) return cached.items as any[]
+    const items = value.map(each => picked.find(option => String(option.value) === String(each)) ?? { value: each, label: String(each) })
+    customCache.set(value, { known: picked, items })
+    return items
+}
+
+/** A text typed and confirmed is one more element of the value. */
+const customValueSet = (e: CustomEvent) => {
+    const combo = e.target as HTMLElement & { selectedItems: { value: unknown, label: string }[] }
+    const text = String(e.detail ?? '').trim()
+    if (!text || combo.selectedItems.some(each => String(each.value) === text)) return
+    combo.selectedItems = [...combo.selectedItems, { value: text, label: text }]
+}
+
 export const listFieldOf = (field: FormField): FormField => {
     if (!field.disabled || field.readOnly) return field
     let copy = disabledLists.get(field)
@@ -117,6 +138,7 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
             `
         }
         if (host.field?.stereotype == 'combobox') {
+            const custom = !!host.field.allowCustomValue
             if (host.field?.remoteCoordinates) {
                 const coords = host.field.remoteCoordinates;
 
@@ -131,7 +153,9 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                         item-value-path="value"
                         .dataProvider="${dataProvider}"
                         .helperText="${host.helperText()}"
-                        .selectedItems="${host.selectedItems(value)}"
+                        .selectedItems="${custom ? withCustomValues(host.selectedItems(value), value) : host.selectedItems(value)}"
+                        ?allow-custom-value="${custom}"
+                        @custom-value-set="${customValueSet}"
                         ?autofocus="${host.field.wantsFocus}"
                         ?required="${host.field.required || nothing}"
                         @selected-items-changed="${host.multiComboBoxValueChanged}"
@@ -153,7 +177,9 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                         item-value-path="value"
                         .items="${options}"
                         .helperText="${host.helperText()}"
-                        .selectedItems="${pickedOptionsOf(options, value)}"
+                        .selectedItems="${custom ? withCustomValues(pickedOptionsOf(options, value), value) : pickedOptionsOf(options, value)}"
+                        ?allow-custom-value="${custom}"
+                        @custom-value-set="${customValueSet}"
                         ?autofocus="${host.field.wantsFocus}"
                         ?required="${host.field.required || nothing}"
                         @selected-items-changed="${host.multiComboBoxValueChanged}"

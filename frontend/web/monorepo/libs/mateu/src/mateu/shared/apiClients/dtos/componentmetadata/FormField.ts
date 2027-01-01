@@ -59,6 +59,8 @@ export default interface FormField extends ComponentMetadata {
     optionsColumns: number
     mainFilter?: boolean
     treeLeavesOnly?: boolean
+    /** A combobox whose options are suggestions: what is typed is a value too (`@AllowCustomValue`). */
+    allowCustomValue?: boolean
     multiline?: boolean
     propertyRow?: boolean
     /** A field of a `@Section(dense = true)` section: read-only, drawn as a PROPERTY CELL — the

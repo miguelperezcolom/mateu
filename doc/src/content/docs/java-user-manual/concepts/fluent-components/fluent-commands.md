@@ -215,6 +215,26 @@ CRUD create and edit views activate dirty-state tracking automatically — no an
 
 ---
 
+## Send the user to a field
+
+Return `UICommand.focus(id)` to move the focus to a field (its id) or to any component with that id.
+It is brought into view, and the tab or panel it is in is opened; what cannot take the focus is only
+brought into view. Use it where the keyboard leads: the amount after a product was scanned, the first
+line an action added.
+
+```java
+@Button
+Object addLine() {
+    // … add it …
+    return List.of(Message.success("Line added"), UICommand.focus("amount"));
+}
+```
+
+The web renderers and the mobile app follow it; on mobile only for fields. The IntelliJ renderer
+ignores it.
+
+---
+
 ## Download a file
 
 Return `UICommand.downloadFile(filename, mimeType, bytes)` to make the browser save a file the
