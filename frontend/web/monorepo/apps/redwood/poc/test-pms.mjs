@@ -55,7 +55,7 @@ import { reduceContexts, islandContentOf, hostContentOf, hostContentShown, summa
 import { localMenuOptionOf, isSentinelHome } from './navTree.mjs'
 import { loadMenuRouteInto, terminalMenuRouteOf, bootstrapHasApp, mediatorConsumedRoute, mediatorBaseOf, composeInnerRoute } from './transport.mjs'
 import { fileDownloadOf, triggerDownload, applyDomEffects, documentUrlOf, noteDocumentBase, PRINT_CSS } from './files.mjs'
-import { evaluateExpression, evaluateTemplate, computeRules, fieldFlagsOf, valueChangeActionOf } from './rules.mjs'
+import { evaluateExpression, evaluateTemplate, computeRules, fieldFlagsOf, valueChangeActionOf, runValueChange } from './rules.mjs'
 import { describeFileValue, isImageValue, captureTexts } from './inputs.mjs'
 import { wireElementEvents, serializeElementEvent, setElementEventSink, elementModuleUrl, remoteOriginOf } from './elements.mjs'
 import { foldoutOf } from './core/archetypes.mjs'
@@ -621,6 +621,27 @@ test('reglas: SetStateValue, RunAction y Stop', () => {
     { filter: 'true', action: 'SetDataValue', fieldName: 'never', fieldAttribute: 'hidden', value: true },
   ], { state: { qty: 12 } })
   assert.deepEqual(r, { state: { discount: 24 }, data: {}, actions: ['refresh'] })
+})
+
+test('a field changed while its action runs asks for it once more, in the same view only', async () => {
+  let ctx = { tree: { serverSideType: 'x.Quote' }, outbound: { route: '/quote' } }
+  const waits = []
+  const run = () => new Promise((done) => waits.push(done))
+  const settle = async () => { waits.at(-1)(); await new Promise((r) => setTimeout(r)) }
+  const first = runValueChange(() => ctx, 'work-out', run)
+  void runValueChange(() => ctx, 'work-out', run)
+  void runValueChange(() => ctx, 'work-out', run)
+  assert.equal(waits.length, 1)
+  await settle()
+  assert.equal(waits.length, 2, 'once more, not twice')
+  await settle()
+  await first
+  assert.equal(waits.length, 2)
+  void runValueChange(() => ctx, 'work-out', run)
+  void runValueChange(() => ctx, 'work-out', run)
+  ctx = { tree: { serverSideType: 'x.Other' }, outbound: { route: '/other' } }
+  await settle()
+  assert.equal(waits.length, 3, 'the view it was asked from is gone')
 })
 
 test('reglas: cableado — contexto tras cada reducción y tras navegar, OnValueChange en las chains', () => {

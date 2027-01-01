@@ -997,7 +997,7 @@
                        form). The atom brings the data provider ready-made: there are several per
                        page and one variable per table cannot be declared in advance. -->
                   <oj-bind-if test="[[ $current.data.isGrid ]]">
-                    <div class="oj-sm-margin-4x-bottom">
+                    <div :data-list-field="[[ $current.data.fieldId || null ]]" class="oj-sm-margin-4x-bottom">
                       <oj-table class="oj-sm-12" display="list"
                         data="[[ $current.data.adp ]]"
                         columns="[[ $current.data.columns ]]">

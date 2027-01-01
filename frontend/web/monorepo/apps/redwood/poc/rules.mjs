@@ -434,6 +434,35 @@ export function valueChangeActionOf(ctx, fieldId, state) {
   return t.actionId
 }
 
+/** The value-change actions running, and whether a field changed meanwhile. */
+const changeRuns = new Map()
+
+/**
+ * Runs a value-change action, one at a time per view and action. A field changed while it runs is not
+ * lost: the action runs once more after it, with the last values (the web core's rule).
+ */
+export async function runValueChange(hostOf, actionId, run) {
+  const viewOf = () => {
+    const ctx = hostOf()
+    const out = (ctx && ctx.outbound) || {}
+    return [(ctx && ctx.tree && ctx.tree.serverSideType) || '', out.route || ''].join('|')
+  }
+  const view = viewOf()
+  const key = view + '|' + actionId
+  if (changeRuns.has(key)) {
+    changeRuns.set(key, true)
+    return
+  }
+  try {
+    do {
+      changeRuns.set(key, false)
+      await run()
+    } while (changeRuns.get(key) && viewOf() === view)
+  } finally {
+    changeRuns.delete(key)
+  }
+}
+
 // ── in the browser: applying the rules to the painted fields ──────────────────────────────────
 //
 // Fields are painted from 22 template copies (atoms, generic form, drawer, island…): instead of one
@@ -562,6 +591,15 @@ function applySurface(doc, entry) {
       if ('required' in f && el.required !== f.required) el.required = f.required
       if ('readonly' in f && el.readonly !== f.readonly) el.readonly = f.readonly
       touched++
+    }
+    // a list (its cells, row buttons and "+") is read, not changed, while a rule disables it
+    if ('disabled' in flags[fieldId]) {
+      for (const el of doc.querySelectorAll('[data-list-field="' + attrSelectorValue(fieldId) + '"]')) {
+        if (!inSurface(el)) continue
+        if (flags[fieldId].disabled) el.setAttribute('inert', '')
+        else el.removeAttribute('inert')
+        touched++
+      }
     }
   }
   // a SetStateValue changes another field's value: it is set on the control and the same INTERNAL

@@ -5102,6 +5102,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return lines.map((l) => l.split('\t'))
   }
 
+  /** Where a paste starts: the selection's top-left, unless the keyboard has moved to a cell out of it. */
+  function matrixPasteAnchor(selected, focus) {
+    const first = selected[0]
+    const inside = !focus || selected.some((e) => e.rowId === focus.rowId && e.columnIds.includes(focus.columnId))
+    return first && inside ? { rowId: first.rowId, columnId: first.columnIds[0] } : focus
+  }
+
   /**
    * Pastes clipboard text with its top-left at `anchor`, over the rows ON SCREEN (in order). A target
    * outside the grid, not editable, or whose value the editor refuses is skipped — its position
@@ -30060,6 +30067,35 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return t.actionId
   }
 
+  /** The value-change actions running, and whether a field changed meanwhile. */
+  const changeRuns = new Map()
+
+  /**
+   * Runs a value-change action, one at a time per view and action. A field changed while it runs is not
+   * lost: the action runs once more after it, with the last values (the web core's rule).
+   */
+  async function runValueChange(hostOf, actionId, run) {
+    const viewOf = () => {
+      const ctx = hostOf()
+      const out = (ctx && ctx.outbound) || {}
+      return [(ctx && ctx.tree && ctx.tree.serverSideType) || '', out.route || ''].join('|')
+    }
+    const view = viewOf()
+    const key = view + '|' + actionId
+    if (changeRuns.has(key)) {
+      changeRuns.set(key, true)
+      return
+    }
+    try {
+      do {
+        changeRuns.set(key, false)
+        await run()
+      } while (changeRuns.get(key) && viewOf() === view)
+    } finally {
+      changeRuns.delete(key)
+    }
+  }
+
   // ── in the browser: applying the rules to the painted fields ──────────────────────────────────
   //
   // Fields are painted from 22 template copies (atoms, generic form, drawer, island…): instead of one
@@ -30188,6 +30224,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if ('required' in f && el.required !== f.required) el.required = f.required
         if ('readonly' in f && el.readonly !== f.readonly) el.readonly = f.readonly
         touched++
+      }
+      // a list (its cells, row buttons and "+") is read, not changed, while a rule disables it
+      if ('disabled' in flags[fieldId]) {
+        for (const el of doc.querySelectorAll('[data-list-field="' + attrSelectorValue(fieldId) + '"]')) {
+          if (!inSurface(el)) continue
+          if (flags[fieldId].disabled) el.setAttribute('inert', '')
+          else el.removeAttribute('inert')
+          touched++
+        }
       }
     }
     // a SetStateValue changes another field's value: it is set on the control and the same INTERNAL
@@ -35109,16 +35154,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       .map((r) => ({ ...r, cells: r.cells.map((c, i) => ({ ...(c || {}), past: !!((c && c.past) || (rt.spec.columns[i] && rt.spec.columns[i].past)) })) }))
   }
 
-  /** The paste's top-left: the selection's first cell, else the focused one. */
+  /** The paste's top-left: the selection's, unless the keyboard has moved to a cell out of it. */
   function matrixPasteAnchorOf(grid, rt) {
-    const entries = matrixDrawnEntriesOf(rt)
-    if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
-    const current = grid.currentCell
-    const keys = current && current.keys
-    if (!keys) return null
-    const node = rt.nodes.get(keys.row)
-    const i = /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
-    return node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+    const keys = grid.currentCell && grid.currentCell.keys
+    const node = keys && rt.nodes.get(keys.row)
+    const i = keys && /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
+    const focus = node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+    return matrixPasteAnchor(matrixDrawnEntriesOf(rt), focus)
   }
 
   // ── installation ───────────────────────────────────────────────────────────────────────────────
@@ -52393,6 +52435,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setRulesContext,
     setRuleActionSink,
     valueChangeActionOf,
+    runValueChange,
     committedValueOf,
     rangeEditOf,
     triggerDownload,
