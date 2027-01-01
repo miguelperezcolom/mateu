@@ -41,7 +41,9 @@ public void submit() {
 public void cancel() { }
 ```
 
-Shortcut strings follow standard modifier notation: `ctrl`, `shift`, `alt`, `meta` (⌘ on Mac), combined with a key name (`s`, `enter`, `escape`, `f2`, etc.).
+Shortcut strings follow standard modifier notation: `ctrl`, `shift`, `alt`, `meta` (⌘ on Mac), combined with a key name (`s`, `enter`, `escape`, `f2`, etc.). On a Mac, a shortcut declared with `ctrl` also answers to ⌘.
+
+A single letter (`shortcut = "e"`) is a shortcut too, as in a mail client: it runs when the focus is on the page or on a row, and it is an ordinary letter while the user types in a field.
 
 ### Enter key
 

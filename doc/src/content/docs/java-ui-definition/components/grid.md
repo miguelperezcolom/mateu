@@ -164,7 +164,9 @@ Give the first column an `actionId` to have something happen when a row's text i
 
 ```java
 GridColumn.builder().id("name").label("File").actionId("open").build()
+```
 
+```java
 @Action
 Object open(HttpRequest httpRequest) {
     chosen = String.valueOf(httpRequest.getParameters(Map.class).get("id"));

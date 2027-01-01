@@ -327,6 +327,7 @@ these capabilities — with a decision table.
 
 Independent of capabilities, a listing can:
 
+- **Say what a page says** — `@Title`, `@Subtitle` / `SubtitleSupplier`, `BannerSupplier`, and `@GroupBy` on a row component.
 - **Open empty** — a listing runs its search as soon as it opens. For a search-first page that should wait for the query, override `searchesOnOpening()` to return `false` (the `SmartSearchPage` and `HeroSearch` archetypes do; add `@Trigger(type = TriggerType.OnLoad, actionId = "search")` to preload them).
 - **Force a layout** — override `gridLayout()` (`table`, `list`, `cards`, `masterDetail`, `tree`).
 - **Toolbar actions** — `@Toolbar` and `@ListToolbarButton` methods become toolbar buttons; see [Listing&lt;Row&gt;](/java-user-manual/build/listing/).

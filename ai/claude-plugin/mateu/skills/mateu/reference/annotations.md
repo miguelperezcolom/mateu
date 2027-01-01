@@ -52,7 +52,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 |---|---|
 | `@Button`, `@Toolbar`, `@Action` | a method becomes a button/action (styles, confirm, background, sse, shortcut) |
 | `@WizardCompletionAction` | wizard completion button |
-| `ColumnActionGroup` row column, `@OnRowSelected` | per-row action / selection handler |
+| `ColumnAction` / `ColumnActionGroup` row component, `@OnRowSelected` | a button (or a menu) in each row, in listings and in a form's list: runs the page's method of that name with the row as parameter / selection handler |
 | `@AutoSave(debounceMillis=…)` | auto-save on change |
 | `@Fab` | floating action button |
 

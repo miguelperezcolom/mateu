@@ -78,6 +78,28 @@ selects that row (`ctrl+shift+1` → first row … up to the ninth; top-row digi
 List<GuestData> guests;
 ```
 
+## A button in every row
+
+A component of type `ColumnAction` draws a button in the row. Pressing it runs the method of the page with that name, and the row is its parameter. It works the same in a listing and in a list inside a form:
+
+```java
+@UI("/account")
+public class Account {
+
+    public record Line(String id, String concept, ColumnAction move) {}
+
+    @ReadOnly
+    List<Line> lines = List.of(new Line("1", "Bar", new ColumnAction("move", "Move")));
+
+    @Action
+    Message move(Line line) {
+        return new Message("Moved " + line.concept());
+    }
+}
+```
+
+`ColumnActionGroup` draws several behind one menu button.
+
 ## Editing the rows of a list: in the row or in a form
 
 An editable list inside a form (a `List<Row>` field) is edited **in its rows** or in a **detail
