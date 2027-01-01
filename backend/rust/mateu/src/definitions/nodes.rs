@@ -325,6 +325,23 @@ impl Drawing<'_> {
             }
         };
         match kind {
+            // what each message holds is components; the box is the metadata of one
+            "MessageList" => {
+                if let Some(mut input) = node.get("input").and_then(Value::as_object).cloned() {
+                    input.insert("type".into(), "MessageInput".into());
+                    props.insert("input".into(), self.authored(&input.into())["metadata"].take());
+                }
+                let mut items = node.get("items").cloned().unwrap_or_else(|| json!([]));
+                for item in items.as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+                    for name in ["content", "actions"] {
+                        if let Some(Value::Array(parts)) = item.get_mut(name) {
+                            parts.iter_mut().for_each(|part| *part = self.authored(part));
+                        }
+                    }
+                }
+                props.insert("items".into(), items);
+                bare(kind, props)
+            }
             "FormField" => {
                 for (name, default) in [("dataType", json!("string")), ("stereotype", json!("regular")), ("optionsColumns", json!(0)), ("sliderMax", json!(0))]
                 {

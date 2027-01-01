@@ -35,6 +35,7 @@ pub(crate) mod way;
 
 use crate::context::RequestContext;
 use crate::document::Documents;
+use crate::effect::Frame;
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::export::{CsvExporter, ExportFormat, ListingExporter};
 use crate::idempotency::{IdempotencyStore, InMemoryKeys};
@@ -48,6 +49,7 @@ use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
 use confirmed::{Confirmed, StepUps, Unconfirmed};
 use increment::Increment;
+use increment::Streamed;
 use live::Followed;
 use once::{Answered, Once};
 use registry::Registry;
@@ -513,19 +515,62 @@ impl Mateu {
     /// The answer to the body of a request, as JSON. Only a refusal is an error: any other failure is an answer the
     /// user reads.
     pub async fn answer(&self, body: &Value, request: &RequestContext) -> Result<Value, Forbidden> {
-        self.answered(body, request, &OnceLock::new()).await
+        self.answered(body, request, &OnceLock::new(), None).await
     }
 
-    pub(crate) async fn answered(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
-        self.as_it_is_now().answered_so(body, request, followed).await
+    /// `streaming`: where the streams of the actions go, for a caller that sends them on; without it they are run to
+    /// their end and answered with the rest.
+    pub(crate) async fn answered(
+        &self,
+        body: &Value,
+        request: &RequestContext,
+        followed: &OnceLock<Followed>,
+        streaming: Option<&OnceLock<Vec<Streamed>>>,
+    ) -> Result<Value, Forbidden> {
+        self.as_it_is_now().answered_so(body, request, followed, streaming).await
     }
 
-    async fn answered_so(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
+    /// One answer of an action's stream as the browser gets it.
+    pub(crate) async fn frame(&self, rq: &Rq, request: &RequestContext, frame: Result<Frame, ActionError>) -> Increment {
+        let (once, confirmed, followed) = (Once::new(&*self.0.keys, rq, request), Confirmed::new(rq), OnceLock::new());
+        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once: &once, confirmed: &confirmed, followed: &followed };
+        let drawn = match frame {
+            Ok(frame) => errors::caught(exchange.frame(frame)).await,
+            Err(why) => Err(why),
+        };
+        let mut answer = drawn.unwrap_or_else(|why| errors::increment(self, &why, &rq.action_id, request));
+        self.uploads().open_the_fields(self.sealer(), request, &mut answer);
+        answer
+    }
+
+    async fn answered_so(
+        &self,
+        body: &Value,
+        request: &RequestContext,
+        followed: &OnceLock<Followed>,
+        streaming: Option<&OnceLock<Vec<Streamed>>>,
+    ) -> Result<Value, Forbidden> {
         let rq = Rq::read(body);
         let once = Once::new(&*self.0.keys, &rq, request);
         let confirmed = Confirmed::new(&rq);
         let answer = match errors::caught(self.handle(&rq, request, (&once, &confirmed), followed)).await {
-            Ok(increment) => Ok(increment.wire()),
+            Ok(mut increment) => {
+                let streams = std::mem::take(&mut increment.streams);
+                match streaming {
+                    Some(streaming) => {
+                        let _ = streaming.set(streams);
+                    }
+                    None => {
+                        for streamed in streams {
+                            let Some(mut answers) = streamed.take() else { continue };
+                            while let Some(frame) = answers.next().await {
+                                increment = increment.and(self.frame(&streamed.rq, request, frame).await);
+                            }
+                        }
+                    }
+                }
+                Ok(increment.wire())
+            }
             Err(ActionError(error)) if error.is::<Answered>() => return Ok(error.downcast::<Answered>().map(|a| a.0).unwrap_or_default()),
             Err(ActionError(error)) if error.is::<Unconfirmed>() => {
                 Ok(error.downcast::<Unconfirmed>().map(|u| u.answer(&rq.initiator).wire()).unwrap_or_default())

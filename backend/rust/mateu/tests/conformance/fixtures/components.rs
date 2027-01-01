@@ -236,6 +236,36 @@ impl CodePage {
     }
 }
 
+#[ui("/conformance/conversation", title = "Conversation")]
+struct ConversationPage {
+    talk: Component,
+}
+
+impl Default for ConversationPage {
+    fn default() -> Self {
+        let mine = MessageListItem::new("Plan my week", "You").id("q1").mine(true).actions(parts![Button::new("Edit", "edit").id("edit")]);
+        let answer = MessageListItem::new("${state.answer}", "Assistant").content(parts![Text::new("A chart")]).writing(true);
+        let input = MessageInput::new("send").placeholder("Ask").attachments(true).busy(true).stop_action_id("stop");
+        Self { talk: MessageList::new(vec![mine, answer]).id("talk").empty_text("Ask me").input(input).into() }
+    }
+}
+
+#[actions]
+impl ConversationPage {
+    #[action]
+    fn send(&self) -> Message {
+        Message::success("ok")
+    }
+    #[action]
+    fn stop(&self) -> Message {
+        Message::success("ok")
+    }
+    #[action]
+    fn edit(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
 #[ui("/conformance/kanban-column-limit", title = "Board")]
 struct LimitedBoard {
     board: Component,
@@ -249,6 +279,7 @@ impl Default for LimitedBoard {
 }
 
 cases! {
+    "conversation" => ConversationPage,
     "code" => CodePage,
     "kanban-column-limit" => LimitedBoard,
     "notice" => NoticePage,

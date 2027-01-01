@@ -140,7 +140,7 @@ macro_rules! wire_props {
         }
     )*};
 }
-wire_props!(StatusItemDto ActionPanelCategoryDto BreadcrumbDto OptionDto CalendarEventDto CalendarDayDto GanttTaskDto MessageListItemDto MenuOptionDto QueueGroupDto);
+wire_props!(StatusItemDto ActionPanelCategoryDto BreadcrumbDto OptionDto CalendarEventDto CalendarDayDto GanttTaskDto MenuOptionDto QueueGroupDto);
 
 /// A list of components, whatever their types: `parts![Text::new("a"), Button::new("b", "c")]`.
 #[macro_export]
@@ -305,8 +305,11 @@ components! {
     Grid(content: Vec<Component>) { page: Value, row_stripes: bool, compact: bool, no_border: bool, wrap_cell_content: bool, }
     VirtualList(items: Vec<Component>) { total_elements: i64, }
     Chat(sse_url: String) { upload_url: String, }
-    MessageList(items: Vec<wire::MessageListItemDto>) {}
-    MessageInput(action_id: String) {}
+    /// A conversation. With an `input` it is a whole conversation panel: it takes the height left on the page, the
+    /// messages scroll inside it and the box is always at the bottom.
+    MessageList(items: Messages) { input: Component, empty_text: String, }
+    /// Where a message is written: sending runs the action with the text as the `message` parameter.
+    MessageInput(action_id: String) { placeholder: String, attachments: bool, busy: bool, stop_action_id: String, }
     /// A piece of code as it is written: monospaced, in colour, with a Copy button; a `${…}` in it is code. With
     /// `before` it shows what changed from that text to `code`; with a `line_action_id` each line's number runs that
     /// action with `_line` (and, in a difference, `_side`). `first_line` numbers the first line (0 reads as 1).
@@ -368,6 +371,82 @@ impl FoldoutLayout {
     pub fn panels(mut self, panels: Vec<FoldoutPanel>) -> Self {
         self.0.put("panels", Prop::Groups(panels.into_iter().map(|p| p.0).collect()));
         self
+    }
+}
+
+/// A message of a `MessageList`; its text is Markdown.
+#[derive(Debug, Clone, Default)]
+pub struct MessageListItem(Vec<(String, Prop)>);
+
+impl MessageListItem {
+    pub fn new(text: impl Into<String>, user_name: impl Into<String>) -> Self {
+        Self(vec![("text".into(), text.into().prop()), ("userName".into(), user_name.into().prop())])
+    }
+    fn with(mut self, name: &str, prop: Prop) -> Self {
+        self.0.retain(|(n, _)| n != name);
+        self.0.push((name.into(), prop));
+        self
+    }
+    // what is off says nothing
+    fn flag(mut self, name: &str, on: bool) -> Self {
+        self.0.retain(|(n, _)| n != name);
+        if on { self.with(name, true.prop()) } else { self }
+    }
+    /// Tells a message from the rest when the list is drawn again.
+    pub fn id(self, id: impl Into<String>) -> Self {
+        self.with("id", id.into().prop())
+    }
+    /// On the side of whoever is reading.
+    pub fn mine(self, mine: bool) -> Self {
+        self.flag("mine", mine)
+    }
+    /// It is still being written: its text takes the page's values (`${state.answer}`).
+    pub fn writing(self, writing: bool) -> Self {
+        self.flag("writing", writing)
+    }
+    pub fn time(self, time: impl Into<String>) -> Self {
+        self.with("time", time.into().prop())
+    }
+    pub fn user_img(self, url: impl Into<String>) -> Self {
+        self.with("userImg", url.into().prop())
+    }
+    pub fn user_abbr(self, abbr: impl Into<String>) -> Self {
+        self.with("userAbbr", abbr.into().prop())
+    }
+    pub fn user_color_index(self, index: i64) -> Self {
+        self.with("userColorIndex", index.prop())
+    }
+    /// What it holds under its text: a chart, a form, a permission to give.
+    pub fn content(self, content: Vec<Component>) -> Self {
+        if content.is_empty() { self } else { self.with("content", content.prop()) }
+    }
+    /// What can be done with it: small buttons below it.
+    pub fn actions(self, actions: Vec<Component>) -> Self {
+        if actions.is_empty() { self } else { self.with("actions", actions.prop()) }
+    }
+}
+
+/// The messages of a `MessageList`.
+#[derive(Debug, Clone, Default)]
+pub struct Messages(Vec<Vec<(String, Prop)>>);
+
+impl From<Vec<MessageListItem>> for Messages {
+    fn from(items: Vec<MessageListItem>) -> Self {
+        Self(items.into_iter().map(|i| i.0).collect())
+    }
+}
+impl From<Vec<wire::MessageListItemDto>> for Messages {
+    fn from(items: Vec<wire::MessageListItemDto>) -> Self {
+        let members = |item: wire::MessageListItemDto| match serde_json::to_value(item) {
+            Ok(Value::Object(members)) => members.into_iter().filter(|(_, v)| !v.is_null()).map(|(n, v)| (n, Prop::Json(v))).collect(),
+            _ => vec![],
+        };
+        Self(items.into_iter().map(members).collect())
+    }
+}
+impl IntoProp for Messages {
+    fn prop(self) -> Prop {
+        Prop::Groups(self.0)
     }
 }
 
