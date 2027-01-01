@@ -387,7 +387,10 @@ class MessageInput(Component):
     """Where a message is written: sending runs ``action_id`` with the text as the ``message``
     parameter. With ``attachments`` files can be picked, dropped or pasted (they travel as the
     ``files`` parameter); while ``busy`` a Stop button that runs ``stop_action_id`` takes the place of
-    Send."""
+    Send.
+
+    ``text`` puts something in the box for the person to go on from: each new text replaces what was
+    written there, and the box takes the focus."""
 
     action_id: str | None = None
     id: str | None = None
@@ -397,6 +400,7 @@ class MessageInput(Component):
     attachments: bool = False
     busy: bool = False
     stop_action_id: str | None = None
+    text: str | None = None
 
 
 # ── Pages and misc ───────────────────────────────────────────────────────────────────────────────

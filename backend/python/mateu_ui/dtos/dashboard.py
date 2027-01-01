@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import model_serializer, Field
 
 from .base import Wire
 
@@ -186,8 +186,8 @@ class PlanningResourceRecord(Wire):
 
 
 class PlanningBlockRecord(Wire):
-    """One planning board block; start/end are ISO-8601 dates, inclusive (mirrors
-    ``PlanningBlockDto``)."""
+    """One planning board block; start/end are ISO-8601 dates, inclusive, or local dates and times
+    in a board by hours (mirrors ``PlanningBlockDto``)."""
 
     id: str | None = None
     resource_id: str | None = None
@@ -216,3 +216,16 @@ class PlanningBoardMetadata(Wire):
     resize_action_id: str | None = None
     open_action_id: str | None = None
     range_select_action_id: str | None = None
+    #: the minutes of a column: the board goes by hours, between ``day_start`` and ``day_end``
+    slot_minutes: int = 0
+    day_start: str | None = None
+    day_end: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unsaid(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            for key in ("slot_minutes", "slotMinutes", "day_start", "dayStart", "day_end", "dayEnd"):
+                if key in data and not data[key]:
+                    del data[key]
+        return data

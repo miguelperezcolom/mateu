@@ -449,7 +449,7 @@ def _value_of(hint: Any, raw: Any, partials: PartialRegistry, chain: list[str]) 
     import dataclasses
     import types
     import typing
-    from datetime import date, datetime
+    from datetime import date, datetime, time
     from enum import Enum
 
     if raw is None:
@@ -489,6 +489,10 @@ def _value_of(hint: Any, raw: Any, partials: PartialRegistry, chain: list[str]) 
         return raw if isinstance(raw, datetime) else datetime.fromisoformat(str(raw))
     if hint is date:
         return raw if isinstance(raw, date) else date.fromisoformat(str(raw))
+    if hint is time:
+        if isinstance(raw, int):  # YAML 1.1 reads an unquoted 18:00 in base sixty: minutes
+            return time(raw // 60, raw % 60)
+        return raw if isinstance(raw, time) else time.fromisoformat(str(raw))
     if hint is bool:
         return bool(raw)
     if hint is int:
