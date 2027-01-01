@@ -7,7 +7,7 @@ import { rootOf, rootStateOf } from './rootOf'
 import { noteTabPop } from '@infra/ui/inTabHistory.ts'
 export { rootOf }
 import { appHomeOf, innerRouteOf } from '@rn/core/componentContext'
-import { bootFailureOf } from '@rn/core/uxRules'
+import { bootFailureOf, redirectOfLoad } from '@rn/core/uxRules'
 import { applyAppExtras, type AccentCss, type StaticBundleLike } from './appExtras'
 import { locationOfRoute, routeOfLocation } from './pageConfig'
 import { saveAppContext, storedAppContext } from './appLevel'
@@ -148,6 +148,13 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
     bootLoad(session, route, session.appState)
       .then((result) => {
         if (!alive) return
+        // a page that only sends somewhere else gives its place to it (no step left in the history)
+        const to = redirectOfLoad(result)
+        if (to) {
+          if (/^[a-z]+:/i.test(to)) return window.location.replace(to)
+          window.history.replaceState(null, '', locationOfRoute(to, routeBase) + carriedQuery())
+          return setRoute(routeOfLocation(window.location.pathname, routeBase))
+        }
         const failure = bootFailureOf(result)
         if (failure) return setBoot((b) => ({ ...b, loading: false, failure }))
         const root = rootOf(result)

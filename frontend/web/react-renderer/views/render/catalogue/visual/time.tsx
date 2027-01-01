@@ -3,16 +3,16 @@ import { Button, IconButton, SegmentedControl, Text } from '@kit'
 import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, DashIcon, PlusIcon } from '@kit/icons'
 import { nudged, pendingChanged, type PendingChange } from '@infra/ui/planningNudge.ts'
 import { dropOf, isDrag, type Drag } from './planningDrop'
+import { planningAxis, stacked, type PlanningWindow } from '@infra/ui/planningAxis.ts'
 import {
   agenda, anchorOf, dayA11yLabel, dayInfo, dayOfMonth, dayParameters, drillOf, eventA11yLabel, eventsOn, initialView,
   isDayActionable, monthName, monthWeeks, parseIso, pastDaysOf, periodDates, periodTitle, rollingDaysOf, stripCellHeading,
   stripEntries, switcherViews, timeRange, todayIso, weekdayShort, yearMonths, dateLabel, WEEKDAY_HEADERS, WEEKDAY_INITIALS,
   type CalendarEventMeta, type CalendarMeta, type CalendarView,
 } from '@rn/renderer/calendar'
-import { DAY_MS, laneBlocks, parseDay, planningRows, planningWindow, todayDayNumber } from '@rn/renderer/timeline'
+import { DAY_MS, planningRows, todayDayNumber } from '@rn/renderer/timeline'
 import { ganttScale, todayPercent } from './ganttScale'
 import { ganttSelection } from '@rn/renderer/ganttSelection'
-import { addDaysIso } from '@rn/renderer/planningDrag'
 import type { GanttTask, PlanningBlock as WireBlock, PlanningResource as WireResource } from '@rn/api/metadata'
 
 // the wire carries more than the RN types name (PlanningBlockDto.summary/icon, PlanningResourceDto.attributes)
@@ -239,6 +239,8 @@ export function Gantt({ component, metadata }: CatalogueProps) {
 // ── Planning board ────────────────────────────────────────────────────────────────────────────────
 
 const DAY_W = 36
+/** The height of one line of blocks in a lane. */
+const LANE = 32
 
 /**
  * PlanningBoard (resources × days, the tape chart): a block clicked runs selectActionId
@@ -253,7 +255,8 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
   const resources = arr<PlanningResource>(metadata['resources'])
   const blocks = arr<PlanningBlock>(metadata['blocks'])
   const attrCols = arr<string>(metadata['attributeColumns']).map(str)
-  const win = planningWindow(blocks, metadata['from'] as string | undefined, metadata['to'] as string | undefined)
+  // the columns are the web board's own (planningAxis.ts): days, or slots of the hours of a day
+  const axis = planningAxis(metadata as PlanningWindow, blocks)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [active, setActive] = useState<string | null>(null)
   const [pending, setPending] = useState<PendingChange | null>(null)
@@ -261,14 +264,23 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
   const dragRef = useRef<Drag | null>(null)
   dragRef.current = drag
   const moved = useRef(false)
-  if (resources.length === 0 || !win) return <Text className="mv-muted">No planning data.</Text>
-  const { minDay, maxDay, totalDays } = win
-  const fromIso = new Date(minDay * DAY_MS).toISOString().slice(0, 10)
-  const iso = (idx: number) => addDaysIso(fromIso, idx)
-  const board = { fromIso, totalDays, dayWidth: DAY_W }
+  if (resources.length === 0 || !axis) return <Text className="mv-muted">No planning data.</Text>
+  const W = axis.byHours ? 32 : DAY_W
+  const count = axis.count
+  const board = { count, dayWidth: W, startAt: axis.startAt, endAt: axis.endAt }
   const rows = planningRows(resources)
+  const now = axis.now(new Date())
   const todayDay = todayDayNumber()
-  const days = Array.from({ length: totalDays }, (_, i) => new Date((minDay + i) * DAY_MS))
+  const days = axis.days.map((d) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())))
+  const locale = document.documentElement.lang || undefined
+  /** What each block of a resource takes: its columns, and the line it goes in so that none hides another. */
+  const lanes = new Map(resources.map((resource) => {
+    const own = blocks.filter((b) => b.resourceId === resource.id && b.start && b.end)
+      .map((block) => ({ block, start: axis.startOf(block.start!), end: Math.max(axis.endOf(block.end!), axis.startOf(block.start!)) - 0 }))
+      .filter((b) => b.end + 1 > 0 && b.start < count)
+    const { line, lines } = stacked(own)
+    return [resource.id ?? '', { blocks: own.map((b, i) => ({ ...b, line: line[i] })), height: lines * LANE }]
+  }))
   const act = (id: unknown, params: Dict) => typeof id === 'string' && id && void controller.runAction(id, params)
 
   const begin = (e: React.PointerEvent, d: Drag) => {
@@ -295,7 +307,7 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
   const canMove = !!metadata['moveActionId'], canResize = !!metadata['resizeActionId'], canRange = !!metadata['rangeSelectActionId']
 
   // ── without dragging ──
-  const daysOf = (block: PlanningBlock) => ({ startIdx: (parseDay(block.start) ?? minDay) - minDay, endIdx: (parseDay(block.end) ?? minDay) - minDay })
+  const daysOf = (block: PlanningBlock) => ({ startIdx: axis.startOf(block.start ?? ''), endIdx: axis.endOf(block.end ?? block.start ?? '') })
   const nudge = (id: string, n: { days?: number; rows?: number; length?: number }) => {
     const block = blocks.find((b) => b.id === id)
     if (!block || (n.length ? !canResize : !canMove)) return
@@ -304,13 +316,13 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
     const resourceId = String(block.resourceId ?? '')
     const base: PendingChange = pending?.blockId === id && pending.mode === mode ? pending
       : { blockId: id, mode, resourceId, startIdx, endIdx, originResourceId: resourceId, originStartIdx: startIdx, originEndIdx: endIdx }
-    setPending(nudged(base, n, resources.map((r) => String(r.id ?? '')), totalDays))
+    setPending(nudged(base, n, resources.map((r) => String(r.id ?? '')), count))
   }
   const change = pendingChanged(pending) ? pending : null
   const apply = (): boolean => {
     setPending(null)
     if (!change) return false
-    act(metadata[change.mode === 'resize' ? 'resizeActionId' : 'moveActionId'], { _blockId: change.blockId, _resourceId: change.resourceId, _start: iso(change.startIdx), _end: iso(change.endIdx) })
+    act(metadata[change.mode === 'resize' ? 'resizeActionId' : 'moveActionId'], { _blockId: change.blockId, _resourceId: change.resourceId, _start: axis.startAt(change.startIdx), _end: axis.endAt(change.endIdx) })
     return true
   }
   const onBlockKey = (e: React.KeyboardEvent, id: string) => {
@@ -331,7 +343,6 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
   const toolBlock = canMove || canResize ? blocks.find((b) => b.id === toolId) : undefined
   const tool = (key: Parameters<typeof tx>[0], icon: React.ElementType, n: { days?: number; rows?: number; length?: number }) =>
     <IconButton key={key} size="small" icon={icon} aria-label={tx(key)} onClick={() => nudge(String(toolId), n)} />
-  const localDay = (idx: number) => new Date((minDay + idx) * DAY_MS).toLocaleDateString(document.documentElement.lang || undefined, { timeZone: 'UTC' })
 
   return (
     <div style={{ minWidth: 0, ...styleOf(component, BOX_STYLE) }}>
@@ -344,54 +355,69 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
         {rows.map((row, i) => row.kind === 'group'
           ? <div key={i} className="mv-tl-group" style={{ gridColumn: '1 / -1' }}>{row.label}</div>
           : <React.Fragment key={i}>
-              <div className="mv-tl-label">{row.resource.label ?? row.resource.id}</div>
-              {attrCols.map((_, ci) => <div key={ci} className="mv-tl-label mv-muted">{str(((row.resource as PlanningResource).attributes ?? [])[ci])}</div>)}
+              <div className="mv-tl-label" style={{ height: lanes.get(row.resource.id ?? '')?.height }}>{row.resource.label ?? row.resource.id}</div>
+              {attrCols.map((_, ci) => <div key={ci} className="mv-tl-label mv-muted" style={{ height: lanes.get(row.resource.id ?? '')?.height }}>{str(((row.resource as PlanningResource).attributes ?? [])[ci])}</div>)}
             </React.Fragment>)}
       </div>
       <div className="mv-tl-scroll">
-        <div style={{ width: totalDays * DAY_W, position: 'relative' }}>
+        <div style={{ width: count * W, position: 'relative' }}>
           <div className="mv-tl-head">
-            {days.map((d, i) => {
-              const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6
-              return (
-                <div key={i} className={'mv-tl-day' + (weekend ? ' mv-tl-weekend' : '')} style={{ left: i * DAY_W, width: DAY_W, fontWeight: minDay + i === todayDay ? 600 : undefined, color: minDay + i === todayDay ? 'var(--fgColor-accent)' : undefined }}>
-                  {'SMTWTFS'[d.getUTCDay()]}<br />{d.getUTCDate()}
-                </div>
-              )
-            })}
+            {axis.byHours
+              ? days.flatMap((d, day) => axis.hours.reduce<{ at: number; cells: React.ReactNode[] }>((row, hour) => {
+                  const left = (day * axis.perDay + row.at) * W
+                  row.cells.push(
+                    <div key={`${day}-${hour.minutes}`} className="mv-tl-day mv-tl-hour" style={{ left, width: hour.span * W }}>
+                      {axis.days.length > 1 ? <>{d.getUTCDate()}<br /></> : null}
+                      {`${String(Math.floor(hour.minutes / 60)).padStart(2, '0')}:${String(hour.minutes % 60).padStart(2, '0')}`}
+                    </div>,
+                  )
+                  row.at += hour.span
+                  return row
+                }, { at: 0, cells: [] }).cells)
+              : days.map((d, i) => {
+                  const weekend = d.getUTCDay() === 0 || d.getUTCDay() === 6
+                  const today = d.getTime() / DAY_MS === todayDay
+                  return (
+                    <div key={i} className={'mv-tl-day' + (weekend ? ' mv-tl-weekend' : '')} style={{ left: i * W, width: W, fontWeight: today ? 600 : undefined, color: today ? 'var(--fgColor-accent)' : undefined }}>
+                      {'SMTWTFS'[d.getUTCDay()]}<br />{d.getUTCDate()}
+                    </div>
+                  )
+                })}
           </div>
           {rows.map((row, i) => {
             if (row.kind === 'group') return <div key={i} className="mv-tl-lane mv-group" />
             const rid = row.resource.id ?? ''
             const hovered = drag?.mode === 'move' && drag.target === rid
+            const lane = lanes.get(rid)
             return (
-              <div key={i} className="mv-tl-lane" data-resource={rid} style={{ background: hovered ? 'var(--bgColor-accent-muted)' : undefined }}
+              <div key={i} className="mv-tl-lane" data-resource={rid} style={{ height: lane?.height, background: hovered ? 'var(--bgColor-accent-muted)' : undefined }}
                 onPointerDown={canRange ? (e) => {
                   if (e.target !== e.currentTarget) return
                   const x = e.clientX - (e.currentTarget as HTMLElement).getBoundingClientRect().left
-                  const idx = Math.floor(x / DAY_W)
+                  const idx = Math.floor(x / W)
                   begin(e, { mode: 'range', resourceId: rid, x0: e.clientX, y0: e.clientY, startIdx: idx, endIdx: idx, dx: 0 })
                 } : undefined}>
-                {days.map((d, di) => (d.getUTCDay() === 0 || d.getUTCDay() === 6) && <div key={di} className="mv-tl-weekend" style={{ position: 'absolute', top: 0, bottom: 0, left: di * DAY_W, width: DAY_W, pointerEvents: 'none' }} />)}
+                {!axis.byHours && days.map((d, di) => (d.getUTCDay() === 0 || d.getUTCDay() === 6) && <div key={di} className="mv-tl-weekend" style={{ position: 'absolute', top: 0, bottom: 0, left: di * W, width: W, pointerEvents: 'none' }} />)}
                 {drag?.mode === 'range' && drag.resourceId === rid && (() => {
-                  const b = Math.max(0, Math.min(totalDays - 1, drag.startIdx + Math.round(drag.dx / DAY_W)))
+                  const b = Math.max(0, Math.min(count - 1, drag.startIdx + Math.round(drag.dx / W)))
                   const lo = Math.min(drag.startIdx, b), hi = Math.max(drag.startIdx, b)
-                  return <div style={{ position: 'absolute', top: 4, bottom: 4, left: lo * DAY_W, width: (hi - lo + 1) * DAY_W, background: 'var(--bgColor-accent-muted)', border: 'var(--borderWidth-thin) dashed var(--borderColor-accent-emphasis)', borderRadius: 4, pointerEvents: 'none' }} />
+                  return <div style={{ position: 'absolute', top: 4, bottom: 4, left: lo * W, width: (hi - lo + 1) * W, background: 'var(--bgColor-accent-muted)', border: 'var(--borderWidth-thin) dashed var(--borderColor-accent-emphasis)', borderRadius: 4, pointerEvents: 'none' }} />
                 })()}
-                {change?.resourceId === rid && <div aria-hidden style={{ position: 'absolute', top: 4, bottom: 4, left: change.startIdx * DAY_W, width: (change.endIdx - change.startIdx + 1) * DAY_W, background: 'var(--bgColor-accent-muted)', border: 'var(--borderWidth-thin) dashed var(--borderColor-accent-emphasis)', borderRadius: 4, pointerEvents: 'none' }} />}
-                {laneBlocks(blocks, rid, minDay, maxDay, DAY_W).map(({ block: wb, left, width }) => {
-                  const block = wb as PlanningBlock
-                  const startIdx = Math.max(0, (parseDay(block.start) ?? minDay) - minDay)
-                  const endIdx = Math.min(totalDays - 1, (parseDay(block.end) ?? minDay) - minDay)
+                {change?.resourceId === rid && <div aria-hidden style={{ position: 'absolute', top: 4, bottom: 4, left: change.startIdx * W, width: (change.endIdx - change.startIdx + 1) * W, background: 'var(--bgColor-accent-muted)', border: 'var(--borderWidth-thin) dashed var(--borderColor-accent-emphasis)', borderRadius: 4, pointerEvents: 'none' }} />}
+                {(lane?.blocks ?? []).map(({ block, start, end: last, line }) => {
+                  const startIdx = start
+                  const endIdx = last
+                  const left = Math.max(0, start) * W
+                  const width = Math.max(4, (Math.min(count, last + 1) - Math.max(0, start)) * W)
                   const mine = !!drag && drag.mode !== 'range' && drag.blockId === block.id
-                  const shift = mine ? Math.round((drag!.dx) / DAY_W) * DAY_W : 0
+                  const shift = mine ? Math.round((drag!.dx) / W) * W : 0
                   const l = mine && drag!.mode === 'move' ? left + shift : left
-                  const w = mine && drag!.mode === 'resize' ? Math.max(DAY_W, width + shift) : width
+                  const w = mine && drag!.mode === 'resize' ? Math.max(W, width + shift) : width
                   return (
                     <button key={block.id} type="button" className="mv-tl-bar mv-clickable"
-                      style={{ left: l, width: w, background: colorOf(block.color ?? block.status, 'var(--bgColor-accent-emphasis)'), color: inkOn(block.color ?? block.status), opacity: mine ? 0.75 : 1, touchAction: 'none', cursor: canMove ? 'grab' : 'pointer' }}
-                      title={[block.label, block.summary, `${block.start} → ${block.end}`].filter(Boolean).join('\n')}
-                      aria-label={`${block.label ?? block.id}, ${block.start} to ${block.end}`}
+                      style={{ left: l, top: line * LANE + 4, width: w, background: colorOf(block.color ?? block.status, 'var(--bgColor-accent-emphasis)'), color: inkOn(block.color ?? block.status), opacity: mine ? 0.75 : 1, touchAction: 'none', cursor: canMove ? 'grab' : 'pointer' }}
+                      title={[block.label, block.summary, `${axis.text(block.start!, locale)} → ${axis.text(block.end!, locale)}`].filter(Boolean).join('\n')}
+                      aria-label={`${block.label ?? block.id}, ${axis.text(block.start!, locale)} – ${axis.text(block.end!, locale)}`}
                       onPointerDown={canMove ? (e) => { e.stopPropagation(); begin(e, { mode: 'move', blockId: block.id, resourceId: rid, target: rid, x0: e.clientX, y0: e.clientY, startIdx, endIdx, dx: 0 }) } : undefined}
                       aria-describedby={canMove || canResize ? keysId : undefined}
                       onFocus={() => { setActive(block.id ?? null); if (pending && pending.blockId !== block.id) setPending(null) }}
@@ -406,7 +432,7 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
                     </button>
                   )
                 })}
-                {minDay <= todayDay && todayDay <= maxDay && <div className="mv-tl-today" style={{ left: (todayDay - minDay) * DAY_W + DAY_W / 2 }} aria-hidden />}
+                {now !== undefined && <div className="mv-tl-today" style={{ left: now * W }} aria-hidden />}
               </div>
             )
           })}
@@ -419,7 +445,7 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
         {canMove && [tool('planningEarlier', ArrowLeftIcon, { days: -1 }), tool('planningLater', ArrowRightIcon, { days: 1 }), tool('planningRowUp', ArrowUpIcon, { rows: -1 }), tool('planningRowDown', ArrowDownIcon, { rows: 1 })]}
         {canResize && [tool('planningShorter', DashIcon, { length: -1 }), tool('planningLonger', PlusIcon, { length: 1 })]}
         <span aria-live="polite" className="mv-muted" style={{ marginInline: 'var(--base-size-4)' }}>
-          {change && tx('planningPending', { block: str(toolBlock.label ?? change.blockId), resource: str(resources.find((r) => r.id === change.resourceId)?.label ?? change.resourceId), start: localDay(change.startIdx), end: localDay(change.endIdx) })}
+          {change && tx('planningPending', { block: str(toolBlock.label ?? change.blockId), resource: str(resources.find((r) => r.id === change.resourceId)?.label ?? change.resourceId), start: axis.text(axis.startAt(change.startIdx), locale), end: axis.text(axis.endAt(change.endIdx), locale) })}
         </span>
         {change && <><Button size="small" variant="primary" onClick={apply}>{tx('apply')}</Button><Button size="small" onClick={() => setPending(null)}>{tx('cancel')}</Button></>}
       </div>

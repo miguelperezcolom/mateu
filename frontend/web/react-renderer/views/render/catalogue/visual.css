@@ -207,3 +207,4 @@ button.mv-cal-more { color: var(--fgColor-accent); }
 .mv-pin:focus-visible { outline: 2px solid var(--focus-outlineColor); outline-offset: 2px; }
 .mv-map-zoom { position: absolute; top: var(--base-size-8); right: var(--base-size-8); display: flex; flex-direction: column; gap: var(--base-size-4); }
 .mv-map-credit { position: absolute; right: 0; bottom: 0; padding: 0 var(--base-size-4); font-size: 11px; background: var(--bgColor-default); color: var(--fgColor-muted); opacity: .9; }
+.mv-tl-hour { text-align: left; padding-inline-start: 2px; overflow: hidden; }

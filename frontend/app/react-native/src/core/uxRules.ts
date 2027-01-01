@@ -73,7 +73,17 @@ export function isCurrentDestination(item: { route?: string | null }, currentRou
  * route). Without this the first screen was blank — no message, nothing to press.
  * Null when the increment has something to render.
  */
+/** Where a load that draws nothing sends the person (a record's route whose view returns a URI), else null. */
+export function redirectOfLoad(increment: unknown): string | null {
+  const res = (increment ?? {}) as { fragments?: unknown[]; commands?: { type?: string; data?: unknown }[] };
+  if ((res.fragments ?? []).some((f) => !!(f as { component?: unknown })?.component)) return null;
+  const data = (res.commands ?? []).find((c) => c?.type === 'NavigateTo')?.data;
+  const href = typeof data === 'string' ? data : (data as { href?: unknown } | undefined)?.href;
+  return typeof href === 'string' && href ? href : null;
+}
+
 export function bootFailureOf(increment: unknown): string | null {
+  if (redirectOfLoad(increment)) return null;
   const res = (increment ?? {}) as { fragments?: unknown[]; messages?: { variant?: string; title?: string | null; text?: string }[] };
   if ((res.fragments ?? []).some((f) => !!(f as { component?: unknown })?.component)) return null;
   const message = (res.messages ?? []).find((m) => m.variant === 'error') ?? (res.messages ?? [])[0];

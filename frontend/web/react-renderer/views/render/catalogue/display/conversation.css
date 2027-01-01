@@ -1,0 +1,44 @@
+.mateu-conversation { display: flex; flex-direction: column; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; }
+.mateu-conversation__messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.mateu-conversation__messages:focus-visible { outline: 2px solid var(--fgColor-accent); outline-offset: -2px; border-radius: .25rem; }
+.mateu-conversation__messages > ul { list-style: none; margin: 0 auto; padding: .25rem .5rem 1rem; max-width: 52rem; box-sizing: border-box; display: flex; flex-direction: column; gap: 1.5rem; }
+.mateu-conversation__messages > ul > li { display: flex; gap: .75rem; min-width: 0; }
+.mateu-conversation__avatar { flex: none; }
+.mateu-conversation__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.mateu-conversation__who { display: flex; gap: .5rem; align-items: baseline; }
+.mateu-conversation__who time { font-size: .8125em; color: var(--fgColor-muted); }
+.mateu-conversation__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mateu-conversation__text { min-width: 0; line-height: 1.6; }
+.mateu-conversation__text .mateu-markdown > :first-child { margin-block-start: 0; }
+.mateu-conversation__text .mateu-markdown > :last-child { margin-block-end: 0; }
+.mateu-conversation__messages > ul > .mine { justify-content: flex-end; }
+.mine .mateu-conversation__body { flex: 0 1 auto; max-width: min(85%, 38rem); align-items: flex-end; }
+.mine .mateu-conversation__text { background: var(--bgColor-muted); border-radius: 1rem; padding: .625rem 1rem; max-width: 100%; box-sizing: border-box; }
+.mateu-conversation__content { min-width: 0; display: flex; flex-direction: column; gap: .75rem; }
+.mateu-conversation__content > div { min-width: 0; }
+.mine .mateu-conversation__content { max-width: 100%; }
+.mateu-conversation__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.mateu-conversation__messages > ul > .mateu-conversation__empty { color: var(--fgColor-muted); justify-content: center; text-align: center; padding-block: 3rem; }
+.mateu-conversation__foot { position: relative; flex: none; width: 100%; max-width: 52rem; margin-inline: auto; padding: .5rem .5rem 0; box-sizing: border-box; }
+.mateu-conversation__end { position: absolute; inset-block-end: calc(100% + .25rem); inset-inline-start: 50%; transform: translateX(-50%); cursor: pointer; white-space: nowrap;
+  font: 500 .875rem/1.4 var(--fontStack-sansSerif, system-ui, sans-serif); color: var(--fgColor-default); padding: .5rem .875rem; border-radius: 1.25rem;
+  background: var(--bgColor-default); border: var(--borderWidth-thin, 1px) solid var(--borderColor-default); box-shadow: var(--shadow-floating-small, 0 2px 8px rgb(0 0 0 / .12)); }
+.mateu-conversation__writing { display: inline-flex; gap: .25rem; padding-block: .375rem; }
+.mateu-conversation__writing i { width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; opacity: .3; animation: mateu-writing 1.2s infinite; }
+.mateu-conversation__writing i:nth-child(2) { animation-delay: .2s; }
+.mateu-conversation__writing i:nth-child(3) { animation-delay: .4s; }
+@keyframes mateu-writing { 30% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .mateu-conversation__writing i { animation: none; opacity: .6; } }
+@media (max-width: 40rem) { .mateu-conversation__avatar { display: none; } .mine .mateu-conversation__body { max-width: 92%; } }
+
+.mateu-message-box { min-width: 0; border: var(--borderWidth-thin, 1px) solid var(--borderColor-default); border-radius: 1rem; background: var(--bgColor-default); padding: .375rem; box-sizing: border-box; }
+.mateu-message-box:focus-within { border-color: var(--fgColor-accent); box-shadow: 0 0 0 1px var(--fgColor-accent); }
+.mateu-message-box[data-dropping] { border-style: dashed; background: var(--bgColor-accent-muted); }
+.mateu-message-box__line { display: flex; align-items: flex-end; gap: .25rem; }
+.mateu-message-box textarea { flex: 1; min-width: 0; max-height: 12rem; box-sizing: border-box; resize: none; border: 0; outline: 0; background: none; font: inherit; line-height: 1.5; color: var(--fgColor-default); padding: .5rem; }
+.mateu-message-box textarea::placeholder { color: var(--fgColor-muted); opacity: 1; }
+.mateu-message-box > ul { display: flex; flex-wrap: wrap; gap: .375rem; list-style: none; margin: 0; padding: .25rem .25rem .375rem; }
+.mateu-message-box > ul li { display: flex; align-items: center; gap: .25rem; max-width: 100%; border-radius: .5rem; padding: .25rem .25rem .25rem .625rem; font-size: .875em; background: var(--bgColor-muted); }
+.mateu-message-box > ul li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mateu-message-box > ul li[data-waiting] { opacity: .6; }
+.mateu-message-box__error { color: var(--fgColor-danger); font-size: .875em; padding: 0 .5rem .25rem; }

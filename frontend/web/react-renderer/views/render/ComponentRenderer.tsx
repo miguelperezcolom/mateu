@@ -1,4 +1,5 @@
 import { tileGridOf } from '@rn/core/tileGrid'
+import { filledMarkdown } from '@infra/ui/markdownFill.ts'
 import { trackCount } from '@rn/renderer/wireWidgets'
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ActionList, ActionMenu, Banner, Button, ButtonGroup, Heading, IconButton, Label, Link, ProgressBar, Spinner, Stack, Text } from '@kit'
@@ -473,8 +474,8 @@ const CORE: Record<string, Draw> = {
   Notice: notice,
   Skeleton: ({ m }) => <SkeletonText lines={Math.max(1, Number(m['count'] ?? 3) || 3)} />,
   Image: image,
-  // never interpolated (a page documenting `${state.x}` shows it as written), a reading measure
-  Markdown: ({ component, m }) => <div style={markdownStyle(styleOf(component))}><Markdown source={String(m['markdown'] ?? m['text'] ?? '')} /></div>,
+  // `${state.x}` outside code takes the page's values (markdownFill.ts); a reading measure
+  Markdown: ({ component, m, ctx }) => <div style={markdownStyle(styleOf(component))}><Markdown source={filledMarkdown(String(m['markdown'] ?? m['text'] ?? ''), ctx as never) ?? ''} /></div>,
   Code: ({ component, m }) => <CodeView metadata={m} style={styleOf(component)} />,
   BulletedList: ({ component, m }) => <ul className="mateu-bullets" style={styleOf(component)}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
   // no type, only children: a root the core composed (a component-tree archetype's page)
