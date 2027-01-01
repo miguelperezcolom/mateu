@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { FigmaToYaml, slugify } from '../src/convert.mjs'
+import { FigmaToYaml, screensOf, slugify } from '../src/convert.mjs'
 import { loadContract, loadSchema } from '../src/load.mjs'
 import { isPlain, toYaml } from '../src/yaml.mjs'
 
@@ -123,3 +123,10 @@ test('file names come from the frame names', () => {
   assert.equal(slugify('Señal  ·  Nº 1'), 'senal-no-1')
 })
 
+
+test('the cover of the UI Kit is not a screen, and a page called Cover in any other file is', () => {
+  const page = (name, frame) => ({ type: 'CANVAS', name, children: [{ type: 'FRAME', name: frame, children: [] }] })
+  const names = (...children) => screensOf({ document: { children } }).map((n) => n.name)
+  assert.deepEqual(names(page('Mateu · Field', 'x'), page('Cover', 'Cover'), page('Screens', 'bookings')), ['bookings'])
+  assert.deepEqual(names(page('Cover', 'Cover'), page('Screens', 'bookings')), ['Cover', 'bookings'])
+})

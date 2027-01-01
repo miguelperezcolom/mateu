@@ -18,6 +18,7 @@ Fixes: accessibility, phones and a new project's first screen.
 
 ### Fixed
 
+- Figma import: the cover of the UI Kit is not written as an empty page when the screens are drawn in a copy of the kit.
 - Vaadin: on a phone the app's name stays in the header when there is no logo; it disappeared. At the head of a side menu a
   long name takes a second line instead of being cut.
 - Vaadin: the cards of a task queue and their own buttons are separate controls, both reachable with a screen reader; the

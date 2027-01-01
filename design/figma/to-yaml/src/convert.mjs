@@ -204,8 +204,18 @@ export function isScreen(node) {
 }
 
 /**
+ * The pages of the kit itself, which hold no screens: the library's `Mateu ·` pages and, in a file
+ * that has them (somebody designs in their copy of the UI Kit), the kit's own `Cover`.
+ */
+export function kitPages(file) {
+  const canvases = (file.document?.children ?? []).filter((c) => c.type === 'CANVAS')
+  const library = canvases.filter((c) => /^Mateu ·/.test(c.name))
+  return new Set(library.length ? [...library, ...canvases.filter((c) => c.name === 'Cover')] : [])
+}
+
+/**
  * The screens of a file, in document order: the top-level layers of every design page (the
- * library's `Mateu ·` pages skipped). A Figma SECTION only organises the canvas, so its own
+ * kit's own pages skipped). A Figma SECTION only organises the canvas, so its own
  * screens are the screens (sections nest), never one page stacking them all.
  */
 export function screensOf(file) {
@@ -215,8 +225,9 @@ export function screensOf(file) {
     if (node.type === 'SECTION') (node.children ?? []).forEach(visit)
     else out.push(node)
   }
+  const kit = kitPages(file)
   for (const canvas of file.document?.children ?? []) {
-    if (canvas.type !== 'CANVAS' || /^Mateu ·/.test(canvas.name)) continue
+    if (canvas.type !== 'CANVAS' || kit.has(canvas)) continue
     for (const node of canvas.children ?? []) visit(node)
   }
   return out

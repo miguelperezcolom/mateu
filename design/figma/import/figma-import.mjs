@@ -29,7 +29,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { FigmaToYaml, screensOf, slugify, wasGenerated } from '../to-yaml/src/convert.mjs'
+import { FigmaToYaml, kitPages, screensOf, slugify, wasGenerated } from '../to-yaml/src/convert.mjs'
 import { loadContract, loadSchema } from '../to-yaml/src/load.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -114,11 +114,12 @@ export function selectFrames(file, frames) {
     throw new ImportError(`No frame called ${missing.map((m) => `"${m}"`).join(', ')}. Frames in the file: ${frameNames(file).join(', ') || '(none)'}`)
   // the screens kept, each canvas flattened to them (Sections dissolved: they only organise the canvas)
   const kept = new Set(screensOf(file).filter(matches))
+  const kit = kitPages(file)
   const within = (canvas) => screensOf({ document: { children: [canvas] } }).filter((n) => kept.has(n))
   const document = {
     ...file.document,
     children: (file.document?.children ?? []).map((canvas) =>
-      canvas.type !== 'CANVAS' || /^Mateu ·/.test(canvas.name) ? canvas : { ...canvas, children: within(canvas) },
+      canvas.type !== 'CANVAS' || kit.has(canvas) ? canvas : { ...canvas, children: within(canvas) },
     ),
   }
   return { ...file, document }

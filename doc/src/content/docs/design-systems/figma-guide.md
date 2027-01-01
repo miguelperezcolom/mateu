@@ -79,7 +79,7 @@ every property has one. They are never read as content; leave them as they are.
 2. In each design file: *Assets › Libraries* and **enable** "Mateu library".
 
 On the free **Starter** plan there are no team libraries. Design in the library file itself, on a
-page of your own (call it "Screens", say): the converter skips the `Mateu · …` pages, so only your
+page of your own (call it "Screens", say): the converter skips the `Mateu · …` pages and the kit's `Cover`, so only your
 screens are read. Do not re-run the generator on that file once it holds screens without moving
 them first.
 
