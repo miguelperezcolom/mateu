@@ -310,7 +310,7 @@ export default abstract class ConnectedElement extends LitElement {
                     if (reloadsThePage(resolved.href, window.location.href)) carryOverRecentMessages()
                 }
                 // server-sent: only http(s)/relative, same-origin here, cross-origin in a new tab
-                safeNavigate(destination)
+                safeNavigate(destination, { replace: command.redirect })
             }
         }
         if ('PushStateToHistory' == command.type) {
