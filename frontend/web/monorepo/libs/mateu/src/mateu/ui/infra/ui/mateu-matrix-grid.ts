@@ -420,7 +420,8 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
             bubbles: true,
             composed: true,
         }))
-        if (this.grid?.selectionActionId) this.runAction(this.grid.selectionActionId, { _selection: entries })
+        // it does not hold the page: held, the second press of a double click was lost and no cell opened
+        if (this.grid?.selectionActionId) this.runAction(this.grid.selectionActionId, { _selection: entries }, true)
     }
 
     /** The selection over the rows drawn. */
@@ -457,9 +458,9 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     // ── actions ──────────────────────────────────────────────────────────────────────────────
 
-    private runAction(actionId: string, parameters: Record<string, unknown>) {
+    private runAction(actionId: string, parameters: Record<string, unknown>, background?: boolean) {
         this.dispatchEvent(new CustomEvent('action-requested', {
-            detail: { actionId, parameters },
+            detail: { actionId, parameters, ...(background ? { background } : {}) },
             bubbles: true,
             composed: true,
         }))

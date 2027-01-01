@@ -28,6 +28,7 @@ public class SalesDashboard extends Dashboard {
             .build();
 
     @Panel(title = "Monthly sales", colSpan = 2)
+    // .actionId("open") runs an @Action when a bar is pressed (_label, _dataset, _index, _value)
     Chart sales = Chart.builder().chartType(ChartType.bar)
             .chartData(ChartData.builder()
                     .labels(List.of("Jan", "Feb"))

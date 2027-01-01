@@ -1,8 +1,11 @@
-import {css, html, LitElement, PropertyValues} from "lit";
+import {css, html, LitElement, nothing, PropertyValues} from "lit";
 import {customElement, property, query, state} from 'lit/decorators.js';
-import type {Chart, ChartConfiguration, ChartTypeRegistry, ChartData, ChartOptions} from 'chart.js';
+import type {Chart, ChartData, ChartOptions} from 'chart.js';
 import {chartAlternativeOf} from '@infra/a11y/chartAlternative.ts';
+import {announce} from '@infra/a11y/announcer.ts';
 import {chromeTextf} from '@infra/ui/chromeTexts.ts';
+import {chartConfigOf, chartPointParameters, isDark, SERIES_DARK, SERIES_LIGHT} from '@infra/ui/chartLook.ts';
+import {uiLocale} from '@infra/ui/moneyFormat.ts';
 import {renderFailure, reportRenderFailure} from '@infra/ui/renderers/renderSafety.ts';
 
 
@@ -18,6 +21,10 @@ export class MateuChart extends LitElement {
     @property()
     options: ChartOptions | undefined
 
+    /** the action that runs when a point, a bar or a slice is pressed */
+    @property()
+    actionId: string | undefined
+
     @query('#chart')
     private chartElement!: HTMLCanvasElement;
 
@@ -31,7 +38,7 @@ export class MateuChart extends LitElement {
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
         // the failure display came in: nothing to draw
-        if (_changedProperties.has('failed') && _changedProperties.size === 1) {
+        if (_changedProperties.size === 1 && (_changedProperties.has('failed') || _changedProperties.has('actionId'))) {
             return
         }
         if (this.chart) {
@@ -60,17 +67,19 @@ export class MateuChart extends LitElement {
         if (this.chart) {
             this.chart.destroy()
         }
-        // Chart.js draws in its own greys, made for a white page: in dark its labels were as good as
-        // gone. The page's colours are its defaults; what the chart declares still wins.
+        // The page's colours and letter, not Chart.js' own, made for a white page (in dark its labels
+        // were as good as gone); what the chart declares still wins (chartLook.ts).
         const colours = getComputedStyle(this.shadowRoot!.querySelector('.container')!)
         LoadedChart.defaults.color = colours.color
-        // (not defaults.borderColor: touching it turns off Chart.js' own palette, and every bar goes grey)
-        if (LoadedChart.defaults.scale?.grid) LoadedChart.defaults.scale.grid.color = colours.outlineColor
-        if (LoadedChart.defaults.elements?.arc) LoadedChart.defaults.elements.arc.borderColor = colours.columnRuleColor
-        const config: ChartConfiguration = {
-            type: this.type as keyof ChartTypeRegistry,
-            data: this.data,
-            options: this.options
+        const page = colours.columnRuleColor
+        const config = chartConfigOf(this.type, data, this.options, {
+            series: (isDark(page) ? SERIES_DARK : SERIES_LIGHT)
+                .map((own, i) => colours.getPropertyValue(`--mateu-chart-${i + 1}`).trim() || own),
+            text: colours.color, grid: colours.outlineColor, page, font: colours.fontFamily || undefined, locale: uiLocale(),
+        })
+        if (this.actionId) {
+            config.options!.onClick = (_event, elements) => this.press(elements[0])
+            config.options!.onHover = (_event, elements) => { this.chartElement.style.cursor = elements.length ? 'pointer' : '' }
         }
         try {
             this.chart = new LoadedChart(this.chartElement, config);
@@ -99,6 +108,45 @@ export class MateuChart extends LitElement {
         this.darkQuery?.removeEventListener?.('change', this.redraw)
     }
 
+    private press(point: { datasetIndex: number, index: number } | undefined) {
+        const parameters = point && chartPointParameters(this.data, point.datasetIndex, point.index)
+        if (!this.actionId || !parameters) return
+        this.dispatchEvent(new CustomEvent('action-requested', {
+            detail: { actionId: this.actionId, parameters },
+            bubbles: true,
+            composed: true,
+        }))
+    }
+
+    // with an action, the points are reached with the keyboard too: the arrows go from one to the
+    // next (up and down, from a series to another) and Enter presses the one marked
+    private at: { datasetIndex: number, index: number } | undefined
+
+    private onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            if (this.at) { e.preventDefault(); this.press(this.at) }
+            return
+        }
+        const step = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[e.key]
+        const series = this.data?.datasets ?? []
+        if (!step || !series.length || !this.chart) return
+        e.preventDefault()
+        const inside = (n: number, count: number) => Math.min(Math.max(n, 0), Math.max(count - 1, 0))
+        const datasetIndex = inside((this.at?.datasetIndex ?? 0) + (this.at ? step[0] : 0), series.length)
+        const index = inside((this.at?.index ?? 0) + (this.at ? step[1] : 0), series[datasetIndex].data?.length ?? 0)
+        this.mark({ datasetIndex, index })
+        const row = chartAlternativeOf(this.data).table
+        if (row.rows[index]) announce(`${row.rows[index][0]}, ${row.headers[datasetIndex + 1]}: ${row.rows[index][datasetIndex + 1]}`)
+    }
+
+    private mark(point: { datasetIndex: number, index: number } | undefined) {
+        this.at = point
+        if (!this.chart) return
+        this.chart.setActiveElements(point ? [point] : [])
+        this.chart.tooltip?.setActiveElements(point ? [point] : [], { x: 0, y: 0 })
+        this.chart.update()
+    }
+
     private handleSlotChange() {
     }
 
@@ -110,8 +158,11 @@ export class MateuChart extends LitElement {
             return renderFailure('Chart')
         }
         return html`
-            <div class="container">
-                <canvas id="chart" role="img" aria-label="${alt.name}"></canvas>
+            <div class="container ${this.style.height ? '' : 'own-height'}">
+                <canvas id="chart" role="${this.actionId ? 'application' : 'img'}" aria-label="${alt.name}"
+                        tabindex="${this.actionId ? '0' : nothing}"
+                        @keydown="${this.actionId ? this.onKey : nothing}"
+                        @blur="${this.actionId ? () => this.mark(undefined) : nothing}"></canvas>
             </div>
             <table class="sr-only">
                 <caption>${chromeTextf('chartDataOf', {name: alt.name})}</caption>
@@ -138,11 +189,16 @@ export class MateuChart extends LitElement {
     .container {
         height: 100%;
         position: relative;
+        font-family: var(--lumo-font-family, inherit);
         /* read by createChart: the text, the grid lines and the page behind (nothing here draws them) */
         color: var(--lumo-secondary-text-color, #5f6b7a);
         outline-color: var(--lumo-contrast-10pct, rgba(0, 0, 0, .1));
         column-rule-color: var(--lumo-base-color, #fff);
     }
+    /* nobody said how high: half its width, and no more than what is read at a glance (a chart as wide
+       as the page used to be as high as the screen). Under 12rem nothing can be read. */
+    .own-height { width: 100%; aspect-ratio: 2; max-height: 20rem; min-height: 12rem; }
+    canvas:focus-visible { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: 2px; border-radius: 4px; }
     .sr-only {
         position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
         overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;

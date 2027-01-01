@@ -612,6 +612,9 @@
     }, {
       "name" : "chartOptions",
       "type" : "ChartOptions"
+    }, {
+      "name" : "actionId",
+      "type" : "string"
     } ]
   }, {
     "type" : "Chat",

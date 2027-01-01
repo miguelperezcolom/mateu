@@ -459,6 +459,7 @@ wire_object! { ChartDatasetDto {
 } }
 
 wire_object! { ChartDto "Chart" {
+    action_id "actionId": String,
     chart_data "chartData": Box<ChartDataDto>,
     chart_options "chartOptions": Box<ChartOptionsDto>,
     chart_type "chartType": Box<ChartTypeDto>,

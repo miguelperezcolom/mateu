@@ -425,6 +425,7 @@ export interface ChartDatasetDto {
 
 export interface ChartDto {
   type: "Chart";
+  actionId?: string;
   chartData?: ChartDataDto;
   chartOptions?: ChartOptionsDto;
   chartType?: ChartTypeDto;

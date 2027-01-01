@@ -200,7 +200,7 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
         key(first, 'ArrowRight', { shiftKey: true })
         await flush()
         expect(el.shadowRoot!.activeElement).toBe(cell('Double, Tue 2'))
-        expect(actions[actions.length - 1]).toEqual({ actionId: 'selected', parameters: { _selection: [{ rowId: 'dbl', columnIds: ['d1', 'd2'] }] } })
+        expect(actions[actions.length - 1]).toEqual({ actionId: 'selected', parameters: { _selection: [{ rowId: 'dbl', columnIds: ['d1', 'd2'] }] }, background: true })
         key(cell('Double, Tue 2'), 'Escape')
         await flush()
         expect($$('td[aria-selected="true"]')).toHaveLength(0)

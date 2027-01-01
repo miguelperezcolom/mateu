@@ -532,7 +532,7 @@
       "components" : [ {
         "type" : "Chart",
         "description" : "A chart (bar, line, pie and others) drawn from labelled datasets.",
-        "attributes" : [ "chartType", "chartData", "chartOptions" ]
+        "attributes" : [ "chartType", "chartData", "chartOptions", "actionId" ]
       }, {
         "type" : "Gantt",
         "description" : "A Gantt/timeline chart: one row per GanttTask, bars spanning the task's dates on a shared time axis, with per-task progress and a today marker.",

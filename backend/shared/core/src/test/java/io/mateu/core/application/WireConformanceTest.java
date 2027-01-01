@@ -3067,6 +3067,32 @@ class WireConformanceTest {
     }
   }
 
+  /** A chart that answers: its action is told the point that was pressed. */
+  @UI("/conformance/chart")
+  @Title("Chart")
+  public static class ChartPage {
+    Component byAge =
+        io.mateu.uidl.data.Chart.builder()
+            .chartType(io.mateu.uidl.data.ChartType.bar)
+            .chartData(
+                io.mateu.uidl.data.ChartData.builder()
+                    .labels(List.of("Not due", "Late"))
+                    .datasets(
+                        List.of(
+                            io.mateu.uidl.data.ChartDataset.builder()
+                                .label("Owed")
+                                .data(List.of(1400.0, 300.5))
+                                .build()))
+                    .build())
+            .actionId("open")
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public Message open() {
+      return Message.success("ok");
+    }
+  }
+
   /** A planning board by hours: what is assigned to each vehicle, against the clock of a day. */
   @UI("/conformance/planning-hours")
   @Title("Planning by hours")
@@ -4158,6 +4184,7 @@ class WireConformanceTest {
           "conversation",
           "side-panel",
           "planning-hours",
+          "chart",
           "app-context-default",
           "kanban-column-limit",
           "triggers",
@@ -4403,6 +4430,7 @@ class WireConformanceTest {
             ConversationPage.class,
             SidePanelPage.class,
             PlanningHoursPage.class,
+            ChartPage.class,
             ContextDefaultApp.class,
             LimitedBoard.class,
             TriggersForm.class,

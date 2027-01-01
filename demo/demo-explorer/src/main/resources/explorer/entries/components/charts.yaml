@@ -7,8 +7,8 @@ description: |
   Four ways to draw numbers, all plain data:
 
   - **Chart** — Chart.js underneath: `bar`, `line`, `pie`, `doughnut`, `radar`, `polarArea`,
-    `bubble`, `scatter`. Give it `labels` and one `dataset` per series. For a fixed height set
-    `chartOptions.maintainAspectRatio: false` and a `height` in `style`.
+    `bubble`, `scatter`. Give it `labels` and one `dataset` per series. Say a `height` in `style` for
+    another one. With an `actionId` it answers when a bar is pressed (try it in **Java · four charts**).
   - **TrendChart** — a sparkline: a series of values, an optional `area` fill and a colour.
   - **Funnel** — stages with a value each; the drop between stages is the story.
   - **Heatmap** — one cell per date, shaded by its value; the `label` is the tooltip.

@@ -1,0 +1,42 @@
+{
+  "commands" : [ {
+    "data" : "Chart",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "open"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "actionId" : "open",
+            "chartData" : {
+              "datasets" : [ {
+                "data" : [ 1400.0, 300.5 ],
+                "label" : "Owed"
+              } ],
+              "labels" : [ "Not due", "Late" ]
+            },
+            "chartType" : "bar",
+            "type" : "Chart"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Chart page",
+          "pageType" : "form",
+          "title" : "Chart",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

@@ -23,6 +23,8 @@ and closing what was missing or wrong on the way.
 
 ### Added
 
+- **A chart answers**: `Chart.actionId` runs an action when a point, a bar or a slice is pressed, with the mouse or the
+  keyboard, and tells it which one.
 - **The server can say which field is wrong**: `Message.invalid("email", "That email is already used")`. The field says it
   in its place, as the form's own rules do, until it is edited or the form is sent again.
 - **A conversation: `MessageList` with an `input`.** Messages on each side, what each one holds (any component), its own
@@ -49,6 +51,10 @@ and closing what was missing or wrong on the way.
 
 ### Fixed
 
+- **Charts** (Vaadin, Primer, UI5 and SLDS) have a look of their own: colours that can be told apart with any colour
+  blindness, in light and in dark (`--mateu-chart-1`…`-8` change them), thin lines, the page's letter, and no legend when
+  there is one series. A chart as wide as the page is no longer as high as the screen: 20rem at most, unless you say a height.
+- A cell of a `MatrixGrid` with a `selectionActionId` opens with a double click: the page no longer waits for that action.
 - Numbers edited in the cells of a grid (Vaadin) line up with their header, like the ones that are only read.
 - Listings (Vaadin): the room left in a table goes to the text columns whose values would be cut, instead of being shared equally with the ones that do not need it.
 - **A decimal typed with a comma lost it**: `12,5` was saved as `125` in the browsers that drop it, in number fields and in
