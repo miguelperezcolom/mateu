@@ -42,6 +42,8 @@ Quarkus"*) and the right one activates; you can also call one by name, e.g. `/ma
 | `mateu-yaml` | UIs as **data**: `type: UI` mounts, `routes.yaml`, page definitions, `sources.yaml` and the other `specs/ui` file kinds, the app shell, partials, the JSON Schemas — and **static bundles** with no backend. |
 | `mateu-dotnet` | Screens in **C#** on ASP.NET Core: `[UI]` classes, `Crud<T>`, the app shell, `AddMateu`/`MapMateu`. |
 | `mateu-python` | Screens in **Python** on FastAPI: `@ui` classes, `Crud[...]`, the app shell, `add_mateu`. |
+| `mateu-typescript` | Screens in **TypeScript** on Node: `@ui` classes, `Crud(Entity)`, the app shell, `MateuHttp`. |
+| `mateu-rust` | Screens in **Rust** (preview): `#[ui]` structs, `Crud`, the app shell, `mateu::axum`. |
 | `mateu-scaffold` | A new Java project or module and its Maven wiring (the annotation processors, the renderer) — and fixing "it compiles but nothing renders". |
 | `mateu-run` | Build, run and screenshot a screen to see it render for real. |
 | `mateu-federation` | Composing several apps or modules into one console (`@Menu`, `RemoteMenu`, micro-frontends). |

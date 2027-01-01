@@ -9,7 +9,7 @@ Mateu.NET emits the **same wire** as the Java server (`POST /mateu/v3/sync/{rout
 `UIIncrement` JSON), so the stock renderers (Vaadin web, Redwood, React Native, IntelliJ) draw a
 C# backend unchanged. You write plain classes; **never** write controllers, DTOs or frontend code
 for the UI. Java (`@UI`) → skill `mateu`; YAML pages/routes → skill `mateu-yaml`; Python →
-`mateu-python`.
+`mateu-python`; TypeScript → `mateu-typescript`; Rust → `mateu-rust`.
 
 ## Setup
 
