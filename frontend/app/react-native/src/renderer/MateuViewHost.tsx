@@ -6,7 +6,7 @@ import { buttonA11y, headingA11y } from '../a11y/a11y';
 import { loadFailureMessage } from '../core/uxRules';
 import { MateuSession, NavTarget, OverlayOpenerContext } from '../core/MateuSession';
 import { MateuViewController, RenderedView } from '../core/MateuViewController';
-import { BarTitle, EmbeddedChrome, FIT_CONTENT, InsideVerticalScroll, useFitsContent, ScreenHasBack } from './ScrollContext';
+import { ScrollEndContext, useScrollEndHost, BarTitle, EmbeddedChrome, FIT_CONTENT, InsideVerticalScroll, useFitsContent, ScreenHasBack } from './ScrollContext';
 import { ComponentRenderer } from './ComponentRenderer';
 import { firstComponentFragment } from '../core/chatStream';
 import { theme, themed } from '../theme';
@@ -103,6 +103,7 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
   }, [session]);
   const fits = useFitsContent();
   const [view, setView] = useState<RenderedView>(controller.rendered);
+  const scrollEnd = useScrollEndHost();
   const windowlessView = !!embedded || !!serverSideNode;
 
   useEffect(() => {
@@ -224,10 +225,10 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
       {((serverSideNode || embedded) && !overlaid) || selfScrolling ? (
         content
       ) : (
-        <ScrollView style={fits ? FIT_CONTENT : styles.host} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
-          <InsideVerticalScroll.Provider value>
+        <ScrollView style={fits ? FIT_CONTENT : styles.host} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled" onScroll={scrollEnd.onScroll} scrollEventThrottle={64}>
+          <InsideVerticalScroll.Provider value><ScrollEndContext.Provider value={scrollEnd.end}>
           {content}
-          </InsideVerticalScroll.Provider>
+          </ScrollEndContext.Provider></InsideVerticalScroll.Provider>
         </ScrollView>
       )}
       {!windowlessView && <AppFabs controller={controller} pageFabs={pageFabCount(view.component)} />}

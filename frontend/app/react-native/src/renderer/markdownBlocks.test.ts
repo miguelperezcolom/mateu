@@ -61,3 +61,8 @@ test('table cells: outer pipes optional, escaped pipes literal', () => {
   assert.deepEqual(tableCells('| a | b \\| c |'), ['a', 'b | c']);
   assert.deepEqual(tableCells('a|b'), ['a', 'b']);
 });
+
+test('a task list draws its boxes', () => {
+  const [list] = parseMarkdown('- [x] done\n- [ ] not yet\n- [link] as it is') as { items: { text: string }[] }[];
+  assert.deepEqual(list!.items.map((i) => i.text), ['☑ done', '☐ not yet', '[link] as it is']);
+});

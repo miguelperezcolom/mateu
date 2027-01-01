@@ -58,6 +58,9 @@ import { theme, themed } from '../theme';
 import { MateuButton } from '../ui/controls';
 import { buttonA11y, headingA11y, imageA11y } from '../a11y/a11y';
 import { headingLevel } from '../core/uxRules';
+import { ruledHidden } from '../core/ruledHidden';
+import { isSectionEmptied } from '../shared/mateuLib';
+import { CodeRenderer } from './CodeRenderer';
 
 // h1–h6 sizes on the renderer's type scale (22 = page title, then 20/18/16/15/14)
 const HEADING_SIZES = [22, 20, 18, 16, 15, 14];
@@ -91,7 +94,15 @@ export function ComponentRenderer({ component, state, data }: Props) {
     return <ServerSideIsland component={comp} />;
   }
 
-  return <ClientSideComponent component={comp} state={state} data={data} />;
+  return <Ruled component={comp} state={state} data={data}><ClientSideComponent component={comp} state={state} data={data} /></Ruled>;
+}
+
+/** A node a rule hid (by its id), or a section whose fields are all hidden, draws nothing. */
+function Ruled({ component, state, data, children }: { component: Record<string, unknown>; state: Record<string, unknown>; data: unknown; children: React.ReactElement }) {
+  const controller = useViewController();
+  const hidden = ruledHidden(controller.fieldAttributes as never, state, data);
+  const id = String(component['id'] ?? '');
+  return (id && id !== 'fieldId' && hidden[`${id}.hidden`]) || isSectionEmptied(component as never, hidden) ? null : children;
 }
 
 function ServerSideIsland({ component }: { component: Record<string, unknown> }) {
@@ -471,6 +482,8 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
         />
       ) : null;
     }
+    case 'Code':
+      return <CodeRenderer metadata={metadata} />;
     case 'CustomField':
       // ComponentAdapter's nested island / a custom field: render its content node.
       // ComponentAdapter's nested island / a custom field: its content node, under its label
