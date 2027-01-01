@@ -24,6 +24,10 @@ Fixes: accessibility, phones, menus and a new project's first screen.
 - New projects: the status of a product is a coloured chip in the listing, in every language.
 - Vaadin: on a phone the page starts where the header does and a table's cells have less air at the sides, so one more
   column is in view.
+- Visual editor: a row of Layers can be dragged to another place or into a container.
+- Visual editor: it no longer offers properties that did nothing, and the docs no longer list them.
+- Figma UI Kit: all its sample texts are in English, and its data components (boards, charts, calendars, lists and more)
+  take their data in the properties panel and write it to the YAML.
 
 ### Fixed
 
@@ -42,7 +46,18 @@ Fixes: accessibility, phones, menus and a new project's first screen.
   secondary grey reads on the grey bands.
 - UI5: the texts of a hero with an image or a colour are light; they were dark on dark.
 - Phone app: a number field with something that is not a number no longer shows "NaN", and a minus sign can be typed first.
-- Security updates of development and phone-app dependencies (`ws`, `js-yaml`, `minimatch`, `ua-parser-js`).
+- Security updates of development and phone-app dependencies (`ws`, `js-yaml`, `minimatch`, `glob`, `ua-parser-js`).
+- `modalTitle` is the title of an action's confirmation when it has no other, and `itemLabelWidth` sets the width of the
+  labels at the side of their fields in Vaadin, Primer and Redwood. Neither did anything.
+- Vaadin, Primer, SLDS and UI5: in a long dialog only the body scrolls; its header and its buttons stay in sight. (#1244)
+- The last buttons with only an icon have a name for screen readers. (#1245)
+- An inbox message in an app with live updates shows one notice, not two.
+- Visual editor: the routes table shows the whole route.
+- Labels made from a name keep versions and codes together: `tasksV2` is "Tasks V2" and `s3Bucket` is "S3 bucket". A number
+  after a word is apart in every language: `line1` is "Line 1". (#1233)
+- Python: the pages of a record and of an editable view have their `pageWidth`. (#1281)
+- Rust: saving and reading uploaded files no longer holds up other requests, and the inbox shows the server's local time.
+- Android app: the system backup keeps the list of apps and never the saved sessions. (#1461)
 
 ## [3.11.0] - 2026-12-31
 The visual editor in VS Code and IntelliJ. The one published for VS Code could not open a page.

@@ -1,4 +1,4 @@
-import{Yi as e,fi as t}from"./index-zJ6I081C.js";var n=e`
+import{Yi as e,fi as t}from"./index-CGP4wiSY.js";var n=e`
     .nbtn {
         display: inline-flex;
         align-items: center;
