@@ -1,6 +1,8 @@
 import { bodyRepeatsBar } from '../core/barTitle';
 import { uiLocale } from '../core/money';
 import { pagingTexts } from '../core/pagingTexts';
+import { appendRowsPage } from '../core/infiniteListing';
+import { nextRowsPage } from '../shared/mateuLib';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, findNodeHandle, FlatList, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { collectionKeyOf, pageOfRows, queryAsksMore, rowIdOf, sessionMemory } from '../core/collectionMemory';
@@ -19,7 +21,7 @@ import { listingScopeOf } from './persistedScopes';
 import { GRID_LAYOUT_ICONS, activeGridLayoutOf, gridLayoutChoicesOf, gridLayoutForView, gridLayoutName, gridLayoutOfView, gridLayoutTexts } from './gridLayouts';
 import { interpolate, interpolateUrl } from '../core/expressions';
 import { fetchExternalJson, getByPath, mapItemsToRows, restSourceCallOf } from '../core/restFetch';
-import { FIT_CONTENT, useBarTitle, useFitsContent, useInsideVerticalScroll, usePageShowsToolbar } from './ScrollContext';
+import { useScrollEnd, FIT_CONTENT, useBarTitle, useFitsContent, useInsideVerticalScroll, usePageShowsToolbar } from './ScrollContext';
 import { routeQueryOf } from '../core/componentContext';
 import { restListingPage } from '../core/restListing';
 import { DateField } from './DateField';
@@ -51,7 +53,7 @@ import { actionScopeOf } from '../core/actionMenus';
 import { rowOpenLabel, rowOpenOf, rowPressOf, rowRouteFields } from '../core/rowOpen';
 import { carriesListingRows, isSelectedRow, ownListingData, rowOpens, treeChildrenOf, withoutChildren } from '../core/datasetTree';
 import { openExternal } from './openExternal';
-import {
+import { extractPage,
   activeFilterCount,
   allRowsSelected,
   applySearchToState,
@@ -191,11 +193,15 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // from then on the results (or the normal empty state) replace it for good.
   const [searched, setSearched] = useState(false);
   const preSearch = (metadata['preSearch'] as unknown[] | null | undefined) ?? null;
+  // infiniteScrolling: later pages go under the rows, and what is checked stays
+  const infinite = metadata['infiniteScrolling'] === true;
   useEffect(() => {
     const id = (component['id'] as string) || 'crud';
     const onData = (d: unknown) => {
       setSearched(true);
-      setLiveData(normalizeCrudData(d));
+      const next = normalizeCrudData(d);
+      setLiveData((previous: unknown) => (infinite ? appendRowsPage(previous, next) : next));
+      if (infinite && Number(extractPage(next)?.['pageNumber'] ?? 0) > 0) return;
       // fresh rows: any previous selection points at stale row objects
       setSelectedRows([]);
       controller.currentComponentState['crud_selected_items'] = [];
@@ -270,15 +276,17 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const [restLoading, setRestLoading] = useState(false);
   // what asks the source again (server-paged) or re-slices what is here (fetched whole)
   const refreshRest = () => (restTotalPath ? setRestRequest((n) => n + 1) : showRestPage(restRows));
-  const showRestPage = (rows: Record<string, unknown>[]) =>
-    setLiveData({
+  const showRestPage = (rows: Record<string, unknown>[]) => {
+    const next = {
       page: restListingPage(rows, {
         columnIds,
         filters: (metadata['filters'] as FilterFieldMeta[]) ?? [],
         state: controller.currentComponentState,
         pageSize: restPageSize,
       }),
-    });
+    };
+    setLiveData((previous: unknown) => (infinite ? appendRowsPage(previous, next) : next));
+  };
   useEffect(() => {
     if (!rowsSource || !rowsResolved) return;
     let cancelled = false;
@@ -299,15 +307,17 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         setRestRows(rows);
         setSearched(true);
         // new rows: a selection made on the page before must not be what a bulk action deletes
-        if (selectedRows.length > 0) syncSelection([]);
+        const appends = infinite && Number(controller.currentComponentState['page'] ?? 0) > 0;
+        if (!appends && selectedRows.length > 0) syncSelection([]);
         if (restTotalPath) {
           const total = Number(getByPath(json, restTotalPath));
-          setLiveData({ page: {
+          const next = { page: {
             content: rows,
             totalElements: Number.isFinite(total) ? total : rows.length,
             pageSize: restPageSize || rows.length || 1,
             pageNumber: Number(controller.currentComponentState['page'] ?? 0) || 0,
-          } });
+          } };
+          setLiveData((previous: unknown) => (infinite ? appendRowsPage(previous, next) : next));
         } else {
           showRestPage(rows);
         }
@@ -421,6 +431,21 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (rowsSource) return refreshRest();
     void controller.runAction('search');
   };
+
+  // infiniteScrolling: reaching the end of the rows asks for the next page, once
+  const nextPage = nextRowsPage({ infiniteScrolling: infinite, pageNumber, loaded: rawRows.length, totalElements });
+  const askedPage = React.useRef<number | null>(null);
+  const moreRows = React.useRef(() => {});
+  moreRows.current = () => {
+    if (nextPage === null || askedPage.current === nextPage) return;
+    askedPage.current = nextPage;
+    changePage(nextPage - Number(controller.currentComponentState['page'] ?? 0));
+  };
+  // a new first page (a search, a sort, a filter): its next page may be asked again
+  useEffect(() => { if (pageNumber === 0) askedPage.current = null; }, [liveData]);
+  const scrollEnd = useScrollEnd();
+  useEffect(() => (infinite ? scrollEnd?.subscribe(() => moreRows.current()) : undefined), [infinite, scrollEnd]);
+  const endReached = infinite && !nestedInScroll ? { onEndReached: () => moreRows.current(), onEndReachedThreshold: 0.5 } : {};
 
   // Sorting: header tap cycles ascending → descending → none; state shape is
   // sort=[{field, direction:'ascending'|'descending'}] (Pageable.sort on the wire).
@@ -977,6 +1002,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                 onScroll={onListScroll}
                 scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
+                {...endReached}
                 ListHeaderComponent={headerInList ? listHeader : undefined}
                 keyboardShouldPersistTaps="handled"
             data={displayRows}
@@ -1065,6 +1091,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                 onScroll={onListScroll}
                 scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
+                {...endReached}
                 ListHeaderComponent={headerInList ? listHeader : undefined}
                 keyboardShouldPersistTaps="handled"
             data={displayRows}
@@ -1188,6 +1215,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                 onScroll={onListScroll}
                 scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
+                {...endReached}
               data={displayRows}
               keyExtractor={(_, i) => String(i)}
               contentContainerStyle={fabClearance}
@@ -1294,7 +1322,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         />
       )}
 
-      {totalElements > pageSize && pageSize > 0 && (
+      {nextPage !== null && rawRows.length > 0 && <MateuButton label={pagingTexts(uiLocale()).more} onPress={() => { askedPage.current = null; moreRows.current(); }} />}
+      {!infinite && totalElements > pageSize && pageSize > 0 && (
         <View style={styles.paginationBar} onLayout={(e) => setPaginationHeight(e.nativeEvent.layout.height)}>
           <IconButton icon="chevron-left" mode="outlined" accessibilityLabel={pagingTexts(uiLocale()).previous} disabled={!hasPrevious || restLoading} onPress={() => hasPrevious && changePage(-1)} />
           <PaperText variant="bodyMedium" style={styles.paginationInfo}>

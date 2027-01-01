@@ -551,6 +551,8 @@ test('the view binds only names the component defines: no VB context name surviv
   const methods = pageFunctionsOf(view)
   assert.ok(methods.includes('serverSorted'))
   let Module
+  // its bridge is the component's own: 'resources/js/…' is the VB app's path and resolves to nothing
+  assert.match(files['mateu-ui-functions.js'], /define\(\['\.\/mateu-ui-bridge'\]/)
   new Function('define', files['mateu-ui-functions.js'])((deps, f) => { Module = f() })
   for (const m of methods) assert.ok(typeof Module.prototype[m] === 'function' || SHELL_FUNCTIONS.includes(m), '$functions.' + m)
   // the viewModel provides every one of the names

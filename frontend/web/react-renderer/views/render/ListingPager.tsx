@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { nextRowsPage } from '@infra/ui/infiniteRows.ts'
 import { Button, Select, Table, Text } from '@kit'
 import { pagingOf } from '@rn/renderer/crudListing'
 import { pageSizeOptions } from '@rn/core/listingControls'
@@ -19,6 +20,8 @@ export function useLoadedRows(infinite: boolean, paging: Paging): Row[] {
   useEffect(() => {
     if (!infinite) return
     setAcc((a) => {
+      // before the first answer the rows are a new empty list on every render: nothing to keep
+      if (!paging.rows.length && ![...a.pages.values()].some((rows) => rows.length)) return a
       const pages = paging.pageNumber === 0 ? new Map<number, Row[]>() : new Map(a.pages)
       pages.set(paging.pageNumber, paging.rows as Row[])
       return { pages, key: paging.rows }
@@ -41,9 +44,29 @@ export interface PagerProps {
 }
 
 /** Under the rows: "Show more" with infiniteScrolling, else the pages (Table.Pagination). */
+/** Calls `onEnd` when the element the returned ref is on comes into view, once for each `next` page. */
+export function useEndReached(next: number | false | null | undefined, onEnd: () => void) {
+  const [el, setEl] = useState<Element | null>(null)
+  const latest = useRef(onEnd)
+  latest.current = onEnd
+  const asked = useRef<number | null>(null)
+  useEffect(() => {
+    if (typeof next !== 'number' || !el || typeof IntersectionObserver === 'undefined') return
+    if (next === 1) asked.current = null // the first page again: a new search, sort or filter
+    const watch = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting) || asked.current === next) return
+      asked.current = next
+      latest.current()
+    }, { rootMargin: '0px 0px 200px 0px' })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [el, next])
+  return setEl
+}
+
 export function ListingPager({ m, paging, loaded, onPage, onSize }: PagerProps) {
   if (m.allRowsVisible) return null
-  if (m.infinite) return <ShowMore loaded={loaded} total={paging.totalElements} onMore={() => onPage(paging.pageNumber + 1)} />
+  if (m.infinite) return <ShowMore auto loaded={loaded} total={paging.totalElements} pageNumber={paging.pageNumber} onMore={() => onPage(paging.pageNumber + 1)} />
   const pages = <ListingPaging paging={paging} title={m.title} onPage={onPage} countRows={m.layout !== 'tree'} />
   const sizes = pageSizeOptions(m.pageSize, paging.pageSize)
   // the size picker: only when there is more than one page at the smallest size
@@ -68,10 +91,15 @@ export function PageSizePicker({ sizes, current, onSize }: { sizes: number[]; cu
   )
 }
 
-export function ShowMore({ loaded, total, onMore }: { loaded: number; total: number; onMore: () => void }) {
+/**
+ * "Show more" under the rows. With `auto` (infiniteScrolling) reaching it asks for the next page by
+ * itself, once per page: the button stays for the keyboard.
+ */
+export function ShowMore({ loaded, total, onMore, auto, pageNumber = 0 }: { loaded: number; total: number; onMore: () => void; auto?: boolean; pageNumber?: number }) {
+  const end = useEndReached(nextRowsPage({ infiniteScrolling: !!auto, pageNumber, loaded, totalElements: total }), onMore)
   if (total <= 0) return null
   return (
-    <div className="mateu-listing-more">
+    <div className="mateu-listing-more" ref={end}>
       {loaded < total
         ? <Button onClick={onMore}>{tx('showMore')} ({loaded} / {total})</Button>
         : <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>{total} {total === 1 ? 'item' : 'items'}</Text>}

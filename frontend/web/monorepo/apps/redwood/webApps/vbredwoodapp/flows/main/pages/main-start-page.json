@@ -807,6 +807,19 @@
         }
       ]
     },
+    "islandCodeLine": {
+      "chains": [
+        {
+          "chain": "dispatchIslandAction",
+          "parameters": {
+            "actionId": "{{ $event.detail.actionId }}",
+            "parameters": "{{ $event.detail.parameters }}",
+            "fromNested": "{{ $current.data.fromNested }}",
+            "surfaceId": "{{ $current.data.surfaceId }}"
+          }
+        }
+      ]
+    },
     "islandBlockAction": {
       "chains": [
         {
@@ -895,6 +908,19 @@
           "parameters": {
             "actionId": "{{ $current.data.sectionActions.viewMoreAction.actionId }}",
             "parameters": "{{ $current.data.sectionActions.viewMoreAction.parameters }}",
+            "surfaceId": "{{ $current.data.surfaceId }}"
+          }
+        }
+      ]
+    },
+    "hostCodeLine": {
+      "chains": [
+        {
+          "chain": "dispatchHostBlockAction",
+          "parameters": {
+            "actionId": "{{ $event.detail.actionId }}",
+            "parameters": "{{ $event.detail.parameters }}",
+            "fromNested": "{{ $current.data.fromNested }}",
             "surfaceId": "{{ $current.data.surfaceId }}"
           }
         }

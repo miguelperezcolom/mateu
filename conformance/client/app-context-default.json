@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "name": "nothing picked: the default and its label", "picked": {},
+      "selectors": [ { "fieldName": "hotel", "defaultValue": "2", "options": [ { "value": "1", "label": "Alfa" }, { "value": "2", "label": "Beta" } ] } ],
+      "expected": [ { "fieldName": "hotel", "value": "2", "label": "Beta" } ] },
+    { "name": "the user's pick stays", "picked": { "hotel": "1" },
+      "selectors": [ { "fieldName": "hotel", "defaultValue": "2" } ], "expected": [] },
+    { "name": "no default", "picked": {}, "selectors": [ { "fieldName": "hotel" }, { "fieldName": "year", "defaultValue": "" } ], "expected": [] }
+  ]
+}

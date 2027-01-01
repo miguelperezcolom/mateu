@@ -17,6 +17,7 @@
     "@salesforce-ux/design-system": "2.264.3",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "dompurify": "^3.5.1",
+    "highlight.js": "^11.13.0",
     "marked": "^18.4.0",
     "nanoid": "^6.0.2",
     "react": "^19.2.3",

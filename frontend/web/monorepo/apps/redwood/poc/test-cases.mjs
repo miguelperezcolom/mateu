@@ -5,6 +5,8 @@ import './test-locale.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { HOST_ID, islandContentOf, nestedListingAtomOf, setUiValue, toggleNestedSelection, withNestedSelection, nestedListingKeyOf, subresourceLayoutOf } from './reduceContexts.mjs'
+import { kanbanAtomOf, meterAtomOf, appendListingRows, withCheckedCards } from './reduceContexts.mjs'
+import { markdownToHtml, sanitizeHtml } from './richtext.mjs'
 import { outboundActionOf } from './actionPlan.mjs'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
@@ -103,6 +105,47 @@ test('a read-only list keeps its fixed widths when another column has none', () 
 test('on a phone the app title is whole (the tabs are the bottom bar)', () => {
   const css = read('../webApps/vbredwoodapp/resources/css/app.css')
   assert.match(css, /@media \(max-width: 600px\) \{\s*\.mateu-header-title \{ max-width: none; white-space: normal/)
+})
+
+test('a Code component is an atom: its text is data, never interpolated', () => {
+  const ctx = hostOf([node({ type: 'Code', code: 'const a = "${state.x}"', before: 'a', fileName: 'a.js', lineActionId: 'comment' })], { x: 1 })
+  const [atom] = atomsOf(ctx)
+  assert.equal(atom.isCode, true)
+  const spec = JSON.parse(atom.spec)
+  assert.deepEqual([spec.code, spec.before, spec.fileName, spec.lineActionId], ['const a = "${state.x}"', 'a', 'a.js', 'comment'])
+})
+
+test('Markdown: a fence keeps its language, task items are boxes', () => {
+  const html = markdownToHtml('- [ ] one\n- [x] two\n\n```js\nconst a = 1\n```\n\n```\nplain\n```')
+  assert.equal(html, '<ul><li>☐ one</li><li>☑ two</li></ul><pre><code class="language-js">const a = 1</code></pre><pre><code>plain</code></pre>')
+  assert.equal(sanitizeHtml('<code class="evil">x</code>'), '<code>x</code>')
+})
+
+test('a field that holds a component carries its id, so a hidden rule finds it', () => {
+  const ctx = hostOf([node({ type: 'CustomField' }, { id: 'extra', children: [node({ type: 'Text', text: 'x' })] })])
+  assert.equal(atomsOf(ctx)[0].holderId, 'extra')
+})
+
+test('a Kanban column past its limit says so', () => {
+  const k = kanbanAtomOf({ columns: [{ title: 'A', limit: 5, cards: [{ id: 'a' }] }, { title: 'B', limit: 1, cards: [{ id: 'a' }, { id: 'b' }] }] })
+  assert.deepEqual(k.columns.map((c) => /oj-badge-warning/.test(c.countClass)), [false, true])
+})
+
+test('a meter writes decimals only with a currency or no unit', () => {
+  assert.equal(meterAtomOf({ value: 53, max: 100, unit: 'pts' }).valueText, '53 pts')
+  assert.equal(meterAtomOf({ value: 12.5, max: 100, unit: 'GB' }).valueText, '12.5 GB')
+  assert.equal(meterAtomOf({ value: 53, max: 100, unit: 'EUR' }).valueText, '53.00 EUR')
+})
+
+test('the next page of an infinite listing is added under the rows that are there', () => {
+  const reg = (pageNumber, names) => ({ contexts: { [HOST_ID]: { data: { crud: { page: { pageNumber, pageSize: 2, totalElements: 3, content: names.map((name) => ({ name })) } } } } } })
+  const merged = appendListingRows(reg(0, ['a', 'b']), reg(1, ['c']))
+  assert.deepEqual(merged.contexts[HOST_ID].data.crud.page.content.map((r) => r.name), ['a', 'b', 'c'])
+})
+
+test('cards drawn again keep what is checked', () => {
+  const listing = withCheckedCards({ cards: [{ key: 0 }, { key: 1 }] }, { keys: [1] })
+  assert.deepEqual(listing.cards.map((c) => c.checked), [undefined, ['selected']])
 })
 
 let failed = 0

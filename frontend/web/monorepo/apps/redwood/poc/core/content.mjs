@@ -1,4 +1,5 @@
 import { appDensity } from '../density.mjs'
+import { mateuBundleResolver } from '../vendor/bundleResolver.mjs'
 import { calendarAtomOf, calendarPageToolbarOf } from '../calendar.mjs'
 import { evaluateExpression } from '../rules.mjs'
 import { actionMenuItemsOf, actionState, bulkBarOf, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
@@ -896,6 +897,7 @@ export function islandContentOf(ctx, opts = {}) {
   // inside a component-holder field (a CustomField whose content is a component, not fields): its
   // atoms are marked, the generic form cannot draw them (hostContentShown)
   let inHolder = 0
+  let holderId = ''
   // a block CUT by a hoisted grid (a column grid nested in a card: see the ResponsiveGrid branch)
   // → the block that carries on after it; what the card still had to say goes there, in order
   const continued = new Map()
@@ -908,6 +910,7 @@ export function islandContentOf(ctx, opts = {}) {
   const atom = (a, container) => {
     stampNode(a)
     if (inHolder && a && typeof a === 'object') a.fromHolder = true
+    if (holderId && a && typeof a === 'object') a.holderId = holderId
     if (container) { live(container).items.push(a); return }
     if (!plain) { plain = { isPlain: true, items: [] }; blocks.push(plain) }
     plain.items.push(a)
@@ -1682,7 +1685,11 @@ export function islandContentOf(ctx, opts = {}) {
       const kids = kidsOf(node)
       const holder = !kids.some((k) => hasFormField(k) || k.type === 'ServerSide')
       if (holder) inHolder++
-      try { for (const child of kids) visit(child, container) } finally { if (holder) inHolder-- }
+      // its id is the member's name: what it brings carries it, so a rule that hides the member
+      // finds it in the page (rules.mjs)
+      const outerHolder = holderId
+      if (holder && node.id && node.id !== 'fieldId') holderId = node.id
+      try { for (const child of kids) visit(child, container) } finally { holderId = outerHolder; if (holder) inHolder-- }
       return
     }
     if (t === 'Element') {
@@ -2215,6 +2222,15 @@ export function islandContentOf(ctx, opts = {}) {
         buttons: [...own, ...collectButtons({ children: kids }, [])],
       }, container)
       for (const child of kids) if (!holdsButtons(child)) visit(child, container)
+      return
+    }
+    if (t === 'Code') {
+      // painted by <mateu-code> (codeView.mjs). NOT interpolated: `${…}` in code is code
+      const words = (v) => (v == null ? undefined : String(v))
+      atom({ isCode: true, spec: JSON.stringify({
+        code: String(m.code || ''), before: words(m.before), fileName: words(m.fileName), language: words(m.language),
+        lineNumbers: !!m.lineNumbers, firstLine: m.firstLine || 1, wrapLines: !!m.wrapLines, lineActionId: words(m.lineActionId),
+      }) }, container)
       return
     }
     if (t === 'Markdown') {
@@ -2945,10 +2961,12 @@ export function meterAtomOf(m, interp = (x) => x, money = (v) => String(v)) {
   const value = Number(m.value) || 0
   const max = Number(m.max) || 100
   const percent = Math.round(Math.min(Math.max(max > 0 ? value / max : 0, 0), 1) * 100)
-  const num = (v) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(v) || 0)
   const unit = m.unit || ''
   const valueText = unit === '€' ? money(m.value, '€') + ' / ' + money(m.max, '€')
-    : unit ? num(value) + ' ' + unit : String(m.value == null ? '' : m.value) + ' / ' + String(max)
+    : unit
+      // decimals stay with a currency; points or gigabytes are not money (`53 pts`, `12.5 GB`)
+      ? mateuBundleResolver.withUnit(new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value), unit)
+      : String(m.value == null ? '' : m.value) + ' / ' + String(max)
   const thresholds = m.warnAt != null || m.dangerAt != null
   const tone = m.dangerAt != null && value >= m.dangerAt ? 'error'
     : m.warnAt != null && value >= m.warnAt ? 'warning' : 'success'

@@ -18,7 +18,7 @@ It is source, not a package: no `package.json`, no install. The consuming app
 - aliases `@mr` to this folder in its `vite.config.ts` and its `tsconfig.json` `paths`, and adds it
   to `include` and to `server.fs.allow`;
 - resolves this tree's bare imports from ITS OWN install: `resolve.dedupe: ['react', 'react-dom',
-  'dompurify', 'marked']` in vite, `paths` for `react`, `react/*`, `react-dom`, `dompurify`, `marked`
+  'dompurify', 'marked', 'highlight.js']` in vite, `paths` for `react`, `react/*`, `react-dom`, `dompurify`, `marked`
   in tsconfig — so there is ONE React;
 - aliases `react-native`, `expo-web-browser`, `expo-file-system` to `@mr/shims/*` (the two RN core
   modules that import them get web versions);

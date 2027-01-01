@@ -31,7 +31,7 @@ const CORE_PIECES = [...readFileSync(join(here, 'reduceContexts.mjs'), 'utf8')
 // restSources.mjs (REST sources + sample mode) before bundle.mjs and transport.mjs, which use it.
 // chat.mjs is self-contained (only the SSE transport of the AI chat); it goes at the end of the shared scope.
 export const MODULES = [
-  'i18n.mjs', 'oracleCdn.mjs', 'surfaces.mjs', 'prefs.mjs', 'navTree.mjs', 'calendar.mjs', 'richtext.mjs', 'links.mjs',
+  'i18n.mjs', 'oracleCdn.mjs', 'surfaces.mjs', 'prefs.mjs', 'navTree.mjs', 'calendar.mjs', 'codeView.mjs', 'richtext.mjs', 'links.mjs',
   // listingControls.mjs (page size + quick filters, pure) before the core pieces that use it
   'listingControls.mjs',
   // the MatrixGrid's pure selection/editing model (core/atoms.mjs builds its spec with it)
@@ -346,6 +346,10 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     adoptShellSources,
     installTileReorder,
     installRichText,
+    installMoreRows,
+    withContextDefaults,
+    appendListingRows,
+    withCheckedCards,
     setTileReorderSink,
     bannerNotificationOf,
     staleNoticesOf,

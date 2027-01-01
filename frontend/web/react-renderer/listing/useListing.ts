@@ -211,7 +211,9 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
   const { rest, restError, refresh, replay: replayOf } = useRestRows(controller, { id, metadata, state, columnIds, filters, setLive, route: routeScopeOf({ data }) as Dict })
 
   const runSearch = (replaceUrl = false) => {
-    if (ownsUrl) writeListingUrl(controller.currentComponentState, filterKeys, replaceUrl, metadata['pageSize'])
+    // an infinite listing keeps no page in the address: its rows grow where they are
+    const inUrl = metadata['infiniteScrolling'] === true ? { ...controller.currentComponentState, page: 0 } : controller.currentComponentState
+    if (ownsUrl) writeListingUrl(inUrl, filterKeys, replaceUrl, metadata['pageSize'])
     if (rest) return refresh()
     void controller.runAction('search')
   }
@@ -222,7 +224,7 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     seed()
     if (opening.layout) applyLayout(controller, opening.layout, metadata['pageSize'])
     applySearchToState(controller.currentComponentState, searchText, filterValues)
-    if (fromUrl?.page) controller.currentComponentState['page'] = fromUrl.page
+    if (fromUrl?.page && metadata['infiniteScrolling'] !== true) controller.currentComponentState['page'] = fromUrl.page
     // the URL's size wins over the declared default (conformance/client/listing-controls.json)
     if (fromUrl?.size) controller.currentComponentState['size'] = effectivePageSize({ url: fromUrl.size, declared: metadata['pageSize'] })
     if (fromUrl?.sort) controller.currentComponentState['sort'] = fromUrl.sort

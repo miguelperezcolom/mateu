@@ -147,7 +147,9 @@ export function parseMarkdown(source: string): MdBlock[] {
           const ordered = /\d/.test(item[2]);
           const n = ordered ? (counters[depth] === 0 ? parseInt(item[2], 10) : counters[depth] + 1) : 0;
           counters[depth] = n;
-          items.push({ depth, marker: ordered ? `${n}.` : '•', text: item[3].trim() });
+          // a task list's box as what it says
+          const text = item[3].trim().replace(/^\[([ xX])\](?=\s|$)/, (_, mark: string) => (mark === ' ' ? '☐' : '☑'));
+          items.push({ depth, marker: ordered ? `${n}.` : '•', text });
           i++;
           continue;
         }

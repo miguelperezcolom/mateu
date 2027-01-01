@@ -48,3 +48,10 @@ test('Ctrl+Alt+digit by code, keypad included', () => {
   assert.equal(tocShortcutIndex(k('Digit0')), -1)
   assert.equal(tocShortcutIndex(k('Digit2', { shiftKey: true })), -1)
 })
+
+test('a section whose fields rules hid is not indexed', () => {
+  const section = (title: string) => ({ cssClasses: 'mateu-section', metadata: { type: 'Card', title } })
+  const { entries, stacked } = sectionsOf([section('Guest'), section('Billing')], (s) => (s as { metadata: { title: string } }).metadata.title === 'Billing')
+  assert.deepEqual(entries.map((e) => e.title), ['Guest'])
+  assert.equal(stacked, 1)
+})

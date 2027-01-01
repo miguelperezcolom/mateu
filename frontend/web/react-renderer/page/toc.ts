@@ -15,13 +15,14 @@ const kids = (n: unknown): unknown[] => ((n as Dict | null)?.['children'] as unk
  * not walked), and how many of them are STACKED (not inside a side-by-side container: @Zones and
  * @FoldedLayout pages lay sections across, and an index of columns is no index).
  */
-export function sectionsOf(children: unknown[]): { entries: TocEntry[]; stacked: number } {
+export function sectionsOf(children: unknown[], skip?: (section: unknown) => boolean): { entries: TocEntry[]; stacked: number } {
   const entries: TocEntry[] = []
   let stacked = 0
   const walk = (node: unknown, across: boolean) => {
     if (!node || typeof node !== 'object') return
     if ((node as Dict)['type'] === 'ServerSide') return
     if (isSectionCard(node)) {
+      if (skip?.(node)) return
       entries.push({ title: sectionTitleOf(node) || '' /* untitled: PageToc names it by position */, sticky: isStickySection(node) })
       if (!across) stacked++
       return

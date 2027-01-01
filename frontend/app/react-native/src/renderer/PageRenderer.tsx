@@ -26,7 +26,7 @@ import { useAutoPeers } from './useAutoPeers';
 import { fabBottom, withoutRedundantBack } from '../core/uxRules';
 import { useButtonPress } from './useButtonPress';
 import { ActionToolbar } from './ToolbarButton';
-import { FIT_CONTENT, InsideVerticalScroll, PageShowsToolbar, SectionIndex, useEmbeddedChrome, type SectionEntry, type SectionRegistry, useBarTitle, useFitsContent, useScreenHasBack } from './ScrollContext';
+import { ScrollEndContext, useScrollEndHost, FIT_CONTENT, InsideVerticalScroll, PageShowsToolbar, SectionIndex, useEmbeddedChrome, type SectionEntry, type SectionRegistry, useBarTitle, useFitsContent, useScreenHasBack } from './ScrollContext';
 import { uniqueButtons } from './patternGaps';
 import { splitSections } from '../core/pageSections';
 import { TabStrip } from './ContainerRenderer';
@@ -149,6 +149,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   // it never scrolls away — the phone's take on the web's sticky side index and pinned sections,
   // which on a 360dp screen would cover the content) jumps to a section
   const scrollRef = React.useRef<ScrollView>(null);
+  const scrollEnd = useScrollEndHost();
   const contentRef = React.useRef<View>(null);
   const [sections, setSections] = useState<SectionEntry[]>([]);
   const registry = React.useMemo<SectionRegistry>(() => ({
@@ -296,14 +297,14 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
             ))}
           </ScrollView>
         )}
-        <ScrollView ref={scrollRef} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" onScroll={scrollEnd.onScroll} scrollEventThrottle={64}>
           <View ref={contentRef} collapsable={false}>
           <SectionIndex.Provider value={registry}>
-          <InsideVerticalScroll.Provider value><PageShowsToolbar.Provider value={toolbar.length > 0}>
+          <InsideVerticalScroll.Provider value><ScrollEndContext.Provider value={scrollEnd.end}><PageShowsToolbar.Provider value={toolbar.length > 0}>
           {children.map((child, i) => (
             <ComponentRenderer key={i} component={child} state={state} data={data} />
           ))}
-          </PageShowsToolbar.Provider></InsideVerticalScroll.Provider>
+          </PageShowsToolbar.Provider></ScrollEndContext.Provider></InsideVerticalScroll.Provider>
           </SectionIndex.Provider>
           </View>
         </ScrollView>

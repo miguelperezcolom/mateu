@@ -17,6 +17,7 @@ import { FAB_MARGIN, fabInset, isCurrentDestination, stackAfterGoTo } from '../c
 import { BarTitle, ScreenHasBack, useBarTitle } from './ScrollContext';
 import { backBarTitleOf, barTitleOf } from '../core/barTitle';
 import { useAppContext } from '../context/AppContext';
+import { takeContextDefaults } from '../core/contextDefaults';
 import { BACK_HINT, NavTarget, ScreenBack, declareMenuRemotes, navigationSession } from '../core/MateuSession';
 import { expandRemoteMenus } from '../core/remoteMenus';
 import { firstComponentFragment, previewOverlayOf, type ChatScreenSnapshot } from '../core/chatStream';
@@ -1076,6 +1077,9 @@ export function AppRenderer({ component, appMeta }: { component: Record<string, 
 }
 
 function AppShellRenderer({ component, appMeta }: { component: Record<string, unknown>; appMeta: AppMeta }) {
+  // context defaults, taken before the first screen below asks for its content
+  const { session: contextSession } = useAppContext();
+  React.useMemo(() => takeContextDefaults(contextSession.appState, contextSession.appContextKeys, appMeta.contextSelectors), [contextSession, appMeta]);
   const [currentNav, setNav] = useState<{ route: string; consumedRoute: string; serverSideType: string; baseUrl?: string }>({
     route: appMeta.homeRoute ?? '',
     consumedRoute: appMeta.homeConsumedRoute ?? '',

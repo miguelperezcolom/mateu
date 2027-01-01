@@ -43,6 +43,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   pressing the text sends, and that open branches stay open when the rows come again. Run by
   `casesRenderers.conformance.test.ts` (React Native, also Primer, UI5 and SLDS) and
   `poc/test-conformance.mjs` (Redwood); the web reference and IntelliJ have no runner for them yet.
+- `infinite-scrolling.json` — an `infiniteScrolling` listing: the page (from 0) it asks for on reaching the
+  end of its rows, or `null`. `hidden-sections.json` — whether a section whose fields rules hid
+  (`data["<id>.hidden"]`) is drawn at all (`expected: true` = not drawn, nor indexed).
+  `app-context-default.json` — what `contextSelectors[].defaultValue` picks while nothing is picked.
+  `meter-unit.json` — a Meter's figure with its unit, from the number already written with two decimals.
+  Run by `casesRenderers2.conformance.test.ts` (libs/mateu and React Native, also Primer, UI5 and SLDS)
+  and `poc/test-conformance.mjs` (Redwood).
 - `list-holder.json` — whose state travels with a list field's own action when the row's editor sends it: the
   form's that holds the list, known by `<field>_rowClass`. The servers run its `server` half (the key is in the answer
   that opens the editor; a list action that comes without its list changes nothing)

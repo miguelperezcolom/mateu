@@ -1407,7 +1407,7 @@
                           <section class="mateu-kanban-col oj-panel" role="listitem">
                             <div :class="[[ $current.data.headerClass ]]" :style="[[ $current.data.headerStyle ]]">
                               <span class="oj-typography-subheading-xs"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></span>
-                              <span class="oj-badge oj-badge-neutral oj-badge-subtle"><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text></span>
+                              <span :class="[[ $current.data.countClass ]]"><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text></span>
                             </div>
                             <oj-bind-for-each data="[[ $current.data.cards ]]">
                               <template>
@@ -2158,7 +2158,7 @@
                    control inside a button is out of reach for a screen reader) -->
               <oj-bind-if test="[[ $application.variables.mateuListing.rowsSelectionEnabled ]]">
                 <oj-checkboxset class="mateu-listing-card-select" label-edge="none"
-                  label-hint="[[ card.data.title ]]" value="[[ [] ]]"
+                  label-hint="[[ card.data.title ]]" value="[[ card.data.checked || [] ]]"
                   :data-row-key="[[ card.data.key ]]"
                   on-value-changed="[[ $listeners.mateuCardSelected ]]">
                   <oj-option value="selected"><span class="oj-helper-hidden-accessible"><oj-bind-text value="[[ card.data.title ]]"></oj-bind-text></span></oj-option>
@@ -2381,6 +2381,14 @@
             </div>
           </template>
         </oj-bind-for-each>
+      </div>
+    </oj-bind-if>
+    <!-- INFINITE SCROLLING: pressed by itself on coming into view (tables.mjs installMoreRows) -->
+    <oj-bind-if test="[[ $application.variables.mateuListing.moreRows ]]">
+      <div class="oj-sm-padding-4x-top">
+        <oj-button class="mateu-more-rows" chroming="borderless" data-page="more"
+          :data-rows="[[ $application.variables.mateuListingRows.length ]]"
+          on-oj-action="[[ $listeners.mateuListingPage ]]"><oj-bind-text value="[[ $application.variables.mateuListing.moreLabel ]]"></oj-bind-text></oj-button>
       </div>
     </oj-bind-if>
     <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in

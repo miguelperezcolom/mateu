@@ -60,7 +60,7 @@ export function rendererConfig({ appDir, name, port, react, kit = { index: 'inde
     },
     resolve: {
       // ONE copy of each: the shared tree has no install of its own
-      dedupe: ['react', 'react-dom', 'dompurify', 'marked'],
+      dedupe: ['react', 'react-dom', 'dompurify', 'marked', 'highlight.js'],
       alias: [
         { find: 'react-native', replacement: resolve(mrSrc, 'shims/react-native.ts') },
         { find: 'expo-web-browser', replacement: resolve(mrSrc, 'shims/expo-web-browser.ts') },

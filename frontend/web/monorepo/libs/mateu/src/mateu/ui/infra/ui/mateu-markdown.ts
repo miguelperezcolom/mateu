@@ -13,7 +13,10 @@
 import { dataHtmlPolicy, installDataHtmlHooks } from './sanitizePolicy'
 import { announce } from '@infra/a11y/announcer.ts'
 import { chromeText } from './chromeTexts'
-import { CODE_COLORS, CODE_COLORS_DARK, followTheme, highlighted, isOnDark, tokenStyles } from './codeHighlight'
+import { CODE_COLORS, CODE_COLORS_DARK, followTheme, isOnDark, tokenStyles } from './codeHighlight'
+import { colouredCodeBlocks, taskMarks } from './markdownCode'
+
+export { colouredCodeBlocks, taskMarks }
 
 // HTMLElement does not exist under plain node (vitest); use a no-op base there so this module
 // stays importable from unit tests. The element is only defined when customElements exists.
@@ -168,10 +171,6 @@ const installStyles = (root: Node): void => {
 export const codeLines = (html: string): string =>
     html.replace(/<p>(<code>[^<]*<\/code>)<\/p>/g, '<p class="mateu-md-code-line">$1</p>')
 
-/** A task list's boxes (`- [x] done`) as what they say: an input is not content, and the policy drops it. */
-export const taskMarks = (html: string): string =>
-    html.replace(/<input\b[^>]*\btype="checkbox"[^>]*>/g, (input) => /\bchecked\b/.test(input) ? '☑' : '☐')
-
 /** Puts every table in a box of its own that scrolls sideways; returns the boxes. */
 export const scrollableTables = (root: ParentNode): HTMLElement[] =>
     Array.from(root.querySelectorAll('table'))
@@ -233,19 +232,6 @@ export const copyableCodeBlocks = (root: ParentNode): void => {
         pre.replaceWith(box)
         box.append(pre, button)
     })
-}
-
-/** A fenced block that says its language gets its colours, once the highlighter is there. */
-export const colouredCodeBlocks = async (root: ParentNode): Promise<boolean> => {
-    const done = await Promise.all(Array.from(root.querySelectorAll<HTMLElement>('pre > code[class*="language-"]')).map(async (code) => {
-        const language = /language-(\S+)/.exec(code.className)?.[1]
-        const html = await highlighted(code.textContent ?? '', language)
-        if (html === undefined) return false
-        code.innerHTML = html // the library's own escaping: the text and its spans
-        code.parentElement!.classList.add('mateu-md-coloured')
-        return true
-    }))
-    return done.includes(true)
 }
 
 /** A coloured block looks like <mateu-code>. */

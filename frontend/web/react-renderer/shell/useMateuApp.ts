@@ -10,7 +10,8 @@ import { appHomeOf, innerRouteOf } from '@rn/core/componentContext'
 import { bootFailureOf } from '@rn/core/uxRules'
 import { applyAppExtras, type AccentCss, type StaticBundleLike } from './appExtras'
 import { locationOfRoute, routeOfLocation } from './pageConfig'
-import { storedAppContext } from './appLevel'
+import { saveAppContext, storedAppContext } from './appLevel'
+import { appContextDefaultsOf, type DefaultableSelector } from '@infra/ui/appContextDefaults.ts'
 import { useToasts, type ToastsState } from './toasts'
 import { useOverlays, type OverlaysState } from './overlays'
 import { tx } from '../i18n/texts'
@@ -158,6 +159,12 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
           if (typeof meta['title'] === 'string' && meta['title']) document.title = meta['title']
           // the menu's federated entries are trusted with the user's credentials; nothing else is
           declareMenuRemotes(session, meta['menu'])
+          // a context selector's default, taken while nothing is picked: the first screen's request carries it
+          for (const d of appContextDefaultsOf(meta['contextSelectors'] as DefaultableSelector[] | undefined, storedAppContext())) {
+            saveAppContext(d.fieldName, String(d.value), d.label)
+            session.appContextKeys.add(d.fieldName)
+            session.appState[d.fieldName] = String(d.value)
+          }
           // accent, favicon, the app-scope data, the capability handshake
           applyAppExtras(session, meta, () => setBoot((b) => ({ ...b })), accentCss)
           const homeBase = remoteHomeBaseUrl(meta as { homeBaseUrl?: string | null }, session.api.baseUrl)

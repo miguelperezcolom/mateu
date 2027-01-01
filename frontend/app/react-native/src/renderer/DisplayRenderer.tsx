@@ -25,6 +25,7 @@ import { initialOrgPath, moreLevelsLabel, orgAncestors, orgChildren, orgDisplay,
 import { foldoutSummaryOf, heroToneColors } from './patternGaps';
 import { ganttSelection } from './ganttSelection';
 import { ganttLayout, todayDayNumber, todayOffset } from './timeline';
+import { withUnit } from '../shared/mateuLib';
 import { emptyStateText, addOnTotal, addOnToggleA11y, fmtAmount, heroHeight, ledgerAmount, toggleAddOn } from './displayModels';
 import { factAction } from './factAction';
 import { calloutColors, comparisonDelta, displayIcon, meterModel, noticeLook, paletteColor, PALETTE, processDotColor, statTrend, stepLook, taskProgressBackground } from './displayTones';
@@ -882,7 +883,7 @@ export function MeterRenderer({ component }: { component: unknown }) {
   return (
     <View style={styles.meter}>
       {!!m.label && <Text style={styles.meterLabel}>{m.label}</Text>}
-      <Text style={styles.meterValue}>{fmtAmount(value)}{m.unit ? ` ${m.unit}` : ''}</Text>
+      <Text style={styles.meterValue}>{withUnit(fmtAmount(value), m.unit ?? undefined)}</Text>
       <View style={styles.meterTrack}>
         <View style={[styles.meterFill, { width: `${ratio * 100}%`, backgroundColor: fill }]} />
       </View>

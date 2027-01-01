@@ -137,11 +137,13 @@ const partialSource = withActionMenus(withBulkBars(readFileSync(join(here, 'temp
  *  up (poc/surfaces.mjs). Stamped here, not by hand: an atom added later gets it too. A root that is
  *  itself an `oj-bind-*` (it repeats or switches) has no element of its own: its pieces are found
  *  through the block around them. */
-export const stampSurfaces = (text) => {
+export const stampSurfaces = (text, holders = false) => {
   const lines = text.split('\n')
   const top = lines.find((l) => /^\s*<oj-bind-if /.test(l))
   const atomIndent = top ? top.match(/^(\s*)/)[1].length + 2 : -1
   const ATTR = ' :data-mateu-surface-id="[[ $current.data.surfaceId ]]"'
+  // what a field holding a component brought carries the field's id (rules.mjs hides it by it)
+  const HOLDER = ' :data-field-id="[[ $current.data.holderId || null ]]"'
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(/^(\s*)<([a-z][\w-]*)(?=[\s>/]|$)/)
     if (!m || m[1].length !== atomIndent || /^oj-bind-|^template$/.test(m[2])) continue
@@ -156,14 +158,14 @@ export const stampSurfaces = (text) => {
         else if (line[k] === '>' && !quoted) { at = line[k - 1] === '/' ? k - 1 : k; break }
       }
       if (at < 0) continue
-      if (!lines.slice(i, j + 1).join('\n').includes('data-mateu-surface-id')) lines[j] = line.slice(0, at) + ATTR + line.slice(at)
+      if (!lines.slice(i, j + 1).join('\n').includes('data-mateu-surface-id')) lines[j] = line.slice(0, at) + ATTR + (!holders || lines.slice(i, j + 1).join('\n').includes('data-field-id') ? '' : HOLDER) + line.slice(at)
       break
     }
   }
   return lines.join('\n')
 }
 // stamped FIRST: the cell copies (withCellAtoms) carry the atom roots' surface id too
-const partial = withCellAtoms(stampSurfaces(partialSource))
+const partial = withCellAtoms(stampSurfaces(partialSource, true))
 // The field widgets added later (radio, multiple selection, amount, capture) go in a
 // SECOND partial, inserted after the oj-select-one of EACH copy of the fields —those of the
 // atoms and the 7 outside (drawer, row editor, generic form, wizard, island)—. The only thing
@@ -224,10 +226,10 @@ export const expandDrawerBodies = (html) => {
 }
 
 const VARIANTS = {
-  host: { blockAction: 'hostBlockAction', addonToggled: 'hostAddonToggled', menuAction: 'hostMenuAction',
+  host: { blockAction: 'hostBlockAction', codeLine: 'hostCodeLine', addonToggled: 'hostAddonToggled', menuAction: 'hostMenuAction',
     checkAction: 'hostChecklistToggled', messageAction: 'hostMessageSend', messageKey: 'hostMessageKey',
     sectionPrimary: 'sectionPrimaryAction', sectionViewMore: 'sectionViewMoreAction' },
-  island: { blockAction: 'islandBlockAction', addonToggled: 'addonToggled', menuAction: 'islandMenuAction',
+  island: { blockAction: 'islandBlockAction', codeLine: 'islandCodeLine', addonToggled: 'addonToggled', menuAction: 'islandMenuAction',
     checkAction: 'islandChecklistToggled', messageAction: 'islandMessageSend', messageKey: 'islandMessageKey',
     sectionPrimary: 'islandSectionPrimaryAction', sectionViewMore: 'islandSectionViewMoreAction' },
 }
