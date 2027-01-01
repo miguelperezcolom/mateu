@@ -199,7 +199,8 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     }
   } else {
     const compact = classMarker<boolean>(cls, "compact") === true ? "7em" : undefined;
-    children = mapper.formCards(cls, instance, false, compact);
+    // nothing but components: no form to lay out, each is drawn as it is (Java's FormDetector)
+    children = mapper.bareComponents(cls, instance) ?? mapper.formCards(cls, instance, false, compact);
   }
 
   const banner = classMarker<Json>(cls, "welcomeBanner");

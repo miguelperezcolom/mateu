@@ -284,6 +284,9 @@
     "AppContextSelectorDto" : {
       "type" : "object",
       "properties" : {
+        "defaultValue" : {
+          "description" : "Any JSON value."
+        },
         "fieldName" : {
           "type" : "string"
         },
@@ -1358,6 +1361,39 @@
       },
       "required" : [ "type" ]
     },
+    "CodeDto" : {
+      "type" : "object",
+      "properties" : {
+        "type" : {
+          "const" : "Code"
+        },
+        "before" : {
+          "type" : "string"
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "fileName" : {
+          "type" : "string"
+        },
+        "firstLine" : {
+          "type" : "integer"
+        },
+        "language" : {
+          "type" : "string"
+        },
+        "lineActionId" : {
+          "type" : "string"
+        },
+        "lineNumbers" : {
+          "type" : "boolean"
+        },
+        "wrapLines" : {
+          "type" : "boolean"
+        }
+      },
+      "required" : [ "type" ]
+    },
     "CommentDto" : {
       "type" : "object",
       "properties" : {
@@ -1499,6 +1535,8 @@
         "$ref" : "#/$defs/ChatDto"
       }, {
         "$ref" : "#/$defs/ChecklistDto"
+      }, {
+        "$ref" : "#/$defs/CodeDto"
       }, {
         "$ref" : "#/$defs/CommentThreadDto"
       }, {
@@ -3580,6 +3618,9 @@
         },
         "id" : {
           "type" : "string"
+        },
+        "limit" : {
+          "type" : "integer"
         },
         "title" : {
           "type" : "string"

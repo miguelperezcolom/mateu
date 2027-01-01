@@ -38,6 +38,8 @@ import {
   password,
   app,
   appContext,
+  Code,
+  Kanban,
   menuItem,
   AppHeaderAction,
   AppVariant,
@@ -1882,7 +1884,47 @@ export class W1Routes extends RouteEntrySupplier {
   }
 }
 
+// Code as it is written, and the difference between two versions of it.
+@ui("/conformance/code")
+@title("Code")
+class CodePage {
+  file = new Code({ id: "file", fileName: "src/rates.json", code: '{\n  "hotel": "${state.hotel} <b>"\n}\n', lineNumbers: true, firstLine: 41, lineActionId: "comment" });
+  change = new Code({ id: "change", language: "yaml", before: "rooms: 120\n", code: "rooms: 125\n", wrapLines: true });
+
+  @action() comment() {
+    return Message.success("ok");
+  }
+}
+
+enum City {
+  palma = "palma",
+  madrid = "madrid",
+}
+
+// The option an application context selector starts with.
+@ui("/conformance/app-context-default")
+@app("Context default")
+class ContextDefaultApp {
+  @appContext("City", City, "madrid")
+  city(): City {
+    return City.madrid;
+  }
+
+  @menuItem("Home")
+  home(): void {}
+}
+
+// A board whose column says how many cards it should hold.
+@ui("/conformance/kanban-column-limit")
+@title("Board")
+class LimitedBoard {
+  board = new Kanban({ id: "board", columns: [{ id: "doing", title: "Doing", limit: 1, cards: [] }, { id: "done", title: "Done", cards: [] }] });
+}
+
 const cases: Record<string, Function> = {
+  code: CodePage,
+  "app-context-default": ContextDefaultApp,
+  "kanban-column-limit": LimitedBoard,
   "focus-command": FocusTill,
   "allow-custom-value": Mail,
   "fixed-rows-field": FixedRows,

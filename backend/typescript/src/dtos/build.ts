@@ -40,6 +40,12 @@ export type ComponentDto = Json;
 export type ComponentMetadataDto = Json;
 
 /** A metadata object of `type`, with that type's non-zero defaults under the given members. */
+/** A `Code`'s members: each optional one only when it says something; an empty `before` (a new file) does. */
+export function codeMembers(props: Record<string, unknown>): Record<string, unknown> {
+  const said = (k: string, v: unknown) => (k === "firstLine" ? Number(v) > 1 : k === "code" || (v !== null && v !== false));
+  return { code: "", ...Object.fromEntries(Object.entries(props).filter(([k, v]) => v !== undefined && said(k, v))) };
+}
+
 export function meta(type: string, props: Json = {}): ComponentMetadataDto {
   const defaults = METADATA_DEFAULTS[type] ?? {};
   return { type, ...structuredClone(defaults), ...stripUndefined(props) };
