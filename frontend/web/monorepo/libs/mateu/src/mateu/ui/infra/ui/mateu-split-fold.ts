@@ -112,6 +112,8 @@ export const SPLIT_FOLD_CSS = `
     color: inherit; background: var(--lumo-base-color, Canvas); box-shadow: 0 0 24px rgb(0 0 0 / .25);
 }
 [data-split-master][popover]::backdrop { background: rgb(0 0 0 / .4); }
+mateu-split-fold:not([narrow]) [data-split-master] { padding-inline-end: 1rem; box-sizing: border-box; }
+mateu-split-fold:not([narrow]) [data-split-detail] { padding-inline-start: 1rem; box-sizing: border-box; }
 mateu-split-fold[narrow] vaadin-split-layout::part(splitter) { display: none; }
 mateu-split-fold[narrow] [data-split-detail] { flex: 1 1 100% !important; }
 `
