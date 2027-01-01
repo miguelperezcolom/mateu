@@ -227,6 +227,11 @@ impl Registry {
         }
     }
 
+    /// Whether some screen, or part of one, has a method with this id.
+    pub(crate) fn has_method(&self, id: &str) -> bool {
+        self.types.iter().chain(self.by_name.values()).any(|t| t.action(id).is_some())
+    }
+
     /// Every type of the screens, in the order they were found.
     pub fn types(&self) -> &[Page] {
         &self.types

@@ -332,7 +332,7 @@ impl<'a> Exchange<'a> {
 }
 
 /// The parameters of the address after its `?`.
-fn query_of(route: &str) -> Json {
+pub(crate) fn query_of(route: &str) -> Json {
     let decoded = |text: &str| crate::core::registry::decoded(&text.replace('+', " "));
     let pairs = route.split_once('?').map(|(_, q)| q).unwrap_or_default().split('&').filter(|p| !p.is_empty());
     pairs.map(|p| p.split_once('=').unwrap_or((p, ""))).map(|(name, value)| (decoded(name), decoded(value).into())).collect()

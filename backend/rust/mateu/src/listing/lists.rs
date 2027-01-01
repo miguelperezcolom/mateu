@@ -17,8 +17,8 @@ use crate::core::increment::Increment;
 use crate::core::registry::normalize_route;
 use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
-use crate::core::sync::Outcome;
-use crate::definitions::{REST_FETCH, button_of_a_record, field_in, of_a_list, options_of_a_record};
+use crate::core::sync::{Outcome, assign};
+use crate::definitions::{REST_FETCH, button_of_a_record, field_in, of_a_list, options_of_a_record, query_of};
 use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
@@ -224,11 +224,18 @@ impl<'a> Served<'a> {
     /// The list, about what its route and its page say; nothing of it is the browser's to say.
     pub fn made(&self) -> Box<dyn Model> {
         let mut list = (self.meta.create)();
-        for (name, value) in self.params.iter().chain(&self.scope) {
-            if let Some(field) = list.field_mut(name) {
-                field.assign(value);
-            }
+        // A list on a page of its own takes the query too, like any page; one inside another takes what that one says.
+        if self.island.is_none() {
+            let who = self.ex.who();
+            let mut said = query_of(&self.ex.rq.route);
+            said.retain(|name, _| self.meta.field(name).is_some_and(|f| access::may_read(who, f) && access::left_open(who, self.meta, f)));
+            let lost = assign(&mut *list, &said);
+            self.ex.could_not_read(self.meta, "the query", &lost);
         }
+        let mut values = self.params.clone();
+        values.extend(self.scope.clone());
+        let lost = assign(&mut *list, &values);
+        self.ex.could_not_read(self.meta, "its page or its address", &lost);
         list.open(self.ex.request);
         list
     }

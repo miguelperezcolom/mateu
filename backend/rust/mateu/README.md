@@ -35,6 +35,10 @@ axum::serve(tokio::net::TcpListener::bind("127.0.0.1:8080").await?, app).await
 
 `mateu::http::Http` is the same with no server: it takes a method, a path, headers and bytes.
 
+`Page::opened` runs on every request, a load or an action (`RequestContext::is_load`). The request also says its
+`route`, `query` (which fills the fields of the same names) and `app_state`. Wherever an action is named, write the
+method as it is written in Rust.
+
 ## The web page
 
 The page is a renderer, a jar on Maven Central (`io.mateu:mateu-vaadin`, `mateu-redwood`…). Point `MATEU_UI`, or

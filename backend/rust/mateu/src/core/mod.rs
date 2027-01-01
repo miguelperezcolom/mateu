@@ -1,6 +1,7 @@
 //! From a request to its answer. See DESIGN.md for the map.
 
 pub(crate) mod access;
+mod actions;
 pub(crate) mod app;
 pub(crate) mod build;
 pub(crate) mod confirmed;
@@ -105,7 +106,7 @@ struct Parts {
     dev: Option<dev::Dev>,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
-    /// The texts already said to be missing.
+    /// The texts already said to be missing, and the other things said once.
     missing: Mutex<HashSet<String>>,
 }
 
@@ -401,7 +402,9 @@ impl MateuBuilder {
         if let Some(folder) = watched {
             dev::watch(Arc::downgrade(&parts), folder);
         }
-        Ok(Mateu(parts, definitions))
+        let mateu = Mateu(parts, definitions);
+        mateu.warn_of_declared_actions();
+        Ok(mateu)
     }
 }
 
@@ -491,6 +494,14 @@ impl Mateu {
         let is_only_a_text = !text.contains("${") || crate::definitions::names_a_text(text);
         if is_only_a_text { self.translate(text, request) } else { text.into() }
     }
+    /// The log, once for each `key`: what is said on every request of a page is not said a thousand times.
+    pub(crate) fn warn_once(&self, key: &str, line: &str) {
+        const MOST: usize = 1000;
+        let mut said = self.0.missing.lock().unwrap_or_else(PoisonError::into_inner);
+        if said.len() < MOST && said.insert(key.into()) {
+            self.log(line);
+        }
+    }
     /// `text` with its `${i18n.key}` in the user's language.
     pub(crate) fn interpolate(&self, text: &str, request: &RequestContext) -> String {
         // The browser says the language: what is remembered of it has an end.
@@ -532,6 +543,7 @@ impl Mateu {
 
     /// One answer of an action's stream as the browser gets it.
     pub(crate) async fn frame(&self, rq: &Rq, request: &RequestContext, frame: Result<Frame, ActionError>) -> Increment {
+        let request = &rq.told(request);
         let (once, confirmed, followed) = (Once::new(&*self.0.keys, rq, request), Confirmed::new(rq), OnceLock::new());
         let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once: &once, confirmed: &confirmed, followed: &followed };
         let drawn = match frame {
@@ -540,6 +552,7 @@ impl Mateu {
         };
         let mut answer = drawn.unwrap_or_else(|why| errors::increment(self, &why, &rq.action_id, request));
         self.uploads().open_the_fields(self.sealer(), request, &mut answer);
+        self.name_the_actions(&mut answer);
         answer
     }
 
@@ -551,6 +564,7 @@ impl Mateu {
         streaming: Option<&OnceLock<Vec<Streamed>>>,
     ) -> Result<Value, Forbidden> {
         let rq = Rq::read(body);
+        let request = &rq.told(request);
         let once = Once::new(&*self.0.keys, &rq, request);
         let confirmed = Confirmed::new(&rq);
         let answer = match errors::caught(self.handle(&rq, request, (&once, &confirmed), followed)).await {
@@ -615,7 +629,9 @@ impl Mateu {
         let answer = self.dispatch(exchange).await?;
         let mut answer = exchange.located(definitions::finished(exchange, answer));
         self.uploads().open_the_fields(self.sealer(), request, &mut answer);
-        Ok(exchange.kept_messages(answer).await)
+        let mut answer = exchange.kept_messages(answer).await;
+        self.name_the_actions(&mut answer);
+        Ok(answer)
     }
 
     async fn dispatch(&self, exchange: Exchange<'_>) -> Result<Increment, ActionError> {

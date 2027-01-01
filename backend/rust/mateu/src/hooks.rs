@@ -12,7 +12,8 @@ use serde_json::Value;
 ///
 /// Where a method answers an `Option`, `None` leaves what the attributes say.
 pub trait Page: Send + Sync {
-    /// The page is about to be drawn or one of its actions about to run, with its fields already filled.
+    /// Loads what the page starts with. It runs on **every** request, as Java's `Hydratable`: a load and each action,
+    /// after the fields have what the browser holds. Write what the user may change only when `request.is_load()`.
     fn opened(&mut self, _request: &RequestContext) {}
 
     fn title(&self) -> Option<String> {

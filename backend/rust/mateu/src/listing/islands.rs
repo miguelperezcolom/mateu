@@ -199,6 +199,11 @@ fn names_nobody(value: &Value) -> bool {
     is_blank(value) || *value == json!(0) || *value == json!(false)
 }
 
+/// Whether a field has nothing to say: for an `Option`, only its `None`; `Some(0)` and `Some(false)` are values.
+fn says_nothing_of(field: Option<&FieldMeta>, value: &Value) -> bool {
+    if field.is_some_and(|f| f.nullable) { is_blank(value) } else { names_nobody(value) }
+}
+
 /// What a page says a list is about.
 struct Scope {
     values: Json,
@@ -244,7 +249,10 @@ impl Drawing<'_> {
             let explicit = declared.iter().find(|(name, _)| *name == to).map(|(_, from)| *from);
             let from = explicit.unwrap_or(to);
             let has = self.scope.contains_key(from) || host.field(from).is_some_and(|f| f.nested().is_none());
-            let own = held.and_then(|h| h.field(to)).map(|v| v.to_wire()).filter(|v| !names_nobody(v) && fresh.field(to).is_none_or(|f| f.to_wire() != *v));
+            let own = held
+                .and_then(|h| h.field(to))
+                .map(|v| v.to_wire())
+                .filter(|v| !says_nothing_of(list.field(to), v) && fresh.field(to).is_none_or(|f| f.to_wire() != *v));
             if !has && explicit.is_none() {
                 out.values.extend(own.map(|own| (to.to_string(), own)));
                 continue;
@@ -255,7 +263,8 @@ impl Drawing<'_> {
             }
             let mut value = value.unwrap_or_default();
             // A number nobody set is 0: a real one when the address or the store gave it.
-            let is_empty = |v: &Value| is_blank(v) || *v == json!(0) && !self.scope.contains_key(from) && (self.mode.is_none() || is_new);
+            let never_zero = host.field(from).is_some_and(|f| f.nullable);
+            let is_empty = |v: &Value| is_blank(v) || !never_zero && *v == json!(0) && !self.scope.contains_key(from) && (self.mode.is_none() || is_new);
             if is_empty(&value) {
                 value = own.unwrap_or(value);
             }

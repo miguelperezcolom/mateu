@@ -175,6 +175,7 @@ impl Drawing<'_> {
             let content = self.map_component(page.field(field.id)?.component()?);
             return Some(
                 Node::new("CustomField", json!({"content": content, "colspan": field.colspan.unwrap_or(1)}))
+                    .set("style", component_field_style(field, page).as_deref())
                     // The field's name when a rule of the view can hide it, which is what the rule says.
                     .id(if field.hidden_when().is_some() { field.id } else { "fieldId" })
                     .done(),
@@ -367,6 +368,14 @@ pub fn column_icons(column: &FieldMeta) -> Option<Json> {
         (i.value.clone(), Value::from(spec))
     };
     (!column.icon_for.is_empty()).then(|| column.icon_for.iter().map(icon).collect())
+}
+
+/// The style of the box of a component field: the component's own, as in Java, and what the field says of itself.
+fn component_field_style(field: &FieldMeta, page: &dyn Model) -> Option<String> {
+    let own = page.field(field.id).and_then(|f| f.component()).and_then(|c| c.style.clone());
+    let said = page.hooks().style_of(field.id).filter(|s| !s.is_empty()).or_else(|| field.field_style.clone());
+    let parts: Vec<String> = [own, said, field.div_style.clone()].into_iter().flatten().filter(|s| !s.is_empty()).collect();
+    (!parts.is_empty()).then(|| parts.join(";"))
 }
 
 pub fn column_tones(column: &FieldMeta) -> Option<Vec<Value>> {

@@ -188,6 +188,8 @@ impl Drawing<'_> {
                 && f.label.is_none()
                 && f.hidden.is_none()
                 && f.colspan.is_none()
+                && f.field_style.is_none()
+                && f.div_style.is_none()
                 && f.section.is_none()
                 && f.tab.is_none()
                 && f.panel.is_none()
@@ -226,7 +228,9 @@ impl Drawing<'_> {
             actions.plain(crate::definitions::REST_FETCH);
         }
         let of_the_layout = authored.map(|a| a.action_ids()).unwrap_or_default();
-        for id in tree.iter().flat_map(Component::action_ids).chain(of_the_layout).chain(triggered(meta)) {
+        self.mateu.warn_of_unknown_actions(meta, tree.iter().chain(components(page).flatten()));
+        let of_the_tree = tree.iter().flat_map(Component::action_ids).map(|id| self.mateu.action_named(&id).unwrap_or(id));
+        for id in of_the_tree.chain(of_the_layout).chain(triggered(meta)) {
             if self.offered(meta, |a| a.id == id).next().is_some() {
                 actions.plain(&id);
             }

@@ -146,3 +146,15 @@ pub trait NoSteps<T> {
     }
 }
 impl<T> NoSteps<T> for &Probe<T> {}
+
+/// The traits of the probes, with no name: what the macros import, so nothing of theirs can take the place of a type
+/// of the application (a struct called `Probe`, or `Page`, is the application's).
+pub mod traits {
+    pub use super::{
+        NoActions as _, NoApp as _, NoAudited as _, NoCollection as _, NoCreatable as _, NoCrud as _, NoDeletable as _, NoDraftable as _, NoEditable as _,
+        NoEditableView as _, NoGlobalSearch as _, NoHooks as _, NoListing as _, NoNavigable as _, NoNotifications as _, NoSteps as _, NoText as _,
+        NoWizard as _, WithActions as _, WithApp as _, WithAudited as _, WithCollection as _, WithCreatable as _, WithCrud as _, WithDeletable as _,
+        WithDraftable as _, WithEditable as _, WithEditableView as _, WithGlobalSearch as _, WithHooks as _, WithListing as _, WithNavigable as _,
+        WithNotifications as _, WithSteps as _, WithText as _, WithWizard as _,
+    };
+}

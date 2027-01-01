@@ -4,6 +4,7 @@ use super::access::{Kept, Who};
 use super::registry::normalize_route;
 use crate::component::Json;
 use crate::context::RequestContext;
+use crate::definitions::query_of;
 use crate::{Mateu, effect::ActionError};
 use serde_json::Value;
 use std::sync::OnceLock;
@@ -50,6 +51,18 @@ impl Rq {
 
     pub fn parameter(&self, name: &str) -> Option<&str> {
         self.parameters.get(name).and_then(Value::as_str)
+    }
+
+    /// `context` with what the browser asks of it, for the application's code.
+    pub fn told(&self, context: &RequestContext) -> RequestContext {
+        let text = |v: Value| v.as_str().map_or_else(|| v.to_string(), String::from);
+        RequestContext {
+            route: self.path().to_string(),
+            query: query_of(&self.route).into_iter().map(|(k, v)| (k, text(v))).collect(),
+            action_id: self.action_id.clone(),
+            app_state: self.app_state.clone(),
+            ..context.clone()
+        }
     }
 
     /// `true` when the browser asks for a page, not for something to happen in it.
