@@ -609,6 +609,17 @@ describe('an action this component does not own', () => {
         request(el, 'undoDelete', { serverNamed: true })
         expect(sent.map(e => e.detail.actionId)).toEqual(['undoDelete'])
     })
+
+    it('runs the buttons of a dialog it holds: they came in an answer, after the page said what it handles', async () => {
+        const el = await mount(serverSide())
+        const root = el.renderRoot.querySelector('div')!
+        const press = (parent: Element) => parent.appendChild(document.createElement('button'))
+            .dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'requestLoan' }, bubbles: true, composed: true }))
+        press(root)
+        expect(sent).toEqual([])
+        press(root.appendChild(document.createElement('mateu-dialog')))
+        expect(sent.map(e => e.detail.actionId)).toEqual(['requestLoan'])
+    })
 })
 
 describe('client-side actions', () => {

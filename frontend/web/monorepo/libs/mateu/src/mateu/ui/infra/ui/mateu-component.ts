@@ -198,6 +198,15 @@ export const isListEditorField = (fieldId: string, state: Record<string, unknown
 /** How the transport tells a run it ended: with what its answer closed, or the status it was refused with. */
 type SettleAction = (outcome: FlowOutcome, answer?: { closesOverlay?: boolean, status?: number }) => void
 
+const OVERLAYS = ['mateu-dialog', 'mateu-drawer', 'mateu-action-panel']
+
+/** Whether the event comes from inside a dialog, drawer or action panel this component holds. */
+const pressedInOverlayOf = (component: Element, e: Event): boolean => {
+    const path = e.composedPath()
+    const here = path.indexOf(component)
+    return here > 0 && path.slice(0, here).some(node => OVERLAYS.includes((node as Element).localName))
+}
+
 @customElement('mateu-component')
 export class MateuComponent extends ComponentElement implements DeferredPartsHostElement {
 
@@ -1458,7 +1467,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // the server named it in its answer to THIS component (see `serverNamed`): run it
                 // here — before, the undo of an undoable toast and the buttons of a returned
                 // ConfirmDialog bubbled out unclaimed and were lost
-                ?? (detail.serverNamed && detail.actionId && !this.ancestorClaims(detail.actionId)
+                // (and so are the buttons of a dialog or drawer it answered with: they did not exist either
+                // when the page said what it handles)
+                ?? ((detail.serverNamed || pressedInOverlayOf(this, e)) && detail.actionId && !this.ancestorClaims(detail.actionId)
                     ? { id: detail.actionId } as Action
                     : undefined)
 
