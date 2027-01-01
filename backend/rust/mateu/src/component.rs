@@ -269,7 +269,10 @@ components! {
     Element(name: String) { attributes: Value, on: Value, content: String, }
     Tooltip(text: String, wrapped: Component) {}
     Details(summary: Component, content: Component) { opened: bool, }
-    SplitLayout(master: Component, detail: Component) { orientation: String, variant: String, }
+    /// Two panes with a draggable splitter. `master_width` is the width the master starts with (`"18rem"`);
+    /// `master_label` says what the master is: with it, where there is no room for both, the master folds behind a button
+    /// with that name.
+    SplitLayout(master: Component, detail: Component) { orientation: String, variant: String, master_width: String, master_label: String, }
     ConfirmDialog(header: String) {
         content: Component, can_cancel: bool, can_reject: bool, confirm_text: String, cancel_text: String, reject_text: String,
         confirm_action_id: String, cancel_action_id: String, reject_action_id: String, opened_condition: String,
@@ -308,8 +311,9 @@ components! {
     /// A conversation. With an `input` it is a whole conversation panel: it takes the height left on the page, the
     /// messages scroll inside it and the box is always at the bottom.
     MessageList(items: Messages) { input: Component, empty_text: String, }
-    /// Where a message is written: sending runs the action with the text as the `message` parameter.
-    MessageInput(action_id: String) { placeholder: String, attachments: bool, busy: bool, stop_action_id: String, }
+    /// Where a message is written: sending runs the action with the text as the `message` parameter. Each new `text`
+    /// replaces what is written in the box, for the person to go on from.
+    MessageInput(action_id: String) { placeholder: String, attachments: bool, busy: bool, stop_action_id: String, text: String, }
     /// A piece of code as it is written: monospaced, in colour, with a Copy button; a `${…}` in it is code. With
     /// `before` it shows what changed from that text to `code`; with a `line_action_id` each line's number runs that
     /// action with `_line` (and, in a difference, `_side`). `first_line` numbers the first line (0 reads as 1).

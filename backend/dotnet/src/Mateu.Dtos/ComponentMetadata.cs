@@ -244,14 +244,25 @@ public record PlanningBoardMetadataDto(
     IReadOnlyList<string>? AttributeColumns = null,
     string? ResizeActionId = null,
     string? OpenActionId = null,
-    string? RangeSelectActionId = null) : ComponentMetadataDto;
+    string? RangeSelectActionId = null) : ComponentMetadataDto
+{
+    /// <summary>The minutes of a column: the board goes by hours, between DayStart and DayEnd
+    /// (HH:mm); the blocks' start and end are then local dates and times.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int SlotMinutes { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DayStart { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DayEnd { get; init; }
+}
 
 /// <summary>One planning board row; group is an optional swimlane caption, attributes the values
 /// of the board's attribute columns, icon an optional icon name before the label.</summary>
 public record PlanningResourceDto(
     string? Id, string? Label, string? Group, IReadOnlyList<string>? Attributes = null, string? Icon = null);
 
-/// <summary>One planning board block; start/end are ISO-8601 dates (inclusive); icon before the
+/// <summary>One planning board block; start/end are ISO-8601 dates (inclusive), or local dates and
+/// times in a board by hours; icon before the
 /// label and summary = the hover text (lines separated by \n).</summary>
 public record PlanningBlockDto(
     string? Id, string? ResourceId, string? Start, string? End, string? Label, string? Color, string? Status,

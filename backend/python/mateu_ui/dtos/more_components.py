@@ -244,7 +244,7 @@ class MessageListItemRecord(_Said):
 
 
 class MessageInputMetadata(_Said):
-    _OPTIONAL: ClassVar[tuple[str, ...]] = ("placeholder", "attachments", "busy", "stop_action_id")
+    _OPTIONAL: ClassVar[tuple[str, ...]] = ("placeholder", "attachments", "busy", "stop_action_id", "text")
 
     type: Literal["MessageInput"] = "MessageInput"
     action_id: str | None = None
@@ -252,6 +252,7 @@ class MessageInputMetadata(_Said):
     attachments: bool = False
     busy: bool = False
     stop_action_id: str | None = None
+    text: str | None = None
 
 
 class MessageListMetadata(_Said):

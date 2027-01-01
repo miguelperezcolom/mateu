@@ -128,6 +128,8 @@ public record MessageInputMetadataDto(string? ActionId) : ComponentMetadataDto
     public bool Busy { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StopActionId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; init; }
 }
 
 /// <summary>Mirrors DataPageDto. The content is typed <c>object</c> on purpose: Java's is a

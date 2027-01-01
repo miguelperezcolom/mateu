@@ -10,7 +10,7 @@ from __future__ import annotations
 
 
 from dataclasses import dataclass, field, replace as _replace
-from datetime import date
+from datetime import date, time
 from datetime import date as _date
 from typing import Any, TYPE_CHECKING
 from enum import Enum
@@ -847,6 +847,10 @@ class PlanningBlock:
     icon: str | None = None
     #: What hovering the block shows (lines separated by \n); None = label + dates.
     summary: str | None = None
+    #: The time it starts and ends, in a board by hours (``PlanningBoard.slot_minutes``); without
+    #: ``end`` it ends the day it starts.
+    start_time: time | None = None
+    end_time: time | None = None
 
 
 @dataclass(frozen=True)
@@ -857,7 +861,11 @@ class PlanningBoard(Component):
     needs. ``select_action_id`` runs on block click (``parameters._blockId``);
     ``move_action_id`` runs on drag-drop (``_blockId``, ``_resourceId``, ``_start``, ``_end``);
     ``resize_action_id`` on edge drag, ``open_action_id`` on double click and
-    ``range_select_action_id`` on a drag across empty cells (the OPERA Room Diary extras)."""
+    ``range_select_action_id`` on a drag across empty cells (the OPERA Room Diary extras).
+
+    With ``slot_minutes`` the columns are pieces of the hours of a day (``from_``, ``day_start`` to
+    ``day_end``): the blocks say their ``start_time`` and ``end_time``, and the actions are told
+    local dates and times (``2027-01-04T08:30``)."""
 
     resources: tuple[PlanningResource, ...] = ()
     blocks: tuple[PlanningBlock, ...] = ()
@@ -884,6 +892,11 @@ class PlanningBoard(Component):
         object.__setattr__(self, "resources", tuple(self.resources))
         object.__setattr__(self, "blocks", tuple(self.blocks))
         object.__setattr__(self, "attribute_columns", tuple(self.attribute_columns or ()))
+    #: The minutes of a column. With it the board goes by hours instead of by days.
+    slot_minutes: int = 0
+    #: The first and the last hour shown of each day; the whole day when None.
+    day_start: time | None = None
+    day_end: time | None = None
 
 
 @dataclass(frozen=True)
@@ -3034,7 +3047,11 @@ class SplitLayoutVariant(Enum):
 @dataclass(frozen=True)
 class SplitLayout(Component):
     """Two panes with a draggable splitter: ``master`` and ``detail`` (they travel as the
-    component's two children). The Python analogue of ``io.mateu.uidl.data.SplitLayout``."""
+    component's two children). The Python analogue of ``io.mateu.uidl.data.SplitLayout``.
+
+    ``master_width`` is the width the master starts with (``"18rem"``). ``master_label`` says what
+    the master is ("Conversations"): with it, where there is no room for both, the master folds
+    behind a button with that name and opens over the page."""
 
     master: Component | None = None
     detail: Component | None = None
@@ -3044,6 +3061,8 @@ class SplitLayout(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    master_width: str | None = None
+    master_label: str | None = None
 
 
 @dataclass(frozen=True)

@@ -176,6 +176,17 @@ _RESOLVING: ContextVar[tuple[str, ...]] = ContextVar("mateu_component_refs", def
 _MAX_REF_DEPTH = 20
 
 
+def _hour(value) -> str | None:
+    return None if value is None else value.strftime("%H:%M")
+
+
+def _moment(day, at) -> str | None:
+    """``2027-01-04``, or ``2027-01-04T08:10`` when the block says its time."""
+    if day is None:
+        return None
+    return day.isoformat() if at is None else f"{day.isoformat()}T{_hour(at)}"
+
+
 class ComponentMapperMixin(MixinBase):
     def map_component(self, c) -> ClientSideComponent:
         """A fluent component (``mateu_ui.uidl.components``) -> its wire ClientSide component.
@@ -379,8 +390,9 @@ class ComponentMapperMixin(MixinBase):
                     PlanningBlockRecord(
                         id=b.id,
                         resource_id=b.resource_id,
-                        start=b.start.isoformat() if b.start is not None else None,
-                        end=b.end.isoformat() if b.end is not None else None,
+                        start=_moment(b.start, b.start_time),
+                        end=_moment(
+                            b.start if b.end is None and b.end_time is not None else b.end, b.end_time),
                         label=b.label,
                         color=b.color,
                         status=b.status,
@@ -397,6 +409,9 @@ class ComponentMapperMixin(MixinBase):
                 resize_action_id=c.resize_action_id,
                 open_action_id=c.open_action_id,
                 range_select_action_id=c.range_select_action_id,
+                slot_minutes=c.slot_minutes,
+                day_start=_hour(c.day_start),
+                day_end=_hour(c.day_end),
             )
             return self._fluent_client(meta, c)
         if isinstance(c, fluent.Kanban):
@@ -1311,7 +1326,7 @@ class ComponentMapperMixin(MixinBase):
                 SplitLayoutMetadata(
                     orientation=getattr(c.orientation, "value", c.orientation),
                     variant=getattr(c.variant, "value", c.variant),
-                    full_width=c.full_width,
+                    full_width=c.full_width, master_width=c.master_width, master_label=c.master_label,
                 ), c, [self._slot_or_empty(x) for x in (c.master, c.detail)])
         if isinstance(c, fluent.AccordionLayout):
             # Java's AccordionLayoutMapper: the panels travel as children, never in metadata

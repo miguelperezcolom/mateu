@@ -327,6 +327,17 @@ class SplitLayoutMetadata(Wire):
     orientation: str | None = None
     variant: str | None = None
     full_width: bool = False
+    master_width: str | None = None
+    master_label: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unsaid(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            for key in ("master_width", "masterWidth", "master_label", "masterLabel"):
+                if key in data and data[key] is None:
+                    del data[key]
+        return data
 
 
 class BreadcrumbRecord(Wire):

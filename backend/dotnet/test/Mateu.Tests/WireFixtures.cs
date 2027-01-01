@@ -2556,6 +2556,42 @@ public class ConversationPage
     [Action] public Message Edit() => new("ok");
 }
 
+/// <summary>A side panel beside a page: its width, and the name that folds it where there is no room.</summary>
+[UI("conformance/side-panel"), Title("Side panel")]
+public class SidePanelPage
+{
+    public IComponent Split { get; set; } = new SplitLayout(
+        new Text("Trip to Rome"), new MessageInput("ask") { Id = "box", Text = "Where is it?" })
+    {
+        Id = "split", MasterWidth = "18rem", MasterLabel = "Conversations",
+    };
+
+    [Action] public Message Ask() => new("ok");
+}
+
+/// <summary>A planning board by hours: what is assigned to each vehicle, against the clock of a day.</summary>
+[UI("conformance/planning-hours"), Title("Planning by hours")]
+public class PlanningHoursPage
+{
+    public IComponent Board { get; set; } = new PlanningBoard
+    {
+        Id = "board", From = new DateOnly(2027, 1, 4), SlotMinutes = 30,
+        DayStart = new TimeOnly(6, 0), DayEnd = new TimeOnly(22, 0),
+        Resources = [new PlanningResource { Id = "v1", Label = "Van 1", Group = "Vans" }],
+        Blocks =
+        [
+            new PlanningBlock
+            {
+                Id = "t1", ResourceId = "v1", Start = new DateOnly(2027, 1, 4),
+                StartTime = new TimeOnly(8, 10), EndTime = new TimeOnly(8, 55), Label = "Transfer",
+            },
+        ],
+        MoveActionId = "move",
+    };
+
+    [Action] public Message Move() => new("ok");
+}
+
 /// <summary>Code as it is written, and the difference between two versions of it.</summary>
 [UI("conformance/code"), Title("Code")]
 public class CodePage

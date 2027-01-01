@@ -221,6 +221,7 @@ internal static class MoreComponentMapper
     private static MessageInputMetadataDto InputMetadata(MessageInput box) => new(box.ActionId)
     {
         Placeholder = box.Placeholder, Attachments = box.Attachments, Busy = box.Busy, StopActionId = box.StopActionId,
+        Text = box.Text,
     };
 
     /// <summary>The action ids this family references and the components it holds, for the view to

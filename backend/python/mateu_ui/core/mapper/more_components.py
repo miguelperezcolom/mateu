@@ -51,7 +51,7 @@ from ._base import MixinBase
 def _message_input(c) -> MessageInputMetadata:
     return MessageInputMetadata(
         action_id=c.action_id, placeholder=c.placeholder, attachments=c.attachments,
-        busy=c.busy, stop_action_id=c.stop_action_id,
+        busy=c.busy, stop_action_id=c.stop_action_id, text=c.text,
     )
 
 

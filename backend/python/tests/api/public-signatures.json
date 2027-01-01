@@ -14337,6 +14337,11 @@
      "stop_action_id",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "text",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -15127,6 +15132,16 @@
      "summary",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "start_time",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "end_time",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -15194,6 +15209,21 @@
     ],
     [
      "range_select_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "slot_minutes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "day_start",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "day_end",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -15958,6 +15988,16 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "master_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "master_label",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

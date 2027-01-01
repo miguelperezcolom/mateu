@@ -2094,6 +2094,7 @@ Mateu.Uidl.MessageInput property System.Boolean Busy { get;init; }
 Mateu.Uidl.MessageInput property System.String ActionId { get;init; }
 Mateu.Uidl.MessageInput property System.String Placeholder { get;init; }
 Mateu.Uidl.MessageInput property System.String StopActionId { get;init; }
+Mateu.Uidl.MessageInput property System.String Text { get;init; }
 Mateu.Uidl.MessageList ctor()
 Mateu.Uidl.MessageList property Mateu.Uidl.MessageInput Input { get;init; }
 Mateu.Uidl.MessageList property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MessageListItem> Items { get;init; }
@@ -2447,17 +2448,22 @@ Mateu.Uidl.PlanningBlock property System.String Label { get;init; }
 Mateu.Uidl.PlanningBlock property System.String ResourceId { get;init; }
 Mateu.Uidl.PlanningBlock property System.String Status { get;init; }
 Mateu.Uidl.PlanningBlock property System.String Summary { get;init; }
+Mateu.Uidl.PlanningBlock property System.TimeOnly? EndTime { get;init; }
+Mateu.Uidl.PlanningBlock property System.TimeOnly? StartTime { get;init; }
 Mateu.Uidl.PlanningBoard ctor()
 Mateu.Uidl.PlanningBoard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.PlanningBlock> Blocks { get;init; }
 Mateu.Uidl.PlanningBoard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.PlanningResource> Resources { get;init; }
 Mateu.Uidl.PlanningBoard property System.Collections.Generic.IReadOnlyList<System.String> AttributeColumns { get;init; }
 Mateu.Uidl.PlanningBoard property System.DateOnly? From { get;init; }
 Mateu.Uidl.PlanningBoard property System.DateOnly? To { get;init; }
+Mateu.Uidl.PlanningBoard property System.Int32 SlotMinutes { get;init; }
 Mateu.Uidl.PlanningBoard property System.String MoveActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String OpenActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String RangeSelectActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String ResizeActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String SelectActionId { get;init; }
+Mateu.Uidl.PlanningBoard property System.TimeOnly? DayEnd { get;init; }
+Mateu.Uidl.PlanningBoard property System.TimeOnly? DayStart { get;init; }
 Mateu.Uidl.PlanningResource ctor()
 Mateu.Uidl.PlanningResource property System.Collections.Generic.IReadOnlyList<System.String> Attributes { get;init; }
 Mateu.Uidl.PlanningResource property System.String Group { get;init; }
@@ -2869,6 +2875,8 @@ Mateu.Uidl.SplitLayout property Mateu.Uidl.IComponent Master { get;init; }
 Mateu.Uidl.SplitLayout property Mateu.Uidl.Orientation? Orientation { get;init; }
 Mateu.Uidl.SplitLayout property Mateu.Uidl.SplitLayoutVariant? Variant { get;init; }
 Mateu.Uidl.SplitLayout property System.Boolean FullWidth { get;init; }
+Mateu.Uidl.SplitLayout property System.String MasterLabel { get;init; }
+Mateu.Uidl.SplitLayout property System.String MasterWidth { get;init; }
 Mateu.Uidl.SplitLayoutVariant enum Minimal
 Mateu.Uidl.SplitLayoutVariant enum Small
 Mateu.Uidl.Stat ctor()
