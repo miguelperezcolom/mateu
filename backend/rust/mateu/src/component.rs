@@ -55,6 +55,12 @@ impl Component {
         })
     }
 
+    /// Its CSS style, for one made from a wire type: `Component::from(chart).style("height: 320px")`.
+    pub fn style(mut self, style: impl Into<String>) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+
     pub fn wire_type(&self) -> &str {
         &self.wire_type
     }

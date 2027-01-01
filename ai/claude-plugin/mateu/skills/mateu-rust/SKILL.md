@@ -61,11 +61,13 @@ and check in your store whose data it is. https://mateu.io/deploy/who-secures-wh
 - The crate must be called `mateu` in `Cargo.toml`.
 - What the server cannot read is an error of that field, never another value.
 - Ids above 2^53 are rounded by a browser: make them `String`.
+- `Page::opened` runs before every action too: guard what the user can change with `is_load()`.
 - Views are per request: keep data in a store (`static` with a lock, or a database).
 
 ## References (read on demand)
 
-- [views-and-actions.md](reference/views-and-actions.md) — fields, actions and what they answer.
+- [views-and-actions.md](reference/views-and-actions.md) — fields, actions and what they answer, app
+  context, query and route, `opened`, components.
 - [crud-and-listings.md](reference/crud-and-listings.md) — `Crud`, `List`, record pages.
 - [pages-and-shell.md](reference/pages-and-shell.md) — app shell and menu.
 - [hosting-and-testing.md](reference/hosting-and-testing.md) — axum, options, tests.

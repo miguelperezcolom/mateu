@@ -97,6 +97,11 @@ pub(crate) async fn before(exchange: Exchange<'_>) -> Answer {
     let mut drawing = exchange.drawing();
     exchange.locate(&mut drawing, meta, &base);
     assign(&mut *view, &drawing.defaults);
+    let who = exchange.who();
+    let mut said = crate::definitions::query_of(&exchange.rq.route);
+    said.retain(|name, _| meta.field(name).is_some_and(|f| access::may_read(who, f) && access::left_open(who, meta, f)));
+    let lost = assign(&mut *view, &said);
+    exchange.could_not_read(meta, "the query", &lost);
     assign(&mut *view, &drawing.scope);
     view.open(exchange.request);
     let Some(editable) = view.facets().editable_view else { return Ok(None) };
