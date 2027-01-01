@@ -46,3 +46,10 @@ test('the contract actually uses sketch primitives (guards against a vacuous pas
   assert.ok(usedKinds().size > 10)
   assert.ok(usedKinds().has('tile'))
 })
+
+test('what the kit draws is English: no Spanish word or accented letter in any sketch or fallback', () => {
+  const spanish = /[áéíóúñ¿¡]|\b(Paso|Grabar|Complemento|En curso|Evento|ayer|Autor|Otra|Hecho|Pendiente|informe|foto|Botón|contenido|Valor|Texto)\b/
+  const drawn = JSON.stringify(contract.components.map((e) => e.sketch))
+  assert.doesNotMatch(drawn, spanish)
+  assert.doesNotMatch(source.split('\n').filter((l) => l.includes('textNode(')).join('\n'), spanish)
+})

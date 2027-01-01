@@ -89,6 +89,15 @@ test('every name a mapping writes is declared by the schema', () => {
         if (!row?.properties?.[s.key]) problems.push(`${e.name}: ${s.path}[].${s.key}`)
       }
       for (const path of Object.keys(s.set ?? {})) if (!resolve(e, path)) problems.push(`${e.name}: ${p} sets ${path}`)
+      // what a data property's parser writes: every field of its items is one the schema declares
+      if (s.labels && !resolve(e, s.labels)) problems.push(`${e.name}: ${p} -> ${s.labels}`)
+      for (const f of [s.label, s.value, s.group].filter(Boolean)) {
+        if (!resolve(e, `${s.path}.${f}`)) problems.push(`${e.name}: ${s.path}[].${f}`)
+      }
+      const list = s.items ? `${s.path}.${s.items}` : s.path
+      for (const f of s.fields ?? []) {
+        if (!resolve(e, `${list}.${f}`)) problems.push(`${e.name}: ${list}[].${f}`)
+      }
       // a variant's values must be the target's enum values once mapped (defaults are omitted)
       const values = e.variants?.[p]
       const enumValues = target.enum
