@@ -2,7 +2,7 @@
  * A form section whose fields are all hidden by rules is not drawn: its title, alone on the page,
  * announced something that is not there.
  */
-import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent"
+import type ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent"
 
 type Node = { id?: string, metadata?: Record<string, unknown> & { type?: string }, children?: Node[] }
 

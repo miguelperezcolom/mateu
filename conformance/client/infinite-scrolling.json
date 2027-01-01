@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "more to come: the next page", "infiniteScrolling": true, "pageNumber": 0, "loaded": 20, "totalElements": 45, "expected": 1 },
+    { "name": "the page after the last one fetched", "infiniteScrolling": true, "pageNumber": 1, "loaded": 40, "totalElements": 45, "expected": 2 },
+    { "name": "every row is there", "infiniteScrolling": true, "pageNumber": 2, "loaded": 45, "totalElements": 45, "expected": null },
+    { "name": "no rows", "infiniteScrolling": true, "pageNumber": 0, "loaded": 0, "totalElements": 0, "expected": null },
+    { "name": "a paged listing never asks by itself", "infiniteScrolling": false, "pageNumber": 0, "loaded": 20, "totalElements": 45, "expected": null }
+  ]
+}

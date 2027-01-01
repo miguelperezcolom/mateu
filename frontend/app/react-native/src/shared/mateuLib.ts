@@ -104,3 +104,15 @@ export {
 // a step's `when:` (flows that wait, 3.5): the web's own evaluator, so a condition decides the same
 // on every renderer (conformance/client/flow-steps.json); rules keep core/expressions.ts
 export { evaluateCondition } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/expression.ts';
+// what the cases of 3.13 added on the client (conformance/client: infinite-scrolling, hidden-sections,
+// app-context-default, meter-unit), and the code viewer's lines and differences — pure files
+export {
+  diffRows,
+  foldRows,
+  linesOf,
+  type DiffRow,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/codeText.ts';
+export { isSectionEmptied } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/hiddenSection.ts';
+export { nextRowsPage } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/infiniteRows.ts';
+export { appContextDefaultsOf } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/appContextDefaults.ts';
+export { withUnit } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/unitFormat.ts';
