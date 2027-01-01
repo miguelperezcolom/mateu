@@ -78,7 +78,10 @@ public @interface Action {
   /** Not sent to the client today: it has no effect. */
   String modalStyle() default "";
 
-  /** Not sent to the client today: it has no effect. */
+  /**
+   * Title of the confirmation dialog when {@link #confirmationTitle()} is not set; blank is not
+   * sent.
+   */
   String modalTitle() default "";
 
   /**

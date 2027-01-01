@@ -328,6 +328,7 @@ def _action_extras(extras: dict | None) -> dict:
         ),
         "offline": "queue" if getattr(extras.get("offline"), "value", None) == "QUEUE" else None,
         "busy_label": busy_label_of(extras.get("busy_label")),
+        "modal_title": busy_label_of(extras.get("modal_title")),
     }
 
 

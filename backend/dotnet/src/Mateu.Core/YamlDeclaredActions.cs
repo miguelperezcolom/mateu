@@ -71,6 +71,7 @@ internal static class YamlDeclaredActions
             TimeoutMillis = int.TryParse(Str(map, "timeoutMillis"), out var t) ? t : 0,
             // as authored (trimmed); translated per request where the page's actions are advertised
             BusyLabel = Blank(Str(map, "busyLabel"))?.Trim(),
+            ModalTitle = Blank(Str(map, "modalTitle"))?.Trim(),
             Shortcut = Blank(Str(map, "shortcut")),
             FieldsToValidate = Blank(Str(map, "fieldsToValidate")),
             Href = Blank(Str(map, "href")),

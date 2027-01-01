@@ -7390,6 +7390,11 @@
      "busy_label",
      "KEYWORD_ONLY",
      true
+    ],
+    [
+     "modal_title",
+     "KEYWORD_ONLY",
+     true
     ]
    ]
   },

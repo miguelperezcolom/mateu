@@ -955,6 +955,8 @@ function actionDto(a: Json): Json {
   // what the pressed button says while the action runs: trimmed, translated for this request
   const busyLabel = busyLabelOf(a["busyLabel"]);
   if (busyLabel !== undefined) out["busyLabel"] = busyLabel;
+  const modalTitle = busyLabelOf(a["modalTitle"]);
+  if (modalTitle !== undefined) out["modalTitle"] = modalTitle;
   if (a["restAction"]) {
     const ra = { ...(a["restAction"] as Json) };
     const source = ra["source"] as Json | undefined;

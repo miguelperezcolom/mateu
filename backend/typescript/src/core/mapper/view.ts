@@ -68,6 +68,7 @@ export function withActionOptions(action: Json, markers: Json | undefined): Json
     customEvent: o["customEvent"] || o["customEventDetail"] ? stripUndefined({ eventName: o["customEvent"] ?? "", detail: o["customEventDetail"] }) : undefined,
     offline: o["offline"] === "queue" ? "queue" : undefined,
     busyLabel: busyLabelOf(o["busyLabel"]) ?? action["busyLabel"],
+    modalTitle: busyLabelOf(o["modalTitle"]) ?? action["modalTitle"],
   });
 }
 

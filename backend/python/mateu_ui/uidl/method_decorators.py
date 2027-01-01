@@ -342,6 +342,7 @@ def action_options(
     confirmation_required: bool = False,
     offline: "OfflinePolicy | str" = "FAIL",
     busy_label: str | None = None,
+    modal_title: str | None = None,
 ):
     """Per-action transport knobs. Composes with ``@button``/``@toolbar``/``@fab`` on the same
     method — it says nothing about the UI, only how the CLIENT should call this action.
@@ -372,6 +373,9 @@ def action_options(
     (``"Saving…"``; Java's ``@Action(busyLabel)``) — the client always shows a spinner inside the
     busy button. Unset or blank keeps the button's own label; trimmed and translated like the
     button labels (``${i18n.key}`` works). No effect on background actions.
+
+    ``modal_title`` (Java's ``@Action(modalTitle)``): the confirmation dialog's title when
+    ``confirmation_title`` is not set; translated like the button labels.
     """
     offline_policy = coerce_enum(offline, OfflinePolicy, "@action_options(offline)")
 
@@ -391,6 +395,7 @@ def action_options(
             "confirmation_required": confirmation_required,
             "offline": offline_policy,
             "busy_label": busy_label,
+            "modal_title": modal_title,
         })
         return fn
 

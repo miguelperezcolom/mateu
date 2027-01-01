@@ -473,6 +473,8 @@ export interface ActionOptions {
    * Experimental (busy button, since 3.2).
    */
   busyLabel?: string;
+  /** The confirmation dialog's title when `confirmationTitle` is not set (Java's `@Action(modalTitle)`). */
+  modalTitle?: string;
 }
 
 /** An action method the client may run by its name (advertised, not validated). */

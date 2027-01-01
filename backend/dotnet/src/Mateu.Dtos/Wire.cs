@@ -321,6 +321,11 @@ public record ActionDto(
     /// Experimental.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? BusyLabel { get; init; }
+
+    /// <summary>The confirmation dialog's title when ConfirmationTexts has none (mirrors
+    /// io.mateu.dtos.ActionDto.modalTitle).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ModalTitle { get; init; }
 }
 
 /// <summary>Mirrors io.mateu.dtos.ConfirmationTextsDto.</summary>

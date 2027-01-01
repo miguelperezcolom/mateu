@@ -834,9 +834,11 @@ class DispatchMixin(MixinBase):
         from ..action_registry import to_dto
 
         declared = [a for a in spec.actions if a.id not in spec.refused_actions]
-        # a declared busy label travels translated for this request (as authored in the spec)
+        # a declared busy label and dialog title travel translated for this request (as authored in the spec)
         actions = [
-            a.dto.model_copy(update={"busy_label": busy_label_of(a.dto.busy_label)}) if a.dto.busy_label else a.dto
+            a.dto.model_copy(update={"busy_label": busy_label_of(a.dto.busy_label),
+                                     "modal_title": busy_label_of(a.dto.modal_title)})
+            if a.dto.busy_label or a.dto.modal_title else a.dto
             for a in declared
         ]
         if self.action_catalog is not None and spec.layout is not None:
