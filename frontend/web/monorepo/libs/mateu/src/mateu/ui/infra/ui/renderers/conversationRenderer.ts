@@ -29,7 +29,7 @@ export const renderConversation = (container: LitElement, component: ClientSideC
         <mateu-conversation ?sized="${saysHeight(component.style)}" class="${component.cssClasses || nothing}" slot="${component.slot ?? nothing}"
                             style="${component.style || nothing}" .items="${items}" .input="${metadata.input}" .emptyText="${metadata.emptyText}">
             ${items.map((item, index) => html`
-                ${item.content?.length ? html`<div slot="content-${index}" style="display: flex; flex-direction: column; gap: .75rem; min-width: 0;">${item.content.map(draw)}</div>` : nothing}
+                ${item.content?.length ? html`<div slot="content-${index}" style="display: flex; flex-direction: column; gap: .75rem; min-width: 0;">${item.content.map(child => html`<div style="min-width: 0;">${draw(child)}</div>`)}</div>` : nothing}
                 ${item.actions?.length ? html`<div slot="actions-${index}" style="display: flex; flex-wrap: wrap; align-items: center; gap: .25rem;">${item.actions.map(draw)}</div>` : nothing}`)}
         </mateu-conversation>`
 }
