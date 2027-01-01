@@ -612,7 +612,7 @@ describe('an action this component does not own', () => {
 
     it('runs the buttons of a dialog it holds: they came in an answer, after the page said what it handles', async () => {
         const el = await mount(serverSide())
-        const root = el.renderRoot.querySelector('div')!
+        const root = el.renderRoot.querySelector('mateu-api-caller')!
         const press = (parent: Element) => parent.appendChild(document.createElement('button'))
             .dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'requestLoan' }, bubbles: true, composed: true }))
         press(root)

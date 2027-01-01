@@ -13,6 +13,14 @@ import { controlsOf } from '@infra/notify/neutralNotifier.ts'
  * on the toast, a sticky one (or an error) stays until closed, and one with the same key as a toast
  * on screen replaces it. Position is a hint the toast follows.
  */
+/** On a phone a toast at the bottom lies over the page's last buttons (a long form's Save): it goes on top. */
+const onAPhone = () => window.matchMedia?.('(max-width: 600px)').matches === true
+
+export function positionOf(position: string | undefined): NotificationPosition {
+    const asked = mapPosition(position)
+    return asked.startsWith('bottom') && onAPhone() ? 'top-stretch' : asked
+}
+
 function mapPosition(position: string | undefined): NotificationPosition {
     switch (position) {
         case 'topStretch': return 'top-stretch'
@@ -42,7 +50,7 @@ export function themeOf(variant: string | undefined): string | undefined {
  */
 function show(message: ToastMessage, initiator: HTMLElement) {
     const notification = new Notification()
-    notification.position = mapPosition(message.position)
+    notification.position = positionOf(message.position)
     const controls = controlsOf(message, initiator)
     const duration = toastLifetime(message, controls.length > 0)
     notification.duration = 0

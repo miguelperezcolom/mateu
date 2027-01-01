@@ -18,7 +18,7 @@ vi.mock('@vaadin/notification', () => {
 const announce = vi.fn()
 vi.mock('@infra/a11y/announcer.ts', () => ({ announce: (...a: unknown[]) => announce(...a) }))
 
-import { themeOf, vaadinNotifier } from './VaadinNotifier'
+import { positionOf, themeOf, vaadinNotifier } from './VaadinNotifier'
 
 /**
  * The Vaadin toast adapter. vaadin-notification's overlay is NOT a live region, so the adapter
@@ -28,6 +28,13 @@ import { themeOf, vaadinNotifier } from './VaadinNotifier'
 describe('vaadinNotifier', () => {
     beforeEach(() => { shown.length = 0; announce.mockReset() })
     afterEach(() => { document.body.innerHTML = '' })
+
+    it('goes on top on a phone, where the bottom is over the last buttons of the page', () => {
+        expect([positionOf(undefined), positionOf('bottomStart'), positionOf('middle')]).toEqual(['bottom-end', 'bottom-start', 'middle'])
+        vi.stubGlobal('matchMedia', () => ({ matches: true }))
+        expect([positionOf(undefined), positionOf('bottomStart'), positionOf('middle')]).toEqual(['top-stretch', 'top-stretch', 'middle'])
+        vi.unstubAllGlobals()
+    })
 
     it('announces an error assertively and anything else politely', () => {
         vaadinNotifier.show({ text: 'Save failed', variant: 'error' } as never, document.body)

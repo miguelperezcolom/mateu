@@ -10,7 +10,7 @@ import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
  * chip and an optional colored note. Disabled cards are dimmed and unclickable; the recommended one
  * gets an accent border and a floating mini-tag; clicking an enabled card selects it locally
  * (seeded from the wire `selected` flags) and dispatches the component actionId with the item id.
- * Fixed column count via `columns`, responsive auto-fill otherwise. DS-neutral, dark-mode aware.
+ * Up to `columns` columns (fewer where a card would be too narrow to read), as many as fit otherwise. DS-neutral, dark-mode aware.
  */
 @customElement('mateu-resource-grid')
 export class MateuResourceGrid extends LitElement {
@@ -98,8 +98,9 @@ export class MateuResourceGrid extends LitElement {
 
     render() {
         const gridStyle = this.columns > 0
-            ? `grid-template-columns: repeat(${this.columns}, minmax(0, 1fr));`
-            : 'grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));'
+            ? `grid-template-columns: repeat(auto-fill, minmax(max(min(7.5rem, 100%), (100% - ${this.columns - 1} * .7rem) / ${this.columns}), 1fr));`
+            // (two on a phone, where 11rem left one card per row)
+            : 'grid-template-columns: repeat(auto-fill, minmax(min(11rem, max(8.5rem, (100% - .7rem) / 2)), 1fr));'
         return html`
             <div class="grid" style="${gridStyle}">
                 ${this.items.map(item => html`
