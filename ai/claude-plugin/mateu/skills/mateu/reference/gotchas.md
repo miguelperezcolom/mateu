@@ -102,6 +102,11 @@ Read this before generating; each line is a trap and its fix.
 - **An uploaded file without a `FileStorage` is a data URI with its name:**
   `data:application/pdf;name=offer.pdf;base64,…`.
 
+- **`Text` is HTML in its default container (`div`).** For data somebody typed or sent name another:
+  `Text.builder().container(TextContainer.span).text(subject)`, or a `@PlainText` field.
+
+- **A file or a snippet goes in `Code`, not in a `Text` or a Markdown fence**; with `before`, the difference.
+
 - **A clicked Kanban card arrives whole** as the parameter `_clickedCard`; a moved one as `_cardId`,
   `_toColumnId`, `_toIndex`. Throw in the move action to refuse it: the card goes back.
 
