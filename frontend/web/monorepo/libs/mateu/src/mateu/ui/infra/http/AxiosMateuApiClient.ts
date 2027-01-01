@@ -49,6 +49,14 @@ export const mateuCallsInFlight = (): number => callsInFlight
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+/** An answer that changes nothing on screen and says an error: the action was not done. */
+export const onlyAnError = (answer: unknown): boolean => {
+    const { data } = (answer ?? {}) as { data?: unknown }
+    const { fragments, messages } = ((data && typeof data === 'object' ? data : answer) ?? {}) as
+        { fragments?: unknown[], messages?: { variant?: string }[] }
+    return !fragments?.length && !!messages?.some(message => message?.variant === 'error')
+}
+
 export class AxiosMateuApiClient implements MateuApiClient {
 
     axiosInstance = axios.create({timeout: DEFAULT_TIMEOUT_MS})
@@ -176,7 +184,8 @@ export class AxiosMateuApiClient implements MateuApiClient {
                 composed: true,
                 detail: {
                     actionId,
-                    requestId
+                    requestId,
+                    refused: onlyAnError(response)
                 }
             }))
             return response

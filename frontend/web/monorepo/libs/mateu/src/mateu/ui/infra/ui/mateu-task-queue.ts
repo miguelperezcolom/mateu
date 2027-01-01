@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import QueueGroup from "@mateu/shared/apiClients/dtos/componentmetadata/QueueGroup";
 import { chipStyles } from "@infra/ui/uxShared.ts";
 import { onActivate } from '@infra/a11y/activate.ts';
+import { PickRevert } from './pickRevert'
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 
 /**
@@ -18,6 +19,7 @@ export class MateuTaskQueue extends LitElement {
     @property({ type: Array }) groups: QueueGroup[] = []
 
     @state() private selectedId: string | undefined
+    private readonly pick = new PickRevert(this)
 
     static styles = [chipStyles, activatableFocusStyles, css`
         :host { display: block; width: 100%; }
@@ -86,8 +88,10 @@ export class MateuTaskQueue extends LitElement {
     }
 
     private select(id: string | undefined) {
+        const before = this.selectedId
         this.selectedId = id
         if (!this.actionId) return
+        this.pick.picking(this.actionId, () => { this.selectedId = before })
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.actionId, parameters: { _item: id } },
             bubbles: true,

@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import ResourceItem from "@mateu/shared/apiClients/dtos/componentmetadata/ResourceItem";
 import { chipStyles } from "@infra/ui/uxShared.ts";
 import { onActivate } from '@infra/a11y/activate.ts';
+import { PickRevert } from './pickRevert'
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 
 /**
@@ -21,6 +22,7 @@ export class MateuResourceGrid extends LitElement {
     @property({ type: Array }) items: ResourceItem[] = []
 
     @state() private selectedId: string | undefined
+    private readonly pick = new PickRevert(this)
 
     static styles = [chipStyles, activatableFocusStyles, css`
         /* explicit line-height: inside a form field wrapper the inherited one is the 44px
@@ -87,8 +89,10 @@ export class MateuResourceGrid extends LitElement {
 
     private select(item: ResourceItem) {
         if (item.disabled) return
+        const before = this.selectedId
         this.selectedId = item.id
         if (!this.actionId) return
+        this.pick.picking(this.actionId, () => { this.selectedId = before })
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.actionId, parameters: { _item: item.id } },
             bubbles: true,
