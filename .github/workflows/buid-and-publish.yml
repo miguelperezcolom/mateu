@@ -26,7 +26,7 @@ jobs:
     uses: ./.github/workflows/run_tests.yml
 
   # Where this release stands among the others (scripts/release-line.mjs). `newest`: it moves what
-  # everybody gets — the over-the-air phone update, the examples' pins, the IDE plugins, the desktop
+  # everybody gets — the examples' pins, the IDE plugins, the desktop
   # app and its feed, npm's `latest`; a backport v3.0.2 published after v3.1.0 is not newest, and
   # neither is a re-run of an older release. `latest`: it becomes GitHub's "Latest" (latest-mark,
   # once its installers are attached). `hold`: the release that stays "Latest" meanwhile, when
@@ -77,7 +77,7 @@ jobs:
         run: gh release edit "$HOLD" --latest --repo "$GITHUB_REPOSITORY"
 
   # What reaches users outside the package registries — the IDE plugins, the desktop app and its
-  # update feed, the Android APK and the over-the-air phone update — waits for e2e like Maven
+  # update feed and the Android APK — waits for e2e like Maven
   # Central does: a release whose tests fail ships none of it. Each called workflow keeps its own
   # per-job `if:` (no pre-release of a later minor or major, and — `newest`, from the `line` job — no
   # release that is not the newest of its line) and its own read-only build jobs; the
@@ -120,8 +120,6 @@ jobs:
     needs: [e2e, line]
     if: startsWith(github.event.release.tag_name, 'v')
     uses: ./.github/workflows/mobile.yml
-    with:
-      newest: ${{ needs.line.outputs.newest }}
     permissions:
       contents: write # only mobile.yml's android-attach job asks for it
     secrets:
@@ -129,7 +127,6 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
 
   all:
     needs: e2e

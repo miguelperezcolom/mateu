@@ -203,10 +203,8 @@ For a backend that is already secured, see also
   of a screen that half works. A UI on a newer Mateu release opens with a suggestion to update. If
   your UI needs a newer app for any other reason, set `minAppVersion`. See
   [Can this app open that UI?](/ux-patterns/mobile-app/#can-this-app-open-that-ui).
-- **Over-the-air updates.** Each Mateu release publishes its JavaScript to the installed apps
-  (expo-updates, channel `production`) when the repository has an `EXPO_TOKEN` secret, so
-  **Update Mateu** can install it at once. A native change still needs a store build
-  (`frontend/app/react-native/RELEASE.md`).
+- **New versions come from the store.** From app 1.3.0 on, the Mateu app takes no over-the-air updates:
+  **Update Mateu** opens the store, or the releases page for the APK from GitHub.
 
 ## B. Your own branded app on the React Native renderer
 
@@ -366,9 +364,9 @@ The project ships three profiles:
 
 - With `"appVersionSource": "remote"`, EAS keeps the build number. You only bump the **marketing
   version** (`expo.version` in `app.json`) for a store release.
-- With `runtimeVersion.policy = appVersion`, over-the-air updates
-  (`eas update --channel production`) only reach installs with the same `version`. A change to
-  native code needs a new store build. A JavaScript-only fix can go out as an update.
+- Over-the-air updates are off. An app of your own can have them: set `updates` in `app.json` to your own
+  update project. They then (`eas update --channel production`) only reach installs
+  with the same `version`; a change to native code needs a new store build.
 
 ### Build and submit
 

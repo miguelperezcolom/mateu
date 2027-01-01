@@ -9,6 +9,7 @@ import { appData, appState } from "@domain/state.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import type { MenuBarItem } from "@vaadin/menu-bar";
 import type { MenuBarItem as AppMenuBarItem } from "@infra/ui/mateu-app.ts";
+import { menuIcon } from "@infra/ui/renderers/neutralIcon.ts";
 import { markActiveSection } from "@infra/ui/renderers/activeSection.ts";
 import { isMenuGroup, selectContentMenuOption } from "@infra/ui/contentMenus.ts";
 import "@vaadin/menu-bar";
@@ -30,10 +31,23 @@ import "@vaadin/context-menu";
 // it): without it a dropdown read as one more link. The ☰ of a narrow viewport is its own sign.
 const opensAsMenuIcon = (items: AppMenuBarItem[]) => items.length === 1 && items[0].text === '☰'
 
+/**
+ * An entry that declares an icon draws it before its label: vaadin-menu-bar has no icon field, its way is an item element
+ * of one's own. `text` stays, for whoever looks an item up by its label.
+ */
+const withIcons = (items: AppMenuBarItem[]): AppMenuBarItem[] => items.map(item => {
+    const children = item.children ? withIcons(item.children) : undefined
+    const name = item.icon as string | undefined
+    if (!name || item.component) return children ? { ...item, children } : item
+    const component = document.createElement('vaadin-menu-bar-item')
+    render(html`${menuIcon(name)}${item.text}`, component)
+    return { ...item, component, ...(children ? { children } : {}) }
+})
+
 export const renderTopNav = (items: AppMenuBarItem[], onSelect: (item: AppMenuBarItem) => void, cls?: string) => html`
     <vaadin-menu-bar
         theme="${opensAsMenuIcon(items) ? 'tertiary contrast' : 'tertiary contrast dropdown-indicators'}"
-        .items=${markActiveSection(items) as unknown as MenuBarItem[]}
+        .items=${withIcons(markActiveSection(items)) as unknown as MenuBarItem[]}
         class="${cls ?? nothing}"
         @item-selected=${(e: CustomEvent) => onSelect((e.detail as { value: AppMenuBarItem }).value)}>
         <!-- an item's tooltip (a remote section that did not answer says why it is disabled) -->

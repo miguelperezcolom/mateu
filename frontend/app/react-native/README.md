@@ -98,7 +98,7 @@ cross-origin: the dev goal allows it; `npx serve` needs `--cors`.
 
 Builds go through [EAS](https://docs.expo.dev/build/introduction/) (Expo's build service — sign in
 once with a free Expo account: `npx eas-cli login`). Profiles live in `eas.json` (`development`,
-`preview`, `production` — each with its own EAS environment and EAS Update channel); application
+`preview`, `production` — each with its own EAS environment); application
 id in `app.json`: **`io.mateu.app` on both platforms** (the `development`
 profile adds `.dev`, via `app.config.ts`). Set the app-registry coordinates as variables of the
 profile's EAS environment:
@@ -124,8 +124,7 @@ npm run submit:ios          # upload the last build to App Store Connect
 Submissions need store credentials once — **kept in EAS, never in the repo**: upload the Play
 Console service-account JSON and the App Store Connect API key with `npx eas-cli credentials` (or
 export `EXPO_ASC_API_KEY_PATH` / `EXPO_ASC_KEY_ID` / `EXPO_ASC_ISSUER_ID` on the submitting
-machine). OTA updates: `npx eas-cli update --channel production`; `runtimeVersion` follows the app
-version, so an update only reaches compatible installables.
+machine). The Mateu app takes no over-the-air updates (RELEASE.md §0c).
 
 ## App registry (production installables)
 
@@ -133,8 +132,8 @@ A production installable carries only a **registry URL + app id** (`app.json` �
 / `mateuAppId`, or the `EXPO_PUBLIC_MATEU_REGISTRY_URL` / `EXPO_PUBLIC_MATEU_APP_ID` env vars in dev).
 At boot the app fetches `{registryUrl}/{appId}.json`, which maps the app id to the Mateu `baseUrl`,
 the launch `parameters` (seeded into `appState`) and the `requiredRendererVersion` — if the installed
-renderer is older, a blocking screen tries an OTA update (`expo-updates`, real on EAS builds) and
-falls back to the store link. No registry configured → dev config (localhost / Expo host).
+renderer is older, a blocking screen offers the store link (after an over-the-air update, in an app that has its
+own). No registry configured → dev config (localhost / Expo host).
 See `src/core/AppRegistry.ts` and `registry-example/demo-admin-panel.json`.
 
 ## Signing in (secured backends)

@@ -122,9 +122,8 @@ a registry edit — no republishing:
   via `HttpRequest`, like `@AppContext` values).
 - **`requiredRendererVersion`** — minimum installable version able to run this app. When the
   installed renderer is older, the app shows a blocking **Update required** screen *before*
-  touching the backend: it first tries an **over-the-air update** (real for EAS-built Expo
-  installables via `expo-updates`; the app relaunches on the new bundle), and falls back to the
-  platform **store link** (`storeUrl`) when no OTA update is available. A **Check again** button
+  touching the backend, with the platform's **store link** (`storeUrl`). An app built
+  with over-the-air updates of its own (`updates` in `app.json`) tries one first. A **Check again** button
   re-reads the registry, so lowering the requirement unblocks users without reinstalling.
 - **`intellij`** — desktop requirements: `requiredPluginVersion` (minimum Mateu plugin version)
   and `requiredIdeBuild` (minimum IntelliJ build number, e.g. `243.0` = 2024.3). Each renderer
@@ -183,9 +182,7 @@ npm run submit:ios          # upload to App Store Connect (API key)
 Set the installable's [app-registry](#app-registry-pointing-installables-at-their-backend)
 coordinates as variables of the profile's **EAS environment** (`npx eas-cli env:create`) — that is
 how a store build knows its registry; store credentials live in EAS too, never in the repository
-(details: [store builds](/native/react-native/#4-store-builds)). EAS also hosts the **over-the-air updates** the registry's version gate triggers
-(`expo-updates`; `runtimeVersion` is pinned to the app version so updates only reach compatible
-installables).
+(details: [store builds](/native/react-native/#4-store-builds)).
 
 ### Running and testing the mobile renderer
 

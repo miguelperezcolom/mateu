@@ -469,10 +469,10 @@ hub, claiming NONE of the hub's links (a branded app must never answer for every
   the hub apps decide compatible | recommended | required with ONE rule, `conformance/client/app-compat.json`
   (RN `src/hub/compat.ts` = reference; IntelliJ `hub/AppCompat.kt`), on add, open and RN's background
   manifest refresh. The app's own release: RN `extra.mateuVersion` (app.config.ts ← `MATEU_VERSION`,
-  set by the release workflows incl. the `ota` job), IntelliJ the plugin version. "Update Mateu": RN
-  expo-updates then the store (`extra.distribution=github` → the releases page; `src/hub/appUpdate.ts`),
-  desktop `MateuUpdater.checkNow` (`HubUpdate`). OTA publishing: `mobile.yml` `ota` job, only with
-  `EXPO_TOKEN`.
+  set by the release workflows), IntelliJ the plugin version. "Update Mateu": RN
+  the store (`extra.distribution=github` → the releases page; `src/hub/appUpdate.ts`),
+  desktop `MateuUpdater.checkNow` (`HubUpdate`). No over-the-air
+  updates from app 1.3.0 (`updates.enabled: false`), white-label builds included.
 - **Parity**: `conformance/client/hub-links.json` generated from the app's `links.ts`
   (`HUB_LINKS_WRITE=true node --test src/hub/links.conformance.test.ts`), run by `HubLinksConformanceTest`.
   GOTCHA: in a Swing subclass Kotlin's `accessibleContext` is the protected FIELD (null), not the getter —
@@ -1538,7 +1538,7 @@ Releases follow the pattern `Mateu v3.0-beta.N` (formerly `v3.0-alpha.N`). To cu
 GitHub Actions handle the rest (build, publish to Maven Central, etc.) automatically once the tag is pushed.
 **Release line + "Latest" (GA review 2026-11)**: job `line` (`scripts/release-line.mjs`, tests
 `release-line.test.mjs`) decides `newest` (a final with no higher final; a pre-release only before the
-first final and above every release) / `latest` / `hold`. Only `newest` ships the OTA update, the
+first final and above every release) / `latest` / `hold`. Only `newest` ships the
 plugins, the desktop app, `bump-examples` and npm `latest` (a backport goes out as npm
 `release-<M>.<m>`); the called workflows take it as input `newest` (string, default 'true' — a manual
 dispatch is not held back). `latest-hold` (start) hands "Latest" back to the previous release when
@@ -1552,8 +1552,8 @@ The same release also publishes the IDE plugins (`publish-plugins.yml`) at the f
 IntelliJ `3.0-beta.N`, VS Code `2.99.N` (the VS Code Marketplace takes only numeric, ever-growing
 versions, so betas stay below `3.0.0` and an rc `v3.0-rc.N` goes out as `2.999.N`; from the GA `v3.0.0` on, every version is identical — mapping
 in `scripts/plugin-versions.sh`, published as an ordinary version, not pre-release). No separate
-`plugins-v*` release exists any more (2026-10-23; the tag is no longer honoured). **Plugins, desktop app, APK and OTA wait for the tests (2026-11-10)**: `publish-plugins.yml`, `desktop.yml` and `mobile.yml` have NO release trigger — `buid-and-publish.yml` calls them (`workflow_call`) after `e2e`, and their build jobs are read-only; only the upload jobs (`attach`, `android-attach`) hold `contents: write` (pinned by `scripts/release-gates.test.mjs`). A pre-release of a LATER line (`v3.1-rc.1`, `v4.0-beta.1`) publishes
-no plugin, no desktop app and no over-the-air update and does not repin the examples (the jobs' `if:`, pinned by
+`plugins-v*` release exists any more (2026-10-23; the tag is no longer honoured). **Plugins, desktop app and APK wait for the tests (2026-11-10)**: `publish-plugins.yml`, `desktop.yml` and `mobile.yml` have NO release trigger — `buid-and-publish.yml` calls them (`workflow_call`) after `e2e`, and their build jobs are read-only; only the upload jobs (`attach`, `android-attach`) hold `contents: write` (pinned by `scripts/release-gates.test.mjs`). A pre-release of a LATER line (`v3.1-rc.1`, `v4.0-beta.1`) publishes
+no plugin and no desktop app and does not repin the examples (the jobs' `if:`, pinned by
 `scripts/release-gates.test.mjs`); an alpha of the current line still fails the plugin publish rather than guessing.
 **Provenance (2026-11-11)**: `buid-and-publish.yml` job `provenance` (needs every publishing/attaching job, runs
 `!cancelled()` after e2e) downloads the artifacts `maven-jars` (uploaded by `all` after `deploy`), `pypi-dist`,

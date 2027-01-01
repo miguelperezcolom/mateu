@@ -10,8 +10,8 @@
  * notifications stay local (core/osNotifications.ts) and in the in-app inbox.
  *
  * The decision travels in `extra.remotePush` (true only when set up here): the app binds its token
- * source only then (src/context/AppContext.tsx), so a binary built before this rule — or any hub —
- * running newer JS over the air never registers a token either.
+ * source only then (src/context/AppContext.tsx), so a hub never registers a
+ * token either.
  *
  * The credentials of a fixed build:
  *

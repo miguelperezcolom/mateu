@@ -371,7 +371,7 @@
             },
             {
               "t": "text",
-              "text": "Opción A"
+              "text": "Option A"
             },
             {
               "t": "dot",
@@ -379,7 +379,7 @@
             },
             {
               "t": "text",
-              "text": "Opción B"
+              "text": "Option B"
             }
           ]
         }
@@ -4024,7 +4024,7 @@
         },
         {
           "t": "fieldbox",
-          "text": "🔍 Buscar…"
+          "text": "🔍 Search…"
         },
         {
           "t": "table",
@@ -4063,16 +4063,16 @@
           "items": [
             {
               "t": "fieldbox",
-              "text": "🔍 Buscar…",
+              "text": "🔍 Search…",
               "w": 200
             },
             {
               "t": "chip",
-              "text": "estado: activa ✕"
+              "text": "status: active ✕"
             },
             {
               "t": "chip",
-              "text": "fecha: jul ✕"
+              "text": "date: Jul ✕"
             }
           ]
         }
@@ -4214,12 +4214,12 @@
           "items": [
             {
               "t": "button",
-              "text": "Guardar",
+              "text": "Save",
               "styleFromVariant": null
             },
             {
               "t": "button",
-              "text": "Cancelar",
+              "text": "Cancel",
               "secondary": true
             }
           ]
@@ -4515,7 +4515,7 @@
             },
             {
               "t": "fieldbox",
-              "text": "Contexto ▾",
+              "text": "Context ▾",
               "w": 90
             }
           ]

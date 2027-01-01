@@ -1,4 +1,4 @@
-import{Ct as e,Fi as t,Gi as n,Ji as r,Nt as i,Pt as a,Qt as o,Zi as s,jr as c,ni as l,oi as u,si as d,ui as f}from"./index-B1XjYbYE.js";var p=864e5;function m(e){let t=/^(\d{4})-(\d{2})-(\d{2})/.exec(e??``);if(!t)return null;let n=new Date(Number(t[1]),Number(t[2])-1,Number(t[3])).getTime();return isNaN(n)?null:n}function h(e){let t=(e??[]).flatMap(e=>{let t=m(e?.start),n=m(e?.end);return t==null||n==null?[]:[{task:e,start:t,end:Math.max(t,n)}]});if(!t.length)return null;let n=Math.min(...t.map(e=>e.start))-p,r=Math.max(...t.map(e=>e.end))+2*p,i=r-n;return{min:n,max:r,span:i,bars:t.map(e=>({...e,leftPct:(e.start-n)/i*100,widthPct:(e.end+p-e.start)/i*100}))}}function g(e,t){let n=new Date(e),r=new Date(t),i=(r.getFullYear()-n.getFullYear())*12+(r.getMonth()-n.getMonth())+1;return i<=18?`month`:i<=54?`quarter`:i<=360?`year`:`decade`}function _(e,t,n=g(e,t)){if(!(t>e))return[];let r=n===`month`?1:n===`quarter`?3:n===`year`?12:120,i=new Date(e),a=n===`month`?i.getMonth():n===`quarter`?i.getMonth()-i.getMonth()%3:0,o=n===`decade`?i.getFullYear()-i.getFullYear()%10:i.getFullYear(),s=new Date(o,a,1),c=[];for(;s.getTime()<t;){let i=new Date(s.getFullYear(),s.getMonth()+r,1),a=Math.max(s.getTime(),e),o=Math.min(i.getTime(),t);o>a&&c.push({label:y(s,n),from:a,to:o}),s=i}return c}var v=(e,t,n)=>n>t&&(e.to-e.from)/(n-t)>=.04;function y(t,n){switch(n){case`month`:return t.toLocaleDateString(e(),{month:`short`,year:`2-digit`});case`quarter`:return`Q${Math.floor(t.getMonth()/3)+1} '${String(t.getFullYear()).slice(-2)}`;case`year`:return String(t.getFullYear());case`decade`:return`${t.getFullYear()}s`}}var b=class extends u{constructor(...e){super(...e),this.tasks=[],this.onTaskSelectionActionId=``}selectTask(e){this.onTaskSelectionActionId&&this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:this.onTaskSelectionActionId,parameters:{_clickedTaskId:e.id}},bubbles:!0,composed:!0}))}static{this.styles=r`
+import{Ct as e,Ii as t,Ki as n,Mr as r,Nt as i,Pt as a,Qi as o,Qt as s,Yi as c,ci as l,di as u,ri as d,si as f}from"./index-zJ6I081C.js";var p=864e5;function m(e){let t=/^(\d{4})-(\d{2})-(\d{2})/.exec(e??``);if(!t)return null;let n=new Date(Number(t[1]),Number(t[2])-1,Number(t[3])).getTime();return isNaN(n)?null:n}function h(e){let t=(e??[]).flatMap(e=>{let t=m(e?.start),n=m(e?.end);return t==null||n==null?[]:[{task:e,start:t,end:Math.max(t,n)}]});if(!t.length)return null;let n=Math.min(...t.map(e=>e.start))-p,r=Math.max(...t.map(e=>e.end))+2*p,i=r-n;return{min:n,max:r,span:i,bars:t.map(e=>({...e,leftPct:(e.start-n)/i*100,widthPct:(e.end+p-e.start)/i*100}))}}function g(e,t){let n=new Date(e),r=new Date(t),i=(r.getFullYear()-n.getFullYear())*12+(r.getMonth()-n.getMonth())+1;return i<=18?`month`:i<=54?`quarter`:i<=360?`year`:`decade`}function _(e,t,n=g(e,t)){if(!(t>e))return[];let r=n===`month`?1:n===`quarter`?3:n===`year`?12:120,i=new Date(e),a=n===`month`?i.getMonth():n===`quarter`?i.getMonth()-i.getMonth()%3:0,o=n===`decade`?i.getFullYear()-i.getFullYear()%10:i.getFullYear(),s=new Date(o,a,1),c=[];for(;s.getTime()<t;){let i=new Date(s.getFullYear(),s.getMonth()+r,1),a=Math.max(s.getTime(),e),o=Math.min(i.getTime(),t);o>a&&c.push({label:y(s,n),from:a,to:o}),s=i}return c}var v=(e,t,n)=>n>t&&(e.to-e.from)/(n-t)>=.04;function y(t,n){switch(n){case`month`:return t.toLocaleDateString(e(),{month:`short`,year:`2-digit`});case`quarter`:return`Q${Math.floor(t.getMonth()/3)+1} '${String(t.getFullYear()).slice(-2)}`;case`year`:return String(t.getFullYear());case`decade`:return`${t.getFullYear()}s`}}var b=class extends f{constructor(...e){super(...e),this.tasks=[],this.onTaskSelectionActionId=``}selectTask(e){this.onTaskSelectionActionId&&this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:this.onTaskSelectionActionId,parameters:{_clickedTaskId:e.id}},bubbles:!0,composed:!0}))}static{this.styles=c`
         :host {
             display: block;
             width: 100%;
@@ -74,20 +74,20 @@ import{Ct as e,Fi as t,Gi as n,Ji as r,Nt as i,Pt as a,Qt as o,Zi as s,jr as c,n
             opacity: .55;
         }
     
-        ${c}
-    `}render(){let e=h(this.tasks);if(!e)return f``;let n=e.span,r=t=>(t-e.min)/n*100,s=Date.now();return f`
+        ${r}
+    `}render(){let e=h(this.tasks);if(!e)return u``;let n=e.span,r=t=>(t-e.min)/n*100,o=Date.now();return u`
             <div class="frame">
                 <div class="head">${t(`task`)}</div>
                 <div class="head months">
-                    ${_(e.min,e.max).map(t=>f`
-                        <div class="month" title="${t.label}" style="width: ${(t.to-t.from)/n*100}%;">${v(t,e.min,e.max)?t.label:d}</div>
+                    ${_(e.min,e.max).map(t=>u`
+                        <div class="month" title="${t.label}" style="width: ${(t.to-t.from)/n*100}%;">${v(t,e.min,e.max)?t.label:l}</div>
                     `)}
                 </div>
-                ${e.bars.map(({task:t,leftPct:n,widthPct:c})=>f`
+                ${e.bars.map(({task:t,leftPct:n,widthPct:c})=>u`
                         <div class="label" title="${t.title}">${t.title}</div>
                         <div class="lane">
-                            ${s>=e.min&&s<=e.max?f`<div class="today" style="left: ${r(s)}%;"></div>`:d}
-                            <div role="${this.onTaskSelectionActionId?`button`:`img`}" tabindex=${o(a(!!this.onTaskSelectionActionId))}
+                            ${o>=e.min&&o<=e.max?u`<div class="today" style="left: ${r(o)}%;"></div>`:l}
+                            <div role="${this.onTaskSelectionActionId?`button`:`img`}" tabindex=${s(a(!!this.onTaskSelectionActionId))}
                                  aria-label="${t.title}, ${t.start} to ${t.end}${t.progress?`, ${t.progress}% complete`:``}"
                                  class="bar ${this.onTaskSelectionActionId?`clickable`:``}"
                                  title="${t.title} · ${t.start} → ${t.end}${t.progress?` · ${t.progress}%`:``}"
@@ -98,4 +98,4 @@ import{Ct as e,Fi as t,Gi as n,Ji as r,Nt as i,Pt as a,Qt as o,Zi as s,jr as c,n
                         </div>
                     `)}
             </div>
-        `}};l([n({type:Array})],b.prototype,`tasks`,void 0),l([n()],b.prototype,`onTaskSelectionActionId`,void 0),b=l([s(`mateu-gantt`)],b);export{b as MateuGantt};
+        `}};d([n({type:Array})],b.prototype,`tasks`,void 0),d([n()],b.prototype,`onTaskSelectionActionId`,void 0),b=d([o(`mateu-gantt`)],b);export{b as MateuGantt};

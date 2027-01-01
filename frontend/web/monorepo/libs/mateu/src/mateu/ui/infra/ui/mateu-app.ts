@@ -21,7 +21,7 @@ import {RuleAction} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleAc
 import { nanoid } from "nanoid";
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
 import { componentRenderer } from "@infra/ui/renderers/ComponentRenderer.ts";
-import { icon } from "@infra/ui/renderers/neutralIcon.ts";
+import { icon, menuIcon } from "@infra/ui/renderers/neutralIcon.ts";
 import { publishShellMenu } from "@infra/ui/breadcrumbTrail.ts";
 import { activeSection, activeTopIndex, isActiveFor, isMostSpecificFor, isMount, menuSpellingOf, mountRootPath, sectionHome, selectionSourceFor, type SelectionSource } from "@infra/ui/navTree.ts";
 import { retryUnavailableMenus } from "@infra/ui/remoteMenuRetry.ts";
@@ -662,6 +662,7 @@ export class MateuApp extends ComponentElement {
             uriPrefix: option.uriPrefix,
             actionId: option.actionId,
             selected: option.selected,
+            icon: option.icon,
             _menuOption: option,
         }))
     }
@@ -870,7 +871,7 @@ export class MateuApp extends ComponentElement {
                         aria-current="${sub.selected ? 'page' : nothing}"
                         @click=${activate}
                         @keydown=${onActivate(activate)}
-                    >${sub.label}</div>`
+                    >${menuIcon(sub.icon)}${sub.label}</div>`
                 })}
             </div>
         `
@@ -1158,7 +1159,7 @@ export class MateuApp extends ComponentElement {
         if (option.submenus && option.submenus.length > 0) {
             return html`
                 <details open class="left-menu-group">
-                    <summary>${option.label}</summary>
+                    <summary>${menuIcon(option.icon)}${option.label}</summary>
                     <div class="left-menu-children">
                         ${option.submenus.map(child => html`${this.renderOptionOnLeftMenu(child)}`)}
                     </div>
@@ -1167,7 +1168,7 @@ export class MateuApp extends ComponentElement {
         }
         return html`<button class="left-menu-item"
                 @click="${() => this.selectRoute(option.consumedRoute, option.route, option.actionId, option.baseUrl, option.serverSideType, option.uriPrefix, option.rules)}"
-        >${option.label}</button>`
+        >${menuIcon(option.icon)}${option.label}</button>`
     }
 
     @query('.mateu-app-layout')
@@ -1210,7 +1211,7 @@ export class MateuApp extends ComponentElement {
                                 <div class="side-nav-item ${item.selected?'side-nav-item--active':''}">
                                     <button class="side-nav-link"
                                             @click="${() => { if (item.route && !item.children) this.selectRoute(undefined, item.route as string, undefined, this.baseUrl, undefined, undefined) }}">
-                                        ${item.icon ? icon('vaadin:dashboard', 'margin-right:.5rem;') : nothing}${item.text}
+                                        ${menuIcon(item.icon)}${item.text}
                                     </button>
                                     ${item.children ? html`<div class="side-nav-children">${this.renderSideNav(item.children as MenuBarItem[] | undefined, 'children')}</div>` : nothing}
                                 </div>

@@ -174,7 +174,7 @@ fix the part (re-run the failed jobs) and then run `gh release edit <tag> --late
 A release that is not the newest of its line (a backport `v3.0.2` published after `v3.1.0`, or a
 re-run of an older release) publishes its packages to Maven Central, PyPI, NuGet and npm (npm under
 the dist-tag `release-3.0`, never `latest`) but ships nothing that would reach users as an update:
-no over-the-air phone update, no IDE plugins, no desktop app, no example repin. A pre-release of a
+no IDE plugins, no desktop app, no example repin. A pre-release of a
 later line (`v3.1-rc.1`) does the same. PyPI, NuGet and npm publish only after the Maven Central
 deploy succeeded, so a port never gets a number Java does not have.
 

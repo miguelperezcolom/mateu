@@ -89,7 +89,8 @@ provider is a registry edit — not a store release:
 
 - `parameters` are seeded into the `appState` of every request.
 - `requiredRendererVersion` gates the boot of a registry-bound build: an older installable shows
-  **Update required**, tries an over-the-air update (EAS Update) and falls back to `storeUrl`.
+  **Update required** and offers `storeUrl` (an app built with
+  over-the-air updates of its own tries one first).
   The hub (and a fixed build bound to a URL) checks the UI itself instead: its manifest's
   `wireVersion` / `mateuVersion` against the app, when a UI is added, opened and refreshed in the
   background — see [the compatibility check](/ux-patterns/mobile-app/). A refresh that finds the UI
@@ -164,8 +165,7 @@ kept in secure storage), so two devices never share a server-side session.
 ## 4. Store builds
 
 Builds go through [EAS](https://docs.expo.dev/build/introduction/) (`npx eas-cli login` once).
-`eas.json` has three profiles; each maps to an **EAS environment** and an **EAS Update channel**
-of the same name:
+`eas.json` has three profiles; each maps to an **EAS environment** of the same name:
 
 | Profile | Use | Network | App id |
 |---|---|---|---|
@@ -188,13 +188,9 @@ npm run submit:ios         # App Store Connect
 **Store credentials are never in the repository.** Upload them once to EAS
 (`npx eas-cli credentials`: the Play service-account JSON and the App Store Connect API key), or
 provide them on the submitting machine (`EXPO_ASC_API_KEY_PATH`, `EXPO_ASC_KEY_ID`,
-`EXPO_ASC_ISSUER_ID`). **Over-the-air updates** are published by the `ota` job of
-`mobile.yml` when a release is PUBLISHED (with `EXPO_TOKEN` set) — never on a manual re-run of an
-older tag, which would push old JS over the newer release, nor for a release that is not the newest
-of its line (a backport); `npx eas-cli update --channel production` does the same by hand. The APK on
-the GitHub releases listens to its own channel, `github`, which the job publishes to as well (with
-`MATEU_DISTRIBUTION=github`, so the updated APK still updates from the releases page). `runtimeVersion` follows the app version, so an update only reaches binaries
-it is compatible with — bump `expo.version` whenever a release changes native dependencies. The camera permission is the only
+`EXPO_ASC_ISSUER_ID`). The Mateu app takes no
+over-the-air updates: a new version comes from the store or, for the APK, from the GitHub releases. An app
+of your own can have them (`updates` in `app.json`, with your own project). The camera permission is the only
 runtime permission requested on its own (for `@PhotoCapture`); the microphone is explicitly not. An
 app with `@App(osNotifications = true)` also offers "Notify me on this device", which asks for the
 notification permission only from that tap. Those notifications are local, so a suspended or closed

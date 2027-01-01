@@ -21,3 +21,7 @@ export const icon = (name: string | undefined, style?: string, cssClasses?: stri
     return html`<span class="mateu-icon ${cssClasses ?? ''}" data-icon="${name}" aria-hidden="true"
                       style="display:inline-block; width:1em; height:1em; ${style ?? ''}" slot="${slot ?? nothing}"></span>`
 }
+
+/** The icon a menu entry declares, before its label; nothing when it declares none. */
+export const menuIcon = (name: string | undefined | null): TemplateResult | typeof nothing =>
+    name ? icon(name, 'width: 1.15em; height: 1.15em; padding: 0; margin-inline-end: .5em; flex-shrink: 0;', 'mateu-menu-icon') : nothing

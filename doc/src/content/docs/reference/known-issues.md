@@ -459,7 +459,7 @@ through Google's FCM and Apple's APNs, and those credentials belong to the owner
 accounts: a Firebase `google-services.json` with its FCM V1 key, and an APNs key. A build without
 them works, but gets no token, so it shows only the notifications the app posts itself while it is
 still running. The same applies to the published Mateu app until a store build that carries the
-credentials is released: an over-the-air update cannot add them.
+credentials is released.
 
 A push only goes out for an `inbox` message to a signed-in user, or for `PushNotifications.send`. A
 task that ends, or a `LiveNotifications` change, while the app is away produces no push of its own.

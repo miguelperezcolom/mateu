@@ -21,7 +21,7 @@ those situations and which rules make them safe. The normative contracts it buil
 | Mateu (core, adapter, **web renderer**) | the Mateu release (`3.0.0`, `3.0.1`…) | your artifact — the renderer jar (`mateu-vaadin` / `mateu-redwood`) is on your classpath |
 | Your screens (`@UI` classes, YAML definitions) | your own release | your artifact |
 | The wire between them | `wireVersion` in every response (currently `3.0`) | — |
-| Native renderers | the installable (React Native app, IntelliJ plugin) | the store / marketplace / OTA |
+| Native renderers | the installable (React Native app, IntelliJ plugin) | the store / marketplace |
 
 Two consequences follow:
 
@@ -155,8 +155,7 @@ Native renderers are installed separately, so they **can** be older than the ser
 - they also send **`X-Mateu-Renderer`**, so the operator sees the problem too (next section);
 - the **app registry** is the lever to force an upgrade: raise `requiredRendererVersion` (mobile) or
   `intellij.requiredPluginVersion` / `requiredIdeBuild` (desktop) and the next boot shows **Update
-  required** — an over-the-air update first for EAS-built mobile apps, then the store link, or the
-  IDE's own update flow ([app registry](/native/#app-registry-pointing-installables-at-their-backend)).
+  required** — the store link, or the IDE's own update flow ([app registry](/native/#app-registry-pointing-installables-at-their-backend)).
   Raise it only when the server actually uses something older installables cannot draw.
 
 ### Which renderer is calling
@@ -237,8 +236,8 @@ are not reported.
    the same value on every replica.
 6. **Federation: shell first.** Upgrade the shell's Mateu before (or together with) the newest
    remote. Remotes upgrade on their own schedule as long as they stay within the major.
-7. **Native: raise the registry minimum only when needed**, and pair it with an OTA update so users
-   are not sent to the store for a JavaScript-only change.
+7. **Native: raise the registry minimum only when needed**, and only once the new version is live in
+   the stores: until then, users are asked for an update they cannot install.
 8. **A Mateu major** (`3` → `4`) changes the wire major: plan it like any breaking change, with all
    renderers and services moving inside one window. The WARN lines above tell you who is still on
    the old one.

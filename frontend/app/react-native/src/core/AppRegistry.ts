@@ -27,7 +27,7 @@ export interface RegistryEntry {
   parameters?: Record<string, unknown>;
   /** Minimum renderer (installable) version able to run this app. */
   requiredRendererVersion?: string;
-  /** Store fallback when the renderer cannot self-update over the air. */
+  /** Where to get it: offered when no over-the-air update brings it. */
   storeUrl?: { android?: string; ios?: string };
   /** Sign-in for a secured backend: an OIDC provider the app logs in against (Authorization Code +
    *  PKCE); its access token travels as `Authorization: Bearer` on every Mateu request. See

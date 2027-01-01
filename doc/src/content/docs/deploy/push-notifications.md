@@ -157,8 +157,7 @@ How to switch it on, in short: build with `MATEU_VARIANT=fixed` (see
 credentials below, publish the app, and set `mateu.push.expo.enabled=true` on your server.
 
 A build records whether it was set up for push in `extra.remotePush`, and the app asks for a token
-only when that is `true`. A `hub` build, or a binary built before this rule that receives newer
-JavaScript over the air, never asks for one.
+only when that is `true`. A `hub` build never asks for one.
 
 ## Phone set-up (owner steps)
 

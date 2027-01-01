@@ -1,7 +1,6 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { applyVariant, type VariantEnv } from './src/core/buildVariant.ts';
 import { applyPushConfig, type PushEnv } from './src/core/pushConfig.ts';
-import { updateChannelFor } from './src/hub/updateTargets.ts';
 
 /**
  * Build-variant overrides on top of app.json (which holds the production-safe defaults).
@@ -25,8 +24,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ? { ...variant, android: { ...variant.android, versionCode } }
     : variant;
   // What the hub's compatibility check knows of this build (src/hub/compat.ts, appUpdate.ts): the
-  // Mateu release its renderer comes from (MATEU_VERSION, set by the release workflows — also for
-  // an over-the-air update, which carries its own app config) and where it updates from
+  // Mateu release its renderer comes from (MATEU_VERSION, set by the release workflows) and where it
+  // updates from
   // (MATEU_DISTRIBUTION=github for the APK on the GitHub releases; a store build otherwise).
   const stamped = Object.fromEntries(
     [
@@ -37,42 +36,23 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const extended: ExpoConfig = Object.keys(stamped).length
     ? { ...versioned, extra: { ...(versioned.extra ?? {}), ...stamped } }
     : versioned;
-  // Which over-the-air updates the build asks for. EAS Build stamps the channel of its profile
-  // (eas.json) itself; a build made outside EAS — the Play bundle built locally, the GitHub APK —
-  // carries none and would never receive the `production` updates the release workflow publishes
-  // (mobile.yml, job `ota`). Only a hub build asks: a fixed app is somebody else's, with its own updates.
-  // The GitHub APK asks for its own channel, `github` (src/hub/updateTargets.ts): an update's app
-  // config is published per channel, and the APK's must keep saying it updates from GitHub.
-  const base: ExpoConfig = !process.env.EAS_BUILD && extended.updates?.url && process.env.MATEU_VARIANT !== 'fixed'
-    && process.env.APP_VARIANT !== 'development'
-    ? {
-        ...extended,
-        updates: {
-          ...extended.updates,
-          requestHeaders: {
-            'expo-channel-name': updateChannelFor(process.env.MATEU_DISTRIBUTION?.trim()),
-            ...(extended.updates.requestHeaders ?? {}),
-          },
-        },
-      }
-    : extended;
-  if (process.env.APP_VARIANT !== 'development') return base;
+  if (process.env.APP_VARIANT !== 'development') return extended;
 
-  const plugins = (base.plugins ?? []).map((p) =>
+  const plugins = (extended.plugins ?? []).map((p) =>
     Array.isArray(p) && p[0] === 'expo-build-properties'
       ? ['expo-build-properties', { ...(p[1] ?? {}), android: { ...((p[1] ?? {}).android ?? {}), usesCleartextTraffic: true } }]
       : p,
   ) as ExpoConfig['plugins'];
 
   return {
-    ...base,
-    name: `${base.name} (dev)`,
+    ...extended,
+    name: `${extended.name} (dev)`,
     ios: {
-      ...base.ios,
-      bundleIdentifier: `${base.ios?.bundleIdentifier}.dev`,
-      infoPlist: { ...(base.ios?.infoPlist ?? {}), NSAppTransportSecurity: { NSAllowsLocalNetworking: true } },
+      ...extended.ios,
+      bundleIdentifier: `${extended.ios?.bundleIdentifier}.dev`,
+      infoPlist: { ...(extended.ios?.infoPlist ?? {}), NSAppTransportSecurity: { NSAllowsLocalNetworking: true } },
     },
-    android: { ...base.android, package: `${base.android?.package}.dev` },
+    android: { ...extended.android, package: `${extended.android?.package}.dev` },
     plugins,
   };
 };

@@ -19,7 +19,7 @@ import { appHeaderScopeOf, runActionItem } from "@infra/ui/actionBar.ts";
 import { actionMenuTemplate } from "@infra/ui/mateu-action-menu.ts";
 import { shellActionFor } from "@infra/ui/shellFlows.ts";
 import { notify } from "@application/Notifier.ts";
-import { icon } from "@infra/ui/renderers/neutralIcon.ts";
+import { icon, menuIcon } from "@infra/ui/renderers/neutralIcon.ts";
 import { fabPosition, onFabRail } from "@infra/ui/layout/fabRail.ts";
 import { leaveToRoute } from "@infra/ui/rowRoute.ts";
 import { dirtyGuard } from "@infra/ui/dirtyGuard.ts";
@@ -134,7 +134,7 @@ const navLeaf = (item: MenuBarItem, onSelect: (item: MenuBarItem) => void) => ht
     <button class="mateu-nav-item ${(item as { selected?: boolean }).selected ? 'mateu-nav-item--active' : ''} ${item.className ?? ''}"
             ?disabled="${item.disabled}"
             title="${(item as { title?: string }).title ?? nothing}"
-            @click="${() => onSelect(item)}">${item.text}</button>`
+            @click="${() => onSelect(item)}">${menuIcon(item.icon as string | undefined)}${item.text}</button>`
 
 /**
  * The logo and the title, the header's brand. The title takes part in the row's baseline (see
@@ -252,7 +252,7 @@ const renderNeutralNav = (items: MenuBarItem[], onSelect: (item: MenuBarItem) =>
     <nav class="mateu-nav ${cls}">
         ${items.map(item => (item.children?.length ?? 0) > 0
             ? html`<details class="mateu-nav-group">
-                       <summary class="mateu-nav-item">${item.text} <span class="mateu-nav-chevron" aria-hidden="true">▾</span></summary>
+                       <summary class="mateu-nav-item">${menuIcon(item.icon as string | undefined)}${item.text} <span class="mateu-nav-chevron" aria-hidden="true">▾</span></summary>
                        <div class="mateu-nav-panel">
                            ${item.children!.map(child => navLeaf(child, onSelect))}
                        </div>
@@ -1000,7 +1000,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                         aria-selected="${i === container.getSelectedIndex(metadata.menu) ? 'true' : 'false'}"
                                         class="mateu-tab ${i === container.getSelectedIndex(metadata.menu) ? 'mateu-tab--active' : ''}"
                                         @click="${() => container.selectRoute(option.consumedRoute, option.route, option.actionId, option.baseUrl, option.serverSideType, option.uriPrefix, option.rules)}"
-                                >${option.label}</button>`)}
+                                >${menuIcon(option.icon)}${option.label}</button>`)}
                             </nav>
                             <div class="m-hl mateu-app-widgets" style="align-items: center;">
                                 ${renderHeaderWidgets(metadata, container)}

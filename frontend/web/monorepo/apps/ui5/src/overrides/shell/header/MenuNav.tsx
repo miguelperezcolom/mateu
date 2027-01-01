@@ -200,4 +200,4 @@ export function TopNav({ menu, h, onHub, hub }: { menu: MenuItem[]; h: MenuHandl
 }
 
 // the shared menu's list items (a renderer's own shell may draw its menu with them)
-export { MenuListItems } from '@mr/views/shell/header/MenuNav'
+export { MenuListItems, NavIcon } from '@mr/views/shell/header/MenuNav'

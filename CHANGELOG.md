@@ -8,16 +8,27 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
-Fixes: accessibility, phones and a new project's first screen.
+Fixes: accessibility, phones, menus and a new project's first screen.
+
+**Before you upgrade:**
+
+- **The Mateu phone app no longer updates itself over the air.** From app 1.3.0, new versions come from the App
+  Store, Google Play or, for the APK, the GitHub releases. Phones with an older version keep working with the
+  code they have; **Update Mateu** takes them to the store. The same goes for a white-label app you build.
 
 ### Changed
 
+- The icon of a menu entry is drawn in every menu: at the side, on top, in tabs, in the hamburger and in the tiles. Until
+  now only the rail and the card menus drew it, and the hamburger drew the same one for every entry. UI5's tab bar
+  stays text only, as Fiori's navigation is. An app that already declares icons will see them appear.
 - New projects: the status of a product is a coloured chip in the listing, in every language.
 - Vaadin: on a phone the page starts where the header does and a table's cells have less air at the sides, so one more
   column is in view.
 
 ### Fixed
 
+- Redwood: an app with no logo shows its name in the header.
+- Vaadin: the sections of a form written in YAML have air between them, as those of a class do.
 - Figma import: the cover of the UI Kit is not written as an empty page when the screens are drawn in a copy of the kit.
 - Vaadin: on a phone the app's name stays in the header when there is no logo; it disappeared. At the head of a side menu a
   long name takes a second line instead of being cut.

@@ -34,6 +34,10 @@
         <img :src="[[ $application.variables.mateuShellLogo ]]" alt="logo"
           class="oj-sm-margin-3x-end" style="height: 22px; display: block;">
       </oj-bind-if>
+      <!-- no logo: the app's name is its brand, unless the band below already says it (MENU_ON_TOP, TILES) -->
+      <oj-bind-if test="[[ !$application.variables.mateuShellLogo && !!$application.variables.mateuShellTitle && (!$application.variables.mateuMenuSubheader || $application.variables.mateuMenuSections) ]]">
+        <span class="mateu-header-title oj-typography-subheading-xs oj-sm-margin-3x-end"><oj-bind-text value="[[ $application.variables.mateuShellTitle ]]"></oj-bind-text></span>
+      </oj-bind-if>
       <!-- TABS with groups: TOP-LEVEL options visible in the header, no hamburger;
            the groups open an oj-menu (MENU_ON_TOP goes in the subheader, further down) -->
       <oj-bind-if test="[[ $application.variables.mateuMenuTopbar && !$application.variables.mateuNarrow ]]">
@@ -44,27 +48,27 @@
                 :data-route="[[ $current.data.id ]]"
                 :disabled="[[ !!$current.data.disabled ]]"
                 :title="[[ $current.data.hint || '' ]]"
-                on-oj-action="[[ $listeners.topbarNavClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                on-oj-action="[[ $listeners.topbarNavClicked ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
             </oj-bind-if>
             <oj-bind-if test="[[ $current.data.hasChildren ]]">
               <oj-menu-button chroming="borderless">
-                <oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+                <span><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span>
                 <oj-menu slot="menu" on-oj-menu-action="[[ $listeners.menuNavAction ]]">
                   <oj-bind-for-each data="[[ $current.data.children ]]">
                     <template>
                       <!-- leaf -->
                       <oj-bind-if test="[[ !$current.data.hasChildren ]]">
-                        <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
+                        <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
                       </oj-bind-if>
                       <!-- group: a federated shell brings THREE levels (shell group →
                            pod group → its screens); JET's submenu is an oj-menu
                            nested inside the oj-option itself -->
                       <oj-bind-if test="[[ $current.data.hasChildren ]]">
-                        <oj-option :value="[[ $current.data.id ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+                        <oj-option :value="[[ $current.data.id ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
                           <oj-menu>
                             <oj-bind-for-each data="[[ $current.data.children ]]">
                               <template>
-                                <oj-option :value="[[ $current.data.id ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
+                                <oj-option :value="[[ $current.data.id ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
                               </template>
                             </oj-bind-for-each>
                           </oj-menu>
@@ -365,7 +369,7 @@
                   :data-route="[[ $current.data.id ]]"
                   :disabled="[[ !!$current.data.disabled ]]"
                   :title="[[ $current.data.hint || '' ]]"
-                  on-oj-action="[[ $listeners.topbarNavClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                  on-oj-action="[[ $listeners.topbarNavClicked ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
               </oj-bind-if>
               <!-- group as CARDS (@Menu(display = cards)): button + oj-popup with oj-action-card -->
               <oj-bind-if test="[[ $current.data.isCards ]]">
@@ -374,7 +378,7 @@
                   :class="[[ $functions.subheaderItemClass($current.data, $functions.subheaderItemsOf($application.variables.mateuMenuTree, $application.variables.mateuSelectedNavId, $application.variables.mateuMenuSections), $application.variables.mateuSelectedNavId) ]]"
                   :data-popup-id="[[ $current.data.popupId ]]"
                   on-oj-action="[[ $listeners.cardMenuToggle ]]">
-                  <oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+                  <oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
                   <span slot="endIcon" class="oj-ux-ico-chevron-down"></span>
                 </oj-button>
                 <oj-popup :id="[[ $current.data.popupId ]]" class="mateu-card-popup" auto-dismiss="focusLoss" modality="modeless"
@@ -425,19 +429,19 @@
                   :class="[[ $functions.subheaderItemClass($current.data, $functions.subheaderItemsOf($application.variables.mateuMenuTree, $application.variables.mateuSelectedNavId, $application.variables.mateuMenuSections), $application.variables.mateuSelectedNavId) ]]"
                   :disabled="[[ !!$current.data.disabled ]]"
                   :title="[[ $current.data.hint || '' ]]">
-                  <oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+                  <span><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span>
                   <oj-menu slot="menu" on-oj-menu-action="[[ $listeners.menuNavAction ]]">
                     <oj-bind-for-each data="[[ $current.data.children ]]">
                       <template>
                         <oj-bind-if test="[[ !$current.data.hasChildren ]]">
-                          <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
+                          <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
                         </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasChildren ]]">
-                          <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+                          <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
                             <oj-menu>
                               <oj-bind-for-each data="[[ $current.data.children ]]">
                                 <template>
-                                  <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
+                                  <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]" :title="[[ $current.data.hint || '' ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
                                 </template>
                               </oj-bind-for-each>
                             </oj-menu>
@@ -457,7 +461,7 @@
               <oj-bind-for-each data="[[ $functions.subheaderItemsOf($application.variables.mateuMenuTree, $application.variables.mateuSelectedNavId, $application.variables.mateuMenuSections) ]]">
                 <template>
                   <oj-bind-if test="[[ !$current.data.hasChildren ]]">
-                    <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
+                    <oj-option :value="[[ $current.data.id ]]" :disabled="[[ !!$current.data.disabled ]]"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'mateu-menu-icon ' + $current.data.icon ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option>
                   </oj-bind-if>
                 </template>
               </oj-bind-for-each>
@@ -486,7 +490,7 @@
           <ul>
             <oj-bind-for-each data="[[ $application.variables.mateuSectionList ]]">
               <template>
-                <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'oj-navigationlist-item-icon ' + $current.data.icon ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
               </template>
             </oj-bind-for-each>
           </ul>
@@ -839,23 +843,23 @@
             <oj-bind-for-each data="[[ $application.variables.mateuMenuTree ]]">
               <template>
                 <oj-bind-if test="[[ !$current.data.hasChildren ]]">
-                  <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                  <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'oj-navigationlist-item-icon ' + $current.data.icon ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
                 </oj-bind-if>
                 <oj-bind-if test="[[ $current.data.hasChildren ]]">
-                  <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a>
+                  <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'oj-navigationlist-item-icon ' + $current.data.icon ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a>
                     <ul>
                       <oj-bind-for-each data="[[ $current.data.children ]]">
                         <template>
                           <oj-bind-if test="[[ !$current.data.hasChildren ]]">
-                            <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                            <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'oj-navigationlist-item-icon ' + $current.data.icon ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
                           </oj-bind-if>
                           <!-- third level (federated shell): the pod's group with its screens -->
                           <oj-bind-if test="[[ $current.data.hasChildren ]]">
-                            <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a>
+                            <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'oj-navigationlist-item-icon ' + $current.data.icon ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a>
                               <ul>
                                 <oj-bind-for-each data="[[ $current.data.children ]]">
                                   <template>
-                                    <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                                    <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-if test="[[ !!$current.data.icon ]]"><span :class="[[ 'oj-navigationlist-item-icon ' + $current.data.icon ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
                                   </template>
                                 </oj-bind-for-each>
                               </ul>

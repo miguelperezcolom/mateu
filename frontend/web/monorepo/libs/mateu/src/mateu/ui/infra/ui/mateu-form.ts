@@ -73,6 +73,12 @@ export class MateuForm extends MetadataDrivenElement {
         :host {
         }
 
+        /* Sections that are the form's own content (a page in YAML, an import from Figma): the same air between them as
+           where a layout stacks them (mateu-component's rule); the title sat right on the field above it. */
+        ::slotted(.mateu-section:not(:first-child)) {
+            margin-top: max(0.9rem, var(--lumo-space-l, 1.5rem));
+        }
+
         /* DS-neutral replacements for vaadin vertical/horizontal-layout theme="spacing" */
         .mateu-vlayout {
             display: flex;
