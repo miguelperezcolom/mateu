@@ -3,16 +3,19 @@
  * and mateu-grid (row-selection shortcuts).
  *
  * A shortcut string is `+`-separated modifiers plus a key, e.g. "ctrl+alt+s".
- * Recognised modifiers: ctrl, alt, shift, meta.
+ * Recognised modifiers: ctrl, alt, shift, meta. On a Mac, ctrl is also ⌘, the key pressed there.
  */
+
+/** Whether this is an Apple keyboard, where ⌘ does what Ctrl does elsewhere. */
+export const isApple = (): boolean => /^(Mac|iP)/.test(navigator.platform ?? '')
 
 /** True when the event's modifier keys exactly match the ones declared in the shortcut. */
 export const modifiersMatch = (shortcut: string, e: KeyboardEvent): boolean => {
     const parts = shortcut.toLowerCase().split('+')
-    return e.ctrlKey === parts.includes('ctrl')
+    const command = isApple() && e.metaKey && !e.ctrlKey && parts.includes('ctrl') && !parts.includes('meta')
+    return (command || (e.ctrlKey === parts.includes('ctrl') && e.metaKey === parts.includes('meta')))
         && e.altKey === parts.includes('alt')
         && e.shiftKey === parts.includes('shift')
-        && e.metaKey === parts.includes('meta')
 }
 
 /**

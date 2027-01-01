@@ -32267,7 +32267,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function shortcutMatches(shortcut, e) {
     const s = typeof shortcut === 'string' ? parseShortcut(shortcut) : shortcut
     if (!s || !e) return false
-    if (!!e.ctrlKey !== s.ctrl || !!e.altKey !== s.alt || !!e.shiftKey !== s.shift || !!e.metaKey !== s.meta) return false
+    // on a Mac, ctrl is also ⌘, the key pressed there
+    const command = typeof navigator !== 'undefined' && /^(Mac|iP)/.test(navigator.platform || '') && e.metaKey && !e.ctrlKey && s.ctrl && !s.meta
+    if ((!command && (!!e.ctrlKey !== s.ctrl || !!e.metaKey !== s.meta)) || !!e.altKey !== s.alt || !!e.shiftKey !== s.shift) return false
     const k = s.key
     const key = String(e.key || '').toLowerCase()
     const code = String(e.code || '')

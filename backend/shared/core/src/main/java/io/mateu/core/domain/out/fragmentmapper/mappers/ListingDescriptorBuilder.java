@@ -69,6 +69,7 @@ final class ListingDescriptorBuilder {
       Class<?> filtersClass;
       boolean searchable;
       boolean crudSemantics;
+      var bridged = true;
       if (FilteredAutoCrud.class.isAssignableFrom(type)) {
         rowClass = getGenericClass(type, FilteredAutoCrud.class, "T");
         filtersClass = rowClass;
@@ -86,9 +87,10 @@ final class ListingDescriptorBuilder {
                 ? getGenericClass(type, Filterable.class, "Filters")
                 : null;
         searchable = Searchable.class.isAssignableFrom(type);
-        // a listing the framework bridges into a crud (it declares Navigable/Editable/…) is
-        // searched through the crud engine: its temporals and enums are ranges and multi-values
-        crudSemantics =
+        // its own Filters class says it by type (DateRange, Set<Enum>), whatever else it declares
+        crudSemantics = false;
+        // bridged into a crud, whose search takes the bounds of a @RangeFilter
+        bridged =
             !io.mateu.uidl.interfaces.RouteHandler.class.isAssignableFrom(type)
                 && (io.mateu.uidl.interfaces.Navigable.class.isAssignableFrom(type)
                     || io.mateu.uidl.interfaces.Editable.class.isAssignableFrom(type)
@@ -101,7 +103,7 @@ final class ListingDescriptorBuilder {
           .idField(idField(type, rowClass))
           .idsParam(SearchRequest.IDS)
           .searchParam(searchable ? "searchText" : null)
-          .filters(filters(filtersClass, crudSemantics))
+          .filters(filters(filtersClass, crudSemantics, bridged))
           .build();
     } catch (RuntimeException | LinkageError e) {
       // describing is a courtesy to the menu: a listing we cannot read still opens
@@ -119,7 +121,8 @@ final class ListingDescriptorBuilder {
     return IdSetFilter.idFieldOf(rowClass);
   }
 
-  private static List<ListingFilterDto> filters(Class<?> filtersClass, boolean crudSemantics) {
+  private static List<ListingFilterDto> filters(
+      Class<?> filtersClass, boolean crudSemantics, boolean rangeAnnotations) {
     if (filtersClass == null
         || Object.class.equals(filtersClass)
         || java.util.Map.class.isAssignableFrom(filtersClass)) {
@@ -131,7 +134,7 @@ final class ListingDescriptorBuilder {
           || MetaAnnotations.isPresent(field, Hidden.class)) {
         continue;
       }
-      var filter = filter(field, crudSemantics);
+      var filter = filter(field, crudSemantics, rangeAnnotations);
       if (filter != null) {
         filters.add(filter);
       }
@@ -139,7 +142,8 @@ final class ListingDescriptorBuilder {
     return filters;
   }
 
-  private static ListingFilterDto filter(Field field, boolean crudSemantics) {
+  private static ListingFilterDto filter(
+      Field field, boolean crudSemantics, boolean rangeAnnotations) {
     var name = field.getName();
     var builder =
         ListingFilterDto.builder().param(name).label(FieldMetadataExtractor.getLabel(field));
@@ -153,7 +157,7 @@ final class ListingDescriptorBuilder {
           .build();
     }
     if (NumberRange.class.equals(type)
-        || (crudSemantics && FilterCriteriaBuilder.isRangeAnnotatedNumeric(field))) {
+        || (rangeAnnotations && FilterCriteriaBuilder.isRangeAnnotatedNumeric(field))) {
       return builder.type("numberRange").fromParam(name + "_from").toParam(name + "_to").build();
     }
     if (enumSet != null) {

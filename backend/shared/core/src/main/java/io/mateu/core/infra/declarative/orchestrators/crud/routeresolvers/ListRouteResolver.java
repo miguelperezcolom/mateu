@@ -247,7 +247,12 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                                 httpRequest,
                                 // crud semantics: temporals/annotated numerics as ranges, enums as
                                 // multi-selects — their values travel as criteria, not in the
-                                // example
+                                // example. A listing with a Filters class of its own gets them by
+                                // TYPE (DateRange, Set<Enum>): a plain enum there is one value
+                                !(orchestrator
+                                    instanceof
+                                    io.mateu.core.infra.declarative.orchestrators.crud
+                                        .CapabilityCrud),
                                 true))
                     .style(
                         io.mateu.core.domain.out.componentmapper.PageListingBuilder

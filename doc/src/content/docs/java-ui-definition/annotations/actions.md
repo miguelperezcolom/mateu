@@ -407,7 +407,8 @@ Object test() { ... }
 
 ### Shortcut format
 
-Shortcuts are expressed as a `+`-separated string. Modifier keys (`ctrl`, `alt`, `shift`, `meta`) can appear in any order before the main key. The main key is the last segment and is matched against the browser's `KeyboardEvent.key` value (case-insensitive) **or** its `KeyboardEvent.code` (`KeyS`, `Digit1`, `Numpad1`…), so a modifier+letter or modifier+digit shortcut works whatever the keyboard layout (on layouts where Ctrl+Alt or AltGr remaps `key` to a symbol) and on the numeric keypad.
+Shortcuts are expressed as a `+`-separated string. Modifier keys (`ctrl`, `alt`, `shift`, `meta`) can appear in any order before the main key. The main key is the last segment and is matched against the browser's `KeyboardEvent.key` value (case-insensitive) **or** its `KeyboardEvent.code` (`KeyS`, `Digit1`, `Numpad1`…), so a modifier+letter or modifier+digit shortcut works whatever the keyboard layout (on layouts where Ctrl+Alt or AltGr remaps `key` to a symbol) and on the numeric keypad. On a Mac, `ctrl+s` answers to
+⌘S as well as to Control+S, so one shortcut serves everybody.
 
 | Example | Triggers on |
 |---|---|

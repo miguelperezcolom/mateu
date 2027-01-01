@@ -146,6 +146,8 @@ by default (`gridLayout()` = `auto` = table); override it for `cards`, `list`, `
   over the listing — the "editable listing" idiom), `Creatable<Form,Id>`
   (`creationForm()`+`create()` → New + `/new`), `Deletable<Id>` (`deleteAllById(ids)` →
   selection + Delete).
+- A field of the `Filters` class filters by ONE value. For several or for a range use the type:
+  `Set<SomeEnum>`, `DateRange`, `NumberRange`; each arrives filled in `filters(request)`.
 - `SearchRequest` carries `searchText/filters/criteria/pageable` — the signature never changes.
 - `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on
   capability listings too.

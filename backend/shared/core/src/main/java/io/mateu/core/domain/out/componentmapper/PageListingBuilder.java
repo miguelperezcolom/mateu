@@ -6,6 +6,7 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
+import io.mateu.core.infra.declarative.orchestrators.crud.FilterCriteriaBuilder;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.MainFilter;
 import io.mateu.uidl.annotations.Style;
@@ -347,15 +348,17 @@ public class PageListingBuilder {
         consumedRoute,
         initiatorComponentId,
         httpRequest,
+        false,
         false);
   }
 
   /**
    * With {@code crudFilterSemantics} (the AutoCrud listing path) filters get the richer widgets
    * whose values travel OUTSIDE the entity-shaped example object: temporals as from/to date ranges,
-   * {@code @RangeFilter} numerics as min/max ranges, enums as multi-selects (IN). Plain declarative
-   * Listings keep the classic single-value widgets — their custom Filters classes are hydrated
-   * as-is and would not survive lists or {@code _from}/{@code _to} keys.
+   * {@code @RangeFilter} numerics as min/max ranges, enums as multi-selects (IN). Declarative
+   * Listings, navigable or not, keep the classic single-value widgets — their custom Filters
+   * classes are hydrated as-is and would not survive lists or {@code _from}/{@code _to} keys.
+   * {@code rangeAnnotations}: the search takes the bounds of a {@code @RangeFilter} as criteria.
    */
   public static Collection<FormField> getFilters(
       Class filtersClass,
@@ -365,7 +368,8 @@ public class PageListingBuilder {
       String consumedRoute,
       String initiatorComponentId,
       HttpRequest httpRequest,
-      boolean crudFilterSemantics) {
+      boolean crudFilterSemantics,
+      boolean rangeAnnotations) {
     return getAllFields(filtersClass).stream()
         .filter(field -> filterFilterField(field, instance, httpRequest))
         .filter(
@@ -392,18 +396,13 @@ public class PageListingBuilder {
                             false,
                             2,
                             0);
-                if (crudFilterSemantics) {
-                  if (io.mateu.core.infra.declarative.orchestrators.crud.FilterCriteriaBuilder
-                      .isTemporal(field.getType())) {
-                    formField = formField.toBuilder().stereotype(FieldStereotype.dateRange).build();
-                  } else if (io.mateu.core.infra.declarative.orchestrators.crud
-                      .FilterCriteriaBuilder.isRangeAnnotatedNumeric(field)) {
-                    formField =
-                        formField.toBuilder().stereotype(FieldStereotype.numberRange).build();
-                  } else if (field.getType().isEnum()) {
-                    formField =
-                        formField.toBuilder().stereotype(FieldStereotype.multiSelect).build();
-                  }
+                if (rangeAnnotations && FilterCriteriaBuilder.isRangeAnnotatedNumeric(field)) {
+                  formField = formField.toBuilder().stereotype(FieldStereotype.numberRange).build();
+                } else if (crudFilterSemantics
+                    && FilterCriteriaBuilder.isTemporal(field.getType())) {
+                  formField = formField.toBuilder().stereotype(FieldStereotype.dateRange).build();
+                } else if (crudFilterSemantics && field.getType().isEnum()) {
+                  formField = formField.toBuilder().stereotype(FieldStereotype.multiSelect).build();
                 }
               }
               var mainFilter = MetaAnnotations.find(field, MainFilter.class);

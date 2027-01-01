@@ -9,6 +9,7 @@ import io.mateu.dtos.RunActionRqDto;
 import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.dtos.UIIncrementDto;
 import io.mateu.uidl.annotations.GroupBy;
+import io.mateu.uidl.annotations.RangeFilter;
 import io.mateu.uidl.annotations.ReadOnly;
 import io.mateu.uidl.annotations.Stereotype;
 import io.mateu.uidl.annotations.Title;
@@ -21,10 +22,12 @@ import io.mateu.uidl.data.Message;
 import io.mateu.uidl.data.PageBanner;
 import io.mateu.uidl.data.SearchRequest;
 import io.mateu.uidl.interfaces.BannerSupplier;
+import io.mateu.uidl.interfaces.Filterable;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Listing;
 import io.mateu.uidl.interfaces.Navigable;
 import io.mateu.uidl.interfaces.SubtitleSupplier;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
@@ -82,11 +85,52 @@ class ListingHeaderAndRowButtonsSyncTest {
     }
   }
 
+  public enum Movement {
+    ARRIVAL,
+    DEPARTURE
+  }
+
+  public record MovementFilters(Movement show, java.util.Set<Movement> any, LocalDate on) {}
+
+  @UI("/movements")
+  public static class Movements
+      implements Listing<Guest>, Navigable<Guest, String>, Filterable<MovementFilters> {
+    @Override
+    public ListingData<Guest> search(SearchRequest request, HttpRequest httpRequest) {
+      var filters = filters(request);
+      return ListingData.of(
+          List.of(new Guest("1", filters.show() + " on " + filters.on(), "Arrivals")));
+    }
+
+    @Override
+    public Guest view(String id, HttpRequest httpRequest) {
+      return new Guest(id, "Ann", "Arrivals");
+    }
+  }
+
+  public static class PriceFilters {
+    @RangeFilter public Integer nights;
+  }
+
+  @UI("/prices")
+  public static class Prices
+      implements Listing<Guest>, Navigable<Guest, String>, Filterable<PriceFilters> {
+    @Override
+    public Guest view(String id, HttpRequest httpRequest) {
+      return new Guest(id, "Ann", "Arrivals");
+    }
+
+    @Override
+    public ListingData<Guest> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.of(List.of(new Guest("1", "asked " + request.criteria(), "Arrivals")));
+    }
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(Today.class, Account.class);
+    mateu = TestMateu.withUis(Today.class, Account.class, Movements.class, Prices.class);
   }
 
   @AfterAll
@@ -115,6 +159,49 @@ class ListingHeaderAndRowButtonsSyncTest {
     assertThat(page.subtitle()).isEqualTo("2 to check in");
     assertThat(page.banners()).hasSize(1);
     assertThat(find(increment, CrudlDto.class).title()).isNull();
+  }
+
+  /** A plain enum or date of the Filters class is one value, which search() gets in its field. */
+  @Test
+  void theFiltersOfANavigableListingAreTheOnesItsClassDeclares() {
+    var filters =
+        find(run(Movements.class, "/movements", "", Map.of()), CrudlDto.class).filters().stream()
+            .collect(
+                java.util.stream.Collectors.toMap(
+                    filter -> filter.fieldId(), filter -> String.valueOf(filter.stereotype())));
+    assertThat(filters.get("show")).isNotEqualTo("multiSelect");
+    assertThat(filters.get("on")).isNotEqualTo("dateRange");
+    assertThat(filters.get("any")).isEqualTo("multiSelect");
+    var found =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/movements")
+                .consumedRoute("/movements")
+                .actionId("search")
+                .componentState(Map.of("show", "DEPARTURE", "on", "2027-01-02"))
+                .parameters(Map.of())
+                .serverSideType(Movements.class.getName())
+                .initiatorComponentId("x")
+                .build());
+    assertThat(found.toString()).contains("DEPARTURE on 2027-01-02");
+  }
+
+  @Test
+  void aRangeAskedForByNameReachesTheSearchAsCriteria() {
+    var filters = find(run(Prices.class, "/prices", "", Map.of()), CrudlDto.class).filters();
+    assertThat(String.valueOf(filters.iterator().next().stereotype())).isEqualTo("numberRange");
+    var found =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/prices")
+                .consumedRoute("/prices")
+                .actionId("search")
+                .componentState(Map.of("nights_from", 2))
+                .parameters(Map.of())
+                .serverSideType(Prices.class.getName())
+                .initiatorComponentId("x")
+                .build());
+    assertThat(found.toString()).contains("nights").contains("gte");
   }
 
   @Test

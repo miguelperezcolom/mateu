@@ -143,11 +143,10 @@ class ListingDescriptorKindsSyncTest {
   }
 
   @Test
-  void crudSemanticsTurnRangeNumbersAndDateTimesIntoRanges() {
+  void aNavigableListingHasARangeWhereItIsAskedForAndOneValueElsewhere() {
     var filters = filters("Crud");
     assertThat(filters.get("nights").type()).isEqualTo("numberRange");
-    assertThat(filters.get("updatedAt").type()).isEqualTo("dateTimeRange");
-    assertThat(filters.get("updatedAt").fromParam()).isEqualTo("updatedAt_from");
+    assertThat(filters.get("updatedAt").type()).isEqualTo("dateTime");
   }
 
   @Test

@@ -24,6 +24,19 @@ describe('modifiersMatch', () => {
         expect(modifiersMatch('enter', keyEvent({ ctrlKey: true }))).toBe(false)
     })
 
+    it('takes ⌘ for ctrl on a Mac, and only there', () => {
+        const on = (platform: string) => Object.defineProperty(navigator, 'platform', { value: platform, configurable: true })
+        const commandS = keyEvent({ key: 's', code: 'KeyS', metaKey: true })
+        on('MacIntel')
+        expect(shortcutMatchesEvent('ctrl+s', commandS)).toBe(true)
+        expect(shortcutMatchesEvent('ctrl+s', keyEvent({ key: 's', ctrlKey: true }))).toBe(true)
+        expect(shortcutMatchesEvent('ctrl+shift+s', commandS)).toBe(false)
+        expect(shortcutMatchesEvent('s', commandS)).toBe(false)
+        on('Win32')
+        expect(shortcutMatchesEvent('ctrl+s', commandS)).toBe(false)
+        on('')
+    })
+
     it('is case insensitive', () => {
         expect(modifiersMatch('Ctrl+Alt', keyEvent({ ctrlKey: true, altKey: true }))).toBe(true)
     })
