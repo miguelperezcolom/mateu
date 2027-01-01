@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bootFailureOf, buttonActionId, fabBottom, chartTextAlternative, effectiveListingLayout, fabInset, formatTick, headingLevel, rowJustification, fieldPlaceholder, isCurrentDestination, loadFailureMessage,
-  rowCheckboxLabel, serverSideState, withoutRedundantBack, mediatorMove, progressFraction, moneyInputText, moneyInputCommit, moneyText, stepperValue, decimalDraft, isFormRoute, stackAfterGoTo,
+  rowCheckboxLabel, serverSideState, withoutRedundantBack, mediatorMove, progressFraction, moneyInputText, moneyInputCommit, moneyText, typedNumber, stepperValue, decimalDraft, isFormRoute, stackAfterGoTo,
 } from './uxRules.ts';
 import { setAppLocale } from './money.ts';
 
@@ -203,4 +203,11 @@ test('RN-26: «Back to list» stands down only when the screen already has a bac
   assert.deepEqual(withoutRedundantBack(toolbar, true).map((b) => b.actionId ?? b.id), ['do-nothing', 'edit']);
   // opened from a link with nothing under it: the button is the only way to the list
   assert.equal(withoutRedundantBack(toolbar, false).length, 4);
+});
+
+test('typedNumber: what is not a number is no value, never NaN', () => {
+  assert.equal(typedNumber('12,5'), 12.5);
+  assert.equal(typedNumber('12', true), 12);
+  for (const t of ['', '-', 'abc']) { assert.equal(typedNumber(t), null); assert.equal(typedNumber(t, true), null); }
+  assert.equal(decimalDraft('-', ''), '-');
 });

@@ -29,6 +29,7 @@ Fixes: accessibility, phones and a new project's first screen.
 - SLDS: "Skip to content" is seen when it has the focus; the header covered it. The side menu is a well-formed list, and the
   secondary grey reads on the grey bands.
 - UI5: the texts of a hero with an image or a colour are light; they were dark on dark.
+- Phone app: a number field with something that is not a number no longer shows "NaN", and a minus sign can be typed first.
 - Security updates of development and phone-app dependencies (`ws`, `js-yaml`, `minimatch`, `ua-parser-js`).
 
 ## [3.11.0] - 2026-12-31

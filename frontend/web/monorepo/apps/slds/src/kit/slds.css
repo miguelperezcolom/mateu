@@ -247,6 +247,7 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-underline-nav .slds-tabs_default__nav { flex-wrap: wrap; }
 /* tabs that do not fit scroll in their own strip, not with the page */
 [role=tablist].slds-tabs_default__nav { overflow-x: auto; overflow-y: hidden; }
+[role=tablist].slds-tabs_default__nav > .slds-tabs_default__item { flex: none; }
 /* SLDS keeps a badge on one line and lets a label be as wide as its text: a long one left a phone's screen */
 .mateu-app-main .slds-badge { max-width: 100%; height: auto; white-space: normal; }
 .mateu-app-main .slds-form-element { min-width: 0; }

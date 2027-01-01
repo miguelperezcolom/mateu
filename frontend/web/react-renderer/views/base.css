@@ -41,6 +41,11 @@ mateu-unsupported {
   .mateu-fluid-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .mateu-fluid-grid > * { grid-column: 1 / -1 !important; }
 }
+/* a dashboard's panels need more room: one column on a tablet too, where a side menu takes its part */
+@media (max-width: 800px) {
+  .mateu-st-dashboard { grid-template-columns: minmax(0, 1fr) !important; }
+  .mateu-st-dashboard > * { grid-column: 1 / -1 !important; }
+}
 
 
 /* markdown / html content, drawn the way github.com draws a README (Primer tokens only) */
