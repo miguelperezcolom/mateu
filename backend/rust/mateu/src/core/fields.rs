@@ -9,6 +9,7 @@ use crate::Model;
 use crate::component::Json;
 use crate::definitions::for_the_client;
 use crate::meta::{Choice, FieldMeta, Kind, TypeMeta};
+use crate::row_actions::is_row_action;
 use serde_json::{Value, json};
 
 pub const NESTED_ACTION: &str = "nested-form-action-";
@@ -49,6 +50,8 @@ pub fn column_data_type(kind: &Kind) -> &'static str {
         Kind::Date => "date",
         Kind::Time => "time",
         Kind::Bar => "bar",
+        Kind::ColumnAction => "action",
+        Kind::ColumnActionGroup => "actionGroup",
         _ => "string",
     }
 }
@@ -295,7 +298,7 @@ impl Drawing<'_> {
     }
 
     fn grid_column(&self, column: &FieldMeta, page: &dyn Model, in_place: bool) -> Value {
-        let editable = in_place && !(column.read_only || column.hidden_in_editor || column.generated_value);
+        let editable = in_place && !is_row_action(&column.kind) && !(column.read_only || column.hidden_in_editor || column.generated_value);
         let own = if editable { page.hooks().options(column.id) } else { vec![] };
         let is_choice = !choices(&column.kind).is_empty();
         let options = (editable && (is_choice || !own.is_empty())).then(|| self.options(column, if own.is_empty() || is_choice { None } else { Some(page) }));

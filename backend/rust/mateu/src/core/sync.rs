@@ -15,6 +15,7 @@ use super::validation;
 use super::way::text_of;
 use crate::Model;
 use crate::component::{Json, Prop};
+use crate::core::view::has_row_buttons;
 use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Record, UserError};
 use crate::meta::{ActionMeta, FieldMeta, RestAction, TypeMeta};
 use serde_json::{Value, json};
@@ -237,7 +238,9 @@ impl<'a> Exchange<'a> {
         let refused = || no_such(id, page.meta());
         let mut owner: &'static TypeMeta = page.meta();
         let mut path = vec![];
-        let mut rest = id;
+        // A button of a row of one of the form's lists runs the form's method of its name.
+        let named = id.strip_prefix(ON_ROW).filter(|_| has_row_buttons(owner)).map(action_id);
+        let mut rest = named.as_deref().unwrap_or(id);
         if let Some(nested) = id.strip_prefix(NESTED_ACTION) {
             rest = nested;
             while owner.action(rest).is_none()

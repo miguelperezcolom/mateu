@@ -12,6 +12,7 @@ use super::state::{SEAL, flattened};
 use crate::component::Json;
 use crate::definitions::{for_the_client, is_proxied};
 use crate::meta::{ActionMeta, FieldMeta, Kind, TypeMeta};
+use crate::row_actions::is_row_action;
 use crate::{Component, Model};
 use serde_json::{Value, json};
 
@@ -47,6 +48,11 @@ impl Offered {
     fn plain(&mut self, id: &str) {
         self.add(obj(json!({"id": id, "validationRequired": false})));
     }
+}
+
+/// Whether a form (not a list) has a list whose rows carry buttons.
+pub fn has_row_buttons(page: &TypeMeta) -> bool {
+    !page.is_list() && page.fields.iter().any(|f| f.row().is_some_and(|row| row.fields.iter().any(|c| is_row_action(&c.kind))))
 }
 
 pub fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json {
@@ -316,6 +322,10 @@ impl Drawing<'_> {
             }
         }
         self.field_actions(page.meta()).0.into_iter().for_each(|a| out.add(a));
+        // The row buttons of its own lists: unadvertised, the browser drops the click.
+        if has_row_buttons(page.meta()) {
+            out.plain("action-on-row-*");
+        }
         out
     }
 

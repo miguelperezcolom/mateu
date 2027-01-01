@@ -24,7 +24,7 @@ fn is_small(_: &Drawing, row: &TypeMeta) -> bool {
         return false;
     }
     let mut to_fill_in = 0;
-    for f in row.fields.iter().filter(|f| !f.always_hidden()) {
+    for f in row.fields.iter().filter(|f| !f.always_hidden() && !crate::row_actions::is_row_action(&f.kind)) {
         let needs_a_form = f.hidden.is_some()
             || f.hidden_in_list
             || f.hidden_in_create
