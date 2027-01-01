@@ -260,6 +260,18 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
         expect(changes[changes.length - 1]).toEqual({ fieldId: 'avail_edits', value: { dbl: { d2: '10', d3: '11' }, 'dbl-allot': { d2: '12' } } })
     })
 
+    it('pastes at the focused cell when the arrows have left the selection', async () => {
+        await mount()
+        await press(cell('Double, Tue 2'))
+        key(cell('Double, Tue 2'), 'ArrowRight')
+        await flush()
+        const paste = new Event('paste', { bubbles: true, composed: true, cancelable: true }) as Event & { clipboardData: unknown }
+        Object.defineProperty(paste, 'clipboardData', { value: { getData: () => '10' } })
+        $('table').dispatchEvent(paste)
+        await flush()
+        expect(changes[changes.length - 1]).toEqual({ fieldId: 'avail_edits', value: { dbl: { d3: '10' } } })
+    })
+
     it('immediate mode keeps editActionId', async () => {
         await mount({ ...GRID, editMode: undefined, selection: undefined, editActionId: 'edit' })
         const c = cell('Single, Wed 3')

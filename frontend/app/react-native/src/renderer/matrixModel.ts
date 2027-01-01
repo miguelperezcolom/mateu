@@ -191,6 +191,13 @@ export const parseTsv = (text: string): string[][] => {
   return lines.map((l) => l.split('\t'));
 };
 
+/** Where a paste starts: the selection's top-left, unless the keyboard has moved to a cell out of it. */
+export function pasteAnchor(selected: { rowId: string, columnIds: string[] }[], focus?: CellRef): CellRef | undefined {
+    const first = selected[0]
+    const inside = !focus || selected.some((e) => e.rowId === focus.rowId && e.columnIds.includes(focus.columnId))
+    return first && inside ? { rowId: first.rowId, columnId: first.columnIds[0] } : focus
+}
+
 /**
  * Pastes clipboard text with its top-left at `anchor`, over the rows ON SCREEN (in order). A target
  * outside the grid, not editable, or whose value the editor refuses is skipped — its position

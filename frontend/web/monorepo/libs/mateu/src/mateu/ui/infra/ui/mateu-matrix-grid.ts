@@ -4,7 +4,7 @@ import { live } from 'lit/directives/live.js'
 import type MatrixGrid from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import type { MatrixCell, MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import {
-    acceptValue, cellKey, editorOf, emptySelection, isEditableCell, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
+    acceptValue, cellKey, editorOf, emptySelection, isEditableCell, pasteAnchor, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
     selectExtend, selectedCount, selectionActionParameters, selectionBarItems, selectionConfirmationMessage, selectionEntries,
     selectionFromEntries, selectToggle, toneByRules, withEdit,
 } from './matrixModel'
@@ -585,8 +585,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         if (!this.batch || this.editing) return
         const text = e.clipboardData?.getData('text/plain') ?? (e.clipboardData as unknown as { getData?: (t: string) => string })?.getData?.('text') ?? ''
         if (!text) return
-        const first = this.drawnEntries()[0]
-        const anchor = first ? { rowId: first.rowId, columnId: first.columnIds[0] } : this.focusCell
+        const anchor = pasteAnchor(this.drawnEntries(), this.focusCell)
         if (!anchor) return
         e.preventDefault()
         const columns = this.grid!.columns ?? []

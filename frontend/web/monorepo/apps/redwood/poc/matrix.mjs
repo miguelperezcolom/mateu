@@ -334,16 +334,15 @@ function matrixEditableRowsOf(rt) {
     .map((r) => ({ ...r, cells: r.cells.map((c, i) => ({ ...(c || {}), past: !!((c && c.past) || (rt.spec.columns[i] && rt.spec.columns[i].past)) })) }))
 }
 
-/** The paste's top-left: the selection's first cell, else the focused one. */
+/** The paste's top-left: the selection's, unless the keyboard has moved to a cell out of it. */
 function matrixPasteAnchorOf(grid, rt) {
   const entries = matrixDrawnEntriesOf(rt)
-  if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
-  const current = grid.currentCell
-  const keys = current && current.keys
-  if (!keys) return null
-  const node = rt.nodes.get(keys.row)
-  const i = /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
-  return node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+  const keys = grid.currentCell && grid.currentCell.keys
+  const node = keys && rt.nodes.get(keys.row)
+  const i = keys && /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
+  const focus = node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+  const inside = !focus || entries.some((e) => e.rowId === focus.rowId && e.columnIds.includes(focus.columnId))
+  return entries.length && inside ? { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] } : focus
 }
 
 // ── installation ───────────────────────────────────────────────────────────────────────────────
