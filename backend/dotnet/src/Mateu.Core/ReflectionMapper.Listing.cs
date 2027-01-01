@@ -613,7 +613,7 @@ internal sealed partial class ReflectionMapper
         // LEADING the toolbar. A bridged listing (a CRUD) reaches them as action-on-row-<method>
         // (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         // the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
-        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "", plain: !bridged);
+        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "");
         toolbar.InsertRange(0, bulkButtons);
         actions.InsertRange(1, bulkActions);
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
@@ -647,7 +647,8 @@ internal sealed partial class ReflectionMapper
             DragType = DragTypeOf(viewType),
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
-            RowsSelectionEnabled = profile.CanDelete,
+            // a bulk button works on the checked rows: it brings the boxes
+            RowsSelectionEnabled = profile.CanDelete || bulkActions.Any(a => a.RowsSelectedRequired),
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, instance),
@@ -678,17 +679,21 @@ internal sealed partial class ReflectionMapper
     /// (only the buttons the declared capabilities allow).</summary>
     internal ServerSideComponentDto MapCapabilityForm(
         Type listingType, Type formType, object entity, bool readOnly,
-        IReadOnlyList<ButtonDto> toolbar, string route, bool recordButtons = false)
+        IReadOnlyList<ButtonDto> toolbar, string route, bool recordButtons = false, bool canEdit = false)
     {
         // named after the RECORD, like Java's EditableView/CrudFormComponentBuilder (getTitle(entity))
         var title = TitleOf(formType, entity);
-        var own = recordButtons ? RecordButtons(entity) : (Toolbar: [], Buttons: [], Actions: []);
+        var own = recordButtons ? RecordButtons(entity, canEdit) : (Toolbar: [], Buttons: [], Actions: []);
         // the record's own buttons lead its toolbar, before the way back and Edit
-        var page = Client(new PageMetadataDto(title, title, null, [.. own.Toolbar, .. toolbar], own.Buttons)
+        var page = Client(new PageMetadataDto(title, recordButtons ? null : title, null, [.. own.Toolbar, .. toolbar], own.Buttons)
             {
                 TitleIsText = TitledByData(formType, entity) ? true : null,
+                // what the record declares for its page (IBannerSupplier, [Banner])
+                Banners = Banners(formType, entity),
             }, null,
             FormCards(formType, entity, readOnly));
+        // a record's view is a detail page, laid out as a crud's (Java's EditableView)
+        if (recordButtons) page = page with { Style = "max-width:900px;margin: auto;" };
         // The entity's field values ride in initialData / the fragment state (Java parity), so a
         // detail/edit/create form arrives prefilled.
         return new ServerSideComponentDto(
@@ -702,7 +707,8 @@ internal sealed partial class ReflectionMapper
         {
             Rules = MapRules(formType, entity),
             Validations = readOnly ? [] : MapValidations(formType, instance: entity),
-            PageType = PageTypeOf(listingType),
+            PageType = recordButtons ? "detail" : PageTypeOf(listingType),
+            Style = recordButtons ? "width: 100%;" : null,
             // an editable/creation form guards its unsaved changes, routed or in the editable
             // listing's drawer (Java's MultiView edit/new + CrudDrawerBuilder): closing it asks first
             ConfirmOnNavigationIfDirty = !readOnly || formType.Find<ConfirmOnNavigationIfDirtyAttribute>() != null,
@@ -1015,6 +1021,8 @@ internal sealed partial class ReflectionMapper
             Columns = columns,
             ItemIdPath = "_rowNumber",
             InlineEditing = inline,
+            RowsNotCreatable = !readOnly && p.Find<NotCreatableAttribute>() != null,
+            RowsNotDeletable = !readOnly && p.Find<NotDeletableAttribute>() != null,
             // the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
             Attributes = inline && RowValidations(rowType) is { Count: > 0 } checks
                 ? [new PairDto(RowEditing.ValidationsAttribute, checks)]
@@ -1056,6 +1064,15 @@ internal sealed partial class ReflectionMapper
         "_remove", "_move-up", "_move-down", "_cancel",
     ];
 
+    /// <summary>Whether a list property offers the row action of this suffix ([NotCreatable] /
+    /// [NotDeletable], Java's RowsOfField).</summary>
+    internal static bool RowsAllow(PropertyInfo p, string suffix) => suffix switch
+    {
+        "_add" or "_create" or "_create-and-stay" => p.Find<NotCreatableAttribute>() == null,
+        "_remove" => p.Find<NotDeletableAttribute>() == null,
+        _ => true,
+    };
+
     /// <summary>The actions a view's PROPERTIES declare, in Java's FieldActionCollector order: list
     /// row editing, [OnRowSelected], [FieldAction], [Lookup] search.</summary>
     internal static List<ActionDto> FieldActions(Type type) => FieldActions(EditableProperties(type));
@@ -1071,7 +1088,7 @@ internal sealed partial class ReflectionMapper
         {
             var fieldId = Naming.CamelCase(p.Name);
             var constrained = ConstrainedFieldNames(ListElementType(p.PropertyType)!);
-            foreach (var suffix in ListActionSuffixes)
+            foreach (var suffix in ListActionSuffixes.Where(suffix => RowsAllow(p, suffix)))
             {
                 var validates = suffix is "_create" or "_create-and-stay" or "_save";
                 actions.Add(new ActionDto(fieldId + suffix, ValidationRequired: validates)

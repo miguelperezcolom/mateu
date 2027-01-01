@@ -77,15 +77,14 @@ public class Case2PortsTests
     {
         var page = Ask("c2-rates/7");
         Assert.Contains("\"action-on-view-publish\"", page);
-        Assert.Contains("\"actionId\":\"save\"", page);
+        Assert.Contains("\"actionId\":\"action-on-view-save\"", page);
         Assert.Contains("published 7", Ask("c2-rates/7", "action-on-view-publish", typeof(C2Rates)));
-        Assert.Contains("saved 7", Ask("c2-rates/7", "save", typeof(C2Rates)));
+        Assert.Contains("saved 7", Ask("c2-rates/7", "action-on-view-save", typeof(C2Rates)));
     }
 
     [Theory]
     [InlineData("undrawn")]
     [InlineData("action-on-view-undrawn")]
-    [InlineData("action-on-view-save")]
     [InlineData("publish")]
     public void The_record_page_runs_only_the_declared_buttons(string action)
     {

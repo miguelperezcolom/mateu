@@ -192,6 +192,7 @@ Mateu.Uidl.AggregateFunction enum Count
 Mateu.Uidl.AggregateFunction enum Max
 Mateu.Uidl.AggregateFunction enum Min
 Mateu.Uidl.AggregateFunction enum Sum
+Mateu.Uidl.AllowCustomValueAttribute ctor()
 Mateu.Uidl.Anchor ctor(System.String, System.String)
 Mateu.Uidl.Anchor property System.String Target { get;init; }
 Mateu.Uidl.Anchor property System.String Text { get;init; }
@@ -2182,6 +2183,8 @@ Mateu.Uidl.NoBreadcrumbsAttribute ctor()
 Mateu.Uidl.NoCrudNavigationAttribute ctor()
 Mateu.Uidl.NoSelection enum Empty
 Mateu.Uidl.NoSelection enum First
+Mateu.Uidl.NotCreatableAttribute ctor()
+Mateu.Uidl.NotDeletableAttribute ctor()
 Mateu.Uidl.NotFound ctor()
 Mateu.Uidl.NotFound property System.String BackLabel { get;init; }
 Mateu.Uidl.NotFound property System.String BackRoute { get;init; }

@@ -24,6 +24,7 @@ Mateu.Uidl.AddOnPicker
 Mateu.Uidl.AdvancedCreateEditPage
 Mateu.Uidl.AggregateAttribute
 Mateu.Uidl.AggregateFunction
+Mateu.Uidl.AllowCustomValueAttribute
 Mateu.Uidl.Anchor
 Mateu.Uidl.Announce
 Mateu.Uidl.AppAiChat
@@ -462,6 +463,8 @@ Mateu.Uidl.Navigate
 Mateu.Uidl.NoBreadcrumbsAttribute
 Mateu.Uidl.NoCrudNavigationAttribute
 Mateu.Uidl.NoSelection
+Mateu.Uidl.NotCreatableAttribute
+Mateu.Uidl.NotDeletableAttribute
 Mateu.Uidl.NotFound
 Mateu.Uidl.Notice
 Mateu.Uidl.NoticeAttribute

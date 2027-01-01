@@ -1014,6 +1014,64 @@ public class RestSourceForm
     public string? Currency { get; set; }
 }
 
+// ── Ports 3 ──────────────────────────────────────────────────────────────────────────────────
+
+[UI("conformance/focus-command"), Title("Till")]
+public class FocusTill
+{
+    public string Product { get; set; } = "Coffee";
+    public int Amount { get; set; } = 1;
+
+    [Action]
+    public object AddLine() => new List<object>
+    {
+        new Message("Line added", MessageVariant.Success) { Duration = 3000, Position = null },
+        UICommandDto.Focus("amount"),
+    };
+}
+
+[UI("conformance/allow-custom-value"), Title("Mail")]
+public class Mail
+{
+    [Stereotype("combobox"), AllowCustomValue] public string Subject { get; set; } = "Hello";
+    [Stereotype("combobox")] public string Closed { get; set; } = "Hello";
+}
+
+public class Lodger
+{
+    public string Name { get; set; } = "";
+}
+
+[UI("conformance/fixed-rows-field"), Title("Stay")]
+public class FixedRows
+{
+    [NotCreatable, NotDeletable] public List<Lodger> Guests { get; set; } = [new() { Name = "Ann" }];
+    public List<Lodger> Visitors { get; set; } = [new() { Name = "Bob" }];
+}
+
+public class OverdueStay : IBannerSupplier
+{
+    public string Id { get; set; } = "1";
+    public string Guest { get; set; } = "Ann";
+
+    public IReadOnlyList<PageBanner> Banners() => [new PageBanner(BannerTheme.Warning, "Overdue", "Since May")];
+
+    [Button] public Message Pay() => new($"paid {Guest}");
+    [Toolbar] public Message Send() => new($"sent {Guest}");
+
+    public override string ToString() => $"Stay {Id}";
+}
+
+[UI("conformance/record-page-banner-buttons"), Title("Stays")]
+public class OverdueStays : IListing<Book>, INavigable<OverdueStay, string>
+{
+    public ListingData<Book> Search(SearchRequest request) => ListingData.From(Books.All());
+    public OverdueStay View(string id) => new();
+}
+
+[UI("conformance/split-listing"), Title("Books"), SplitCrud]
+public class SplitBooks : NavigableBooks;
+
 // ── Second requests: what an ACTION answers, not what a first load draws ──────────────────────
 
 /// <summary>Two messages (a success toast with an explicit duration, an error — sticky, duration
