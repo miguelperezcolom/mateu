@@ -1,0 +1,18 @@
+id: code
+area: components
+group: display
+title: Code & differences
+covers: [component:Code]
+description: |
+  A file or a snippet exactly as it is written: in colour, with its line numbers and a Copy button. With
+  `before` it shows what changed from another version, with the long equal runs folded. Click a line's number.
+examples:
+  - title: In Java
+    java: io.mateu.explorer.examples.components.code.TicketRules
+  - title: In YAML
+    yaml: specs/ui/explorer/components/code/code.yaml
+code:
+  - {label: "C#", path: src/main/ports/components/code/TicketRules.cs}
+  - {label: "TypeScript", path: src/main/ports/components/code/ticket-rules.ts}
+  - {label: "Python", path: src/main/ports/components/code/ticket_rules.py}
+  - {label: "Rust", path: src/main/ports/components/code/ticket_rules.rs}

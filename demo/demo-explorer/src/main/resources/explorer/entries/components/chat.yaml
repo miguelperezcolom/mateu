@@ -9,15 +9,20 @@ description: |
     user is looking at) and the answer streams back as server-sent events — `agent-delta` pieces,
     `agent-status` lines, tool calls, or UI events the panel applies. (`@AI` on the app gives the
     same panel as a floating button.)
-  - **MessageList** + **MessageInput** — the two pieces for a conversation you run yourself: a list
-    of messages, and an input whose submit runs its `actionId` with the text in `message`.
+  - **MessageList** — a conversation you run yourself. With an `input` it is the whole panel: it scrolls
+    inside, stays at the last message and keeps the box at the bottom; a message can hold components and
+    buttons, and appear as it is written.
+  - **MessageInput** — the box on its own: submitting runs its `actionId` with the text in `message`.
 
-  Try: ask the docent about *the starry night*; sign the visitor book.
+  Try: ask the guide where something is; ask the docent about *the starry night*; sign the visitor book.
 
   All five languages build the MessageList through its component API because none has a dedicated annotation.
 examples:
   - title: In Java — with components
     java: io.mateu.explorer.examples.components.chat.DeclaredVisitorMessages
+  - tab: A conversation of your own
+    title: MessageList with an input, in Java
+    java: io.mateu.explorer.examples.components.chat.RoomGuide
   - tab: Chat
     title: Chat, in YAML, against a tiny SSE agent
     yaml: specs/ui/explorer/components/chat/chat.yaml

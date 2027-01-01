@@ -90,6 +90,7 @@ groups:
   components/display:
   - {id: "component:Text", title: "Text", doc: "https://mateu.io/java-ui-definition/components/text/"}
   - {id: "component:Markdown", title: "Markdown", doc: "https://mateu.io/java-ui-definition/components/markdown/"}
+  - {id: "component:Code", title: "Code", doc: "https://mateu.io/java-ui-definition/components/code/"}
   - {id: "component:Anchor", title: "Anchor", doc: "https://mateu.io/java-ui-definition/components/anchor/"}
   - {id: "component:Image", title: "Image", doc: "https://mateu.io/java-ui-definition/components/image/"}
   - {id: "component:Icon", title: "Icon", doc: "https://mateu.io/java-ui-definition/components/icon/"}
@@ -171,8 +172,8 @@ groups:
   - {id: "component:AddOnPicker", title: "AddOnPicker"}
   - {id: "component:PaymentPicker", title: "PaymentPicker", doc: "https://mateu.io/ux-patterns/payment-picker/"}
   - {id: "component:Chat", title: "Chat"}
-  - {id: "component:MessageInput", title: "MessageInput"}
-  - {id: "component:MessageList", title: "MessageList"}
+  - {id: "component:MessageInput", title: "MessageInput", doc: "https://mateu.io/java-ui-definition/components/message-list/"}
+  - {id: "component:MessageList", title: "MessageList", doc: "https://mateu.io/java-ui-definition/components/message-list/"}
   - {id: "component:FormEditor", title: "FormEditor"}
   - {id: "component:Workflow", title: "Workflow"}
   components/composition:
