@@ -47,6 +47,7 @@ and closing what was missing or wrong on the way.
 
 ### Fixed
 
+- Listings (Vaadin): the room left in a table goes to the text columns whose values would be cut, instead of being shared equally with the ones that do not need it.
 - **A decimal typed with a comma lost it**: `12,5` was saved as `125` in the browsers that drop it, in number fields and in
   price grids. What could be a thousands mark is marked instead of saved.
 - **The second stream of a screen only drew its first piece** (`@Action(sse = true)`).

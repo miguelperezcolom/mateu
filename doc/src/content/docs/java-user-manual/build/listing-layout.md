@@ -139,9 +139,10 @@ Primer, Fiori, SLDS) then sizes them the same way:
   amounts (`money`), dates and times, booleans, statuses, enums (columns with value labels), row
   actions and buttons.
 - **Text columns start from what their header needs** (at least 6rem, or 8rem when they are links) and share the remaining
-  width. Each one gets a share in proportion to its weight (default 1), so `weight: 2` (or
-  `@Weight(2)`) gets twice as much as a column with weight 1. Their values do not widen them: a
-  long value is cut with an ellipsis, and the full text shows on hover — so one long name never
+  width. In the Vaadin renderer, the columns whose values would be cut get more of it, and short
+  values leave it to them. Give them weights to decide it yourself: `weight: 2` (or `@Weight(2)`)
+  gets twice as much as a column with weight 1. A very long value does not take the room of the
+  others: it is cut with an ellipsis, and the full text shows on hover — so one long name never
   pushes the last columns off the card.
 - The table fills the available width. When even the starting widths don't fit, it scrolls
   horizontally instead of squeezing them, and the edge with more columns fades.

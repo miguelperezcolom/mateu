@@ -613,7 +613,7 @@ export class MateuTable extends LitElement {
         // by weight (columnSizing.ts — the same rule as the Redwood renderer)
         // the trailing row-action columns are pinned to the end edge: on a wide listing they stay
         // visible instead of sitting past the horizontal scroll (rowActionColumns.ts)
-        const gridColumns = withRowActionsPinnedToEnd(withDefaultColumnSizing(multiLine ? lines.first : (this.metadata?.columns ?? [])))
+        const gridColumns = withRowActionsPinnedToEnd(withDefaultColumnSizing(multiLine ? lines.first : (this.metadata?.columns ?? []), (items ?? page?.content ?? []) as unknown[]))
         const actionsPinned = endsPinned(gridColumns as { metadata?: GridColumn }[])
         // @Frozen (3.4): a data column frozen to the start makes the columns BEFORE it (the selection
         // checkbox, the detail chevron) frozen too — vaadin-grid freezes from the edge, and a frozen
