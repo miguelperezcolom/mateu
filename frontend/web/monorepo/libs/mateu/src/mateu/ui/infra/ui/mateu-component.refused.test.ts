@@ -22,7 +22,7 @@ const mount = async (validations: unknown[] = []) => {
 }
 const errorsOf = (el: Form) => Object.fromEntries(Object.entries((el.data?.errors ?? {}) as Record<string, string[]>).filter(([, m]) => m.length))
 const says = (fieldErrors: Record<string, string>, more = {}) => ({ variant: 'error', position: '', title: '', text: Object.values(fieldErrors).join('\n'), duration: 0, fieldErrors, ...more }) as never
-const edit = (el: Form, fieldId: string, value: string) => el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId, value } }) as never)
+const edit = (el: Form, fieldId: string, value: string) => (el.valueChangedListener as EventListener)(new CustomEvent('value-changed', { detail: { fieldId, value } }))
 
 beforeEach(() => { toasts.length = 0; setNotifier({ show: (m) => toasts.push(m) }) })
 afterEach(() => { document.body.innerHTML = ''; setNotifier({ show: () => {} }) })
