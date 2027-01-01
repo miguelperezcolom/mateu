@@ -17,7 +17,6 @@
  "/arch/calendar|light|390|cut|label-truncated": "button[button] \"Deep cleaning — room 318\"",
  "/arch/calendar|light|390|targets|target-under-24px": "button[button] \"Deep cleaning — room 318\"",
  "/arch/data-management|light|390|targets|target-under-24px": "a[role=link]",
- "/arch/gantt|light|390|targets|target-under-24px": "button[button] \"Análisis, 2026-01-05 to 2026-01-16, 100%\"",
  "/arch/todo|dark|1440|a11y|aria-allowed-attr": "9× <li part=\"native-li\" data-sap-focus-ref=\"true\" class=\"ui5-li-root ui5-li--focusable\" draggable=\"fals",
  "/arch/todo|light|1440|a11y|aria-allowed-attr": "9× <li part=\"native-li\" data-sap-focus-ref=\"true\" class=\"ui5-li-root ui5-li--focusable\" draggable=\"fals",
  "/arch/todo|light|390|a11y|aria-allowed-attr": "9× <li part=\"native-li\" data-sap-focus-ref=\"true\" class=\"ui5-li-root ui5-li--focusable\" draggable=\"fals",
