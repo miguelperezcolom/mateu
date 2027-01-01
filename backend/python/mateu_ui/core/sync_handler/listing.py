@@ -16,6 +16,7 @@ from mateu_ui.uidl import (
     Creatable,
     Deletable,
     Editable,
+    Message,
     Filterable,
     Navigable,
     Pageable,
@@ -26,6 +27,7 @@ from mateu_ui.uidl import (
 )
 from mateu_ui.uidl.suppliers import TitleSupplier
 
+from mateu_ui.uidl.more_components import NotFound
 from .. import action_guard, id_set_filter, searchable_selection, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
@@ -40,6 +42,7 @@ from ..registry import normalize
 from ._base import MixinBase
 from .crud import _messages_only, _real_id, _with_messages_of
 from . import island_lists
+from ..awaiting import awaited
 from .record_not_found import RECORD_GONE, RecordNotFound
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
@@ -49,6 +52,10 @@ from ._common import (
 )
 from .. import uploaded_import
 from mateu_ui.uidl import UploadEnabled
+
+
+#: what a Navigable listing answers itself, never a method of the record
+_BUILT_IN = ("view", "edit", "new", "search", "create", "delete", "cancel-new", "cancel-edit", "cancel-view")
 
 
 class ListingHandlerMixin(MixinBase):
@@ -234,10 +241,47 @@ class ListingHandlerMixin(MixinBase):
         if aid and hasattr(action_guard.resolve_row_action(cls, aid), action_guard.ROW_ACTION_MARKER):
             return self.listing_bulk_action(view, cls, row_type, rq, aid)
 
+        # @split_crud: the record opens in a modeless drawer beside the list
+        split = bool(getattr(cls, "__mateu_split_crud__", False))
+        if navigable and aid and aid not in _BUILT_IN:
+            mode, id_ = self.parse_crud_route(base_route, rq.route)
+            if mode == "view" and id_ is not None:
+                answer = self._record_action(view, cls, base_route, id_, rq, real_id)
+                if answer is not None:
+                    return answer
         if navigable and aid == "view":
             row_id = self._keyed_id(rq, [k for k in (record_id_field(row_type), "id") if k])
             if row_id is not None:
-                return self.navigate(f"{base_route}/{row_id}", None, rq)
+                if not split:
+                    return self.navigate(f"{base_route}/{row_id}", None, rq)
+                self.ensure_record_reachable(cls, base_route, row_id, real_id=real_id)
+                detail = page_scope.drawn_record(self._invoke(view.view, row_id, rq))
+                if detail is None:
+                    raise RecordNotFound(row_id)
+                return self.crud_drawer(cls, type(detail), detail, "view", f"{base_route}/{row_id}", rq)
+        if split and navigable and editable and aid == "edit":
+            _, id_ = self.parse_crud_route(base_route, rq.route)
+            row_id = id_ if id_ is not None else self._keyed_id(
+                rq, [k for k in (record_id_field(editor_type), "id") if k])
+            if row_id is not None:
+                self.ensure_record_reachable(cls, base_route, row_id, edits=True, real_id=real_id)
+                editor = page_scope.drawn_record(self._invoke(view.edit, row_id, rq))
+                if editor is None:
+                    raise UserFacingException(RECORD_GONE)
+                return self.crud_drawer(
+                    cls, editor_type or type(editor), editor, "edit", f"{base_route}/{row_id}/edit", rq,
+                    save_action_id="save",
+                )
+        if split and creatable and aid == "new" and not drawer_editor:
+            self.ensure_may_create(cls, base_route)
+            form = self._invoke(view.creation_form, rq)
+            return self.crud_drawer(cls, form_type or type(form), form, "new", f"{base_route}/new", rq)
+        if split and not drawer_editor and aid in ("cancel-new", "cancel-edit", "cancel-view"):
+            close = UICommand.close_modal()
+            return UIIncrement(commands=[
+                close.model_copy(update={"target_component_id": self.target(rq)}),
+                UICommand(target_component_id=self.target(rq), type="MarkAsClean", data=None),
+            ])
         if drawer_editor:
             if aid in ("view", "edit"):
                 row_id = self._keyed_id(rq, [k for k in (record_id_field(row_type), "id") if k])
@@ -301,7 +345,7 @@ class ListingHandlerMixin(MixinBase):
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             saved_id = self._invoke(view.save, editor, rq)
-            if drawer_editor:
+            if drawer_editor or split:
                 return self._close_drawer_and_research(rq)
             back = f"{base_route}/{saved_id}" if saved_id is not None else base_route
             return self.navigate(back, "Saved", rq)
@@ -323,7 +367,7 @@ class ListingHandlerMixin(MixinBase):
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.create, form, rq)
-            if drawer_editor:
+            if drawer_editor or split:
                 return self._close_drawer_and_research(rq)
             # a create's confirmation offers "Add another" (the drawer closes onto the listing's New)
             return self.navigate_after_create(base_route, rq)
@@ -372,14 +416,7 @@ class ListingHandlerMixin(MixinBase):
                 # or a whole url), and the row goes there (mirrors Java's Navigable returning a URI)
                 if isinstance(detail, str) and (detail.startswith("/") or "://" in detail):
                     return self.navigate(detail, None, rq)
-                return self.fragment_response(
-                    self.record_title(type(detail), detail),
-                    self.mapper.map_entity_form(
-                        cls, type(detail), detail, "view", f"{base_route}/{id_}",
-                        can_edit=editable, can_create=creatable,
-                    ),
-                    rq,
-                )
+                return self._record_page(cls, detail, base_route, id_, rq)
             if mode == "edit" and editable and id_ is not None:
                 editor = page_scope.drawn_record(self._invoke(view.edit, id_, rq))
                 if editor is None:
@@ -402,6 +439,58 @@ class ListingHandlerMixin(MixinBase):
             return self.render(cls, view, rq)
         # Anything else: a @button/@toolbar method declared on the listing class.
         return self.run_action(cls, view, rq)
+
+    def _record_page(self, cls, detail, base_route, id_, rq: RunActionRq) -> UIIncrement:
+        if isinstance(detail, NotFound):  # view answered the page for it itself
+            return self.fragment_response(detail.title or "", self.mapper.map_component(detail), rq)
+        return self.fragment_response(
+            self.record_title(type(detail), detail),
+            self.mapper.map_entity_form(
+                cls, type(detail), detail, "view", f"{base_route}/{id_}",
+                can_edit=issubclass(cls, Editable), can_create=issubclass(cls, Creatable), record_actions=True,
+            ),
+            rq,
+        )
+
+    def _record_action(self, view, cls, base_route, id_, rq: RunActionRq, real_id) -> UIIncrement | None:
+        """A ``@toolbar`` (``action-on-view-x``) or ``@button`` (``x``) of the record on its page, run on the
+        record ``view`` answers (never on what the request carries). None: not one of the record's."""
+        aid = rq.action_id or ""
+        toolbar = aid.startswith("action-on-view-")
+        name = aid[len("action-on-view-"):] if toolbar else aid
+        if aid.startswith("action-on-row-"):
+            return None
+        self.ensure_record_reachable(cls, base_route, id_, real_id=real_id)
+        from .. import page_scope
+
+        detail = page_scope.drawn_record(self._invoke(view.view, id_, rq))
+        if detail is None:
+            raise RecordNotFound(id_)
+        fn = action_guard.resolve_record_action(type(detail), name, toolbar)
+        if fn is None:
+            if toolbar:
+                action_guard.no_such_action(cls, aid)
+            return None
+        from mateu_ui.uidl.suppliers import VisibilitySupplier
+
+        if isinstance(detail, VisibilitySupplier) and detail.is_hidden(fn.__name__):
+            action_guard.deny(f"action '{name}' is hidden on this record")
+        action_guard.ensure_may_invoke(self.mapper, type(detail), fn, aid, detail)
+        method = fn.__get__(detail, type(detail))
+        result = awaited(method(*self._build_arguments(method, rq)))
+        items = list(result) if isinstance(result, (list, tuple)) else [result]
+        messages = [i for i in items if isinstance(i, Message)]
+        if any(i is not None and i is not detail and not isinstance(i, Message) for i in items):
+            return self.map_result(result, rq)
+        if result is not None and not any(i is detail for i in items):
+            # it only has something to say: the record is shown again, reloaded
+            detail = self._invoke(view.view, id_, rq)
+        page = self._record_page(cls, detail, base_route, id_, rq)
+        if messages:
+            page = page.model_copy(update={
+                "messages": [*page.messages, *self.map_result(messages, rq).messages]
+            })
+        return page
 
     def _close_drawer_and_research(self, rq: RunActionRq) -> UIIncrement:
         """Drawer-editor save/create: no navigation — close the drawer emitting the saved event

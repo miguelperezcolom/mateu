@@ -1248,6 +1248,74 @@
     ]
    }
   },
+  "ColumnAction": {
+   "class": [
+    [
+     "method_name_in_crud",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled_reason",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirm",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "section",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "separator_before",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "count",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "populated",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "ColumnActionGroup": {
+   "class": [
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "ColumnWidth": {
    "class": [
     [
@@ -5459,6 +5527,20 @@
     ],
     [
      "change_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "RecordNotFound": {
+   "class": [
+    [
+     "record_id",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "message",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -13372,13 +13454,46 @@
       true
      ]
     ],
-    "number": [],
+    "number": [
+     [
+      "min",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "max",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "step",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
     "text": []
    }
   },
   "MatrixEdits": {
    "class": [],
    "members": {
+    "accepted": [
+     [
+      "request_or_grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "stored",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
     "edits_of": [
      [
       "raw",

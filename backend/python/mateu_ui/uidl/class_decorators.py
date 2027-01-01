@@ -1040,6 +1040,8 @@ def trigger(
     ``on_value_change`` of ``property_name`` (any field when blank), ``on_custom_event`` of
     ``event_name`` (listening on the component itself; :func:`subscribe_to` is the bus form).
     Method names become camelCase action ids, as everywhere."""
+    if isinstance(when, str) and when in TriggerType.__members__:  # the names the docstring lists
+        when = TriggerType[when]
     kind = when if isinstance(when, TriggerType) else TriggerType(when)
     spec = TriggerSpec(
         kind, action, called_action, property_name, event_name, condition, timeout_millis, times, background

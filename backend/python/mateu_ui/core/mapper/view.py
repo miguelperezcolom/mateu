@@ -35,6 +35,7 @@ from mateu_ui.uidl import (
 )
 from mateu_ui.uidl.patterns import hero_tone_wire
 
+from .. import row_buttons
 from ..action_guard import resolve_action
 from ..islands import is_inline_request, is_level_request
 from ..layout_delta import active_for as active_layout_delta
@@ -208,6 +209,9 @@ class ViewMapperMixin(MixinBase):
                 a for a in field_actions if all(a.id != b.id for b in nested_actions)
             ]
         actions = field_actions + [a for a in actions if all(a.id != b.id for b in field_actions)]
+        # the row buttons (ColumnAction) of the form's own lists: unadvertised, the browser drops the click
+        if row_buttons.declared_by(cls):
+            actions.append(Action(id=row_buttons.ADVERTISED, validation_required=False))
         # @auto_save: the debounced save may name any action — Java's ActionMapper advertises the
         # "*" catch-all for an @AutoSave class, after the nested form actions
         if getattr(cls, "__mateu_auto_save__", None) is not None:

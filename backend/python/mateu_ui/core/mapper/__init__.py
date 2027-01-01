@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 
+from ...uidl.row_actions import ROW_ACTION_TYPES, to_wire
+from .. import row_buttons
 from ._common import (  # noqa: F401 - the public import path of every helper
     AccordionLayoutMetadata,
     AccordionPanelMetadata,
@@ -444,7 +446,10 @@ class ReflectionMapper(
         from ..reflection import view_fields
 
         items = getattr(instance, f.name, None) or []
-        numbered = held_values.keeps(self, f.type, items) or held_values.of_other_class(f.type, items)
+        numbered = (
+            held_values.keeps(self, f.type, items) or held_values.of_other_class(f.type, items)
+            or row_buttons.has_row_actions(row_type)
+        )
         return [
             {
                 camel_case(c.name): self.readable(getattr(item, c.name, None), hint=c.type)
@@ -467,6 +472,8 @@ class ReflectionMapper(
 
         if value is None or isinstance(value, (str, int, float, bool)):
             return value
+        if isinstance(value, ROW_ACTION_TYPES):
+            return to_wire(value)
         if _depth > 32:
             return None  # a cycle, or a structure no screen draws
         if isinstance(value, (list, tuple, set, frozenset)):

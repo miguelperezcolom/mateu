@@ -23,6 +23,17 @@ class UserFacingException(Exception):
         self.title = title
 
 
+class RecordNotFound(UserFacingException, LookupError):
+    """The record a route names does not exist (Java's ``NoSuchElementException`` while a route loads):
+    raised from ``view`` / ``edit`` / ``hydrate``, a load answers the not-found page; an action, this
+    message."""
+
+    def __init__(self, record_id: object, message: str | None = None):
+        super().__init__(message or "This record no longer exists. Reload the list to see the current records.")
+        self.record_id = record_id
+        self.message = message
+
+
 #: The earlier name of :class:`UserFacingException`, kept as an alias.
 UserFacingError = UserFacingException
 

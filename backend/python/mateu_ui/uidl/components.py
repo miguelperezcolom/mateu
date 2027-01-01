@@ -1923,8 +1923,10 @@ class MatrixEditor:
         )
 
     @staticmethod
-    def number() -> "MatrixEditor":
-        return MatrixEditor("number")
+    def number(min: float | None = None, max: float | None = None, step: float | None = None) -> "MatrixEditor":
+        return MatrixEditor(
+            "number", *(None if v is None else float(v) for v in (min, max, step))
+        )
 
     @staticmethod
     def text() -> "MatrixEditor":
@@ -2329,6 +2331,34 @@ class MatrixEdits:
         if raw is None and isinstance(parameters.get("initiatorState"), dict):
             raw = parameters["initiatorState"].get(key)
         return MatrixEdits.edits_of(raw)
+
+    @staticmethod
+    def accepted(request_or_grid_id, grid_id: str, stored=None):
+        """Says the edits are stored, so the page stops sending them: return it with the save's answer.
+        ``accepted(request, "stock")`` takes every edit the request carried (all layers and windows);
+        ``accepted("stock", "rate", stored)`` (grid, layer or None, edits) names the ones stored."""
+        from mateu_ui.dtos import UICommand
+
+        edits: dict = {}
+        if stored is None:
+            parameters, state = _request_parts(request_or_grid_id)
+            plain = MatrixEdits.state_key(grid_id)
+            initiator = parameters.get("initiatorState")
+            for source in (state, initiator if isinstance(initiator, dict) else {}):
+                for key, raw in source.items():
+                    if (key == plain or key.startswith(plain + "_")) and key not in edits:
+                        MatrixEdits._put(edits, key, MatrixEdits.edits_of(raw))
+        else:
+            MatrixEdits._put(edits, MatrixEdits.state_key(request_or_grid_id, grid_id), stored)
+        return UICommand(target_component_id="ux_main", type="MatrixEditsAccepted", data={"edits": edits})
+
+    @staticmethod
+    def _put(edits: dict, key: str, stored) -> None:
+        rows: dict = {}
+        for edit in stored:
+            rows.setdefault(edit.row_id, {})[edit.column_id] = edit.value
+        if rows:
+            edits[key] = rows
 
     @staticmethod
     def edits_of(raw) -> list["MatrixEdits.Edit"]:

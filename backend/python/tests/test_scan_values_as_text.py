@@ -21,7 +21,7 @@ ALLOWED = {
         "nested_lookups.py:action_ids", "nested_lookups.py:find",
         "held_values.py:_has", "held_values.py:in_part", "held_values.py:_has_something", "held_values.py:of_other_class", "held_values.py:text_of", "page_scope.py:_holds",
         "page_scope.py:_at", "page_scope.py:check", "sync_handler/helpers.py:under_parent",
-        "sync_handler/crud.py:_version_of", "editable_now.py:_walk", "offline.py:corpus_type",
+        "sync_handler/crud.py:_version_of", "editable_now.py:_walk", "offline.py:corpus_type", "row_buttons.py:offered",
     },
     "is given the fields the caller may read": {
         "mapper/fields.py:map_field", "mapper/fields.py:map_holder_field", "mapper/fields.py:_nested_form_actions",

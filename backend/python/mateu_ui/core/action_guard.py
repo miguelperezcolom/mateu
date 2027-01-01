@@ -142,6 +142,26 @@ def answers(type_, of_a_list: bool = False) -> Iterator[tuple[str, Any, bool]]:
             yield name, val, hasattr(val, VIEW_ACTION_MARKER)
 
 
+def user_method(type_, name: str | None):
+    """The application's own method ``name`` (camelCase) of a class, never the framework's."""
+    for member, val, klass in _members(type_):
+        if camel_case(member) == name and inspect.isfunction(val) and not _is_framework_class(klass):
+            return val
+    return None
+
+
+def resolve_record_action(type_, name: str | None, toolbar: bool):
+    """The method of a record's class a button of its page runs: ``@toolbar`` (``action-on-view-{name}``)
+    or ``@button`` (its own name); nothing else of it."""
+    fn = user_method(type_, name) if name and not name.startswith("_") else None
+    if fn is None:
+        return None
+    if toolbar:
+        return fn if hasattr(fn, "__mateu_toolbar__") else None
+    plain = hasattr(fn, "__mateu_button__") and not hasattr(fn, "__mateu_toolbar__")
+    return fn if plain and not getattr(fn, "__mateu_for_grid__", None) else None
+
+
 def resolve_view_action(type_, name: str | None):
     """The ``@view_toolbar_button`` function an ``action-on-view-{name}`` may invoke, or None —
     never any other method of the crud (the id is wire input)."""
