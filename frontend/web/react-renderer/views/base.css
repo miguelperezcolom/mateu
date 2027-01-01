@@ -153,3 +153,5 @@ mateu-unsupported {
 /* a dashboard's tiles (core/tileGrid.ts): the tiles of a row are as tall as the tallest */
 .mateu-tile-grid { display: grid; gap: var(--stack-gap-normal); align-items: stretch; }
 .mateu-tile-grid > * { min-width: 0; }
+/* a field a rule hid leaves no gap in the form */
+.mateu-fluid-grid > div:empty { display: none; }

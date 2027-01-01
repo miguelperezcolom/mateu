@@ -104,7 +104,8 @@ export function Kanban({ component, metadata: m }: CatalogueProps) {
             <header className="mv-col-head">
               <span className="mv-swatch" style={{ background: colorOf(col.color, 'var(--borderColor-default)'), borderRadius: 999 }} />
               <span style={{ flex: 1 }}>{col.title}</span>
-              <CounterLabel variant={overLimit(col) ? 'primary' : undefined}>{cardCount(col)}</CounterLabel>
+              {/* past its limit: a warning colour, drawn here because each kit's counter has its own look */}
+              {overLimit(col) ? <span className="mv-over-limit">{cardCount(col)}</span> : <CounterLabel>{cardCount(col)}</CounterLabel>}
             </header>
             <div className="mv-col-body">
               {cards.map((card, i) => {

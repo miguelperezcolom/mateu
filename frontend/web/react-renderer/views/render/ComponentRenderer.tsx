@@ -21,6 +21,9 @@ import { CrudRenderer } from './CrudRenderer'
 import { buttonVariantOf, labelVariantOf } from './looks'
 import { IMAGE_STYLE, LAYOUT_STYLE, markdownStyle, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
+import { CodeView } from './CodeView'
+import { isSectionEmptied } from '@infra/ui/hiddenSection.ts'
+import { ruledHidden } from '@rn/core/ruledHidden'
 import { octiconOrGenericOf } from './catalogue/display/shared'
 import { CATALOGUE } from './catalogue'
 import { RenderBoundary } from './RenderBoundary'
@@ -53,6 +56,18 @@ const node = (v: unknown): Dict | null => (v && typeof v === 'object' ? (v as Di
 export function ComponentRenderer({ component, state, data }: Props) {
   if (!component || typeof component !== 'object') return null
   const comp = component as Dict
+  return <Ruled component={comp}><Node component={comp} state={state} data={data} /></Ruled>
+}
+
+/** A node a rule hid (by its id), or a section whose fields are all hidden, draws nothing. */
+function Ruled({ component, children }: { component: Dict; children: React.ReactElement<{ state: Dict; data?: unknown }> }) {
+  const controller = useController()
+  const hidden = ruledHidden(controller.fieldAttributes as never, children.props.state, children.props.data)
+  const id = String(component['id'] ?? '')
+  return (id && id !== 'fieldId' && hidden[`${id}.hidden`]) || isSectionEmptied(component as never, hidden) ? null : children
+}
+
+function Node({ component: comp, state, data }: { component: Dict; state: Dict; data?: unknown }) {
   if (comp['type'] === 'ServerSide') return <Island component={comp} />
   return <ClientSide component={comp} state={state} data={data} />
 }
@@ -460,6 +475,7 @@ const CORE: Record<string, Draw> = {
   Image: image,
   // never interpolated (a page documenting `${state.x}` shows it as written), a reading measure
   Markdown: ({ component, m }) => <div style={markdownStyle(styleOf(component))}><Markdown source={String(m['markdown'] ?? m['text'] ?? '')} /></div>,
+  Code: ({ component, m }) => <CodeView metadata={m} style={styleOf(component)} />,
   BulletedList: ({ component, m }) => <ul className="mateu-bullets" style={styleOf(component)}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
   // no type, only children: a root the core composed (a component-tree archetype's page)
   '': ({ component, kids }) => <Stack direction="vertical" gap="normal" style={styleOf(component)}>{kids()}</Stack>,
