@@ -1,8 +1,29 @@
 import { html, nothing, TemplateResult } from 'lit'
 import { ifDefined } from 'lit/directives/if-defined.js'
+import type FormField from '@mateu/shared/apiClients/dtos/componentmetadata/FormField.ts'
 import type { FieldLabel, FieldValue } from './fieldEvents'
 import type { MateuField } from './mateu-field'
 import { asSelectValues, pickedOptionsOf, selectValuesChanged, sourcedOptions } from './string/select'
+
+const disabledLists = new WeakMap<object, FormField>()
+
+type GridColumnNode = { metadata?: { id?: string, editable?: boolean, columns?: GridColumnNode[] } }
+
+const readColumns = (columns: GridColumnNode[] | undefined): GridColumnNode[] => (columns ?? [])
+    // (the row buttons the server adds to an editable list: edit, remove)
+    .filter((c) => !c.metadata?.id?.startsWith('_'))
+    .map((c) => ({ ...c, metadata: { ...c.metadata, editable: false, ...(c.metadata?.columns ? { columns: readColumns(c.metadata.columns) } : {}) } }))
+
+/** A list a rule disables is shown to be read: no cell, row button or "+" to change it with. */
+export const listFieldOf = (field: FormField): FormField => {
+    if (!field.disabled || field.readOnly) return field
+    let copy = disabledLists.get(field)
+    if (!copy) {
+        copy = { ...field, readOnly: true, columns: readColumns(field.columns as GridColumnNode[]) } as FormField
+        disabledLists.set(field, copy)
+    }
+    return copy
+}
 
 /** dataType array: multi-selects, checkbox groups, grids, list boxes. */
 
@@ -39,7 +60,7 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                 >
                 <mateu-grid
                         id="${host.field.fieldId}"
-                    .field="${host.field}"
+                    .field="${listFieldOf(host.field)}"
                     .state="${host.state}"
                     .data="${host.data}"
                         .appState="${host.appState}"
