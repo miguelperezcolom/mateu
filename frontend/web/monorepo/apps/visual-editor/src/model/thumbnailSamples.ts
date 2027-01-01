@@ -126,6 +126,7 @@ const SAMPLES: Record<string, Sample> = {
         { id: 'done', title: 'Done', cards: [{ id: '4', title: 'Kick-off' }] },
     ] },
     Ledger: { type: 'Ledger', currency: 'EUR', totalLabel: 'Total', total: 470, lines: [{ concept: 'Room · 3 nights', amount: 390 }, { concept: 'Breakfast', amount: 60 }, { concept: 'City tax', amount: 20 }] },
+    Code: { type: 'Code', fileName: 'rates.json', lineNumbers: true, code: '{\n  "room": "204",\n  "price": 125\n}' },
     Markdown: { type: 'Markdown', markdown: '### Release notes\n- **Faster** search\n- New *export* button' },
     MessageList: { type: 'MessageList', items: [
         { text: 'Is room 204 ready?', userName: 'Front desk', time: '10:02', userColorIndex: 1 },

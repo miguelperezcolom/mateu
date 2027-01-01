@@ -4099,6 +4099,9 @@
       },
       "yaml": {
         "type": "MessageList",
+        "set": {
+          "input.type": "MessageInput"
+        },
         "params": {
           "items": {
             "path": "items",

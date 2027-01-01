@@ -33,7 +33,7 @@ const renderer = opt('renderer', 'vaadin')
 const only = opt('only')?.split(',')
 const backend = opt('backend')
 const pwPath = opt('playwright', resolve(here, '../../../../../e2e/node_modules/playwright/index.mjs'))
-const port = 5299
+const port = Number(opt('port', '5299'))
 const outDir = join(here, 'src/thumbnails', renderer)
 const dist = join(tmpdir(), 'mateu-thumbs-dist')
 

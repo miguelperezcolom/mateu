@@ -39,7 +39,7 @@ test('a conversation: whose each message is, and the box', () => {
   assert.deepEqual(component, {
     type: 'MessageList',
     items: [{ userName: 'You', text: 'Where is it?', mine: true }, { userName: 'Guide', text: 'Second floor' }],
-    input: { actionId: 'ask', placeholder: 'Ask the guide', attachments: true },
+    input: { type: 'MessageInput', actionId: 'ask', placeholder: 'Ask the guide', attachments: true },
   })
   assert.deepEqual(warnings, [])
 })
