@@ -503,8 +503,28 @@ export const Grid = fluent<ComponentProps & { content?: Component[]; page?: Page
 export const VirtualList = fluent<ComponentProps & { page?: PageOf<Component> }>("VirtualList");
 
 export const Chat = fluent<ComponentProps & { sseUrl?: string }>("Chat");
-export const MessageList = fluent<ComponentProps & { items?: { text?: string; userName?: string; time?: string; userAbbr?: string; userImg?: string; userColorIndex?: number }[] }>("MessageList");
-export const MessageInput = fluent<ComponentProps & { actionId?: string }>("MessageInput");
+/** One message of a MessageList; `text` is Markdown. `mine` puts it on the side of whoever is reading; `content`
+ * holds components under the text and `actions` small buttons below it; `writing` says it is still being written:
+ * its `text` takes the page's values (`${state.answer}`). */
+export interface MessageListItem {
+  id?: string;
+  text?: string;
+  userName?: string;
+  time?: string;
+  userImg?: string;
+  userAbbr?: string;
+  userColorIndex?: number;
+  mine?: boolean;
+  content?: Component[];
+  actions?: Component[];
+  writing?: boolean;
+}
+/** A conversation. With an `input` it is a whole conversation panel: it takes the height left on the page, the
+ * messages scroll inside it and the box is always at the bottom; `emptyText` is what it says before the first. */
+export const MessageList = fluent<ComponentProps & { items?: MessageListItem[]; input?: Component; emptyText?: string }>("MessageList");
+/** Where a message is written: sending runs `actionId` with the text as the `message` parameter. With
+ * `attachments` files can be picked (they travel as `files`); while `busy`, Stop (`stopActionId`) replaces Send. */
+export const MessageInput = fluent<ComponentProps & { actionId?: string; placeholder?: string; attachments?: boolean; busy?: boolean; stopActionId?: string }>("MessageInput");
 export const NotFound = fluent<ComponentProps & { title?: string; message?: string; backRoute?: string; backLabel?: string }>("NotFound");
 export const CookieConsent = fluent<ComponentProps & { message?: string; dismiss?: string; learnMore?: string; learnMoreLink?: string; position?: "Top" | "Bottom" | "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"; cookieName?: string }>("CookieConsent");
 export const FormEditor = fluent<ComponentProps & { value?: string }>("FormEditor");
