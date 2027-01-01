@@ -766,6 +766,17 @@ export class MateuPage extends LitElement {
             width: 100%;
         }
 
+        /* in a dialog, the form's buttons stay in sight while it scrolls (mateu-dialog sets these) */
+        .form-buttons {
+            position: var(--mateu-form-buttons-position, static);
+            bottom: 0;
+            z-index: 1;
+            background: var(--mateu-form-buttons-background, none);
+        }
+        .form-buttons slot[name='buttons']::slotted(*) {
+            margin-block-end: var(--mateu-form-buttons-margin-end, 0);
+        }
+
         .form-content {
             width: 100%;
             min-width: 0;

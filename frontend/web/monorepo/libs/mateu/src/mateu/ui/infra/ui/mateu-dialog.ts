@@ -10,7 +10,7 @@ import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideCompone
 import UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
 import { interpolateNested } from "@infra/ui/interpolation.ts";
 import './mateu-event-interceptor.ts';
-import { FocusTrap, trapFocus } from '@infra/a11y/focusTrap.ts';
+import { FocusTrap, tabbablesWithin, trapFocus } from '@infra/a11y/focusTrap.ts';
 import { linkStyles } from "@infra/ui/linkStyles.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { hasOverlayInside } from '@infra/ui/overlayStack.ts'
@@ -135,11 +135,28 @@ export class MateuDialog extends ComponentElement {
     disconnectedCallback() {
         super.disconnectedCallback()
         document.removeEventListener('keydown', this.onDocumentKeydown)
+        this.bodySize?.disconnect()
+        this.bodySize = undefined
         // torn down for good (not just moved by an owner re-render): its edits go with it
         setTimeout(() => { if (!this.isConnected) dirtyGuard.release(this) })
         // A dialog torn down without close() (an owner re-render, a navigation) must not leave
         // the trap installed.
         this.releaseFocusTrap()
+    }
+
+    /** Its content arrives and grows after the dialog itself has rendered (an embedded form, a wizard's step). */
+    private bodySize: ResizeObserver | undefined
+
+    /** A long body with nothing to focus in it (a text) takes the focus itself, so the keyboard can scroll it. */
+    private watchBody() {
+        const body = this.renderRoot.querySelector('.dialog-body') as HTMLElement | null
+        if (!body || this.bodySize || typeof ResizeObserver === 'undefined') return
+        this.bodySize = new ResizeObserver(() => {
+            if (body.scrollHeight > body.clientHeight && tabbablesWithin(body).length === 0) body.tabIndex = 0
+            else body.removeAttribute('tabindex')
+        })
+        this.bodySize.observe(body)
+        for (const content of body.children) this.bodySize.observe(content)
     }
 
     private releaseFocusTrap() {
@@ -161,6 +178,7 @@ export class MateuDialog extends ComponentElement {
             const metadata = (this.component as ClientSideComponent).metadata as Dialog
             this.state = metadata.initialData
         }
+        this.watchBody()
         // Take the focus once the dialog is actually rendered. A modeless dialog does not block
         // the page, so it does not take the focus either — it is a panel, not a modal.
         const panel = this.renderRoot.querySelector('[role="dialog"]') as HTMLElement | null
@@ -240,12 +258,13 @@ export class MateuDialog extends ComponentElement {
         .backdrop.modeless { background: transparent; pointer-events: none; }
         .backdrop.modeless .dialog { pointer-events: all; }
         .dialog {
-            max-width: 90vw; max-height: 90vh; overflow: auto;
+            max-width: 90vw; max-height: 90vh; overflow: hidden;
             background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a);
             border-radius: var(--lumo-border-radius-l, 12px);
             box-shadow: var(--lumo-box-shadow-xl, 0 12px 40px rgba(0,0,0,.3));
             display: flex; flex-direction: column;
         }
+        .dialog-header, .dialog-footer { flex: none; }
         .dialog-header { display: flex; align-items: center; gap: .5rem; padding: 1rem 1.2rem .5rem; }
         .dialog-header.draggable { cursor: move; user-select: none; touch-action: none; }
         .dialog-title { font-size: var(--lumo-font-size-l, 1.25rem); font-weight: 600; }
@@ -254,7 +273,14 @@ export class MateuDialog extends ComponentElement {
             font-size: 1rem; color: var(--lumo-secondary-text-color, #667); padding: .25rem .4rem; border-radius: 4px;
         }
         .dialog-close:hover { background: var(--lumo-contrast-5pct, rgba(0,0,0,.05)); }
-        .dialog-body { padding: .5rem 1.2rem; flex: 1; }
+        /* Only the body scrolls: the header and the footer stay, and so do the buttons of the form
+           in it (mateu-form / mateu-page read these). */
+        .dialog-body {
+            padding: .5rem 1.2rem; flex: 1 1 auto; min-height: 0; overflow: auto;
+            --mateu-form-buttons-position: sticky;
+            --mateu-form-buttons-background: var(--lumo-base-color, #fff);
+            --mateu-form-buttons-margin-end: .5rem;
+        }
         .dialog.no-padding .dialog-body { padding: 0; }
         .dialog-footer { padding: .5rem 1.2rem 1rem; display: flex; justify-content: flex-end; gap: .5rem; }
     `, linkStyles]

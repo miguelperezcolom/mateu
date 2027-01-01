@@ -36,6 +36,27 @@ describe('mateu-dialog', () => {
         expect(panelOf(d).getAttribute('aria-label')).toBe('Dialog')
     })
 
+    it('only its body scrolls: the header, the footer and the buttons of a form in it stay', async () => {
+        const d = await open({ headerTitle: 'Migrate', content: { type: 'ClientSide', id: 't', metadata: { type: 'Text', text: 'x' }, children: [] } })
+        const body = d.shadowRoot!.querySelector('.dialog-body') as HTMLElement
+        expect(getComputedStyle(panelOf(d)).overflow).toBe('hidden')
+        expect(getComputedStyle(body).overflow).toBe('auto')
+        expect(getComputedStyle(body).getPropertyValue('--mateu-form-buttons-position').trim()).toBe('sticky')
+    })
+
+    it('a long body with nothing to focus in it takes the focus, so the keyboard can scroll it', async () => {
+        let resized = () => {}
+        vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { resized = cb } observe() {} disconnect() {} })
+        const d = await open({ headerTitle: 'Terms', content: { type: 'ClientSide', id: 't', metadata: { type: 'Text', text: 'x' }, children: [] } })
+        const body = d.shadowRoot!.querySelector('.dialog-body') as HTMLElement
+        resized()
+        expect(body.hasAttribute('tabindex')).toBe(false)
+        Object.defineProperty(body, 'scrollHeight', { value: 900 })
+        resized()
+        expect(body.tabIndex).toBe(0)
+        vi.unstubAllGlobals()
+    })
+
     it('a modeless dialog is not modal', async () => {
         const d = await open({ modeless: true, headerTitle: 'Help' })
         expect(panelOf(d).getAttribute('aria-modal')).toBe('false')
