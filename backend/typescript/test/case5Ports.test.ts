@@ -1,0 +1,148 @@
+// What the cases added in Java (ports 4): a listing class that scrolls without end, a component that a rule hides,
+// the option a context selector starts with, a Kanban column's limit and the Code viewer.
+import { describe, expect, test } from "vitest";
+import {
+  action, app, appContext, Code, createSyncHandler, hidden, Kanban, Listing, MateuRegistry, Text, ui,
+} from "../src/index.js";
+
+type Json = Record<string, any>;
+
+class Row {
+  id = "";
+  name = "";
+}
+
+const rows = () => [Object.assign(new Row(), { id: "1" })];
+
+@ui("c5-plain")
+class Plain extends Listing(Row) {
+  search() {
+    return rows();
+  }
+}
+
+@ui("c5-feed")
+class Feed extends Listing(Row) {
+  search() {
+    return rows();
+  }
+  override infiniteScrolling() {
+    return true;
+  }
+}
+
+@ui("c5-asks")
+class Asks extends Listing(Row) {
+  search() {
+    return rows();
+  }
+  override searchesOnOpening() {
+    return false;
+  }
+}
+
+@ui("c5-opens")
+class Opens extends Listing(Row) {
+  search() {
+    return rows();
+  }
+  view() {
+    return new Row();
+  }
+  override infiniteScrolling() {
+    return true;
+  }
+  override bulkBar() {
+    return true;
+  }
+  override searchesOnOpening() {
+    return false;
+  }
+}
+
+enum City {
+  palma = "palma",
+  madrid = "madrid",
+}
+
+@ui("c5-app")
+@app("Selectors")
+class Selectors {
+  @appContext("City", City, "madrid") city() {
+    return City.madrid;
+  }
+  @appContext("Other", City) other() {
+    return City.palma;
+  }
+}
+
+const SOURCE = 'if (a) {\n\tb = "${state.x} <b>";\n}\n';
+
+@ui("c5-code")
+class CodePage {
+  show = false;
+  @hidden("!state.show") ruled = new Text({ text: "ruled content" });
+  plain = new Text({ text: "plain content" });
+  file = new Code({ id: "file", code: SOURCE, before: "", fileName: "A.java", lineNumbers: false, lineActionId: "comment" });
+  bare = new Code({ firstLine: 1 });
+  board = new Kanban({ columns: [{ id: "a", title: "A", limit: 5 }, { id: "b", title: "B" }] });
+  @action() comment() {}
+}
+
+const wire = async (cls: Function, route: string): Promise<Json> => {
+  const handler = createSyncHandler(new MateuRegistry([Plain, Feed, Asks, Opens, Selectors, CodePage]));
+  return (await handler.handle({ route, consumedRoute: route.split("/")[1] ?? "", actionId: "", serverSideType: cls.name, componentState: {} } as never)) as unknown as Json;
+};
+
+function walk(node: unknown, out: Json[] = []): Json[] {
+  if (Array.isArray(node)) for (const x of node) walk(x, out);
+  else if (node && typeof node === "object") {
+    out.push(node as Json);
+    for (const x of Object.values(node)) walk(x, out);
+  }
+  return out;
+}
+
+const crudOf = (answer: Json) => walk(answer).find((n) => n["type"] === "Crud")!;
+const opening = (answer: Json) => walk(answer).filter((n) => n["type"] === "OnLoad" && n["actionId"] === "search");
+
+describe("cases 4", () => {
+  test("a listing class scrolls without end when it says so", async () => {
+    expect(crudOf(await wire(Plain, "/c5-plain"))["infiniteScrolling"]).toBeFalsy();
+    expect(crudOf(await wire(Feed, "/c5-feed"))["infiniteScrolling"]).toBe(true);
+  });
+
+  test("a listing that waits for the query does not search as it opens, navigable or not", async () => {
+    expect(opening(await wire(Plain, "/c5-plain"))).toHaveLength(1);
+    expect(opening(await wire(Asks, "/c5-asks"))).toHaveLength(0);
+    const opens = await wire(Opens, "/c5-opens");
+    expect(opening(opens)).toHaveLength(0);
+    expect(crudOf(opens)["infiniteScrolling"]).toBe(true);
+    expect(crudOf(opens)["bulkBar"]).toBe(true);
+  });
+
+  test("a component with a rule carries the name the rule says", async () => {
+    const answer = await wire(CodePage, "/c5-code");
+    const ids = walk(answer).filter((n) => n["metadata"]?.["type"] === "CustomField").map((n) => n["id"]);
+    expect(ids.slice(0, 2)).toEqual(["ruled", "fieldId"]);
+  });
+
+  test("a context selector says its default only when it has one", async () => {
+    const selectors = walk(await wire(Selectors, "/c5-app")).find((n) => n["contextSelectors"])!["contextSelectors"];
+    expect(selectors[0]["defaultValue"]).toBe("madrid");
+    expect("defaultValue" in selectors[1]).toBe(false);
+  });
+
+  test("the code travels untouched, says only what it has to, and its line action is advertised", async () => {
+    const answer = await wire(CodePage, "/c5-code");
+    const codes = walk(answer).filter((n) => n["type"] === "Code");
+    expect(codes).toEqual([
+      { type: "Code", code: SOURCE, before: "", fileName: "A.java", lineActionId: "comment" },
+      { type: "Code", code: "" },
+    ]);
+    expect(answer["fragments"][0]["component"]["actions"].map((a: Json) => a["id"])).toContain("comment");
+    const columns = walk(answer).find((n) => n["type"] === "Kanban")!["columns"];
+    expect(columns[0]["limit"]).toBe(5);
+    expect("limit" in columns[1]).toBe(false);
+  });
+});

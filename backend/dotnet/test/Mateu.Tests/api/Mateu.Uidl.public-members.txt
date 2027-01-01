@@ -236,10 +236,12 @@ Mateu.Uidl.AppAttribute property System.String Title { get; }
 Mateu.Uidl.AppAttribute property System.String Variant { get;set; }
 Mateu.Uidl.AppAttribute property System.String[] Requires { get;set; }
 Mateu.Uidl.AppContextAttribute ctor(System.String = "")
+Mateu.Uidl.AppContextAttribute property System.String DefaultValue { get;set; }
 Mateu.Uidl.AppContextAttribute property System.String Label { get; }
 Mateu.Uidl.AppContextSelector ctor(System.String, System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> = null)
 Mateu.Uidl.AppContextSelector property Mateu.Uidl.RestDataSource OptionsSource { get;init; }
 Mateu.Uidl.AppContextSelector property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options { get;init; }
+Mateu.Uidl.AppContextSelector property System.String DefaultValue { get;init; }
 Mateu.Uidl.AppContextSelector property System.String FieldName { get;init; }
 Mateu.Uidl.AppContextSelector property System.String Label { get;init; }
 Mateu.Uidl.AppGlobalSearchSource ctor(Mateu.Uidl.RestDataSource)
@@ -565,6 +567,15 @@ Mateu.Uidl.Chip property System.String Color { get;init; }
 Mateu.Uidl.Chip property System.String Label { get;init; }
 Mateu.Uidl.CloseOverlay ctor(System.String = null)
 Mateu.Uidl.CloseOverlay property System.String Event { get;init; }
+Mateu.Uidl.Code ctor()
+Mateu.Uidl.Code property System.Boolean LineNumbers { get;init; }
+Mateu.Uidl.Code property System.Boolean WrapLines { get;init; }
+Mateu.Uidl.Code property System.Int32 FirstLine { get;init; }
+Mateu.Uidl.Code property System.String Before { get;init; }
+Mateu.Uidl.Code property System.String CodeText { get;init; }
+Mateu.Uidl.Code property System.String FileName { get;init; }
+Mateu.Uidl.Code property System.String Language { get;init; }
+Mateu.Uidl.Code property System.String LineActionId { get;init; }
 Mateu.Uidl.CollectionDetail<TRow> abstract method Mateu.Uidl.IComponent Detail(TRow)
 Mateu.Uidl.CollectionDetail<TRow> abstract method System.Collections.Generic.IEnumerable<TRow> Rows(System.String)
 Mateu.Uidl.CollectionDetail<TRow> abstract method System.String IdOf(TRow)
@@ -1637,6 +1648,7 @@ Mateu.Uidl.IncomingRequest method System.String Header(System.String)
 Mateu.Uidl.IncomingRequest property Mateu.Uidl.Identity Identity { get; }
 Mateu.Uidl.IncomingRequest property System.String TraceIdentifier { get; }
 Mateu.Uidl.IncomingRequest property System.String UserName { get; }
+Mateu.Uidl.InfiniteScrollingAttribute ctor()
 Mateu.Uidl.InlineAttribute ctor()
 Mateu.Uidl.InlineAttribute property System.Boolean ParticipatesInHostSave { get;init; }
 Mateu.Uidl.InlineEditingAttribute ctor()
@@ -1666,6 +1678,7 @@ Mateu.Uidl.KanbanCard property System.String Id { get;init; }
 Mateu.Uidl.KanbanCard property System.String Title { get;init; }
 Mateu.Uidl.KanbanColumn ctor()
 Mateu.Uidl.KanbanColumn property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.KanbanCard> Cards { get;init; }
+Mateu.Uidl.KanbanColumn property System.Int32? Limit { get;init; }
 Mateu.Uidl.KanbanColumn property System.String Color { get;init; }
 Mateu.Uidl.KanbanColumn property System.String Id { get;init; }
 Mateu.Uidl.KanbanColumn property System.String Title { get;init; }
@@ -2756,6 +2769,7 @@ Mateu.Uidl.Scoreboard ctor()
 Mateu.Uidl.Scoreboard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MetricCard> Metrics { get;init; }
 Mateu.Uidl.Scroller ctor()
 Mateu.Uidl.Scroller property Mateu.Uidl.IComponent Content { get;init; }
+Mateu.Uidl.SearchFirstAttribute ctor()
 Mateu.Uidl.SearchRequest ctor()
 Mateu.Uidl.SearchRequest ctor(System.String, System.Object = null, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FilterCriterion> = null, Mateu.Uidl.Pageable = null)
 Mateu.Uidl.SearchRequest property Mateu.Uidl.Pageable Pageable { get;init; }

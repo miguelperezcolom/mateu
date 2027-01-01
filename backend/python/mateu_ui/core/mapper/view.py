@@ -289,9 +289,14 @@ class ViewMapperMixin(MixinBase):
         else:
             # Compact mode tightens the form: the FormLayout's minimum column width drops to 7em.
             compact_cw = "7em" if class_flag(cls, "__mateu_compact__", False) else None
-            children = self.wrap_aside(
-                cls, instance, self.form_cards(cls, instance, column_width=compact_cw)
-            )
+            parts = _bare_components(self, cls, instance)
+            if parts is not None:
+                # nothing but components: no form to lay out, each is drawn as it is (Java's FormDetector)
+                children = [self.map_component(part) for part in parts]
+            else:
+                children = self.wrap_aside(
+                    cls, instance, self.form_cards(cls, instance, column_width=compact_cw)
+                )
 
         # @welcome_banner: the Redwood "Welcome Banner" element is a plain HeroSection
         # prepended to the page content (mirrors Java's ReflectionPageMapper).
@@ -515,6 +520,22 @@ class ViewMapperMixin(MixinBase):
                 [] if is_tree_supplier else client_validations(self, cls, instance)
             ),
         )
+
+
+def _bare_components(mapper, cls, instance) -> list | None:
+    """The components of a view that holds nothing else: every field typed as a component, with no marker of
+    its own. None when the view has any data, so it is a form."""
+    fields = view_fields(cls)
+    if not fields:
+        return None
+    parts = []
+    for f in fields:
+        if f.markers or not (isinstance(f.type, type) and issubclass(f.type, fluent.Component)):
+            return None
+        value = getattr(instance, f.name, None) if mapper._permitted(f) else None
+        if value is not None:
+            parts.append(value)
+    return parts
 
 
 def _builtin_archetype_actions(instance) -> frozenset[str]:

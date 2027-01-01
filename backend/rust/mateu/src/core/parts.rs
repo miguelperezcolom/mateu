@@ -121,6 +121,11 @@ impl Drawing<'_> {
                     props.insert("confirmText".into(), "OK".into());
                 }
             }
+            // Each optional member only when it says something; an empty `before` (a new file) does.
+            "Code" => props.retain(|name, v| match name.as_str() {
+                "firstLine" => v.as_i64().is_some_and(|n| n > 1),
+                _ => !v.is_null() && *v != Value::Bool(false),
+            }),
             "Text" => {
                 self.translate(&mut props, "text");
                 props.entry("container").or_insert("div".into());

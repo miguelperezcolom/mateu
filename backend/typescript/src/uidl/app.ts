@@ -35,6 +35,8 @@ export interface AppContextSelector {
   fieldName: string;
   label?: string;
   options?: { value: string; label?: string }[];
+  /** The option taken while the user has picked none. */
+  defaultValue?: string;
 }
 
 /** A keyboard shortcut of the shell (the twin of `@appShortcut`): a route or an action. */

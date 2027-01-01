@@ -258,6 +258,11 @@
      "options_source",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "default_value",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -1517,6 +1522,7 @@
       false
      ]
     ],
+    "infinite_scrolling": [],
     "next_id_after": [
      [
       "current_id",
@@ -2949,6 +2955,7 @@
       false
      ]
     ],
+    "infinite_scrolling": [],
     "next_id_after": [
      [
       "current_id",
@@ -2990,6 +2997,7 @@
     "hero_image": [],
     "hero_subtitle": [],
     "hero_title": [],
+    "infinite_scrolling": [],
     "search": [
      [
       "request",
@@ -3001,7 +3009,8 @@
       "POSITIONAL_OR_KEYWORD",
       true
      ]
-    ]
+    ],
+    "searches_on_opening": []
    }
   },
   "HeroSearchPage": {
@@ -3530,6 +3539,7 @@
     "bulk_bar": [],
     "grid_layout": [],
     "grid_layouts": [],
+    "infinite_scrolling": [],
     "search": [
      [
       "request",
@@ -3541,7 +3551,8 @@
       "POSITIONAL_OR_KEYWORD",
       true
      ]
-    ]
+    ],
+    "searches_on_opening": []
    }
   },
   "ListingData": {
@@ -6364,6 +6375,7 @@
     ],
     "grid_layout": [],
     "grid_layouts": [],
+    "infinite_scrolling": [],
     "page_subtitle": [],
     "pre_search_content": [],
     "search": [
@@ -6377,7 +6389,8 @@
       "POSITIONAL_OR_KEYWORD",
       true
      ]
-    ]
+    ],
+    "searches_on_opening": []
    }
   },
   "SortSpec": {
@@ -7651,6 +7664,11 @@
    "function": [
     [
      "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "default_value",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -10258,6 +10276,65 @@
     ]
    ]
   },
+  "Code": {
+   "class": [
+    [
+     "code",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "language",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "file_name",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "before",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "line_numbers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "first_line",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "wrap_lines",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "line_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "Comment": {
    "class": [
     [
@@ -12764,6 +12841,11 @@
     ],
     [
      "cards",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "limit",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

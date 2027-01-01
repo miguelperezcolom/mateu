@@ -55,6 +55,10 @@ in the same change.
 | Front-office components (EntityHeader, Meter, TaskProgress, StatusList, TaskQueue, ResourceGrid, OfferCard incl. toggle state, AddOnPicker, Ledger, PaymentPicker, ProcessMonitor, Notice incl. status/noIcon/content, BulletedList) | ✅ | ✅ | ✅ |
 | Section polish (`@SeparatorBefore`, text sizes, `@Section(propertyList/frameless)`, responsive zones) | ✅ | ✅ | ✅ |
 | Dense header + grid bulk bar (`@Section(dense)`, `@Button(forGrid)`, listing `bulkBar`) | ✅ | ✅ | ✅ |
+| A listing that scrolls without end (`Listing.infiniteScrolling()`; .NET `[InfiniteScrolling]`, Python `infinite_scrolling()`, TypeScript `infiniteScrolling()`, Rust `ListLook { infinite_scrolling }`), and one that waits for the query (`searchesOnOpening()` false; .NET `[SearchFirst]`, Python `searches_on_opening()`, TypeScript `searchesOnOpening()`, Rust `ListLook { waits_for_search }`) | ✅ | ✅ | ✅ |
+| A component held by a field is hidden by its rule (`@Hidden("…")` → the `CustomField` carries the field's name) | ✅ | ✅ | ✅ |
+| `Code` viewer and its line action (`lineActionId`; case `code`; also in the TypeScript and Rust servers) | ✅ | ✅ | ✅ |
+| A Kanban column's `limit` (case `kanban-column-limit`) | ✅ | ✅ | ✅ |
 | `Anchor` (external links, `target` + rel=noopener) | ✅ | ✅ | ✅ |
 | Card menus (`@Menu(display = cards)` / `MenuGroup` / `menu_group`) | ✅ | ✅ | ✅ |
 | `ActionPanel` (categorised "I want to…" actions) | ✅ | ✅ | ✅ |
@@ -73,7 +77,7 @@ in the same change.
 | `@DragRows` → `CrudlDto.dragType` + `DropZone` | ✅ | ✅ | ✅ |
 | Row tones (`@RowStatus` → `CrudlDto.rowStatusField`) and listing export buttons on `AutoCrud` | ✅ | ✅ `[RowStatus]` + Export CSV / Excel / PDF (`CsvExportable`/`ExcelExportable`/`PdfExportable` on `Crud<T>`, `Listing<F,R>` or any `ICrudExports` listing; built-in CSV writer, Excel / PDF through the app's `IListingExporter` services — no exporter, no button) | ✅ `RowStatus()` + Export CSV / Excel / PDF (`csv_exportable()` / `excel_exportable()` / `pdf_exportable()`; built-in CSV writer, Excel / PDF through the app's `ListingExporter` subclasses — no exporter, no button, as in Java) |
 | i18n, events (emit/subscribe), security scaffolding. `[SubscribeTo]` / `@subscribe_to` carry the scopes (`source`/`from`/`condition`, `DOCUMENT` by default) in both ports (conformance case `triggers`). A class-level read-only gate is in both ports (.NET `[ReadOnlyUnless]` on a class, Python `@read_only_unless(...)` as a class decorator — `test_class_read_only_unless.py`) | ✅ | ✅ | ✅ |
-| Application context selector (`@AppContext`) | ✅ | ✅ | ✅ |
+| Application context selector (`@AppContext`), with a `defaultValue` while the user has picked none (case `app-context-default`; .NET `[AppContext(DefaultValue = …)]`, Python `@app_context(default_value=…)`, TypeScript `@appContext(label, options, default)`, Rust `app_context(default_value = …)`) | ✅ | ✅ | ✅ |
 | App header actions (`AppActionsSupplier` → buttons + dropdown groups) | ✅ | ✅ | ✅ |
 | `@Audience` persona projection (audience app-context + projection filter) | ✅ | ✅ | ✅ |
 | Capture fields (`@Signature`, `@PhotoCapture`) | ✅ | ✅ | ✅ |

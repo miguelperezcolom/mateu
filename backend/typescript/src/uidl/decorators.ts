@@ -77,8 +77,10 @@ export function mobileApp(options: import("../core/mobileManifest.js").MobileApp
   return marker({ mobileApp: options });
 }
 
-/** A header context selector of an app (`@AppContext`): options = an enum or what the method returns. */
-export const appContext = (label?: string, options?: EnumLike): AnyDecorator => marker({ appContext: { label, enum: options } });
+/** A header context selector of an app (`@AppContext`): options = an enum or what the method returns.
+ *  `defaultValue` is the option taken while the user has picked none; without one the selector starts empty. */
+export const appContext = (label?: string, options?: EnumLike, defaultValue?: string): AnyDecorator =>
+  marker({ appContext: { label, enum: options, defaultValue } });
 
 export const title = (value: string): AnyDecorator => marker({ title: value });
 /** The browser-tab title (`pageTitle` + the SetWindowTitle command), not the heading. */

@@ -168,7 +168,7 @@ export class AppMapper {
   contextSelectors(cls: Function): Json[] {
     const out: Json[] = [];
     for (const m of this.mapper.offeredWith(cls, "appContext")) {
-      const marker = m.markers["appContext"] as { label?: string; enum?: EnumLike };
+      const marker = m.markers["appContext"] as { label?: string; enum?: EnumLike; defaultValue?: string };
       const label = marker.label ? this.mapper.T(marker.label) : humanize(m.name);
       let options: Json[] = [];
       if (marker.enum) options = enumMembers(marker.enum).map((e) => ({ value: e.name, label: humanizeConstant(e.name) }));
@@ -180,7 +180,7 @@ export class AppMapper {
           options = [];
         }
       }
-      out.push({ fieldName: m.name, label, options });
+      out.push(stripUndefined({ fieldName: m.name, label, options, defaultValue: marker.defaultValue || undefined }));
     }
     return out;
   }

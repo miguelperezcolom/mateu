@@ -120,6 +120,30 @@ export interface StatusItem {
 }
 export const StatusList = fluent<ComponentProps & { items?: StatusItem[] }>("StatusList");
 
+/** A piece of code as it is written: monospaced, in colour, with a Copy button; a `${…}` in it is code. With
+ *  `before` it shows what changed from that text to `code`; with `lineActionId` each line's number runs that action
+ *  with `_line` (and, in a difference, `_side`). `firstLine` numbers the first line (0 reads as 1). Experimental. */
+export const Code = fluent<ComponentProps & { code?: string; language?: string; fileName?: string; before?: string; lineNumbers?: boolean; firstLine?: number; wrapLines?: boolean; lineActionId?: string }>("Code");
+
+export interface KanbanCard {
+  id?: string;
+  title?: string;
+  description?: string;
+  badge?: string;
+  color?: string;
+  actionId?: string;
+}
+/** One column of a {@link Kanban}; `limit` is how many cards it should hold (the header says `3/5`). */
+export interface KanbanColumn {
+  id?: string;
+  title?: string;
+  color?: string;
+  cards?: KanbanCard[];
+  limit?: number;
+}
+/** A kanban board: columns of cards; with a `moveActionId` its cards move. */
+export const Kanban = fluent<ComponentProps & { columns?: KanbanColumn[]; moveActionId?: string; columnField?: string; card?: KanbanCard; cardColors?: Record<string, string>; cardRoute?: string; orderField?: string; rowsSource?: object }>("Kanban");
+
 /** An action of an {@link ActionPanel}: populated marks one with data behind it (listed first and
  *  emphasised); a count greater than zero implies it and is shown next to the label. */
 export interface ActionPanelItem {

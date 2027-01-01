@@ -157,6 +157,11 @@ class Crud(Generic[T]):
         ``Listing.bulkBar()``). Experimental."""
         return False
 
+    def infinite_scrolling(self) -> bool:
+        """Bring the next page as the user reaches the end of the rows, instead of a pager (Java's
+        ``Listing.infiniteScrolling()``). False by default. Experimental."""
+        return False
+
     def grid_layouts(self) -> list[str]:
         """The layouts the USER may switch the results between — ``"table"``, ``"list"``,
         ``"cards"``, ``"masterDetail"`` — the first one being the default; empty (the default) or
@@ -464,6 +469,17 @@ class Listing(Generic[R]):
         while some are selected ("3 selected · [actions] · Clear selection") instead of in the
         toolbar. False by default (Java's ``Listing.bulkBar()``). Experimental."""
         return False
+
+    def infinite_scrolling(self) -> bool:
+        """Bring the next page when the user reaches the end of the rows, instead of a pager: for a list that is
+        read on and on (a mailbox, a feed). ``search`` is called page by page either way. False by default (Java's
+        ``Listing.infiniteScrolling()``). Experimental."""
+        return False
+
+    def searches_on_opening(self) -> bool:
+        """Whether the listing runs its search as soon as it opens. A search-first listing answers False: it opens
+        empty and waits for the query (Java's ``Listing.searchesOnOpening()``)."""
+        return True
 
 
 class Filterable(Generic[F]):

@@ -62,6 +62,7 @@ from .basic import (  # noqa: F401
     BreadcrumbRecord,
     ProgressBarMetadata,
     SeparatorMetadata,
+    CodeMetadata,
     MarkdownMetadata,
     ImageMetadata,
     BadgeMetadata,

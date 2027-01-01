@@ -257,7 +257,7 @@ impl Served<'_> {
             "groupActions": said_by_groups(&drawing, meta),
             "rowsSource": meta.rest_listing.as_ref().map(|r| for_the_client(r.call().wire("GET"))),
             "rowRoute": meta.rest_listing.as_ref().and_then(|r| said(r.row_route.as_deref())),
-            "bulkBar": on(look.bulk_bar), "gridLayout": layout, "gridLayouts": layouts, "groupBy": group.map(|g| g.id),
+            "bulkBar": on(look.bulk_bar), "infiniteScrolling": on(look.infinite_scrolling), "gridLayout": layout, "gridLayouts": layouts, "groupBy": group.map(|g| g.id),
             "groupDisplay": span.map(|_| "span"), "groupColumns": span_columns,
             "rowStatusField": row.fields.iter().find(|f| f.row_status && access::may_read(drawing.who(), f)).map(|f| f.id),
             "rowToneWhen": tones(&row.tone_when), "compact": compact, "pageSize": self.page_size(&look).unwrap_or(10),
@@ -289,8 +289,11 @@ impl Served<'_> {
             }
         };
         // The browser reads the rows of another server by itself: a search here would put none in their place.
-        let mut triggers =
-            if hero.is_none() && meta.rest_listing.is_none() { vec![json!({"type": "OnLoad", "actionId": "search", "times": 1})] } else { vec![] };
+        let mut triggers = if hero.is_none() && meta.rest_listing.is_none() && !look.waits_for_search {
+            vec![json!({"type": "OnLoad", "actionId": "search", "times": 1})]
+        } else {
+            vec![]
+        };
         if self.edits_in_drawer() {
             // The drawer closes saying it: only then the list has it to search again.
             triggers.push(json!({"type": "OnCustomEvent", "eventName": SAVED_IN_DRAWER, "actionId": "search", "source": "DOCUMENT"}));

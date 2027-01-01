@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, posix, relative, resolve, sep } from "node:path";
 import { kindOfUnreadable, readSpec } from "./unreadable.js";
-import { client, meta, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
+import { client, meta, stripUndefined, type ComponentDto, type Json, codeMembers } from "../dtos/build.js";
 import type { TranslationRegistry } from "./translations.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import type { Mapper } from "./mapper/mapper.js";
@@ -1088,6 +1088,8 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
         }),
         envelope,
       );
+    case "Code":
+      return client(md("Code", codeMembers(props)), envelope);
     case "Text":
       return client(md("Text", { ...props, text: props["text"] === undefined || props["text"] === null ? props["text"] : String(props["text"]), container: props["container"] ?? "div" }), envelope);
     case "__Button":

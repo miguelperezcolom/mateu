@@ -103,6 +103,7 @@ export interface AnchorDto {
 }
 
 export interface AppContextSelectorDto {
+  defaultValue?: unknown;
   fieldName?: string;
   label?: string;
   options?: Array<OptionDto>;
@@ -477,6 +478,18 @@ export interface ClientSideComponentDto {
   style?: string;
 }
 
+export interface CodeDto {
+  type: "Code";
+  before?: string;
+  code?: string;
+  fileName?: string;
+  firstLine?: number;
+  language?: string;
+  lineActionId?: string;
+  lineNumbers?: boolean;
+  wrapLines?: boolean;
+}
+
 export interface CommentDto {
   author?: string;
   avatar?: string;
@@ -512,7 +525,7 @@ export interface ComponentEntryDto {
 }
 
 /** Polymorphic: discriminated by 'type'. */
-export type ComponentMetadataDto = AccordionLayoutDto | AccordionPanelDto | ActionPanelDto | AddOnPickerDto | AnchorDto | AppDto | AvatarDto | AvatarGroupDto | BadgeDto | BoardLayoutDto | BoardLayoutItemDto | BoardLayoutRowDto | BpmnDto | BreadcrumbsDto | BulletedListDto | ButtonDto | CalendarDto | CalloutCardDto | CardDto | CarouselLayoutDto | ChartDto | ChatDto | ChecklistDto | CommentThreadDto | ComparisonCardDto | ConfirmDialogDto | ContainerDto | ContentLayoutDto | ContextMenuDto | CookieConsentDto | CrudlDto | CustomComponentDto | CustomFieldDto | DashboardLayoutDto | DashboardPanelDto | DetailsDto | DialogDto | DirectoryDto | DivDto | DrawerDto | DropZoneDto | ElementDto | EmptyStateDto | EntityHeaderDto | FaqDto | FeatureGridDto | FileListDto | FoldoutLayoutDto | FormDto | FormEditorDto | FormFieldDto | FormItemDto | FormLayoutDto | FormRowDto | FormSectionDto | FormSubSectionDto | FullWidthDto | FunnelDto | GanttDto | GridDto | GridColumnDto | GridGroupColumnDto | HeatmapDto | HeroSectionDto | HorizontalLayoutDto | IconDto | ImageDto | KanbanDto | LedgerDto | MapDto | MarkdownDto | MasterDetailLayoutDto | MatrixGridDto | MenuBarDto | MessageInputDto | MessageListDto | MeterDto | MetricCardDto | MicroFrontendDto | NotFoundDto | NoticeDto | NotificationDto | OfferCardDto | OrgChartDto | PageDto | PaymentPickerDto | PlanningBoardDto | PopoverDto | PricingTableDto | ProcessMonitorDto | ProgressBarDto | ProgressStepsDto | RecordMergeDto | ResourceGridDto | ResponsiveGridDto | ScoreboardDto | ScrollerDto | SeparatorDto | SkeletonDto | SplitLayoutDto | StatDto | StatusListDto | TabDto | TabLayoutDto | TaskProgressDto | TaskQueueDto | TestimonialsDto | TextDto | TimelineDto | TooltipDto | TrendChartDto | VerticalLayoutDto | VirtualListDto | WorkflowDto;
+export type ComponentMetadataDto = AccordionLayoutDto | AccordionPanelDto | ActionPanelDto | AddOnPickerDto | AnchorDto | AppDto | AvatarDto | AvatarGroupDto | BadgeDto | BoardLayoutDto | BoardLayoutItemDto | BoardLayoutRowDto | BpmnDto | BreadcrumbsDto | BulletedListDto | ButtonDto | CalendarDto | CalloutCardDto | CardDto | CarouselLayoutDto | ChartDto | ChatDto | ChecklistDto | CodeDto | CommentThreadDto | ComparisonCardDto | ConfirmDialogDto | ContainerDto | ContentLayoutDto | ContextMenuDto | CookieConsentDto | CrudlDto | CustomComponentDto | CustomFieldDto | DashboardLayoutDto | DashboardPanelDto | DetailsDto | DialogDto | DirectoryDto | DivDto | DrawerDto | DropZoneDto | ElementDto | EmptyStateDto | EntityHeaderDto | FaqDto | FeatureGridDto | FileListDto | FoldoutLayoutDto | FormDto | FormEditorDto | FormFieldDto | FormItemDto | FormLayoutDto | FormRowDto | FormSectionDto | FormSubSectionDto | FullWidthDto | FunnelDto | GanttDto | GridDto | GridColumnDto | GridGroupColumnDto | HeatmapDto | HeroSectionDto | HorizontalLayoutDto | IconDto | ImageDto | KanbanDto | LedgerDto | MapDto | MarkdownDto | MasterDetailLayoutDto | MatrixGridDto | MenuBarDto | MessageInputDto | MessageListDto | MeterDto | MetricCardDto | MicroFrontendDto | NotFoundDto | NoticeDto | NotificationDto | OfferCardDto | OrgChartDto | PageDto | PaymentPickerDto | PlanningBoardDto | PopoverDto | PricingTableDto | ProcessMonitorDto | ProgressBarDto | ProgressStepsDto | RecordMergeDto | ResourceGridDto | ResponsiveGridDto | ScoreboardDto | ScrollerDto | SeparatorDto | SkeletonDto | SplitLayoutDto | StatDto | StatusListDto | TabDto | TabLayoutDto | TaskProgressDto | TaskQueueDto | TestimonialsDto | TextDto | TimelineDto | TooltipDto | TrendChartDto | VerticalLayoutDto | VirtualListDto | WorkflowDto;
 
 export interface ConfirmDialogDto {
   type: "ConfirmDialog";
@@ -1167,6 +1180,7 @@ export interface KanbanColumnDto {
   cards?: Array<KanbanCardDto>;
   color?: string;
   id?: string;
+  limit?: number;
   title?: string;
 }
 

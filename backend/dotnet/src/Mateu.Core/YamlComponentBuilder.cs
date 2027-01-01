@@ -417,6 +417,14 @@ internal static class YamlComponentBuilder
                 FullWidth = Bool(map, "fullWidth"),
             },
             // a C# member cannot share its record's name: the `markdown` key is MarkdownText
+            // a C# member cannot share its record's name: the `code` key is CodeText
+            "Code" => new Code
+            {
+                CodeText = Str(map, "code") ?? "", Language = Str(map, "language"), FileName = Str(map, "fileName"),
+                Before = Str(map, "before"), LineNumbers = Bool(map, "lineNumbers"), WrapLines = Bool(map, "wrapLines"),
+                FirstLine = int.TryParse(Str(map, "firstLine"), out var first) ? first : 0,
+                LineActionId = Str(map, "lineActionId"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+            },
             "Markdown" => new Markdown { MarkdownText = Str(map, "markdown") ?? "", Style = Str(map, "style"), CssClasses = Str(map, "cssClasses") },
             "Form" => BuildForm(map, partials, chain),
             // A reference to a named business component (components.yaml / [BusinessComponent]).

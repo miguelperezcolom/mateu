@@ -263,6 +263,7 @@ class CrudMapperMixin(MixinBase):
                 rows_selection_enabled=True,
                 # Crud.bulk_bar(): the selection actions in a bulk bar (Java's CrudlDto.bulkBar)
                 bulk_bar=_bulk_bar(instance if instance is not None else cls),
+                infinite_scrolling=_asks(instance if instance is not None else cls, "infinite_scrolling"),
                 # Crud.grid_layouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
                 grid_layout=grid_layouts.default_of(
                     grid_layouts.grid_layout_of(instance if instance is not None else cls),
@@ -690,6 +691,8 @@ class CrudMapperMixin(MixinBase):
                              a.rows_selected_required for a in bulk_actions),
                          # Listing.bulk_bar(): the selection actions in a bulk bar
                          bulk_bar=_bulk_bar(cls),
+                         # Listing.infinite_scrolling(): the next page at the end of the rows
+                         infinite_scrolling=_asks(cls, "infinite_scrolling"),
                          filters=listing_filters,
                          grid_layout=grid_layouts.default_of(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
                          grid_layouts=grid_layouts.offered(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
@@ -774,6 +777,7 @@ class CrudMapperMixin(MixinBase):
             # none in their place (Java's TriggerMapper).
             triggers=(
                 [] if smart_search or hero is not None or self._rest_listing(cls) is not None
+                or not _asks(cls, "searches_on_opening", True)
                 else [Trigger(type="OnLoad", action_id="search", times=1)]
             ) + self.events_of(cls)[0],
             page_width=getattr(cls, "__mateu_page_width__", None),
@@ -1411,16 +1415,21 @@ def declared_toc(*classes) -> bool | None:
 
 
 def _bulk_bar(target) -> bool:
-    """``bulk_bar()`` of a listing or crud (an instance, else a fresh one of the class); False
-    when it does not answer True."""
+    """``bulk_bar()`` of a listing or crud."""
+    return _asks(target, "bulk_bar")
+
+
+def _asks(target, name: str, default: bool = False) -> bool:
+    """What a yes/no method of a listing or crud answers (an instance, else a fresh one of the class);
+    ``default`` when it has none, cannot be built or fails."""
     obj = target
     if isinstance(target, type):
         try:
             obj = target()
-        except Exception:  # noqa: BLE001 — a class that cannot be built asks for no bulk bar
-            return False
-    ask = getattr(obj, "bulk_bar", None)
+        except Exception:  # noqa: BLE001 — a class that cannot be built asks for nothing
+            return default
+    ask = getattr(obj, name, None)
     try:
-        return bool(ask()) if callable(ask) else False
+        return bool(ask()) if callable(ask) else default
     except Exception:  # noqa: BLE001
-        return False
+        return default

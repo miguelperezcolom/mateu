@@ -173,7 +173,12 @@ impl Drawing<'_> {
         }
         if matches!(field.kind, Kind::Component) {
             let content = self.map_component(page.field(field.id)?.component()?);
-            return Some(Node::new("CustomField", json!({"content": content, "colspan": field.colspan.unwrap_or(1)})).id(field.id).done());
+            return Some(
+                Node::new("CustomField", json!({"content": content, "colspan": field.colspan.unwrap_or(1)}))
+                    // The field's name when a rule of the view can hide it, which is what the rule says.
+                    .id(if field.hidden_when().is_some() { field.id } else { "fieldId" })
+                    .done(),
+            );
         }
         if let Some(text) = &field.text_field {
             let props = json!({

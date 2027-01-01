@@ -33,6 +33,10 @@ public sealed class TitleAttribute(string value) : Attribute
 public sealed class AppContextAttribute(string label = "") : Attribute
 {
     public string Label { get; } = label;
+
+    /// <summary>The option taken while the user has picked none: an enum member's name, or one of the options'
+    /// values. None: the selector starts empty.</summary>
+    public string DefaultValue { get; set; } = "";
 }
 
 /// <summary>Signature capture on a string property: a drawing canvas whose accepted strokes land

@@ -134,6 +134,7 @@ from mateu_ui.dtos import (
     ScoreboardMetadata,
     SeparatorMetadata,
     MarkdownMetadata,
+    CodeMetadata,
     ImageMetadata,
     BadgeMetadata,
     AvatarMetadata,
@@ -404,6 +405,7 @@ class ComponentMapperMixin(MixinBase):
                     id=col.id,
                     title=col.title,
                     color=col.color,
+                    limit=col.limit,
                     cards=[
                         KanbanCardRecord(
                             id=card.id,
@@ -1083,6 +1085,12 @@ class ComponentMapperMixin(MixinBase):
             )
         if isinstance(c, fluent.Separator):
             return self._fluent_client(SeparatorMetadata(), c)
+        if isinstance(c, fluent.Code):
+            return self._fluent_client(CodeMetadata(
+                code=c.code or "", language=c.language, file_name=c.file_name, before=c.before,
+                line_numbers=c.line_numbers, first_line=c.first_line if c.first_line > 1 else None,
+                wrap_lines=c.wrap_lines, line_action_id=c.line_action_id,
+            ), c)
         if isinstance(c, fluent.Markdown):
             return self._fluent_client(MarkdownMetadata(markdown=c.markdown), c)
         if isinstance(c, fluent.Image):

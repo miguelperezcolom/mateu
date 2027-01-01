@@ -90,6 +90,7 @@ Mateu.Uidl.Checklist
 Mateu.Uidl.ChecklistItem
 Mateu.Uidl.Chip
 Mateu.Uidl.CloseOverlay
+Mateu.Uidl.Code
 Mateu.Uidl.CollectionDetailPage
 Mateu.Uidl.CollectionDetail`1
 Mateu.Uidl.ColorScheme
@@ -368,6 +369,7 @@ Mateu.Uidl.Image
 Mateu.Uidl.ImportWizard`1
 Mateu.Uidl.IncomingFile
 Mateu.Uidl.IncomingRequest
+Mateu.Uidl.InfiniteScrollingAttribute
 Mateu.Uidl.InlineAttribute
 Mateu.Uidl.InlineEditingAttribute
 Mateu.Uidl.ItemOverview
@@ -567,6 +569,7 @@ Mateu.Uidl.RunAction
 Mateu.Uidl.SavedListingView
 Mateu.Uidl.Scoreboard
 Mateu.Uidl.Scroller
+Mateu.Uidl.SearchFirstAttribute
 Mateu.Uidl.SearchRequest
 Mateu.Uidl.SearchRequestExtensions
 Mateu.Uidl.SearchableAttribute

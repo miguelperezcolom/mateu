@@ -60,7 +60,7 @@ internal static class ComponentMapper
 
         Kanban k => Dto(k, new KanbanMetadataDto(k.Columns.Select(col => new KanbanColumnDto(
             col.Id, col.Title, col.Color, col.Cards.Select(c => new KanbanCardDto(
-                c.Id, c.Title, c.Description, c.Badge, c.Color, c.ActionId)).ToList())).ToList())
+                c.Id, c.Title, c.Description, c.Badge, c.Color, c.ActionId)).ToList()) { Limit = col.Limit }).ToList())
         {
             MoveActionId = k.MoveActionId,
             RowsSource = k.RowsSource is null ? null : MateuCatalogs.ToDto(k.RowsSource),
@@ -248,6 +248,16 @@ internal static class ComponentMapper
 
         Separator sep => Dto(sep, new SeparatorMetadataDto()),
         Markdown md => Dto(md, new MarkdownMetadataDto(md.MarkdownText)),
+        Code code => Dto(code, new CodeMetadataDto(code.CodeText ?? "")
+        {
+            Language = code.Language,
+            FileName = code.FileName,
+            Before = code.Before,
+            LineNumbers = code.LineNumbers,
+            FirstLine = code.FirstLine > 1 ? code.FirstLine : null,
+            WrapLines = code.WrapLines,
+            LineActionId = code.LineActionId,
+        }),
         Image img => Dto(img, new ImageMetadataDto(img.Src) { Alt = img.Alt }),
         Badge bd => Dto(bd, new BadgeMetadataDto(bd.Text)
         {

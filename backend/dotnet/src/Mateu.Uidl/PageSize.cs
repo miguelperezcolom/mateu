@@ -42,3 +42,14 @@ public enum ColorScheme
 /// bar, since 3.0.23).</summary>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class BulkBarAttribute : Attribute;
+
+/// <summary>A listing that brings the next page when the user reaches the end of the rows, instead of a pager: for a
+/// list that is read on and on (a mailbox, a feed). Search is called page by page either way. (Java's
+/// <c>Listing.infiniteScrolling()</c>.) Experimental.</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class InfiniteScrollingAttribute : Attribute;
+
+/// <summary>A search-first listing: it opens empty and searches when the user asks, not as it opens. (Java's
+/// <c>Listing.searchesOnOpening()</c> answering false.)</summary>
+[AttributeUsage(AttributeTargets.Class)]
+public sealed class SearchFirstAttribute : Attribute;

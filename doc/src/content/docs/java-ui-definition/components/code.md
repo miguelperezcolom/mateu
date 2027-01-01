@@ -83,4 +83,4 @@ snippet in it, [`Markdown`](/java-ui-definition/components/markdown/) is enough.
 with the `textarea` or `html` [stereotypes](/java-ui-definition/annotations/field-types/).
 
 Very long texts are shown without colours (over 500,000 characters), and two versions with thousands of
-different lines are shown as replaced. Java with the Vaadin renderer for now.
+different lines are shown as replaced. The Vaadin renderer for now.

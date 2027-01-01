@@ -33,7 +33,7 @@ import {
 } from "../subresources.js";
 import { routedTabKey, shows } from "../routedTabs.js";
 import { HOST_SAVE_MARKER, isLazyTab, LEVEL_MARKER, participatesInHostSave } from "../recordEditing.js";
-import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
+import { client, meta, newId, stripUndefined, type ComponentDto, type Json, codeMembers } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
 import { Button, Component, HorizontalLayout } from "../../uidl/components.js";
 import { supplier } from "../../uidl/suppliers.js";
@@ -846,7 +846,8 @@ export class Mapper {
     if (typeof value === "function") value = (value as () => unknown).call(instance);
     if (value === null || value === undefined) return null;
     return client(meta("CustomField", { content: this.mapComponent(value as Component), colspan: f.marker<number>("colspan") ?? 1 }), {
-      id: f.name,
+      // the field's name when a rule of the view can hide it (`@hidden("…")`), which is what the rule says
+      id: typeof f.marker("hidden") === "string" ? f.name : "fieldId",
     });
   }
 
@@ -898,6 +899,20 @@ export class Mapper {
   }
 
   // ── Layout ────────────────────────────────────────────────────────────────────────────────
+
+  /** The components of a view that holds nothing else: every field a component, with no marker of its own. Null
+   *  when the view has any data, so it is a form. */
+  bareComponents(cls: Function, instance: object): ComponentDto[] | null {
+    const fields = viewFields(cls);
+    if (!fields.length || !fields.every((f) => f.type.kind === "component" && Object.keys(f.markers).length === 0)) return null;
+    const out: ComponentDto[] = [];
+    for (const f of fields) {
+      let value = this.permitted(f) ? (instance as Json)[f.name] : undefined;
+      if (typeof value === "function") value = (value as () => unknown).call(instance);
+      if (value) out.push(this.mapComponent(value as Component));
+    }
+    return out;
+  }
 
   formCards(cls: Function, instance: object, readOnly = false, columnWidth?: string): ComponentDto[] {
     // the record shown read-only by a page that asked for it (a crud's view page, an editable view
@@ -1712,6 +1727,8 @@ export class Mapper {
       }
       case "TaskQueue":
         return { metadata: meta("TaskQueue", props), children };
+      case "Code":
+        return { metadata: meta("Code", codeMembers(props)), children };
       case "Badge":
         // an unset colour is "normal", as Java's Badge.color() answers (and as the header badges
         // already send — the page-suppliers corpus case)

@@ -161,6 +161,13 @@ _MAX_NESTED_FORM_DEPTH = 6
 _PLAIN = (date, datetime, time, Decimal, UUID, Any)
 
 
+def _ruled_id(f) -> str:
+    """The id of a component holder: the field's name when a rule of the view can hide it (``Hidden("…")``),
+    which is what the rule says (Java's ReflectionFormFieldMapper.ruledId). Without one no rule names it."""
+    hidden = f.marker(Hidden)
+    return camel_case(f.name) if hidden is not None and hidden.value else "fieldId"
+
+
 class FieldMapperMixin(MixinBase):
     def field_actions(self, cls, only=None) -> list[Action]:
         """The actions a view's FIELDS declare, in Java's ``FieldActionCollector`` order: the
@@ -806,7 +813,7 @@ class FieldMapperMixin(MixinBase):
                     content=self.map_adapted(value, adapter, ""),
                     colspan=f.marker(Colspan).value if f.has(Colspan) else 1,
                 ),
-                id="fieldId",
+                id=_ruled_id(f),
                 children=[],
                 style="width: 100%;",
             )
@@ -832,7 +839,7 @@ class FieldMapperMixin(MixinBase):
             metadata=CustomFieldMetadata(
                 label=label, content=content, colspan=f.marker(Colspan).value if f.has(Colspan) else 1
             ),
-            id="fieldId",
+            id=_ruled_id(f),
             children=[],
             style=getattr(value, "style", None),
         )

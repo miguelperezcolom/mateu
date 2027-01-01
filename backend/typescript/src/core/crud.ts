@@ -542,6 +542,7 @@ export class CrudMapper {
         compact: compact || undefined,
         rowsSelectionEnabled: true,
         bulkBar: instance.bulkBar() === true || undefined,
+        infiniteScrolling: instance.infiniteScrolling() === true || undefined,
         dragType: classMarker<string>(cls, "dragRows"),
         groupActions: this.groupButtons(cls),
         // CrudBase.gridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
@@ -654,6 +655,7 @@ export class CrudMapper {
         dragType: classMarker<string>(cls, "dragRows"),
         groupActions: this.groupButtons(cls),
         bulkBar: instance.bulkBar() === true || undefined,
+        infiniteScrolling: instance.infiniteScrolling() === true || undefined,
         filters: listingFilters,
         gridLayout: defaultGridLayout(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
         gridLayouts: offeredGridLayouts(lt.options.gridLayout ?? instance.gridLayout(), lt.options.gridLayouts ?? instance.gridLayouts()),
@@ -695,7 +697,7 @@ export class CrudMapper {
       initialData: {},
       actions,
       // the browser reads a @restListing's rows by itself: a search would put none in their place (Java's TriggerMapper)
-      triggers: [...(hero || smartSearch || restRows ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...(listingDrawer(cls) ? [savedInDrawerTrigger] : []), ...this.mapper.eventsOf(cls).triggers],
+      triggers: [...(hero || smartSearch || restRows || instance.searchesOnOpening() === false ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...(listingDrawer(cls) ? [savedInDrawerTrigger] : []), ...this.mapper.eventsOf(cls).triggers],
       pageWidth: classMarker<string>(cls, "pageWidth"),
       pageType: pageTypeOf(cls),
       style: bridged ? FULL_WIDTH : undefined,

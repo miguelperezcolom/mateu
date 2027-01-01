@@ -202,6 +202,8 @@ public sealed record AppContextSelector(string FieldName, string? Label = null, 
 {
     /// <summary>Where the picker fetches its options from instead.</summary>
     public RestDataSource? OptionsSource { get; init; }
+    /// <summary>The option taken while the user has picked none.</summary>
+    public string? DefaultValue { get; init; }
 }
 
 /// <summary>An app-wide keyboard shortcut declared by a code <c>AppShell</c> — the twin of
