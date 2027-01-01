@@ -107,13 +107,13 @@ def wire(increment):
 
 def test_record_page_draws_and_runs_the_details_buttons():
     page = wire(run(Items, "/c2-items/7"))
-    assert '"actionId":"save"' in page and '"actionId":"action-on-view-approve"' in page
-    assert "saved Ann" in wire(run(Items, "/c2-items/7", "save", component_state={"name": "forged"}))
+    assert '"actionId":"action-on-view-save"' in page and '"actionId":"action-on-view-approve"' in page
+    assert "saved Ann" in wire(run(Items, "/c2-items/7", "action-on-view-save", component_state={"name": "forged"}))
     assert "approved 7" in wire(run(Items, "/c2-items/7", "action-on-view-approve"))
 
 
 def test_record_page_runs_only_the_declared_actions():
-    for action in ("secret", "action-on-view-secret", "action-on-view-save", "approve"):
+    for action in ("secret", "action-on-view-secret", "approve"):
         with pytest.raises(MateuForbiddenException):
             run(Items, "/c2-items/7", action)
 

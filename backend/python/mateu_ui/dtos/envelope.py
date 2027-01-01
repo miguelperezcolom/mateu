@@ -33,6 +33,12 @@ class UICommand(Wire):
         return UICommand(target_component_id="ux_main", type="CloseModal", data=data)
 
     @staticmethod
+    def focus(target_id: str) -> "UICommand":
+        """Moves the focus to a field (its id: ``"amount"``) or to any component with that id, and
+        brings it into view (EXPERIMENTAL; mirrors Java's UICommand.focus)."""
+        return UICommand(target_component_id="ux_main", type="Focus", data=target_id)
+
+    @staticmethod
     def announce(text: str) -> "UICommand":
         """Announces ``text`` to screen readers through the page's POLITE live region — tells a
         non-sighted user what happened when nothing on screen takes focus. Nothing is drawn

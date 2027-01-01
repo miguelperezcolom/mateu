@@ -8,7 +8,9 @@ from typing import (
     TYPE_CHECKING,
 )
 
-from pydantic import Field, field_serializer
+from pydantic import Field, field_serializer, model_serializer
+
+from pydantic.alias_generators import to_camel
 
 from .base import Wire
 
@@ -29,6 +31,11 @@ class FormFieldMetadata(Wire):
     label: str
     stereotype: str = "regular"
     tree_leaves_only: bool = False
+    #: A combobox whose options are suggestions (``AllowCustomValue()``).
+    allow_custom_value: bool = False
+    #: A list field whose rows are all there are / stay (``NotCreatable()`` / ``NotDeletable()``).
+    rows_not_creatable: bool = False
+    rows_not_deletable: bool = False
     required: bool = False
     read_only: bool = False
     colspan: int = 1
@@ -118,6 +125,16 @@ class FormFieldMetadata(Wire):
     #: is painted in (a read-only ``Status()`` field; Java's FormFieldDto.tones); None when it
     #: declares none. Experimental.
     tones: "dict[str, str] | None" = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_flags(self, handler):
+        """The opt-in flags are on the wire only when set (Java's NON_DEFAULT)."""
+        data = handler(self)
+        for name in ("allow_custom_value", "rows_not_creatable", "rows_not_deletable"):
+            if not getattr(self, name):
+                data.pop(name, None)
+                data.pop(to_camel(name), None)
+        return data
 
 
 class FieldActionRecord(Wire):

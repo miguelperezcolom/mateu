@@ -495,6 +495,24 @@ class TreeSelect:
 
 
 @dataclass(frozen=True)
+class AllowCustomValue:
+    """On a ``Stereotype("combobox")`` field: the options are suggestions, so what is typed is a
+    value too; on a ``list[str]`` each text confirmed with Enter is one more element. Mirrors
+    Java's ``@AllowCustomValue`` (EXPERIMENTAL)."""
+
+
+@dataclass(frozen=True)
+class NotCreatable:
+    """On a list field: the rows it came with are all there are (no "+", no row creation).
+    Mirrors Java's ``@NotCreatable`` on a field."""
+
+
+@dataclass(frozen=True)
+class NotDeletable:
+    """On a list field: its rows have no remove. Mirrors Java's ``@NotDeletable`` on a field."""
+
+
+@dataclass(frozen=True)
 class PlainText:
     """Renders the field as read-only plain text."""
 

@@ -525,7 +525,7 @@ class CrudMapperMixin(MixinBase):
         return display
 
     def bulk_toolbar(
-        self, cls, prefix: str, plain: bool = False
+        self, cls, prefix: str
     ) -> tuple[list[Button], list[Action]]:
         """The ``@list_toolbar_button`` methods of ``cls`` as listing toolbar buttons and their
         advertised actions (Java's ``ToolbarButtons.listToolbarButton`` / ``toolbarAction``):
@@ -533,11 +533,7 @@ class CrudMapperMixin(MixinBase):
         the renderer's default), ordered by its ``order`` (stable), and behaving as an
         ``@action_options`` on it declares — confirmation texts, transport knobs — with the
         placement's confirmation/selection flags OR-ed in. Methods the caller may not see are
-        left out (refused on invocation anyway).
-
-        ``plain`` (a listing with no interaction capability, Java's PageListingBuilder): an
-        unlabelled button is labelled with the bare method name, as Java does there — the crud's
-        and a bridged listing's are humanised and translated (Java's FieldMetadataExtractor)."""
+        left out (refused on invocation anyway). An unlabelled button reads as words."""
         from mateu_ui.uidl.method_decorators import ToolbarLook
 
         def look(fn) -> ToolbarLook:
@@ -555,10 +551,7 @@ class CrudMapperMixin(MixinBase):
             action_id = prefix + camel_case(name)
             style = getattr(fn, "__mateu_toolbar_style__", None)
             appearance = look(fn)
-            if plain:
-                label = marker.label if marker.label else camel_case(name)
-            else:
-                label = self.T(marker.label or humanize(name))
+            label = self.T(marker.label or humanize(name))
             buttons.append(Button(
                 label=label,
                 action_id=action_id,
@@ -661,7 +654,7 @@ class CrudMapperMixin(MixinBase):
         # (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         # the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
         bulk_buttons, bulk_actions = self.bulk_toolbar(
-            cls, "action-on-row-" if bridged else "", plain=not bridged)
+            cls, "action-on-row-" if bridged else "")
         toolbar = bulk_buttons + toolbar
         actions[1:1] = bulk_actions
         if uploaded_import.offered(self, cls):
@@ -692,7 +685,9 @@ class CrudMapperMixin(MixinBase):
                              searchable, listing_filters),
                          searchable=searchable,
                          can_edit=editable,
-                         rows_selection_enabled=deletable,
+                         # a bulk button works on the checked rows: it brings the boxes
+                         rows_selection_enabled=deletable or any(
+                             a.rows_selected_required for a in bulk_actions),
                          # Listing.bulk_bar(): the selection actions in a bulk bar
                          bulk_bar=_bulk_bar(cls),
                          filters=listing_filters,
@@ -902,7 +897,7 @@ class CrudMapperMixin(MixinBase):
                 save_and_next, cancel_label, record_actions,
             )
 
-    def record_buttons(self, element, entity) -> tuple[list, list, list]:
+    def record_buttons(self, element, entity, can_edit: bool = False) -> tuple[list, list, list]:
         """The ``@toolbar`` and ``@button`` methods of the record a Navigable listing shows, as Java's
         ViewToolbarBuilder and the page's button row draw them: (toolbar, buttons, actions)."""
         from mateu_ui.uidl.suppliers import DisabledSupplier, VisibilitySupplier
@@ -931,9 +926,12 @@ class CrudMapperMixin(MixinBase):
         for name, fn in methods_with(cls, "__mateu_button__"):
             if hasattr(fn, "__mateu_toolbar__") or getattr(fn, "__mateu_for_grid__", None) or not offered(name, fn):
                 continue
-            buttons.append(built(self.map_button(name, fn), name))
+            # with no edit form this page is the only one the button has: it runs on the record
+            action_id = camel_case(name) if can_edit else "action-on-view-" + camel_case(name)
+            buttons.append(built(
+                self.map_button(name, fn).model_copy(update={"action_id": action_id}), name))
             actions.append(with_action_options(
-                Action(id=camel_case(name), validation_required=False), cls, camel_case(name)))
+                Action(id=action_id, validation_required=False), cls, camel_case(name)))
         return toolbar, buttons, actions
 
     def _map_entity_form(
@@ -971,7 +969,7 @@ class CrudMapperMixin(MixinBase):
                     confirmation_required=marker.confirmation_required,
                 ), crud_type, camel_case(name))))
             if record_actions:
-                record_toolbar, record_footer, own_actions = self.record_buttons(element, entity)
+                record_toolbar, record_footer, own_actions = self.record_buttons(element, entity, can_edit)
                 toolbar += record_toolbar
                 view_actions += own_actions
             # @split_crud: the list stays beside the record — no way back to it to offer (Java's
@@ -1016,6 +1014,8 @@ class CrudMapperMixin(MixinBase):
                 title=title,
                 toolbar=toolbar,
                 buttons=record_footer,
+                # what the record declares for its page (BannerSupplier, @banner)
+                banners=self.banners(element, entity),
                 title_is_text=True if titled_by_data(element, entity) else None,
                 # the record's own @toc, else the crud's: @toc(False) on a record opened from a
                 # row turns its index off (Java's DeclaredPageMetadata, 3.0.22)

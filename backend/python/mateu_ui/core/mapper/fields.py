@@ -78,6 +78,9 @@ from mateu_ui.uidl import (
     Signature,
     Stereotype,
     TreeSelect,
+    AllowCustomValue,
+    NotCreatable,
+    NotDeletable,
     UseRadioButtons,
     Version,
 )
@@ -134,6 +137,14 @@ def is_list_field(f) -> bool:
     return f.type is list or get_origin(f.type) is list
 
 
+def rows_allow(f, suffix: str) -> bool:
+    """Whether a list field offers the row action of this suffix (``NotCreatable`` /
+    ``NotDeletable``, Java's RowsOfField)."""
+    if suffix in ("_add", "_create", "_create-and-stay"):
+        return not f.has(NotCreatable)
+    return suffix != "_remove" or not f.has(NotDeletable)
+
+
 def is_component_list(f) -> bool:
     """A list of UI components (``list[Badge]``, ``list[Component]``): display, never rows to
     edit — it answers no row-editing actions (Java's FieldActionCollector.isComponentList)."""
@@ -177,6 +188,8 @@ class FieldMapperMixin(MixinBase):
                     else ""
                 )
                 for suffix in LIST_FIELD_ACTION_SUFFIXES:
+                    if not rows_allow(f, suffix):
+                        continue
                     validating = suffix in _VALIDATING_SUFFIXES
                     add(
                         Action(
@@ -400,6 +413,8 @@ class FieldMapperMixin(MixinBase):
             columns=columns,
             item_id_path="_rowNumber",
             inline_editing=inline,
+            rows_not_creatable=not read_only and f.has(NotCreatable),
+            rows_not_deletable=not read_only and f.has(NotDeletable),
             # the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
             attributes=(
                 [PairRecord(key=row_editing.VALIDATIONS_ATTRIBUTE,
@@ -611,6 +626,7 @@ class FieldMapperMixin(MixinBase):
             multiline=multiline,
             options=options,
             tree_leaves_only=bool(getattr(f.marker(TreeSelect), "leaves_only", False)) if f.has(TreeSelect) else False,
+            allow_custom_value=f.has(AllowCustomValue),
             # An integer field shows the +/- step buttons; a textarea spans both columns (Java
             # parity). initialValue is NOT emitted per field — the values ride in initialData/state.
             step_buttons_visible=(t is int),
