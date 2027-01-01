@@ -160,8 +160,9 @@ Any other action may return an `ActionPanel` too (a toolbar button, a page actio
 same way, as a layer even when it says `inline`, its items dispatched as they are. In .NET (`return new ActionPanel { … }` from an
 `[Action]`/`[Button]` method), Python (`return fluent.ActionPanel(...)`) and TypeScript
 (`return new ActionPanel({ … })`) it works for those; per-row actions in row data (`ColumnAction`)
-exist in the Java backend only, so the row binding is Java's (the ports bind items the same way
-when a request carries `action-on-row-…` and `_clickedRow`).
+exist in the ports only for the rows of a list inside a form, not for the rows of a listing, and an
+`ActionPanel` row binding in a listing is Java's (the ports bind items the same way when a request
+carries `action-on-row-…` and `_clickedRow`).
 
 ### Counts on a plain row menu
 

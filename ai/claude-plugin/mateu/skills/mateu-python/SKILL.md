@@ -109,6 +109,18 @@ camelCased method name (`browse_products` ↔ `browseProducts`).
 - Mateu does not authenticate: set `request.state.mateu_identity` in your own middleware.
 - Use snake_case everywhere; markers are instances (`Required()`, not `Required`).
 
+## Also
+
+- Route parameters: `@ui("/hotels/:hotel_id/rooms")` fills `self.hotel_id` (the attribute of the same name).
+- Record page of a `Navigable` listing: the detail's `@toolbar` / `@button` methods are its buttons.
+- Row buttons in a form's list: a `move: ColumnAction` field of the row, `ColumnAction("move_line", "Move")`,
+  runs the form's `move_line(self, row)`.
+- `MatrixGrid` (rows × dates): `MatrixGrid(columns=…, sections=…, edit_action_id="save_cells")`; editable
+  cells send `_rowId`, `_columnId`, `_value`.
+- A record that does not exist: answer `None` from `view`, or `raise RecordNotFound(id)` — the not-found page.
+- Page width: `@page_width(PageWidth.FIXED | FULL_WIDTH | EDGE_TO_EDGE)`.
+- A wide field in a form: `Annotated[str, Colspan(2)]`.
+
 ## References (read on demand)
 
 - [views-and-actions.md](reference/views-and-actions.md) — markers, layout, validation, actions,
