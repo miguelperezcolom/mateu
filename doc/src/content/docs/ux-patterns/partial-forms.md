@@ -134,7 +134,7 @@ renderer behaves the same way: Vaadin through the same confirmation the navigati
 Redwood through Spectra's unsaved-changes banner.
 
 Leaving the **screen** while an overlay is open — the browser's Back or Forward, a menu entry, a
-link, a `NavigateTo` — asks *once* when the page **or** an open dialog/drawer holds unsaved changes.
+link, Cancel or Back — asks *once* when the page **or** an open dialog/drawer holds unsaved changes.
 Staying keeps everything as it was (the drawer and what was typed in it; after a Back or Forward the
 address is put back); leaving discards the changes and closes every open dialog and drawer before
 the new page loads. A navigation with nothing unsaved closes them too, so no drawer is left over

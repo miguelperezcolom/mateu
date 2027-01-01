@@ -206,6 +206,11 @@ public class MyForm {
 }
 ```
 
+An action that answers with a route (`return "/orders"`, `UICommand.navigateTo(…)`) leaves **without
+asking**: the server decided to leave, normally because it has just saved. So a button that only goes
+elsewhere would drop what was typed. Give that action an id the framework treats as leaving — `back`,
+`cancel` or one that starts with `cancel-` — and the question is asked before it runs.
+
 CRUD create and edit views activate dirty-state tracking automatically — no annotation needed on the orchestrator.
 
 ---

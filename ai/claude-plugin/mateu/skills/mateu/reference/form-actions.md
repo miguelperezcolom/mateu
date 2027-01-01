@@ -98,3 +98,7 @@ control instead of the `LongTask` dialog.
 Group fields with `@Section("Datos")`, `@Tab("…")`, `@Zones` (side-by-side
 columns), `@FoldedLayout`. Use `@Compact` (or `@Style(StyleConstants.COMPACT)`) for
 dense backoffice forms. `@Colspan(n)` / `@Weight(n)` tune field width.
+
+An action that returns a route leaves without the unsaved-changes question (the server is taken to have
+saved). For a button that only goes elsewhere on a `@ConfirmOnNavigationIfDirty` page, use the action id
+`back`, `cancel` or `cancel-…` (`@Action(id = "cancel-to-stay")`): those ask first.
