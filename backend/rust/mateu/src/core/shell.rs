@@ -62,13 +62,9 @@ impl Inbox<'_> {
     }
 }
 
+/// A moment as an entry of the inbox says it: in the server's local time, as Java says it.
 fn now() -> String {
-    said_as(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()))
-}
-
-/// A moment as an entry of the inbox says it: in UTC.
-fn said_as(seconds: u64) -> String {
-    moment(seconds)[..16].replace('T', " ")
+    chrono::Local::now().format("%Y-%m-%d %H:%M").to_string()
 }
 
 /// A moment in UTC, as in ISO 8601.
@@ -238,9 +234,14 @@ impl<'a> Exchange<'a> {
 mod tests {
     #[test]
     fn a_moment_is_said_in_utc() {
-        for (seconds, text) in [(0, "1970-01-01 00:00"), (951_782_400, "2000-02-29 00:00"), (1_798_588_740, "2026-12-29 23:59")] {
-            assert_eq!(super::said_as(seconds), text);
-        }
+        assert_eq!(super::moment(951_782_400), "2000-02-29T00:00:00Z");
         assert_eq!(super::moment(1_798_588_799), "2026-12-29T23:59:59Z");
+    }
+
+    #[test]
+    fn an_entry_of_the_inbox_says_the_local_time() {
+        let local = || chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
+        let (before, said, after) = (local(), super::now(), local());
+        assert!(said == before || said == after, "{said}");
     }
 }

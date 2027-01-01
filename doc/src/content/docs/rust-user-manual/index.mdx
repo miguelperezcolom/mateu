@@ -688,7 +688,7 @@ the actions its entries offer.
 A `Message` with `.persistence("inbox")` is kept for the signed-in user who gets it, and is in the bell in any of their
 sessions. An application with no notifications of its own shows them with `app("My app", inbox = true)`. They are kept
 in memory (the last 100 of each user); with several instances, or to keep them after a restart, give an
-`mateu::inbox::InboxStore` to `Mateu::new().inbox_store(…)`. Their time is in UTC.
+`mateu::inbox::InboxStore` to `Mateu::new().inbox_store(…)`. Their time is in the server's local time.
 
 They also reach the **phones** of the user, when the application says `os_notifications = true` and `Mateu` has a
 `mateu::push::Push`: `.push(Push::new(…))` with a `PushSender` of yours, or `.expo_push(true)`, which calls Expo's service
