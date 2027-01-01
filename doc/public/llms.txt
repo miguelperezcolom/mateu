@@ -72,7 +72,7 @@ Patterns, reference, quality:
 - Methods annotated with `@Button` or `@Toolbar` become buttons.
 - Bean validation (`@NotNull`, `@NotEmpty`, `@Min`, `@Max`) is enforced client-side and server-side automatically.
 - `HttpRequest` can be added to any method signature; Mateu injects it.
-- Action methods return: `void` (stay), `URI` (navigate), `Message` (toast), any Java object (open as view), `PageBanner` (show banner), `new State(this)` (update without navigating).
+- Action methods return: `void` (stay), `URI` (navigate), `Message` (toast), any Java object (open as view), `PageBanner` (show banner), `new State(this)` (new field values), `this` (draw the whole screen again).
 - CRUD: extend `AutoCrud<T>` (T a record implementing `Identifiable`) and override the one mandatory method, `store()`, returning a `CrudStore<T>` (findById, save, findAll, deleteAllById).
 - Custom listings: implement `Listing<Row>` (+ `Searchable`/`Filterable<F>` capabilities) and its `search(SearchRequest, HttpRequest)`.
 - Wizard: extend `Wizard`, declare `WizardStep` fields, annotate the final action with `@WizardCompletionAction`.

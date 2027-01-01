@@ -32,6 +32,6 @@ public @interface Status {
   /** Which raw values (their {@code toString()}) get which tone. */
   StatusMapping[] mappings();
 
-  /** The tone of a value no mapping matches. */
-  StatusType defaultStatus();
+  /** The tone of a value no mapping matches: none, unless said. */
+  StatusType defaultStatus() default StatusType.NONE;
 }

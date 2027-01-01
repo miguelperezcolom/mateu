@@ -401,7 +401,7 @@ describe('the double-submit guard', () => {
     it('a field changed while its action runs asks for it once more, with the last values', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'work-out' }], triggers: [{ type: TriggerType.OnValueChange, actionId: 'work-out' }] }), { adults: 1, child: 0 })
         const change = (fieldId: string, value: unknown) =>
-            el.valueChangedListener(new CustomEvent('value-changed', { detail: { fieldId, value } }))
+            (el.valueChangedListener as (e: Event) => void)(new CustomEvent('value-changed', { detail: { fieldId, value } }))
         change('adults', 2)
         change('child', 7)
         change('child', 8)

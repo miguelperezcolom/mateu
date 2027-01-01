@@ -33,7 +33,8 @@ Return one, or a `List.of(...)` of several, applied in one round-trip:
 |---|---|
 | `void` / `null` | stay on the current page, just re-render |
 | `new Message("…")`, `Message.success/warning/error("…")` | toast (an error toast stays until closed) |
-| `new State(this)` | re-hydrate and re-render the current view-model (no navigation) |
+| `new State(this)` | send the new field values to the screen (no navigation); component fields are not built again |
+| `this` | draw the whole screen again: also `Callable<Component>` fields, descriptions and read-only states |
 | `URI.create("/route")` | navigate to a route |
 | any Java object | open that object as a new view |
 | `PageBanner` / `List<PageBanner>` | show a banner on the current page |

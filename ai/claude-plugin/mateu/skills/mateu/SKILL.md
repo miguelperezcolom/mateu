@@ -90,13 +90,13 @@ An action returns what to do next, never pixels:
     repo.save(this);
     return List.of(
         new Message("Saved"),       // toast
-        new State(this)             // re-render the view with its new field values (no navigation)
+        new State(this)             // send the new field values (no navigation); `this` draws it all again
     );
 }
 ```
 
 Return values: `void`/`null` (stay), `new Message("…")` / `Message.error("…")` (toast),
-`new State(this)` (update without navigating), `URI.create("/path")` (navigate), **any Java
+`new State(this)` (new field values), `this` (draw the whole screen again, component fields included), `URI.create("/path")` (navigate), **any Java
 object** (open it as a view), `PageBanner`, `UICommand.…` (dispatch an event, close a modal…),
 or a `List.of(...)` of several in one round trip. There is no `Navigation` type.
 

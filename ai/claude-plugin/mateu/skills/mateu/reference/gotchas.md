@@ -67,6 +67,19 @@ Read this before generating; each line is a trap and its fix.
   and returning only a `Message` does **not** refresh the client — return
   `List.of(new Message("…"), new State(this))`. Same applies to `@OnRowSelected` handlers.
 
+- **`new State(this)` sends values; `this` draws the screen again.** A `Callable<Component>` or
+  `Component` field, a description or a read-only state that depends on what the action changed stays
+  as it was with `new State(this)`: return `this` (or `List.of(new Message("…"), this)`).
+
+- **A component tree of your own inside a `Drawer` / `Dialog` is passed as it is; a class with fields
+  (a form) goes in `new ModelViewComponent(new MyForm())`.**
+
+- **A `Navigable` listing opens its records at `<listing route>/:id`.** Don't give the detail page a
+  second `@UI` address of its own.
+
+- **`@KPI` goes to the page header, wherever the field is.** For a figure inside a form section use
+  `@PlainText`, or a `MetricCard`.
+
 - **Don't make a view model a bean.** A `@UI` class is instantiated fresh on every request
   (its `@Autowired`/`@Inject` fields are still injected). If you do register it as a bean
   (`@Component`/`@Service`, e.g. for constructor injection) it MUST be `@Scope("prototype")` —

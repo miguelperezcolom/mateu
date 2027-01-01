@@ -105,7 +105,7 @@ public class HelloForm {
 
 | Annotation | Use |
 |---|---|
-| `@KPI` | Render field as a KPI tile (dashboard numbers) |
+| `@KPI` | Key figure in the page header (the field leaves the form body) |
 | `@PlainText` | Render field as plain read-only text (no input chrome) |
 | `@Multiline` | Allow `@PlainText` field to wrap instead of truncate |
 | `@Stereotype(FieldStereotype.money)` | Format numeric field as currency amount (read-only/plain-text contexts) |
@@ -137,7 +137,8 @@ public class HelloForm {
 | `URI.create("/path")` | Navigate to URL |
 | `new Message("text")` | Toast notification |
 | Any Java object | Navigate to that object as a new view |
-| `new State(this)` | Push updated state to frontend (no navigation) |
+| `new State(this)` | Push new field values (no navigation; component fields are not built again) |
+| `this` | Draw the whole screen again, `Callable<Component>` fields included |
 | `Flux<?>` (or `LongTask.run(...)`) | Stream a sequence of updates over SSE — returning a `Flux` auto-enables `sse` |
 | `PageBanner` / `List<PageBanner>` | Show dynamic banner on current page (replaces existing) |
 | `PageBanners.append(banner)` | Append banner without replacing existing ones |

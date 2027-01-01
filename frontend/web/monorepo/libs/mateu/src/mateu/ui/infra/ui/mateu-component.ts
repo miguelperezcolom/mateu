@@ -2352,6 +2352,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 initiatorComponentId: detail.initiatorComponentId??serverSideComponent.id,
                 initiator: this,
                 background,
+                fromOnLoad: detail.fromOnLoad,
                 sse: action?.sse,
                 timeoutMillis: action?.timeoutMillis,
                 idempotent: action?.idempotent,

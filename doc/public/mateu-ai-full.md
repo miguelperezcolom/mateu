@@ -290,7 +290,7 @@ App-level: global FAB at `right: 1.5rem`. Page-level: scoped FAB at `right: 5.5r
 ## Display & field type annotations
 
 ### `@KPI`
-Renders a field as a KPI tile (large metric number for dashboards).
+Shows the field as a key figure in the PAGE HEADER; it leaves the form body, wherever it was declared. Inside a section use `@PlainText` or a `MetricCard`.
 
 ### `@PlainText`
 Renders a field as plain read-only text — no input borders, no background.
@@ -484,7 +484,8 @@ public class AccountForm implements RuleSupplier {
 | `new Message("text")` | Toast notification (bottom of screen) |
 | `Message.builder().text("...").build()` | Same, builder form |
 | Any Java object (form, listing, etc.) | Mateu navigates to that object as a new view |
-| `new State(this)` | Push updated field values to frontend without navigating |
+| `new State(this)` | Push updated field values to frontend without navigating (component fields are not built again) |
+| `this` | Draw the whole screen again, `Callable<Component>` fields included |
 | `PageBanner` | Show banner on current page (replaces previous action banners) |
 | `List<PageBanner>` | Same, multiple banners |
 | `PageBanners.replace(banner...)` | Explicit replace |

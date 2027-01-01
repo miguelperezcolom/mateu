@@ -214,6 +214,10 @@ public State validate() {
 }
 ```
 
+`new State(this)` sends the field values only. When the action changes something that is *built* from
+them — a `Callable<Component>` field, a description, whether a field is read-only — return `this`: the
+whole screen is drawn again.
+
 `State(this)` pushes the current ViewModel state back to the frontend, refreshing all form fields.
 
 ### Return a URI — navigate to a URL
