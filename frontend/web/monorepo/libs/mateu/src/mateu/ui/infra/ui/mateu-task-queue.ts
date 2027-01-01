@@ -51,8 +51,12 @@ export class MateuTaskQueue extends LitElement {
             font-size: var(--lumo-font-size-xs, .75rem); font-weight: 600;
             color: var(--lumo-primary-text-color, #1a73e8);
             background: none; border: 1px solid var(--lumo-contrast-20pct, rgba(0,0,0,.15));
-            border-radius: var(--lumo-border-radius-m, 8px); padding: .2rem .6rem;
+            border-radius: var(--lumo-border-radius-m, 8px); padding: .2rem .6rem; min-height: 1.75rem;
         }
+        .item-action:focus-visible, .pick:focus-visible {
+            outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: 2px;
+        }
+        .pick { display: flex; flex-direction: column; gap: .25rem; min-width: 0; border-radius: var(--lumo-border-radius-m, 8px); }
         .item-action:hover { border-color: var(--lumo-primary-color, #1a73e8); }
         .caption {
             /* a person as often as a reference: figures line up, words read as words */
@@ -95,15 +99,18 @@ export class MateuTaskQueue extends LitElement {
         return html`
             <div class="rail">
                 ${this.groups.map(group => html`
-                    <div class="group" role="listbox" aria-label="${group.label || nothing}">
+                    <div class="group" role="list" aria-label="${group.label || nothing}">
                         ${group.label ? html`<span class="group-label">${group.label}</span>` : nothing}
                         ${(group.items ?? []).map(item => html`
-                            <div role="option" tabindex="0" aria-selected="${item.id === this.selectedId}" class="card ${item.id === this.selectedId ? 'selected' : ''}"
-                                 @click="${() => this.select(item.id)}" @keydown="${onActivate((e) => { if (e.target === e.currentTarget) this.select(item.id) })}">
-                                <span class="title">${item.title}</span>
-                                <div class="meta">
-                                    ${item.caption ? html`<span class="caption">${item.caption}</span>` : nothing}
-                                    ${(item.badges ?? []).map(badge => html`<span class="chip ${badge.color ?? ''}">${badge.label}</span>`)}
+                            <div role="listitem" class="card ${item.id === this.selectedId ? 'selected' : ''}" @click="${() => this.select(item.id)}">
+                                <!-- the card's button is beside the item's own, not around it: a control inside another is not reachable for a screen reader -->
+                                <div class="pick" role="button" tabindex="0" aria-current="${item.id === this.selectedId ? 'true' : nothing}"
+                                     @keydown="${onActivate(() => this.select(item.id))}">
+                                    <span class="title">${item.title}</span>
+                                    <div class="meta">
+                                        ${item.caption ? html`<span class="caption">${item.caption}</span>` : nothing}
+                                        ${(item.badges ?? []).map(badge => html`<span class="chip ${badge.color ?? ''}">${badge.label}</span>`)}
+                                    </div>
                                 </div>
                                 ${item.actionLabel && item.actionId ? html`
                                     <button class="item-action"

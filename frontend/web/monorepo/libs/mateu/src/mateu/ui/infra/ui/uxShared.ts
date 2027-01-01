@@ -31,7 +31,8 @@ export const chipStyles = css`
         background: var(--lumo-warning-color-10pct, rgba(245, 158, 11, .15));
     }
     .chip.error {
-        color: var(--lumo-error-text-color, #c5221f);
+        /* a little of the heading ink in it: on a tinted row the error ink alone gives 4.3:1 */
+        color: color-mix(in srgb, var(--lumo-error-text-color, #c5221f) 88%, var(--lumo-header-text-color, #1a1a1a));
         background: var(--lumo-error-color-10pct, rgba(225, 29, 72, .12));
     }
     .chip.contrast {

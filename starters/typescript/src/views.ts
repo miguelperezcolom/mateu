@@ -1,5 +1,5 @@
 // The whole UI: an app shell (Shell) with a menu, a home page (Home) and a CRUD over Product.
-import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, plainText, required, title, ui } from "@mateu-io/server";
+import { app, Crud, editableOnlyWhenCreating, enumOf, menuItem, money, plainText, required, status, title, ui } from "@mateu-io/server";
 
 export enum ProductStatus {
   Available = "Available",
@@ -13,7 +13,7 @@ export class Product {
   @required() @editableOnlyWhenCreating() id = "";
   @required() name = "";
   @money() price = 0;
-  @enumOf(ProductStatus) status = ProductStatus.Available;
+  @enumOf(ProductStatus) @status({ Available: "SUCCESS", OutOfStock: "WARNING" }) status = ProductStatus.Available;
 
   /** The record's name: its page is titled "Espresso machine", not "Product". */
   toString(): string {

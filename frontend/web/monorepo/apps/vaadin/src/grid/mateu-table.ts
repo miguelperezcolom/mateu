@@ -822,6 +822,10 @@ export class MateuTable extends LitElement {
             flex-direction: row-reverse;
             gap: var(--lumo-space-xs, 0.25rem);
         }
+        /* a phone: less air at the sides of each cell, so one more column is in view */
+        @media (max-width: 600px) {
+            vaadin-grid:not([theme~='compact']) { --vaadin-grid-cell-padding: var(--lumo-space-xs, 0.25rem) var(--lumo-space-s, 0.5rem); }
+        }
         /* as tall as its rows, scrolling inside when the room left for the listing is less */
         :host([fits-rows]) vaadin-grid[all-rows-visible] {
             flex: 0 1 auto;

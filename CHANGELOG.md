@@ -8,6 +8,29 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+Fixes: accessibility, phones and a new project's first screen.
+
+### Changed
+
+- New projects: the status of a product is a coloured chip in the listing, in every language.
+- Vaadin: on a phone the page starts where the header does and a table's cells have less air at the sides, so one more
+  column is in view.
+
+### Fixed
+
+- Vaadin: on a phone the app's name stays in the header when there is no logo; it disappeared. At the head of a side menu a
+  long name takes a second line instead of being cut.
+- Vaadin: the cards of a task queue and their own buttons are separate controls, both reachable with a screen reader; the
+  button is bigger and shows its focus.
+- Primer and SLDS: long words, badges, labels, tabs and page actions no longer take the page sideways on a phone.
+- Primer, SLDS and UI5: on a phone, a field or a panel that spans several columns no longer leaves the next ones with no
+  width. A dashboard with a set number of columns is one column there.
+- Primer, SLDS and UI5: the bars of a timeline and of a planning board have black text when their colour is light.
+- SLDS: "Skip to content" is seen when it has the focus; the header covered it. The side menu is a well-formed list, and the
+  secondary grey reads on the grey bands.
+- UI5: the texts of a hero with an image or a colour are light; they were dark on dark.
+- Security updates of development and phone-app dependencies (`ws`, `js-yaml`, `minimatch`, `ua-parser-js`).
+
 ## [3.11.0] - 2026-12-31
 The visual editor in VS Code and IntelliJ. The one published for VS Code could not open a page.
 

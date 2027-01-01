@@ -13,6 +13,7 @@ public class Product
     [Required, EditableOnlyWhenCreating] public string Id { get; set; } = "";
     [Required] public string Name { get; set; } = "";
     [Range(0, double.MaxValue), Money] public double Price { get; set; }
+    [Status, StatusMapping("Available", StatusType.Success), StatusMapping("OutOfStock", StatusType.Warning)]
     public ProductStatus Status { get; set; }
 
     // The record's name: its page is titled "Espresso machine", not "Product".

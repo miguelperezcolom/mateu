@@ -23,7 +23,10 @@ async function activeStop(page: Page): Promise<{ stop: Stop; handle: ElementHand
   const handle = await page.evaluateHandle(() => {
     let a: Element | null = document.activeElement;
     while (a && (a as HTMLElement).shadowRoot && (a as HTMLElement).shadowRoot!.activeElement) a = (a as HTMLElement).shadowRoot!.activeElement;
-    return a && a !== document.body && a !== document.documentElement ? a : null;
+    const focused = a && a !== document.body && a !== document.documentElement ? a : null;
+    const w = window as unknown as { __matrixStops?: Element[] };
+    if (focused) (w.__matrixStops ??= []).push(focused);
+    return focused;
   });
   const el = handle.asElement();
   if (!el) return { stop: { key: 'body', desc: 'body', box: null, obscured: false }, handle: null };
@@ -94,6 +97,26 @@ const reachableControls = (page: Page) => page.evaluate(() => {
   return out;
 });
 
+/**
+ * What the walk reached without stopping on it: a composite widget (a tree, a toolbar, a listbox…)
+ * takes ONE Tab stop, its roving item, and the arrows move inside it. Once the walk stopped in one,
+ * its container and its other items are reached. Only for the ARIA roles that work that way.
+ */
+const insideEnteredComposites = (page: Page) => page.evaluate(() => {
+  const COMPOSITE = '[role=tree], [role=treegrid], [role=grid], [role=listbox], [role=menu], [role=menubar], [role=tablist], [role=toolbar], [role=radiogroup]';
+  const stops = (window as unknown as { __matrixStops?: Element[] }).__matrixStops ?? [];
+  const nameOf = (el: Element) => {
+    const label = (el.getAttribute('aria-label') || (el as HTMLElement).innerText || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    return el.tagName.toLowerCase() + (label ? ` "${label}"` : '');
+  };
+  const out = new Set<string>();
+  for (const stop of stops) {
+    const widget = stop.parentElement?.closest(COMPOSITE);
+    if (widget) for (const el of [widget, ...Array.from(widget.querySelectorAll('*'))]) out.add(nameOf(el));
+  }
+  return [...out];
+});
+
 const pad = (b: Stop['box'], vw: number) => b && ({
   x: Math.max(0, b.x - 4), y: Math.max(0, b.y - 4),
   width: Math.min(vw, b.width + 8), height: b.height + 8,
@@ -158,7 +181,8 @@ export async function keyboardFindings(page: Page): Promise<Finding[]> {
 
   if (cycled) {
     const reached = new Set(stops.map((s) => s.desc));
-    const missed = [...new Set(controls.filter((c) => !reached.has(c)))];
+    const entered = new Set(await insideEnteredComposites(page));
+    const missed = [...new Set(controls.filter((c) => !reached.has(c) && !entered.has(c)))];
     // a control drawn by the design system as several elements (a host + its inner input) is
     // reached through one of them: only report when no stop has the same label
     const labels = new Set(stops.map((s) => (/"(.*)"/.exec(s.desc)?.[1] ?? '')).filter(Boolean));

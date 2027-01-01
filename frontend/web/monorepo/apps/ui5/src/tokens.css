@@ -142,7 +142,8 @@
   --display-olive-fgColor: var(--sapAccentColor5);
   --display-blue-bgColor-emphasis: var(--sapAccentColor6);
   --display-green-bgColor-emphasis: var(--sapAccentColor8);
-  --display-orange-bgColor-emphasis: var(--sapAccentColor1);
+  /* white initials on it: the accent itself gives 3.3:1 */
+  --display-orange-bgColor-emphasis: color-mix(in srgb, var(--sapAccentColor1), #000 22%);
   --display-purple-bgColor-emphasis: var(--sapAccentColor9);
   --display-red-bgColor-emphasis: var(--sapAccentColor3);
   --display-teal-bgColor-emphasis: var(--sapAccentColor7);

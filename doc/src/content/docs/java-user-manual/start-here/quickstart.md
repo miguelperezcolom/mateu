@@ -140,8 +140,11 @@ The record is the single source of truth: columns, form fields and validation co
 package com.example.app;
 
 import io.mateu.uidl.annotations.EditableOnlyWhenCreating;
+import io.mateu.uidl.annotations.Status;
+import io.mateu.uidl.annotations.StatusMapping;
 import io.mateu.uidl.annotations.Stereotype;
 import io.mateu.uidl.data.FieldStereotype;
+import io.mateu.uidl.data.StatusType;
 import io.mateu.uidl.interfaces.Identifiable;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -157,7 +160,14 @@ public record Product(
     @EditableOnlyWhenCreating @NotEmpty String id,
     @NotEmpty String name,
     @Min(0) @Stereotype(FieldStereotype.money) double price,
-    @NotNull ProductStatus status)
+    @Status(
+            mappings = {
+              @StatusMapping(from = "Available", to = StatusType.SUCCESS),
+              @StatusMapping(from = "OutOfStock", to = StatusType.WARNING)
+            },
+            defaultStatus = StatusType.NONE)
+        @NotNull
+        ProductStatus status)
     implements Identifiable {
 
   @Override
@@ -170,7 +180,7 @@ public record Product(
 ```java
 package com.example.app;
 
-/** A small enum renders as a choice in the form and as text in the listing. */
+/** A small enum renders as a choice in the form and as a chip in the listing. */
 public enum ProductStatus {
   Available,
   OutOfStock,

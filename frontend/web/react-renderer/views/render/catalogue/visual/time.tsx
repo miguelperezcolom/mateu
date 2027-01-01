@@ -22,6 +22,7 @@ import { useController } from '@mr/render/ViewHost'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
 import type { CatalogueProps } from '../types'
 import { activate, arr, colorOf, str, toneBg, toneFg, type Dict } from './common'
+import { inkOn } from './ink'
 import { tx } from '@mr/i18n/texts'
 
 // ── Calendar ──────────────────────────────────────────────────────────────────────────────────────
@@ -388,7 +389,7 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
                   const w = mine && drag!.mode === 'resize' ? Math.max(DAY_W, width + shift) : width
                   return (
                     <button key={block.id} type="button" className="mv-tl-bar mv-clickable"
-                      style={{ left: l, width: w, background: colorOf(block.color ?? block.status, 'var(--bgColor-accent-emphasis)'), opacity: mine ? 0.75 : 1, touchAction: 'none', cursor: canMove ? 'grab' : 'pointer' }}
+                      style={{ left: l, width: w, background: colorOf(block.color ?? block.status, 'var(--bgColor-accent-emphasis)'), color: inkOn(block.color ?? block.status), opacity: mine ? 0.75 : 1, touchAction: 'none', cursor: canMove ? 'grab' : 'pointer' }}
                       title={[block.label, block.summary, `${block.start} → ${block.end}`].filter(Boolean).join('\n')}
                       aria-label={`${block.label ?? block.id}, ${block.start} to ${block.end}`}
                       onPointerDown={canMove ? (e) => { e.stopPropagation(); begin(e, { mode: 'move', blockId: block.id, resourceId: rid, target: rid, x0: e.clientX, y0: e.clientY, startIdx, endIdx, dx: 0 }) } : undefined}

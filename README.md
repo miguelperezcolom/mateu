@@ -3,13 +3,18 @@
 [![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/YFb9utDMYK)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/miguelperezcolom/mateu/badge)](https://scorecard.dev/viewer/?uri=github.com/miguelperezcolom/mateu)
 
-Mateu is a way to define **business UIs once, agnostically**:
+**Your service already knows what it does. With Mateu, it can show it too.** Business UIs with no API
+just for the screen, no frontend project, and every application looking and behaving like the same
+product. [Why Mateu](https://mateu.io).
+
+You define a UI **once**:
 
 - **one model**, authored as **YAML**, in the **visual editor** (IntelliJ / VS Code), or in **code** —
   Java (Spring Boot MVC & WebFlux, Quarkus, Micronaut, Helidon MP), C# (ASP.NET Core) or Python
   (FastAPI); also TypeScript (Node) and Rust (axum), both in preview. All of them produce the same model;
 - **rendered anywhere**: on the web with Vaadin or Oracle Redwood (also embedded in Visual Builder
-  apps), on phones with the Mateu mobile app, on the desktop inside IntelliJ;
+  apps), or with Primer, SAP Fiori and Salesforce Lightning in preview; on phones with the Mateu
+  mobile app, and on the desktop inside IntelliJ;
 - **served by any backend, or by none**: a server in any of those languages, or a static bundle on a
   CDN that calls your REST APIs straight from the browser;
 - **composable**: UIs owned by different teams and domains federate into one console.
@@ -21,7 +26,7 @@ Mateu is the UI. It helps with security; [your application is responsible for it
 
 See everything running: the **[Mateu Explorer](https://explorer.mateu.io)** shows every component,
 page template, archetype and pattern live, next to its code. Designing first? Duplicate the
-**[Mateu UI Kit](https://www.figma.com/community/file/1701264060329352693/mateu-ui-kit)** on Figma
+**[Mateu UI Kit](https://www.figma.com/community/file/1701291643502429777/mateu-ui-kit)** on Figma
 Community and import your screens as YAML.
 
 ---

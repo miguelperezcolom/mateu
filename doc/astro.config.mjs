@@ -83,7 +83,7 @@ export default defineConfig({
 						{ slug: 'mateu-about/what-is-mateu', label: 'What is Mateu' },
 						{ slug: 'mateu-about/why-mateu', label: 'Why Mateu' },
 						{ slug: 'mateu-about/comparison', label: 'Mateu vs JavaScript, module federation and AI' },
-						{ slug: 'start-here/whats-new', label: "What's new in 3.0" },
+						{ slug: 'start-here/whats-new', label: "What's new" },
 						{ slug: 'start-here/videos', label: 'Videos' },
 						{ label: 'Mateu Explorer (live) ↗', link: 'https://explorer.mateu.io', attrs: { target: '_blank', rel: 'noopener' } },
 						{ slug: 'start-here/choose-your-path', label: 'Choose your path' },

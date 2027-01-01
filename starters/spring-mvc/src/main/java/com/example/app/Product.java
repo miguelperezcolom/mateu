@@ -1,8 +1,11 @@
 package com.example.app;
 
 import io.mateu.uidl.annotations.EditableOnlyWhenCreating;
+import io.mateu.uidl.annotations.Status;
+import io.mateu.uidl.annotations.StatusMapping;
 import io.mateu.uidl.annotations.Stereotype;
 import io.mateu.uidl.data.FieldStereotype;
+import io.mateu.uidl.data.StatusType;
 import io.mateu.uidl.interfaces.Identifiable;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
@@ -12,13 +15,21 @@ import jakarta.validation.constraints.NotNull;
  * The model, declared once. Mateu derives the listing columns, the form fields and the validation
  * (from the bean-validation annotations) from it. {@link Identifiable} marks the {@code id} field;
  * {@link EditableOnlyWhenCreating} lets you type it on "New" and keeps it read-only afterwards;
- * {@code @Stereotype(money)} shows the price as an amount ("89.50", in the app's locale).
+ * {@code @Stereotype(money)} shows the price as an amount ("89.50", in the app's locale);
+ * {@code @Status} draws the status as a coloured chip.
  */
 public record Product(
     @EditableOnlyWhenCreating @NotEmpty String id,
     @NotEmpty String name,
     @Min(0) @Stereotype(FieldStereotype.money) double price,
-    @NotNull ProductStatus status)
+    @Status(
+            mappings = {
+              @StatusMapping(from = "Available", to = StatusType.SUCCESS),
+              @StatusMapping(from = "OutOfStock", to = StatusType.WARNING)
+            },
+            defaultStatus = StatusType.NONE)
+        @NotNull
+        ProductStatus status)
     implements Identifiable {
 
   @Override

@@ -13,6 +13,7 @@ from mateu_ui.uidl import (
     Money,
     Panel,
     Required,
+    Status,
     Welcome,
     app,
     menu_item,
@@ -36,7 +37,9 @@ class Product:
     id: Annotated[str, Required(), EditableOnlyWhenCreating()] = ""
     name: Annotated[str, Required()] = ""
     price: Annotated[float, Money()] = 0.0
-    status: ProductStatus = ProductStatus.Available
+    status: Annotated[
+        ProductStatus, Status({"Available": "SUCCESS", "OutOfStock": "WARNING"})
+    ] = ProductStatus.Available
 
     def __str__(self) -> str:
         # The record's name: its page is titled "Espresso machine", not "Product".

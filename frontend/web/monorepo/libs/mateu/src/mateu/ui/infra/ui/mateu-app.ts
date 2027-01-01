@@ -1391,7 +1391,7 @@ export class MateuApp extends ComponentElement {
            roots. An app can set --mateu-header-link-color on mateu-app to have them stand out. */
         .mateu-app-widgets { --mateu-link-color: var(--mateu-header-link-color, var(--lumo-body-text-color, #1a1a1a)); }
         .mateu-app-widgets ::slotted(*) { color: var(--lumo-body-text-color, #1a1a1a); }
-        /* Below 600px the title goes (the logo still says whose app this is) and the header turns
+        /* Below 600px the title goes when there is a logo (it still says whose app this is) and the header turns
            compact. What a widget shows then is the widget's to say, and a class could not reach it —
            widgets are other components, in shadow roots of their own — but a custom property is
            inherited through those, so the header sets two:
@@ -1407,8 +1407,12 @@ export class MateuApp extends ComponentElement {
         .mateu-app-header--tabs .mateu-app-title,
         .mateu-app-header--tabs .mateu-app-brand img,
         .mateu-app-header--tabs > .mateu-back-link { margin-inline-start: 0 !important; }
+        /* heading a side menu the name has the menu's width and no more: a long one takes a second line */
+        .mateu-left-menu-brand .mateu-app-title { white-space: normal !important; text-align: start; line-height: 1.25; margin-inline-end: var(--lumo-space-s, .5rem) !important; }
         @media (max-width: 600px) {
-            .mateu-app-header .mateu-app-title { display: none; }
+            .mateu-app-header .mateu-app-brand:has(img) .mateu-app-title { display: none; }
+            /* with no logo the title is all that says it: it stays, cut short if it is long */
+            .mateu-app-header .mateu-app-title { max-width: 38vw; }
             /* the title is gone: the tab strip starts the row, its first tab's TEXT at the gutter
                (a tab pads itself 1rem) */
             .mateu-app-header--tabs { padding-inline: 1rem; }
@@ -1616,6 +1620,11 @@ export class MateuApp extends ComponentElement {
             width: calc(100% - 4rem);
             height: calc(100vh - 6rem);
             overflow-y: auto;
+        }
+
+        /* a phone: the content starts where the header's row does, and has the room a table needs */
+        @media (max-width: 600px) {
+            .app-content { padding-left: 1rem; padding-right: 1rem; width: calc(100% - 2rem); }
         }
 
         .app-content.no-padding {

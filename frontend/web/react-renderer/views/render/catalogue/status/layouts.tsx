@@ -30,7 +30,7 @@ const Kids = ({ list: kids, state, data }: { list: unknown[]; state: Dict; data?
 export function DashboardLayout({ component, metadata: m, state, data }: CatalogueProps) {
   const columns = Number(m['columns'] ?? 0) || 0
   return (
-    <div className="mateu-st-dashboard" style={{
+    <div className="mateu-st-dashboard mateu-fluid-grid" style={{
       gridTemplateColumns: columns > 0 ? `repeat(${columns}, minmax(0, 1fr))` : 'repeat(auto-fit, minmax(min(18rem, 100%), 1fr))',
       ...styleOf(component),
     }}>
