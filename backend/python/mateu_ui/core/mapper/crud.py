@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ...uidl.row_actions import ColumnAction, ColumnActionGroup
 from .. import action_enablement, held_values
 
 from typing import Any
@@ -880,7 +881,7 @@ class CrudMapperMixin(MixinBase):
     def map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None, cancel_label: str = "Cancel",
+        save_and_next: Button | None = None, cancel_label: str = "Cancel", record_actions: bool = False,
     ) -> ServerSideComponent:
         # a creation form starts with what the server generates for its GeneratedValue() fields
         # (Java's GeneratedValueInitializer, on a "new" request only)
@@ -898,13 +899,47 @@ class CrudMapperMixin(MixinBase):
         with crud_form_mode(mode):
             return self._map_entity_form(
                 crud_type, element, entity, mode, route, can_edit, can_create, save_action_id,
-                save_and_next, cancel_label,
+                save_and_next, cancel_label, record_actions,
             )
+
+    def record_buttons(self, element, entity) -> tuple[list, list, list]:
+        """The ``@toolbar`` and ``@button`` methods of the record a Navigable listing shows, as Java's
+        ViewToolbarBuilder and the page's button row draw them: (toolbar, buttons, actions)."""
+        from mateu_ui.uidl.suppliers import DisabledSupplier, VisibilitySupplier
+
+        cls = type(entity)
+
+        def offered(name, fn) -> bool:
+            return (
+                self.authorized(getattr(fn, "__mateu_eyes_only__", None))
+                and not (isinstance(entity, VisibilitySupplier) and entity.is_hidden(name))
+            )
+
+        def built(button, name):
+            if isinstance(entity, DisabledSupplier) and entity.is_disabled(name):
+                return button.model_copy(update={"disabled": True})
+            return button
+
+        toolbar, buttons, actions = [], [], []
+        for name, fn in methods_with(cls, "__mateu_toolbar__"):
+            if not offered(name, fn):
+                continue
+            action_id = "action-on-view-" + camel_case(name)
+            toolbar.append(built(self.map_toolbar_button(name, fn).model_copy(update={"action_id": action_id}), name))
+            actions.append(with_action_options(
+                Action(id=action_id, validation_required=False), cls, camel_case(name)))
+        for name, fn in methods_with(cls, "__mateu_button__"):
+            if hasattr(fn, "__mateu_toolbar__") or getattr(fn, "__mateu_for_grid__", None) or not offered(name, fn):
+                continue
+            buttons.append(built(self.map_button(name, fn), name))
+            actions.append(with_action_options(
+                Action(id=camel_case(name), validation_required=False), cls, camel_case(name)))
+        return toolbar, buttons, actions
 
     def _map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None, cancel_label: str = "Cancel",
+        save_and_next: Button | None = None, cancel_label: str = "Cancel", record_actions: bool = False,
     ) -> ServerSideComponent:
         """The detail/edit/create form of a crud or capability listing. ``can_edit`` /
         ``can_create`` trim the view-mode toolbar to the declared capabilities (``can_create`` is
@@ -920,6 +955,7 @@ class CrudMapperMixin(MixinBase):
         # another": that belongs to the create flow — the toast confirming a create offers it), and
         # an EDIT form saves through "save" ("create" is the creation form's).
         view_actions: list[Action] = []
+        record_toolbar, record_footer = [], []
         if mode == "view":
             # @view_toolbar_button methods of the crud first, as Java's ViewToolbarBuilder draws
             # them (action-on-view-<method>, run on the record shown)
@@ -934,6 +970,10 @@ class CrudMapperMixin(MixinBase):
                     id=action_id, validation_required=False,
                     confirmation_required=marker.confirmation_required,
                 ), crud_type, camel_case(name))))
+            if record_actions:
+                record_toolbar, record_footer, own_actions = self.record_buttons(element, entity)
+                toolbar += record_toolbar
+                view_actions += own_actions
             # @split_crud: the list stays beside the record — no way back to it to offer (Java's
             # ViewToolbarBuilder)
             if not getattr(crud_type, "__mateu_split_crud__", False):
@@ -975,6 +1015,7 @@ class CrudMapperMixin(MixinBase):
             PageMetadata(
                 title=title,
                 toolbar=toolbar,
+                buttons=record_footer,
                 title_is_text=True if titled_by_data(element, entity) else None,
                 # the record's own @toc, else the crud's: @toc(False) on a record opened from a
                 # row turns its index off (Java's DeclaredPageMetadata, 3.0.22)
@@ -1004,6 +1045,7 @@ class CrudMapperMixin(MixinBase):
                     Action(id=b.action_id, validation_required=b.action_id == save_action_id)
                     for b in toolbar
                     if all(a.id != b.action_id for a in view_actions)
+                    and b not in record_toolbar
                 ),
             ],
             triggers=[],
@@ -1112,6 +1154,10 @@ def listing_data_type(t) -> str:
     from mateu_ui.uidl.listing import Bar
 
     t = _unwrap_optional(t)
+    if t is ColumnAction:
+        return "action"
+    if t is ColumnActionGroup:
+        return "actionGroup"
     if t is bool:
         return "bool"
     # a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)

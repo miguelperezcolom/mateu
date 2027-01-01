@@ -30,7 +30,8 @@ internal sealed partial class SyncHandler
 
     private UIIncrementDto HandleCapabilityListing(CapabilityProfile profile, string baseRoute, RunActionRqDto rq) =>
         // a list in a tab moves inside its tab
-        InsideIsland(profile.ListingType, baseRoute, rq, r => HandleCapabilityAction(profile, baseRoute, r),
+        InsideIsland(profile.ListingType, baseRoute, rq,
+            r => OrNotFound(() => HandleCapabilityAction(profile, baseRoute, r), baseRoute, r),
             profile.RowType, profile.FiltersType, profile.DetailType, profile.EditorType, profile.FormType);
 
     private UIIncrementDto HandleCapabilityAction(CapabilityProfile profile, string baseRoute, RunActionRqDto rq)
@@ -75,8 +76,17 @@ internal sealed partial class SyncHandler
                 profile.RowType, profile.ListingType, rq);
         }
 
+        var splits = profile.ListingType.IsDefined(typeof(SplitCrudAttribute), true);
         return rq.ActionId switch
         {
+            // the detail's own buttons, on its record page
+            _ when mode == "view" && id is not null && profile.CanView && RecordMethod(profile.DetailType, rq.ActionId) is not null =>
+                RunRecordAction(profile, listing, id, $"{baseRoute}/{id}", rq),
+            // [SplitCrud]: the record opens beside the list
+            "view" when splits && profile.CanView && CapabilityRowId(rq, profile) is { } besideId =>
+                CapabilityDrawer(profile, profile.DetailType, CapabilityView(profile, listing, besideId),
+                    "view", $"{baseRoute}/{besideId}", rq),
+            "cancel-view" when splits => UIIncrementDto.Of(commands: [UICommandDto.CloseModal() with { TargetComponentId = Target(rq) }]),
             "search" => CapabilitySearch(profile, listing, rq),
             UploadImport.Action when listing is IUploadEnabled => RunImport(listing, rq),
             // Editable without navigable: rows open the EDITOR in a drawer over the listing (the
@@ -117,6 +127,8 @@ internal sealed partial class SyncHandler
                 "view" when profile.CanView && id is not null => CapabilityView(profile, listing, id) switch
                 {
                     Uri uri => Navigate(uri.IsAbsoluteUri ? uri.AbsoluteUri : uri.OriginalString, null, rq),
+                    // a view that answers a component (a NotFound of its own) is drawn as it is
+                    IComponent drawn => FragmentResponse(Title(profile.ListingType), ComponentMapper.Map(drawn), rq),
                     var detail => CapabilityEntity(profile, profile.DetailType, detail,
                         "view", $"{baseRoute}/{id}", rq),
                 },
@@ -172,7 +184,7 @@ internal sealed partial class SyncHandler
         CapabilityProfile profile, Type formType, object entity, string mode, string route, RunActionRqDto rq) =>
         FragmentResponse(_mapper.TitleOf(formType, entity),
             _mapper.MapCapabilityForm(profile.ListingType, formType, entity,
-                readOnly: mode == "view", CapabilityToolbar(profile, mode), route), rq);
+                readOnly: mode == "view", CapabilityToolbar(profile, mode), route, recordButtons: mode == "view"), rq);
 
     /// <summary>Only the buttons the declared capabilities allow: the view page offers Edit only
     /// when editable; edit/create forms offer Cancel + Save.</summary>
@@ -208,10 +220,13 @@ internal sealed partial class SyncHandler
         CapabilityProfile profile, Type formType, object entity, string mode, string route, RunActionRqDto rq)
     {
         var form = WithDrawerHost(_mapper.MapCapabilityForm(
-            profile.ListingType, formType, entity, readOnly: false, CapabilityToolbar(profile, mode), route), rq);
+            profile.ListingType, formType, entity, readOnly: mode == "view",
+            // beside the list there is no way back to it
+            CapabilityToolbar(profile, mode).Where(b => mode != "view" || b.ActionId != "cancel-view").ToList(), route,
+            recordButtons: mode == "view"), rq);
         var drawer = new ClientSideComponentDto(
-            new DrawerMetadataDto("crud-edit-drawer", mode == "new" ? "New" : "Edit", form)
-                { Width = "36rem" },
+            new DrawerMetadataDto("crud-edit-drawer", mode == "new" ? "New" : mode == "view" ? _mapper.TitleOf(formType, entity) : "Edit", form)
+                { Width = "36rem", Modeless = profile.ListingType.IsDefined(typeof(SplitCrudAttribute), true) },
             "crud-edit-drawer", [], null, null, null);
         return UIIncrementDto.Of(fragments:
             [new UIFragmentDto(Target(rq), drawer, null, null, "Add", null)]);

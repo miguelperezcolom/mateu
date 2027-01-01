@@ -7,10 +7,10 @@ import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import { aboutToRun } from "./stepUp.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
-import { NotFound, Notice, type Component } from "../uidl/components.js";
+import { Component, Notice } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
-import { MateuForbiddenException, Message, UICommand, UserFacingException } from "../uidl/messages.js";
+import { MateuForbiddenException, Message, RecordNotFound, UICommand, UserFacingException } from "../uidl/messages.js";
 import { Bar, capabilities, crudElementType, CrudBase, ListingBase, ListingData, listingTypes, type Pageable, type SearchRequest } from "../uidl/crud.js";
 import { isTechnicalId, NESTED_ACTION_PREFIX, type Mapper } from "./mapper/mapper.js";
 import { defaultGridLayout, offeredGridLayouts } from "./gridLayouts.js";
@@ -29,6 +29,7 @@ import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, rowViolations, violations } from "./validation.js";
 import { isoDate, rowCell, toWire } from "./values.js";
 import { EXPORTS, MAX_EXPORTED_ROWS } from "./export.js";
+import { ColumnAction, ColumnActionGroup } from "../uidl/rowActions.js";
 import type { ExportColumn } from "../uidl/export.js";
 import { mayReadIn } from "./fieldAccess.js";
 import { fixed, readable } from "./heldValues.js";
@@ -141,6 +142,8 @@ const savedInDrawerTrigger = { type: "OnCustomEvent", eventName: SAVED_IN_DRAWER
  *  CapabilityCrud.editInDrawer). `@editInDrawer` on any other listing would do nothing: said. */
 function listingDrawer(cls: Function): boolean {
   const caps = capabilities(cls);
+  // @splitCrud: the record and its forms open in a modeless drawer beside the list
+  if (classMarker<boolean>(cls, "splitCrud")) return true;
   const drawer = caps.editable && !caps.navigable;
   if (!drawer && classMarker<boolean>(cls, "editInDrawer")) throw new Error(`@editInDrawer on ${cls.name}: a listing edits in a drawer when it has edit() and save() and no view(); use a Crud otherwise`);
   return drawer;
@@ -208,6 +211,8 @@ export function listingDataType(t: FieldType): string {
       return "time";
     // a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
     case "class":
+      if (t.cls === ColumnAction) return "action";
+      if (t.cls === ColumnActionGroup) return "actionGroup";
       return t.cls === Bar ? "bar" : "string";
     default:
       return "string";
@@ -607,7 +612,6 @@ export class CrudMapper {
     const [bulkButtons, bulkActions] = this.bulkToolbar(cls, bridged ? "action-on-row-" : "", !bridged);
     toolbar = [...bulkButtons, ...toolbar];
     actions.splice(1, 0, ...bulkActions, ...(bridged ? this.groupRowActions(cls) : []));
-    if (classMarker(cls, "splitCrud")) throw new Error(`@splitCrud on ${cls.name}: it belongs on a Crud`);
     const instance = new (cls as new () => ListingBase<unknown>)();
     let titleButtons = bulkButtons;
     if (isAuditable(cls)) {
@@ -697,8 +701,31 @@ export class CrudMapper {
     });
   }
 
+  /** The `@toolbar` and `@button` methods of the record a Navigable listing shows, as Java's
+   *  ViewToolbarBuilder and the page's button row draw them. */
+  private recordButtons(entity: object): { toolbar: Json[]; buttons: Json[]; actions: Json[] } {
+    const m = this.mapper;
+    const cls = entity.constructor as Function;
+    const own = entity as { isHidden?: (n: string) => boolean; isDisabled?: (n: string) => boolean };
+    const offered = (marker: string) => methodsWith(cls, marker).filter((x) => m.authorized(x.markers["eyesOnly"] as AccessGate) && !own.isHidden?.(x.name));
+    const built = (button: Json, name: string): Json => (own.isDisabled?.(name) ? { ...button, disabled: true } : button);
+    const out = { toolbar: [] as Json[], buttons: [] as Json[], actions: [] as Json[] };
+    const advertise = (id: string, markers: Record<string, unknown>) => out.actions.push(withActionOptions({ id, validationRequired: false }, markers as Json));
+    for (const x of offered("toolbar")) {
+      const actionId = "action-on-view-" + camelCase(x.name);
+      out.toolbar.push(built({ ...m.mapToolbarButton(x), actionId }, x.name));
+      advertise(actionId, x.markers);
+    }
+    for (const x of offered("button")) {
+      if (x.markers["toolbar"] !== undefined || (x.markers["button"] as { forGrid?: string }).forGrid) continue;
+      out.buttons.push(built(m.mapButton(x), x.name));
+      advertise(camelCase(x.name), x.markers);
+    }
+    return out;
+  }
+
   /** The new / view / edit form of a record (CrudFormComponentBuilder). */
-  mapEntityForm(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, opts: { canEdit?: boolean; saveActionId?: string; cancelLabel?: string; drawer?: { saveAndNext?: { label: string; disabled: boolean } } } = {}): Json {
+  mapEntityForm(crudType: Function, element: Function, entity: object, mode: "new" | "view" | "edit", route: string, opts: { canEdit?: boolean; saveActionId?: string; cancelLabel?: string; recordActions?: boolean; drawer?: { saveAndNext?: { label: string; disabled: boolean } } } = {}): Json {
     return withOverride({ crudMode: mode }, () => {
       const m = this.mapper;
       if (mode === "new") {
@@ -711,6 +738,7 @@ export class CrudMapper {
       const viewActions: Json[] = [];
       let saveActionId = opts.saveActionId ?? "create";
       let toolbar: Json[];
+      let footer: Json[] = [];
       if (mode === "view") {
         toolbar = [];
         for (const vm of methodsWith(crudType, "viewToolbarButton")) {
@@ -719,6 +747,12 @@ export class CrudMapper {
           const actionId = "action-on-view-" + camelCase(vm.name);
           toolbar.push({ type: "Button", label: m.T(marker.label || humanize(vm.name)), actionId });
           viewActions.push(asksWhatItWrites(withActionOptions(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }), vm.markers)));
+        }
+        if (opts.recordActions) {
+          const own = this.recordButtons(entity);
+          toolbar.push(...own.toolbar);
+          footer = own.buttons;
+          viewActions.push(...own.actions);
         }
         // beside the list already (@splitCrud): no way back to it to offer
         if (!classMarker(crudType, "splitCrud")) toolbar.push({ type: "Button", label: "Back to list", actionId: "cancel-view", buttonStyle: "tertiary" });
@@ -743,7 +777,7 @@ export class CrudMapper {
       // index off (Java's DeclaredPageMetadata, 3.0.22)
       const toc = classMarker<boolean>(element, "toc") ?? classMarker<boolean>(crudType, "toc");
       // in a drawer the buttons are the bottom row (Java)
-      const page = client(meta("Page", { title, ...(opts.drawer ? { buttons: toolbar } : { toolbar }), titleIsText: titledByData(element, entity) || undefined, toc }), {
+      const page = client(meta("Page", { title, ...(opts.drawer ? { buttons: [...footer, ...toolbar] } : { toolbar, buttons: footer.length ? footer : undefined }), titleIsText: titledByData(element, entity) || undefined, toc }), {
         children: m.formCards(element, entity, mode === "view"),
         style: "max-width:900px;margin: auto;",
       });
@@ -874,14 +908,8 @@ function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
 
 const RECORD_NO_LONGER_EXISTS = "This record no longer exists. Reload the list to see the current records.";
 
-/** A record a crud or a listing does not have (a stale link, a mistyped id). Opening it answers the
- *  not-found page (Java's NotFoundPage), never a blank form: that looked like a record, and the lists it
- *  embeds asked their store with no parent. An action answers this message. */
-class RecordNotFound extends UserFacingException {
-  constructor(readonly recordId: string) {
-    super(RECORD_NO_LONGER_EXISTS);
-  }
-}
+/** What a Navigable listing answers itself, never a method of the record. */
+const BUILT_IN = ["view", "edit", "new", "search", "create", "delete", "cancel-new", "cancel-edit", "cancel-view"];
 
 /** The most rows one bulk action reads again — the bound an export has (Java's StoredSelection). */
 const MAX_SELECTED_ROWS = 10_000;
@@ -1207,15 +1235,7 @@ export class CrudHandler {
       return await draw();
     } catch (e) {
       if (!(e instanceof RecordNotFound) || (rq.actionId && rq.actionId !== "__load__")) throw e;
-      const title = `${this.mapper.T("Not found")}: ${e.recordId}`;
-      const page = new NotFound({
-        id: "not-found",
-        title,
-        message: this.mapper.T("It may have been deleted, or the link is wrong."),
-        backRoute: `/${trimSlashes(baseRoute)}`,
-        backLabel: this.mapper.T("Go back"),
-      });
-      return this.handler.fragmentResponse(title, this.mapper.mapComponent(page) as unknown as Json, rq);
+      return this.handler.notFoundPage(e, baseRoute, rq);
     }
   }
 
@@ -1581,7 +1601,7 @@ export class CrudHandler {
 
   /** The create/edit form in the drawer over the list; re-sent with the same id, the open drawer is redrawn. */
   private drawer(
-    cls: Function, element: Function, entity: object, mode: "new" | "edit", baseRoute: string, id: string | undefined, rq: RunActionRq,
+    cls: Function, element: Function, entity: object, mode: "new" | "view" | "edit", baseRoute: string, id: string | undefined, rq: RunActionRq,
     crud?: CrudBase<unknown>, failed?: { message: string; errors?: Json },
   ): Increment {
     const base = trimTrailingSlashes(baseRoute);
@@ -1612,6 +1632,47 @@ export class CrudHandler {
     return this.orNotFound(() => this.runListing(cls, baseRoute, rq), baseRoute, rq);
   }
 
+  private recordPage(cls: Function, detail: object, baseRoute: string, id: string, rq: RunActionRq): Increment {
+    // view() answered the page for it itself
+    if (detail instanceof Component && detail.wireType === "NotFound")
+      return this.handler.fragmentResponse(String((detail as unknown as Json)["title"] ?? ""), this.mapper.mapComponent(detail) as unknown as Json, rq);
+    const dt = detail.constructor as Function;
+    const form = this.crudMapper.mapEntityForm(cls, dt, detail, "view", `${baseRoute}/${id}`, { canEdit: capabilities(cls).editable, recordActions: true });
+    return this.handler.fragmentResponse(this.mapper.T(recordTitle(dt, detail)), form, rq);
+  }
+
+  /** A `@toolbar` (`action-on-view-x`) or `@button` (`x`) of the record on its page, run on the record
+   *  `view` answers (never on what the request carries). Undefined: not one of the record's. */
+  private async recordAction(view: Record<string, (...a: unknown[]) => unknown>, cls: Function, baseRoute: string, id: string, rq: RunActionRq): Promise<Increment | undefined> {
+    const aid = rq.actionId!;
+    if (aid.startsWith("action-on-row-")) return undefined;
+    const onToolbar = aid.startsWith("action-on-view-");
+    const name = onToolbar ? aid.slice("action-on-view-".length) : aid;
+    let detail = drawnRecord(await view["view"]!(id)) as object | null;
+    if (!detail) throw new RecordNotFound(id);
+    const found = methodsWith(detail.constructor as Function, onToolbar ? "toolbar" : "button").find(
+      (x) => camelCase(x.name) === name && (onToolbar || (x.markers["toolbar"] === undefined && !(x.markers["button"] as { forGrid?: string }).forGrid)),
+    );
+    if (!found) {
+      if (onToolbar) throw new MateuForbiddenException(`no such action '${aid.slice(0, 120)}' on ${cls.name}`);
+      return undefined;
+    }
+    if ((detail as { isHidden?: (n: string) => boolean }).isHidden?.(found.name)) throw new MateuForbiddenException(`action '${aid}' denied`);
+    this.handler.ensureMayInvoke(found.markers, aid);
+    ensureEnabled(detail, found.markers, aid, rq);
+    aboutToRun(detail.constructor as Function, found.markers, aid, found.name);
+    const result = await found.fn.call(detail, this.handler.actionRequest(rq));
+    const items = Array.isArray(result) ? result : [result];
+    const messages = items.filter((r) => r instanceof Message);
+    if (items.some((r) => r !== undefined && r !== null && r !== detail && !(r instanceof Message))) return this.handler.mapResult(result, rq);
+    // it only has something to say: the record is shown again, reloaded
+    if (result !== undefined && !items.includes(detail)) detail = drawnRecord(await view["view"]!(id)) as object;
+    const page = this.recordPage(cls, detail, baseRoute, id, rq);
+    if (!messages.length) return page;
+    const told = await this.handler.mapResult(messages, rq);
+    return { ...page, messages: [...((page.messages ?? []) as Json[]), ...((told.messages ?? []) as Json[])] };
+  }
+
   private async runListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(cls);
     const view = new (cls as new () => ListingBase<unknown> & Record<string, (...a: unknown[]) => unknown>)();
@@ -1630,6 +1691,7 @@ export class CrudHandler {
     if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid, () => this.listingSearch(view, rq));
     const base = trimTrailingSlashes(baseRoute);
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
+    const split = classMarker<boolean>(cls, "splitCrud") === true;
     const fromDrawer = listingDrawer(cls) && (mode === "list" || rq.componentState?.[DRAWER_MARKER] === true);
     const opening = fromDrawer && (aid === "view" || aid === "edit") ? this.rowId(rq) : undefined;
     const find = caps.navigable ? view["view"] : caps.editable ? view["edit"] : undefined;
@@ -1649,17 +1711,32 @@ export class CrudHandler {
         return answerLookup(this.handler, rq, shown, [view]);
       });
     }
+    if (caps.navigable && mode === "view" && id !== undefined && aid && !BUILT_IN.includes(aid)) {
+      const answer = await this.recordAction(view, cls, baseRoute, id, rq);
+      if (answer) return answer;
+    }
+    if (split && caps.navigable && aid === "view" && opening !== undefined) {
+      const detail = drawnRecord(await view["view"]!(opening)) as object | null;
+      if (!detail) throw new RecordNotFound(opening);
+      return this.drawer(cls, detail.constructor as Function, detail, "view", baseRoute, opening, rq);
+    }
     if (caps.navigable && aid === "view") {
       const rowId = this.rowId(rq);
       if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
     }
     if (fromDrawer) {
       if (CANCELS.includes(aid)) return this.closeDrawer(rq);
+      // from the record beside the list, Edit opens its form in the same drawer
+      if (split && aid === "edit" && id !== undefined) {
+        const editor = drawnRecord(await view["edit"]!(id)) as object | null;
+        if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
+        return this.drawer(cls, editor.constructor as Function, editor, "edit", baseRoute, id, rq);
+      }
       if (aid === "new" && caps.creatable) {
         const form = notStored((await view["creationForm"]!()) as object);
         return this.drawer(cls, form.constructor as Function, form, "new", baseRoute, undefined, rq);
       }
-      if (opening !== undefined) {
+      if (opening !== undefined && caps.editable) {
         const editor = drawnRecord(await view["edit"]!(opening)) as object | null;
         if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
         return this.drawer(cls, editor.constructor as Function, editor, "edit", baseRoute, opening, rq);
@@ -1723,8 +1800,7 @@ export class CrudHandler {
         this.noteUnknownToTheHistory(cls, detail);
         if (detail === null || detail === undefined) throw new RecordNotFound(id);
         if (typeof detail === "string" && (detail.startsWith("/") || detail.includes("://"))) return this.navigate(detail, undefined, rq);
-        const dt = (detail as object).constructor as Function;
-        return this.handler.fragmentResponse(this.mapper.T(recordTitle(dt, detail as object)), this.crudMapper.mapEntityForm(cls, dt, detail as object, "view", `${baseRoute}/${id}`, { canEdit: caps.editable }), rq);
+        return this.recordPage(cls, detail as object, baseRoute, id, rq);
       }
       if (mode === "edit" && caps.editable && id !== undefined) {
         const editor = drawnRecord(await view["edit"]!(id)) as object;

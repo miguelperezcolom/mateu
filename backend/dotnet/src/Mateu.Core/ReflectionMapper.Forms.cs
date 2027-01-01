@@ -135,7 +135,7 @@ internal sealed partial class ReflectionMapper
         // The optimistic-lock [Version] is plumbing, not an input: it rides in the state (the save
         // compares it) but an editable form never shows it — it was an editable number, so a user
         // could type their way past the conflict check (Java's FormFieldFilter.hiddenInEditor).
-        var props = EditableProperties(type).Where(Visible)
+        var props = EditableProperties(type).Where(Visible).Where(p => !RowButtons.Is(p))
             // hidden by the form for this request: out of the layout, its value kept in the state
             // (Java's VisibilitySupplier)
             .Where(p => instance is not IVisibilitySupplier visibility || !visibility.IsHidden(p.Name))

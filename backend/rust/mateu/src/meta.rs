@@ -27,6 +27,10 @@ pub enum Kind {
     Json,
     /// A `Bar`: a block on a scale, in a list.
     Bar,
+    /// A `ColumnAction`: a button of the row.
+    ColumnAction,
+    /// A `ColumnActionGroup`: the menu of the row.
+    ColumnActionGroup,
 }
 
 pub type Describe = fn() -> &'static TypeMeta;
@@ -109,6 +113,12 @@ pub struct TypeMeta {
 }
 
 impl TypeMeta {
+    /// Of a list: whether `list` shows records of its own page, by `view`.
+    pub(crate) fn is_of_a_navigable_list(&self, list: &dyn Model) -> bool {
+        let facets = list.facets();
+        facets.crud.is_none() && facets.navigable.is_some()
+    }
+
     pub fn new(name: &'static str, create: fn() -> Box<dyn Model>) -> Self {
         Self {
             name,

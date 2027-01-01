@@ -6,6 +6,7 @@ export * from "./uidl/matrix.js";
 export * from "./uidl/messages.js";
 export * from "./uidl/app.js";
 export * from "./uidl/crud.js";
+export * from "./uidl/rowActions.js";
 export * from "./uidl/wizard.js";
 export * from "./uidl/archetypes.js";
 export * from "./uidl/archetypePages.js";

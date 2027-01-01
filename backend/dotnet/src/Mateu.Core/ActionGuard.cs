@@ -127,6 +127,10 @@ internal static class ActionGuard
                         && m.GetBaseDefinition().DeclaringType != typeof(object)
                         && Naming.CamelCase(m.Name) == name);
 
+    /// <summary>The view's own method of that name, for a row that offers it.</summary>
+    internal static MethodInfo? RowMethod(Type type, string name) =>
+        Candidates(type, name).FirstOrDefault(m => !IsFrameworkMethod(m));
+
     /// <summary>The method <paramref name="actionId"/> may invoke on a view, or null when no
     /// declared action has that id (see the class summary for the recognition rule).</summary>
     internal static MethodInfo? ResolveAction(Type type, object instance, string actionId, IComponent? layoutOverride)

@@ -179,6 +179,17 @@ export class UserFacingException extends Error {
   }
 }
 
+/** The record a route names does not exist (Java's NoSuchElementException while a route loads): thrown
+ *  from `view` / `edit` / a hydrate, a load answers the not-found page; an action, this message. */
+export class RecordNotFound extends UserFacingException {
+  constructor(
+    readonly recordId: string,
+    readonly heading?: string,
+  ) {
+    super(heading ?? "This record no longer exists. Reload the list to see the current records.");
+  }
+}
+
 /** A request the caller may not perform: answered 403, the reason only logged. */
 export class MateuForbiddenException extends Error {
   constructor(message = "Forbidden") {

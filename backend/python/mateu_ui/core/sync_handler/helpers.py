@@ -30,6 +30,8 @@ from mateu_ui.uidl import (
     Searchable,
 )
 
+from ...uidl.row_actions import is_row_action_type
+from ..row_buttons import has_row_actions
 from .. import searchable_selection, row_editing
 
 from .. import action_guard, held_values, multilingual, nested_forms, nested_lookups, validation
@@ -366,9 +368,15 @@ class ResponseHelpersMixin(MixinBase):
         # the view's own hooks, once its state is bound: hydrate() first (derive/load more data),
         # then on_hydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
         from mateu_ui.uidl.suppliers import Hydratable, PostHydrationHandler
+        from .. import dev_specs
 
         if isinstance(instance, Hydratable):
             instance.hydrate()
+        elif callable(getattr(type(instance), "hydrate", None)) and dev_specs.enabled():
+            log.warning(
+                "%s has a hydrate() method but does not inherit Hydratable: it is not called",
+                type(instance).__qualname__,
+            )
         if isinstance(instance, PostHydrationHandler):
             instance.on_hydrated()
 
@@ -468,6 +476,8 @@ class ResponseHelpersMixin(MixinBase):
                 # a component-holder field is structure, not data: the wire never writes it
                 # (Java's HolderFieldChecker)
                 continue
+            if is_row_action_type(f.type):
+                continue  # the server's buttons, never the client's
             row_type = ReflectionMapper.grid_row_type(f)
             if row_type is not None and isinstance(state[key], list):
                 # Grid rows arrive as camelCase dicts — rebuild them as typed row objects. When a row
@@ -481,6 +491,7 @@ class ResponseHelpersMixin(MixinBase):
                 stored = [self._as_row(row, row_type) for row in held] if isinstance(held, (list, tuple)) else []
                 kept = (
                     held_values.keeps(self.mapper, row_type, stored)
+                    or has_row_actions(row_type)
                     or any(held_values.of_other_class(row_type, row) for row in stored)
                 )
                 picks = held_values.picked_rows(self.mapper, f, row_type, incoming_rows, stored)

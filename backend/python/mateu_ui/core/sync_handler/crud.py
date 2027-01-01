@@ -48,7 +48,7 @@ from ._base import MixinBase
 from mateu_ui.uidl import Lookup, Restorable, Searchable, UserFacingError
 from . import island_lists
 from ..validation import editable
-from .record_not_found import RecordNotFound
+from .record_not_found import RecordNotFound, not_found_page
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
     _whole,
@@ -281,7 +281,7 @@ class CrudHandlerMixin(MixinBase):
         except RecordNotFound as missing:
             if rq.action_id not in (None, "", "__load__"):
                 raise
-            page = missing.page(self.mapper.T, base_route)
+            page = not_found_page(missing, self.mapper.T, base_route)
             return self.fragment_response(page.title or "", self.mapper.map_component(page), rq)
 
     def _handle_crud(self, crud_type, element, base_route, rq: RunActionRq) -> UIIncrement:

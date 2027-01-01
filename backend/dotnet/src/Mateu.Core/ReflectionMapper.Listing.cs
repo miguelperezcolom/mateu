@@ -678,11 +678,13 @@ internal sealed partial class ReflectionMapper
     /// (only the buttons the declared capabilities allow).</summary>
     internal ServerSideComponentDto MapCapabilityForm(
         Type listingType, Type formType, object entity, bool readOnly,
-        IReadOnlyList<ButtonDto> toolbar, string route)
+        IReadOnlyList<ButtonDto> toolbar, string route, bool recordButtons = false)
     {
         // named after the RECORD, like Java's EditableView/CrudFormComponentBuilder (getTitle(entity))
         var title = TitleOf(formType, entity);
-        var page = Client(new PageMetadataDto(title, title, null, toolbar, [])
+        var own = recordButtons ? RecordButtons(entity) : (Toolbar: [], Buttons: [], Actions: []);
+        // the record's own buttons lead its toolbar, before the way back and Edit
+        var page = Client(new PageMetadataDto(title, title, null, [.. own.Toolbar, .. toolbar], own.Buttons)
             {
                 TitleIsText = TitledByData(formType, entity) ? true : null,
             }, null,
@@ -695,7 +697,7 @@ internal sealed partial class ReflectionMapper
             // the toolbar's actions, advertised (answered in place — see MapEntityForm): the web
             // client only SENDS what the component advertises
             [.. NestedLookupActions(formType, entity), .. FieldActions(formType), .. toolbar.Select(b => new ActionDto(b.ActionId,
-                ValidationRequired: b.ActionId is "create" or "save"))],
+                ValidationRequired: b.ActionId is "create" or "save")), .. own.Actions],
             [], null, null, null)
         {
             Rules = MapRules(formType, entity),
@@ -951,7 +953,7 @@ internal sealed partial class ReflectionMapper
             .Select(c =>
             {
                 var editable = inline && c.Find<ReadOnlyAttribute>() == null && c.Find<HiddenInEditorAttribute>() == null
-                               && c.Find<GeneratedValueAttribute>() == null;
+                               && c.Find<GeneratedValueAttribute>() == null && !RowButtons.Is(c);
                 // The form instance's IOptionsSupplier can feed an editable cell's select options
                 // (Java parity: the grid inline-editor machinery consults the form's
                 // OptionsSupplier — e.g. the import wizard's targetField cell).
@@ -964,7 +966,8 @@ internal sealed partial class ReflectionMapper
                 {
                     // a list of rows inside a record reads like any listing: numbers to the end, dates
                     // in the UI's locale, icons, tones and totals (Java's GridColumnBuilder)
-                    DataType = ListingColumnDataType(c),
+                    DataType = c.PropertyType == typeof(ColumnAction) ? "action"
+                        : c.PropertyType == typeof(ColumnActionGroup) ? "actionGroup" : ListingColumnDataType(c),
                     Aggregate = AggregateOf(c),
                     Icons = IconsOf(c),
                     ToneWhen = ToneRulesOf(c),

@@ -8,6 +8,7 @@ use super::naming::{action_id, humanize};
 use super::validation::is_blank;
 use crate::Model;
 use crate::meta::{FieldMeta, FoldoutDetail, Kind, Section, Tab, TypeMeta};
+use crate::row_actions::is_row_action;
 use serde_json::{Value, json};
 
 const FOLD_WEIGHT: i64 = 16;
@@ -96,7 +97,7 @@ impl Drawing<'_> {
         let is_record = read_only;
         let read_only = read_only || owner.read_only;
         let column_width = owner.compact.then_some("7em");
-        let fields: Vec<_> = owner.fields.iter().filter(|f| self.visible(f) && (read_only || !f.version)).collect();
+        let fields: Vec<_> = owner.fields.iter().filter(|f| self.visible(f) && (read_only || !f.version) && !is_row_action(&f.kind)).collect();
         if fields.iter().all(|f| f.section.is_none()) && fields.iter().any(|f| f.tab.is_some() || f.subresource.is_some()) {
             return vec![section_card_around(self.tabbed_body(&fields, page, read_only), None)];
         }

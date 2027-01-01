@@ -16,6 +16,7 @@ use crate::core::once::Answered;
 use crate::core::state::{SEAL, Unread, flattened};
 use crate::core::validation::{REQUIRED, is_blank};
 use crate::core::view::titled_by_data;
+use crate::core::view::wire_action;
 use crate::definitions::REST_FETCH;
 use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::meta::{FieldMeta, TypeMeta};
@@ -282,14 +283,31 @@ impl<'a> Served<'a> {
         drawing.owners = vec![meta];
         let viewing = form.mode == RecordMode::View;
         let title = drawing.title_of(record);
-        let (toolbar, buttons) = self.form_buttons(&drawing, list, form);
+        let (mut toolbar, buttons) = self.form_buttons(&drawing, list, form);
         let mut actions = drawing.member_actions(record).into_actions();
         actions.extend(buttons);
+        let mut footer = vec![];
+        if viewing && self.meta.is_of_a_navigable_list(list) {
+            let mut own = vec![];
+            for (action, mut button) in drawing.page_buttons(record, true) {
+                let id = format!("{ON_RECORD}{}", action.id);
+                button["actionId"] = id.clone().into();
+                actions.push(wire_action(&id, Some(action), false).into());
+                own.push((action, button));
+            }
+            // After the list's own, before the way back.
+            let own = drawing.grouped(own, true);
+            let at = toolbar.iter().position(|b| b["actionId"] == "cancel-view" || b["actionId"] == "edit").unwrap_or(toolbar.len());
+            toolbar.splice(at..at, own);
+            let plain = drawing.page_buttons(record, false);
+            actions.extend(plain.iter().map(|(a, _)| Value::from(wire_action(a.id, Some(a), false))));
+            footer = drawing.grouped(plain, false);
+        }
         if drawing.asks_the_server(record) {
             actions.push(json!({"id": REST_FETCH, "validationRequired": false}));
         }
         let props = json!({
-            "title": title, "toolbar": toolbar, "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
+            "title": title, "toolbar": toolbar, "buttons": (!footer.is_empty()).then_some(footer), "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
         });
         let page = Node::new("Page", props).children(drawing.form_cards(record, viewing)).style(FORM).done();
         let mut initial = drawing.state_of(record);
@@ -312,7 +330,7 @@ impl<'a> Served<'a> {
         if form.in_drawer {
             component.insert("data".into(), labels.clone().map_or(Value::Null, Value::from));
             component = obj(component.into());
-            let header = drawing.t(if form.id.is_some() { "Edit" } else { "New" });
+            let header = if viewing { title.clone() } else { drawing.t(if form.id.is_some() { "Edit" } else { "New" }) };
             let props = json!({"id": DRAWER, "headerTitle": header, "width": "36rem", "modeless": on(self.meta.split_crud), "initialData": component["initialData"], "content": component});
             let drawer = Node::new("Drawer", props).id(DRAWER).done();
             // With the id of the one that is open, it takes its place.

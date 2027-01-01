@@ -27,6 +27,7 @@ from mateu_ui.uidl import (
     PageBanners,
 )
 
+from .. import row_buttons
 from .. import action_guard, documents, field_actions, multilingual, nested_forms
 from ..validation import editable
 from mateu_ui.uidl.flow import returned_step
@@ -55,6 +56,8 @@ class ActionHandlerMixin(MixinBase):
             type_, rq.action_id,
             lambda: action_guard.advertised_ids(self.mapper, type_, instance, layout_override),
         )
+        if fn is None and (rq.action_id or "").startswith(row_buttons.PREFIX):
+            fn = self._form_row_method(type_, rq.action_id[len(row_buttons.PREFIX):])
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, instance, layout_override)
@@ -83,6 +86,20 @@ class ActionHandlerMixin(MixinBase):
             rendered = self.render(type_, instance, rq, layout_override)
             return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
         return self.map_result(result, rq)
+
+    def _form_row_method(self, type_, name: str):
+        """The form method a row button of one of its own lists runs: one the rows — as the server builds
+        them — have a button for, or one declared as an action."""
+        if not row_buttons.declared_by(type_) or name.startswith("_"):
+            return None
+        fn = action_guard.resolve_action(type_, name, lambda: set())
+        if fn is not None:
+            return fn
+        fresh = type_()
+        self._hydrated(fresh)
+        if name not in row_buttons.offered(fresh):
+            return None
+        return action_guard.user_method(type_, name)
 
     def _run_nested_action(self, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
         """``nested-form-action-<field>(-<field>)*-<method>``: a method of the nested data object a

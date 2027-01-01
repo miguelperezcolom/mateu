@@ -13,6 +13,7 @@ use crate::Model;
 use crate::component::Json;
 use crate::effect::UserError;
 use crate::meta::{FieldMeta, TypeMeta};
+use crate::row_actions::is_row_action;
 use serde_json::{Value, json};
 use std::collections::HashSet;
 
@@ -103,6 +104,10 @@ pub fn flattened(state: &Json, page: &TypeMeta) -> Json {
     form(state, Some(page), 0)
 }
 
+fn has_row_actions(row: &TypeMeta) -> bool {
+    row.fields.iter().any(|f| is_row_action(&f.kind))
+}
+
 fn locked_columns(drawing: &Drawing, row: &dyn Model) -> bool {
     row.meta().fields.iter().any(|f| drawing.shut(row, f) && access::may_read(drawing.who(), f))
 }
@@ -124,7 +129,7 @@ impl Drawing<'_> {
             let Some(value) = page.field(field.id) else { continue };
             let wire = if field.row().is_some() {
                 let rows = value.rows().unwrap_or_default();
-                let numbered = rows.first().is_some_and(|r| !self.shut(page, field) && locked_columns(self, *r));
+                let numbered = rows.first().is_some_and(|r| has_row_actions(r.meta()) || !self.shut(page, field) && locked_columns(self, *r));
                 let row = |(i, r): (usize, &&dyn Model)| {
                     let mut row = self.state_at(*r, depth + 1);
                     if numbered {
@@ -237,7 +242,7 @@ impl Drawing<'_> {
     fn bind_at(&self, page: &mut dyn Model, state: &Json, sealed: &Json, prefix: &str, shut: bool, depth: usize, read: &mut Reading) {
         let meta = page.meta();
         let mut written: Vec<&FieldMeta> = vec![];
-        for field in meta.fields.iter().filter(|f| access::may_read(self.who(), f) && !f.has_no_value()) {
+        for field in meta.fields.iter().filter(|f| access::may_read(self.who(), f) && !f.has_no_value() && !is_row_action(&f.kind)) {
             let key = format!("{prefix}{}", field.id);
             let shut = shut || !self.may_write(meta, field);
             if let Some(nested) = field.nested() {
@@ -356,11 +361,25 @@ impl Drawing<'_> {
                 (posted, over, kept)
             }
         };
+        // A row's buttons are the server's: a row keeps those of the one it was drawn from.
+        let buttons: Vec<Vec<(&'static str, Value)>> = page
+            .field(field.id)
+            .and_then(|f| f.rows())
+            .unwrap_or_default()
+            .iter()
+            .map(|r| r.meta().fields.iter().filter(|f| is_row_action(&f.kind)).filter_map(|f| Some((f.id, r.field(f.id)?.to_wire()))).collect())
+            .collect();
         let empty = Json::new();
         if let Some(rows) = page.field_mut(field.id) {
             rows.set_rows(&over, &mut |i, row| {
                 let mut inside = Reading { stored: read.stored, ..Reading::default() };
                 self.bind_at(row, &posted[i], kept[i].unwrap_or(&empty), "", shut, depth + 1, &mut inside);
+                let drawn = posted[i].get("_rowNumber").and_then(Value::as_u64).map_or(i, |n| n as usize);
+                for (id, value) in buttons.get(drawn).into_iter().flatten() {
+                    if let Some(field) = row.field_mut(id) {
+                        field.assign(value);
+                    }
+                }
                 read.unread.extend(inside.unread.into_iter().map(|u| Unread { key: format!("{key}[{i}].{}", u.key), ..u }));
                 read.unclear = read.unclear.take().or(inside.unclear);
             });

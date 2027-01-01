@@ -93,6 +93,8 @@ Mateu.Uidl.CollectionDetailPage
 Mateu.Uidl.CollectionDetail`1
 Mateu.Uidl.ColorScheme
 Mateu.Uidl.ColspanAttribute
+Mateu.Uidl.ColumnAction
+Mateu.Uidl.ColumnActionGroup
 Mateu.Uidl.ColumnMapping
 Mateu.Uidl.ColumnWidthAttribute
 Mateu.Uidl.Comment

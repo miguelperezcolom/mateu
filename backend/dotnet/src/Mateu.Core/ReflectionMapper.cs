@@ -276,6 +276,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                     && ActionGuard.HandlesTreeAction(type, b.ActionId))
                     actions.Add(WithActionOptions(new ActionDto(b.ActionId, ValidationRequired: false), type, b.ActionId));
         actions.AddRange(FieldActions(type).Where(a => actions.All(x => x.Id != a.Id)));
+        // The row buttons of its lists: unadvertised, the browser drops the click.
+        if (RowButtons.AnyIn(type)) actions.Add(new ActionDto(RowButtons.Prefix + "*", ValidationRequired: false));
         actions.AddRange(buttonMethods.Select(m =>
                 // a bulk-bar action works on its grid's selected rows: no submit of the form
                 WithActionOptions(new ActionDto(Naming.CamelCase(m.Name), ValidationRequired: !IsBulkBarOnly(m))

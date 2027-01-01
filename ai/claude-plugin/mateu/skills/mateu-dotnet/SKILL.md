@@ -108,6 +108,18 @@ JSON action id is the camelCased method name.
 - Mateu does not authenticate: identity comes from `HttpContext.User` (your ASP.NET auth).
 - Mixing `using System.ComponentModel;` with `Mateu.Uidl` makes `[ReadOnly]` ambiguous — don't.
 
+## Also
+
+- Route parameters: `[UI("/hotels/:hotelId/rooms")]` fills the `HotelId` property.
+- Record page of an `INavigable` listing: the detail's `[Toolbar]` / `[Button]` methods are its buttons.
+- Row buttons in a form's list: a settable property of the row, `public ColumnAction Move { get; set; } =
+  new("MoveLine", "Move");`, runs the form's `MoveLine(Line row)`.
+- `MatrixGrid` (rows × dates): columns, sections and `EditActionId`; editable cells send `_rowId`,
+  `_columnId`, `_value`.
+- A record that does not exist: answer `null` (or throw `KeyNotFoundException`) from `View` — the not-found page.
+- Page width: `[PageWidth(PageWidthStyle.Fixed | FullWidth | EdgeToEdge)]`.
+- A wide field in a form: `[Colspan(2)]`.
+
 ## References (read on demand)
 
 - [views-and-actions.md](reference/views-and-actions.md) — field attributes, layout, validation,

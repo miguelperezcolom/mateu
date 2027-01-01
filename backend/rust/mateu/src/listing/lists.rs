@@ -277,6 +277,12 @@ impl<'a> Served<'a> {
         let abilities = Abilities::of(&*list);
         let allowed = |may: bool| if may { Ok(()) } else { Err(ActionError::from(Forbidden(format!("'{id}' on {}", self.meta.name)))) };
         let in_drawer = self.edits_in_drawer() && (matches!(at, At::List) || self.is_from_drawer());
+        if let At::Record(form) = &at
+            && form.mode == RecordMode::View
+            && let Some(answer) = self.of_the_record(&*list, form).await?
+        {
+            return Ok(answer);
+        }
         if let Some(format) = format_of(id) {
             return self.export(&*list, format, &state).await;
         }
@@ -288,6 +294,13 @@ impl<'a> Served<'a> {
                 self.ensure_reachable(&*list, &record, true).await?;
                 let stored = self.find(&*list, &record, true).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
                 self.draw_form(&*list, &*stored, &Form { in_drawer, ..Form::of(RecordMode::Edit, &record) }).await
+            }
+            // @split_crud: the record opens beside the list.
+            ("view", _) if self.meta.split_crud && abilities.view && list.facets().crud.is_none() => {
+                let record = id_in(&self.ex.rq.parameters).or_else(|| id_in(&state)).ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                self.ensure_reachable(&*list, &record, false).await?;
+                let stored = self.find(&*list, &record, false).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                self.draw_form(&*list, &*stored, &Form { in_drawer: true, ..Form::of(RecordMode::View, &record) }).await
             }
             ("view", _) if abilities.view || abilities.edit => {
                 let record = id_in(&self.ex.rq.parameters).or_else(|| id_in(&state)).ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
@@ -363,6 +376,36 @@ impl<'a> Served<'a> {
             }
             (_, at) => self.other(&mut *list, abilities, at, &state).await,
         }
+    }
+
+    /// A `#[toolbar]` (`action-on-view-x`) or `#[button]` (`x`) of the record a navigable list shows, run on the record
+    /// `view` answers (never on what the request carries). `None`: not one of the record's.
+    async fn of_the_record(&self, list: &dyn Model, form: &Form) -> Result<Option<Increment>, ActionError> {
+        let (Some(id), Some(view)) = (&form.id, list.facets().navigable.filter(|_| list.facets().crud.is_none())) else { return Ok(None) };
+        let asked = self.ex.rq.action_id.as_str();
+        let on_toolbar = asked.strip_prefix(ON_RECORD);
+        let meta = view.record();
+        let found = meta.actions.iter().find(|a| match on_toolbar {
+            Some(name) => a.id == name && a.toolbar.is_some(),
+            None => a.id == asked && a.button.is_some() && a.toolbar.is_none() && a.for_grid().is_none(),
+        });
+        let Some(action) = found else { return Ok(None) };
+        let mut record = self.find(list, id, false).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+        let drawing = self.drawing_of(form);
+        let held = drawing.state_of(&*record);
+        let effect = self.ex.run_of_list(&drawing, &mut *record, action, &held, None).await?;
+        let quiet = is_quiet(&effect);
+        let (rest, refresh) = without_refresh(effect);
+        let told = self.ex.answer(&drawing, &*record, rest);
+        if !refresh && !quiet {
+            return Ok(Some(told));
+        }
+        // With only something to say, the record is shown again, as it is stored.
+        if !refresh && let Some(stored) = self.find(list, id, false).await? {
+            record = stored;
+        }
+        let form = Form { in_drawer: self.is_from_drawer(), ..form.clone() };
+        Ok(Some(self.draw_form(list, &*record, &form).await?.and(told)))
     }
 
     /// Whether the call is of a button inside the form of a record.
