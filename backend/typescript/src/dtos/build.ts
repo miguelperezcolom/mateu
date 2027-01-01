@@ -89,8 +89,30 @@ export function newId(): string {
 /** A MessageInput's members: the optional ones travel only when they say something. */
 export function messageInputMembers(props: Json): Json {
   const out = { ...props };
-  for (const key of ["placeholder", "attachments", "busy", "stopActionId"]) {
+  for (const key of ["placeholder", "attachments", "busy", "stopActionId", "text"]) {
     if (out[key] === false || out[key] === undefined || out[key] === null) delete out[key];
+  }
+  return out;
+}
+
+/** A PlanningBoard's members: a block that says its time travels with a local date and time (`2027-01-04T08:10`),
+ * and the board's hours travel only when they say something. */
+export function planningBoardMembers(props: Json): Json {
+  const time = (v: unknown) => (v ? String(v).slice(0, 5) : undefined);
+  const moment = (date: unknown, at?: string) => (date && at ? `${String(date).slice(0, 10)}T${at}` : date);
+  const out: Json = { ...props };
+  if (Array.isArray(out["blocks"])) {
+    out["blocks"] = (out["blocks"] as Json[]).map((block) => {
+      const { startTime, endTime, ...rest } = block ?? {};
+      const end = rest["end"] ?? (endTime ? rest["start"] : undefined);
+      const moved = { ...rest, start: moment(rest["start"], time(startTime)), end: moment(end, time(endTime)) };
+      return Object.fromEntries(Object.entries(moved).filter(([, v]) => v !== undefined));
+    });
+  }
+  for (const key of ["slotMinutes", "dayStart", "dayEnd"]) {
+    const value = key === "slotMinutes" ? out[key] : time(out[key]);
+    if (value) out[key] = value;
+    else delete out[key];
   }
   return out;
 }

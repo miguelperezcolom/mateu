@@ -40,6 +40,7 @@ import {
   appContext,
   Code,
   MessageInput,
+  PlanningBoard,
   MessageList,
   Kanban,
   menuItem,
@@ -1948,7 +1949,44 @@ class ConversationPage {
   }
 }
 
+// A side panel beside a page: its width, and the name that folds it where there is no room.
+@ui("/conformance/side-panel")
+@title("Side panel")
+class SidePanelPage {
+  split = new SplitLayout({
+    id: "split",
+    masterWidth: "18rem",
+    masterLabel: "Conversations",
+    master: new Text({ text: "Trip to Rome" }),
+    detail: new MessageInput({ id: "box", actionId: "ask", text: "Where is it?" }),
+  });
+  @action() ask() {
+    return Message.success("ok");
+  }
+}
+
+// A planning board by hours: what is assigned to each vehicle, against the clock of a day.
+@ui("/conformance/planning-hours")
+@title("Planning by hours")
+class PlanningHoursPage {
+  board = new PlanningBoard({
+    id: "board",
+    from: "2027-01-04",
+    slotMinutes: 30,
+    dayStart: "06:00",
+    dayEnd: "22:00",
+    resources: [{ id: "v1", label: "Van 1", group: "Vans" }],
+    blocks: [{ id: "t1", resourceId: "v1", start: "2027-01-04", startTime: "08:10", endTime: "08:55", label: "Transfer" }],
+    moveActionId: "move",
+  });
+  @action() move() {
+    return Message.success("ok");
+  }
+}
+
 const cases: Record<string, Function> = {
+  "side-panel": SidePanelPage,
+  "planning-hours": PlanningHoursPage,
   conversation: ConversationPage,
   code: CodePage,
   "app-context-default": ContextDefaultApp,

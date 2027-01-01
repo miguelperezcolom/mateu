@@ -33,7 +33,7 @@ import {
 } from "../subresources.js";
 import { routedTabKey, shows } from "../routedTabs.js";
 import { HOST_SAVE_MARKER, isLazyTab, LEVEL_MARKER, participatesInHostSave } from "../recordEditing.js";
-import { client, meta, newId, stripUndefined, type ComponentDto, type Json, codeMembers, messageInputMembers, messageListMembers } from "../../dtos/build.js";
+import { client, meta, newId, stripUndefined, type ComponentDto, type Json, codeMembers, messageInputMembers, messageListMembers, planningBoardMembers } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
 import { Button, Component, HorizontalLayout } from "../../uidl/components.js";
 import { supplier } from "../../uidl/suppliers.js";
@@ -1731,6 +1731,8 @@ export class Mapper {
         return { metadata: meta("Code", codeMembers(props)), children };
       case "MessageList":
         return { metadata: meta("MessageList", messageListMembers(props)), children };
+      case "PlanningBoard":
+        return { metadata: meta("PlanningBoard", planningBoardMembers(props)), children };
       case "MessageInput":
         return { metadata: meta("MessageInput", messageInputMembers(props)), children };
       case "Badge":

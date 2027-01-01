@@ -1,6 +1,7 @@
 // Fluent components: a tree a view composes in code (ComponentTreeSupplier, archetype panels,
 // action results). Each component carries its WIRE type and its members under the wire's names,
 // so most of them map one to one; the mapper special-cases the few whose wire shape differs.
+import type * as wire from "../dtos/wire.js";
 import { COMPONENT } from "../core/reflection.js";
 
 export interface ComponentProps {
@@ -259,7 +260,16 @@ export const Notification = fluent<ComponentProps & { title?: string; text?: str
 export const Element = fluent<ComponentProps & { name?: string; attributes?: Record<string, string>; on?: Record<string, string>; content?: string }>("Element");
 export const Tooltip = fluent<ComponentProps & { text?: string; wrapped?: Component }>("Tooltip");
 export const Details = fluent<ComponentProps & { summary?: Component; content?: Component; opened?: boolean }>("Details");
-export const SplitLayout = fluent<ComponentProps & { master?: Component; detail?: Component; orientation?: "horizontal" | "vertical"; variant?: string }>("SplitLayout");
+/** Two panes with a draggable splitter. `masterWidth` is the width the master starts with (`"18rem"`);
+ * `masterLabel` says what the master is: with it, where there is no room for both, the master folds behind a
+ * button with that name. */
+export const SplitLayout = fluent<ComponentProps & { master?: Component; detail?: Component; orientation?: "horizontal" | "vertical"; variant?: string; masterWidth?: string; masterLabel?: string }>("SplitLayout");
+/** A block of a {@link PlanningBoard}: `start` to `end` (ISO dates, inclusive) on a resource. In a board by hours it
+ * also says `startTime` and `endTime` (`"08:10"`); without `end` it ends the day it starts. */
+export type PlanningBlock = wire.PlanningBlockDto & { startTime?: string; endTime?: string };
+/** Resources (rooms, vehicles, people) by days, or, with `slotMinutes`, against the hours of a day (`dayStart` to
+ * `dayEnd`): the actions are then told local dates and times (`2027-01-04T08:30`). */
+export const PlanningBoard = fluent<ComponentProps & Partial<Omit<wire.PlanningBoardDto, "type" | "blocks">> & { blocks?: PlanningBlock[] }>("PlanningBoard");
 export const ConfirmDialog = fluent<
   ComponentProps & { header?: string; content?: Component; canCancel?: boolean; canReject?: boolean; confirmText?: string; cancelText?: string; rejectText?: string; confirmActionId?: string; cancelActionId?: string; rejectActionId?: string; openedCondition?: string }
 >("ConfirmDialog");
@@ -523,8 +533,9 @@ export interface MessageListItem {
  * messages scroll inside it and the box is always at the bottom; `emptyText` is what it says before the first. */
 export const MessageList = fluent<ComponentProps & { items?: MessageListItem[]; input?: Component; emptyText?: string }>("MessageList");
 /** Where a message is written: sending runs `actionId` with the text as the `message` parameter. With
- * `attachments` files can be picked (they travel as `files`); while `busy`, Stop (`stopActionId`) replaces Send. */
-export const MessageInput = fluent<ComponentProps & { actionId?: string; placeholder?: string; attachments?: boolean; busy?: boolean; stopActionId?: string }>("MessageInput");
+ * `attachments` files can be picked (they travel as `files`); while `busy`, Stop (`stopActionId`) replaces Send.
+ * Each new `text` replaces what is written in the box, for the person to go on from. */
+export const MessageInput = fluent<ComponentProps & { actionId?: string; placeholder?: string; attachments?: boolean; busy?: boolean; stopActionId?: string; text?: string }>("MessageInput");
 export const NotFound = fluent<ComponentProps & { title?: string; message?: string; backRoute?: string; backLabel?: string }>("NotFound");
 export const CookieConsent = fluent<ComponentProps & { message?: string; dismiss?: string; learnMore?: string; learnMoreLink?: string; position?: "Top" | "Bottom" | "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"; cookieName?: string }>("CookieConsent");
 export const FormEditor = fluent<ComponentProps & { value?: string }>("FormEditor");
