@@ -79,13 +79,13 @@ const wire = async (...args: Parameters<typeof run>) => JSON.stringify(await run
 describe("the record page of a Navigable listing", () => {
   test("draws and runs the detail's buttons", async () => {
     const page = await wire("Items", "/c2-items/7");
-    expect(page).toContain('"actionId":"save"');
+    expect(page).toContain('"actionId":"action-on-view-save"');
     expect(page).toContain('"actionId":"action-on-view-approve"');
-    expect(await wire("Items", "/c2-items/7", "save", { componentState: { name: "forged" } })).toContain("saved Ann");
+    expect(await wire("Items", "/c2-items/7", "action-on-view-save", { componentState: { name: "forged" } })).toContain("saved Ann");
     expect(await wire("Items", "/c2-items/7", "action-on-view-approve")).toContain("approved 7");
   });
 
-  test.each(["secret", "action-on-view-secret", "action-on-view-save", "approve"])("runs only the declared actions, not %s", async (action) => {
+  test.each(["secret", "action-on-view-secret", "approve"])("runs only the declared actions, not %s", async (action) => {
     await expect(run("Items", "/c2-items/7", action)).rejects.toThrow(/no such action|Forbidden/);
   });
 

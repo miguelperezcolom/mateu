@@ -465,7 +465,7 @@ export class CrudMapper {
 
   /** The @listToolbarButton methods as toolbar buttons + their advertised actions, which the list itself
    *  claims: no mediator above it takes them, as Java's does, so they must not bubble. */
-  bulkToolbar(cls: Function, prefix: string, plain = false): [Json[], Json[]] {
+  bulkToolbar(cls: Function, prefix: string): [Json[], Json[]] {
     const methods = methodsWith(cls, "listToolbarButton")
       .filter((m) => this.mapper.authorized(m.markers["eyesOnly"] as AccessGate))
       .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
@@ -475,7 +475,7 @@ export class CrudMapper {
       const marker = m.markers["listToolbarButton"] as { label?: string; confirmationRequired: boolean; rowsSelectedRequired: boolean };
       const look = (m.markers["toolbar"] ?? {}) as Json;
       const actionId = prefix + camelCase(m.name);
-      const label = plain ? marker.label || camelCase(m.name) : this.mapper.T(marker.label || humanize(m.name));
+      const label = this.mapper.T(marker.label || humanize(m.name));
       const style = look["buttonStyle"] as string | undefined;
       buttons.push(
         stripUndefined({
@@ -609,7 +609,7 @@ export class CrudMapper {
     let toolbar: Json[] = [];
     if (caps.creatable) toolbar.push({ type: "Button", label: "New", actionId: "new" });
     if (caps.deletable) toolbar.push({ type: "Button", label: "Delete", actionId: "delete", color: "error" });
-    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, bridged ? "action-on-row-" : "", !bridged);
+    const [bulkButtons, bulkActions] = this.bulkToolbar(cls, bridged ? "action-on-row-" : "");
     toolbar = [...bulkButtons, ...toolbar];
     actions.splice(1, 0, ...bulkActions, ...(bridged ? this.groupRowActions(cls) : []));
     const instance = new (cls as new () => ListingBase<unknown>)();
@@ -649,7 +649,8 @@ export class CrudMapper {
         searchable: lt.options.searchable === true,
         canEdit: caps.editable || undefined,
         // a selection only when something uses it (Java's Crud.selectionEnabled)
-        rowsSelectionEnabled: caps.deletable || !!classMarker(cls, "dragRows") || undefined,
+        // a bulk button works on the checked rows: it brings the boxes
+        rowsSelectionEnabled: caps.deletable || !!classMarker(cls, "dragRows") || bulkActions.some((a) => a["rowsSelectedRequired"] === true) || undefined,
         dragType: classMarker<string>(cls, "dragRows"),
         groupActions: this.groupButtons(cls),
         bulkBar: instance.bulkBar() === true || undefined,
@@ -703,7 +704,7 @@ export class CrudMapper {
 
   /** The `@toolbar` and `@button` methods of the record a Navigable listing shows, as Java's
    *  ViewToolbarBuilder and the page's button row draw them. */
-  private recordButtons(entity: object): { toolbar: Json[]; buttons: Json[]; actions: Json[] } {
+  private recordButtons(entity: object, canEdit: boolean): { toolbar: Json[]; buttons: Json[]; actions: Json[] } {
     const m = this.mapper;
     const cls = entity.constructor as Function;
     const own = entity as { isHidden?: (n: string) => boolean; isDisabled?: (n: string) => boolean };
@@ -718,8 +719,10 @@ export class CrudMapper {
     }
     for (const x of offered("button")) {
       if (x.markers["toolbar"] !== undefined || (x.markers["button"] as { forGrid?: string }).forGrid) continue;
-      out.buttons.push(built(m.mapButton(x), x.name));
-      advertise(camelCase(x.name), x.markers);
+      // with no edit form this page is the only one the button has: it runs on the record
+      const actionId = canEdit ? camelCase(x.name) : "action-on-view-" + camelCase(x.name);
+      out.buttons.push(built({ ...m.mapButton(x), actionId }, x.name));
+      advertise(actionId, x.markers);
     }
     return out;
   }
@@ -749,7 +752,7 @@ export class CrudMapper {
           viewActions.push(asksWhatItWrites(withActionOptions(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }), vm.markers)));
         }
         if (opts.recordActions) {
-          const own = this.recordButtons(entity);
+          const own = this.recordButtons(entity, opts.canEdit !== false);
           toolbar.push(...own.toolbar);
           footer = own.buttons;
           viewActions.push(...own.actions);
@@ -777,7 +780,9 @@ export class CrudMapper {
       // index off (Java's DeclaredPageMetadata, 3.0.22)
       const toc = classMarker<boolean>(element, "toc") ?? classMarker<boolean>(crudType, "toc");
       // in a drawer the buttons are the bottom row (Java)
-      const page = client(meta("Page", { title, ...(opts.drawer ? { buttons: [...footer, ...toolbar] } : { toolbar, buttons: footer.length ? footer : undefined }), titleIsText: titledByData(element, entity) || undefined, toc }), {
+      // what the record declares for its page (banners() or @banner)
+      const pageBanners = m.banners(element, entity);
+      const page = client(meta("Page", { title, banners: pageBanners.length ? pageBanners : undefined, ...(opts.drawer ? { buttons: [...footer, ...toolbar] } : { toolbar, buttons: footer.length ? footer : undefined }), titleIsText: titledByData(element, entity) || undefined, toc }), {
         children: m.formCards(element, entity, mode === "view"),
         style: "max-width:900px;margin: auto;",
       });
@@ -1650,9 +1655,14 @@ export class CrudHandler {
     const name = onToolbar ? aid.slice("action-on-view-".length) : aid;
     let detail = drawnRecord(await view["view"]!(id)) as object | null;
     if (!detail) throw new RecordNotFound(id);
-    const found = methodsWith(detail.constructor as Function, onToolbar ? "toolbar" : "button").find(
-      (x) => camelCase(x.name) === name && (onToolbar || (x.markers["toolbar"] === undefined && !(x.markers["button"] as { forGrid?: string }).forGrid)),
-    );
+    const plainButton = (x: { name: string; markers: Record<string, unknown> }) =>
+      camelCase(x.name) === name && x.markers["toolbar"] === undefined && !(x.markers["button"] as { forGrid?: string }).forGrid;
+    const type = detail.constructor as Function;
+    const found = onToolbar
+      ? (methodsWith(type, "toolbar").find((x) => camelCase(x.name) === name) ??
+        // a @button of a record with no edit form is pressed on this page
+        (capabilities(cls).editable ? undefined : methodsWith(type, "button").find(plainButton)))
+      : methodsWith(type, "button").find(plainButton);
     if (!found) {
       if (onToolbar) throw new MateuForbiddenException(`no such action '${aid.slice(0, 120)}' on ${cls.name}`);
       return undefined;

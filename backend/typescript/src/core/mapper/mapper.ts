@@ -436,6 +436,7 @@ export class Mapper {
       multiline: multiline || undefined,
       options: this.fieldOptions(f, instance),
       treeLeavesOnly: f.marker<{ leavesOnly: boolean }>("treeSelect")?.leavesOnly || undefined,
+      allowCustomValue: f.has("allowCustomValue") || undefined,
       stepButtonsVisible: f.type.kind === "integer" || undefined,
       colspan: suppliedColspan > 0 ? suppliedColspan : (f.marker<number>("colspan") ?? 1),
       description: suppliedDescription ? suppliedDescription : f.has("help") ? this.T(f.marker<string>("help")!) : undefined,
@@ -796,6 +797,8 @@ export class Mapper {
       columns,
       itemIdPath: "_rowNumber",
       inlineEditing: inline || undefined,
+      rowsNotCreatable: (!readOnly && f.has("notCreatable")) || undefined,
+      rowsNotDeletable: (!readOnly && f.has("notDeletable")) || undefined,
       // the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
       attributes: checks.length ? [{ key: VALIDATIONS_ATTRIBUTE, value: checks }] : undefined,
       colspan: f.marker<number>("colspan") ?? 1,

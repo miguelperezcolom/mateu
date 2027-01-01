@@ -332,6 +332,13 @@ export const fileUpload = (options: { accept?: string; maxBytes?: number; multip
 export const photoCapture = (): AnyDecorator => marker({ photoCapture: true });
 export const treeSelect = (options: { leavesOnly?: boolean } = {}): AnyDecorator =>
   marker({ treeSelect: { leavesOnly: options.leavesOnly ?? false } });
+/** On a `@stereotype("combobox")` field: the options are suggestions, so what is typed is a value too; on a
+ *  list of strings each text confirmed with Enter is one more element. Mirrors Java's `@AllowCustomValue`. */
+export const allowCustomValue = (): AnyDecorator => marker({ allowCustomValue: true });
+/** On a list field: the rows it came with are all there are (no "+", no row creation). */
+export const notCreatable = (): AnyDecorator => marker({ notCreatable: true });
+/** On a list field: its rows have no remove. */
+export const notDeletable = (): AnyDecorator => marker({ notDeletable: true });
 export const lookup = (): AnyDecorator => marker({ lookup: true });
 export interface InlineOptions {
   /**

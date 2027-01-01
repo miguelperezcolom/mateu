@@ -156,6 +156,11 @@ import {
   type RouteEntry,
   typeName,
   PageBanner,
+  UICommand,
+  allowCustomValue,
+  notCreatable,
+  notDeletable,
+  splitCrud,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
 import { matrixCases } from "./matrixFixtures.js";
@@ -876,6 +881,72 @@ class NavigableBooks extends Listing(Book) {
     return BOOKS[0]!;
   }
 }
+
+@ui("/conformance/focus-command")
+@title("Till")
+class FocusTill {
+  product = "Coffee";
+  amount = 1;
+
+  @action()
+  addLine(): unknown[] {
+    return [Message.success("Line added"), UICommand.focus("amount")];
+  }
+}
+
+@ui("/conformance/allow-custom-value")
+@title("Mail")
+class Mail {
+  @stereotype("combobox") @allowCustomValue() subject = "Hello";
+  @stereotype("combobox") closed = "Hello";
+}
+
+class Lodger {
+  name = "";
+}
+
+@ui("/conformance/fixed-rows-field")
+@title("Stay")
+class FixedRows {
+  @listOf(Lodger) @notCreatable() @notDeletable() guests: Lodger[] = [Object.assign(new Lodger(), { name: "Ann" })];
+  @listOf(Lodger) visitors: Lodger[] = [Object.assign(new Lodger(), { name: "Bob" })];
+}
+
+class OverdueStay {
+  id = "1";
+  guest = "Ann";
+
+  banners(): PageBanner[] {
+    return [new PageBanner("WARNING", "Overdue", "Since May")];
+  }
+  @button()
+  pay(): Message {
+    return new Message(`paid ${this.guest}`);
+  }
+  @toolbar()
+  send(): Message {
+    return new Message(`sent ${this.guest}`);
+  }
+  toString(): string {
+    return `Stay ${this.id}`;
+  }
+}
+
+@ui("/conformance/record-page-banner-buttons")
+@title("Stays")
+class OverdueStays extends Listing(Book) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+  view(): OverdueStay {
+    return new OverdueStay();
+  }
+}
+
+@ui("/conformance/split-listing")
+@title("Books")
+@splitCrud()
+class SplitBooks extends NavigableBooks {}
 
 @ui("/conformance/listing-navigable-header")
 @title("Books")
@@ -1812,6 +1883,11 @@ export class W1Routes extends RouteEntrySupplier {
 }
 
 const cases: Record<string, Function> = {
+  "focus-command": FocusTill,
+  "allow-custom-value": Mail,
+  "fixed-rows-field": FixedRows,
+  "record-page-banner-buttons": OverdueStays,
+  "split-listing": SplitBooks,
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
   "page-header": PageHeader,

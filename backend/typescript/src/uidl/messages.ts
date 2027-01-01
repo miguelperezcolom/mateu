@@ -133,6 +133,11 @@ export class UICommand {
   static downloadFile(filename: string, mimeType: string, content: Uint8Array): UICommand {
     return new UICommand("DownloadFile", { filename, mimeType, base64Content: Buffer.from(content).toString("base64") });
   }
+  /** Moves the focus to a field (its id: "amount") or to any component with that id, and brings it into
+   *  view. Mirrors Java's UICommand.focus (experimental). */
+  static focus(targetId: string): UICommand {
+    return new UICommand("Focus", targetId);
+  }
   static announce(text: string): UICommand {
     return new UICommand("Announce", { text, assertive: false });
   }
