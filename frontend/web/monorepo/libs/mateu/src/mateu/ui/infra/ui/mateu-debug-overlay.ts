@@ -1,5 +1,6 @@
 import {customElement, property, state} from "lit/decorators.js";
 import {css, html, LitElement, nothing} from "lit";
+import { chromeText } from '@infra/ui/chromeTexts.ts'
 
 type DebugTab = 'appstate' | 'appdata' | 'inspector'
 
@@ -90,7 +91,7 @@ export class MateuDebugOverlay extends LitElement {
                 <div class="panel">
                     <div class="panel-header">
                         <span class="panel-title">🐛 Mateu Debug</span>
-                        <button class="close-btn" @click=${() => { this.open = false }}>✕</button>
+                        <button class="close-btn" title="${chromeText('close')}" aria-label="${chromeText('close')}" @click=${() => { this.open = false }}>✕</button>
                     </div>
                     <div class="tabs">
                         ${this._renderTab('appstate', 'AppState')}

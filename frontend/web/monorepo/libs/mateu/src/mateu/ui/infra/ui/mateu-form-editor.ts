@@ -4,6 +4,7 @@ import Sortable from "sortablejs";
 import {neutralButtonStyles, iconCog, iconPlus, iconDownload} from "./neutralChrome";
 import { onActivate } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
+import { chromeText } from '@infra/ui/chromeTexts.ts'
 
 // ── Domain types ──────────────────────────────────────────────────────────────
 
@@ -282,7 +283,7 @@ export class MateuFormEditor extends LitElement {
             <div class="properties">
                 <div class="prop-header">
                     <span>Field Properties</span>
-                    <button class="close-btn" @click="${() => this.selectedId = null}">✕</button>
+                    <button class="close-btn" title="${chromeText('close')}" aria-label="${chromeText('close')}" @click="${() => this.selectedId = null}">✕</button>
                 </div>
                 <div class="prop-body">
                     ${field("ID", html`<input class="inp" readonly .value="${f.id}"/>`)}

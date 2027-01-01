@@ -597,7 +597,7 @@ export class MateuFoldout extends LitElement {
                         <div class="strip" role="button" tabindex="0" aria-expanded="false" title="${panel.title}" data-node-id="${panel.id ?? nothing}"
                              data-anchor="${this.panelAnchor(panel, index)}" @click="${() => this.toggle(index)}"
                              @keydown="${onActivate(() => this.toggle(index))}">
-                            <button class="fold" tabindex="-1">⟩</button>
+                            <button class="fold" tabindex="-1" aria-hidden="true">⟩</button>
                             <span>${panel.title}</span>
                             <!-- the folded panel's digest (FoldoutPanel.summary, the Redwood foldout-panel
                                  summary slot): what tells the user whether it is worth opening -->
