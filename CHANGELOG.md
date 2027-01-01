@@ -6,6 +6,62 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
+## [3.13.0] - UNRELEASED
+Building whole applications with Mateu — a hotel's front desk, rates, mail, a code host, a task board, an AI assistant —
+and closing what was missing or wrong on the way.
+
+**Before you upgrade:**
+
+- **A plain enum or date in the `Filters` of a navigable listing is now one value**, as the docs said and as the other
+  languages did. For several values declare a `Set<Status>`; for a range of dates, a `DateRange`.
+- **A navigable listing respects `searchesOnOpening()` and `bulkBar()`.** If your class already answers `false` or `true`
+  there, the listing changes to what it says.
+- **A `@ListToolbarButton` that acts on rows brings the boxes to check them**, in every layout.
+- **A section whose fields are all hidden is hidden too**, title included.
+- **Files of a `file` field go to `/upload` as `multipart/form-data` again**, as documented. Since the change to Vaadin 25
+  they went as the raw body: if you adapted your endpoint to that, go back to the one in the docs.
+
+### Added
+
+- **A conversation: `MessageList` with an `input`.** Messages on each side, what each one holds (any component), its own
+  buttons, an answer that appears as it is written, Stop, and files picked, dropped or pasted. It takes the height of the
+  page and stays at the last message.
+- **`Code`**: a file or a snippet in colour, with line numbers, Copy, the difference from another version and an action on a
+  line. In Markdown, a block that says its language has its colours and a Copy button, and `- [x]` is drawn as a box.
+- Markdown takes the page's values: `${state.answer}`.
+- `infiniteScrolling()` in a listing class, and in the list and cards layouts.
+- `UICommand.focus` sends the user to a field. `@AllowCustomValue` accepts in a combobox what is typed in it.
+- `@SplitCrud` on a navigable listing.
+- `@NotCreatable` and `@NotDeletable` on a list field: its rows are all there are.
+- `@AppContext(defaultValue = …)`, and a limit on a Kanban column.
+- A tree's rows can have an action, and the tree answers to the arrow keys and Enter. Shift checks the rows in between.
+- A record's page shows its banners and its own buttons.
+- Java: `@UI("/orders/:id")` works outside an app on the five adapters (it was a 404): the page, its deep links and its
+  actions live at `/orders/7`, and the field `id` takes the value. A literal `@UI("/orders/new")` wins.
+
+### Fixed
+
+- **A decimal typed with a comma lost it**: `12,5` was saved as `125` in the browsers that drop it, in number fields and in
+  price grids. What could be a thousands mark is marked instead of saved.
+- **The second stream of a screen only drew its first piece** (`@Action(sse = true)`).
+- A paste in a price grid goes to the focused cell. Unsaved prices ask before leaving.
+- A field changed while its action runs asks for it once more when it ends, instead of losing the change.
+- `@Hidden` with an expression hides a component too, not only a field.
+- A record opened from a listing asks before leaving with unsaved changes when its class says so.
+- A record whose `view` answers with another address leaves no step in the history: Back reaches the list again.
+- What only looks like a tag in a title or a text (`List<String>`) is shown; it disappeared.
+- A navigable listing keeps its subtitle, banners, title and groups.
+- A card moved on a board goes back when its action fails. A list that a rule disables can no longer be changed.
+- Shortcuts: a one-letter one leaves what is being typed alone, one repeated quickly is not taken for a loop, and ⌘ works on a
+  Mac where it says `ctrl`.
+- The buttons of a dialog or a drawer that an action answered with run the page's public methods. One opened inside a tab
+  takes the window, not the tab.
+- `hydrate()` also runs on a page opened from the menu. A `Set` of values is a field. An action's banners stay when its view
+  loads again.
+- On a phone a toast goes on top, a grid of cards keeps two or more in a row, and the tabs have a line of their own.
+- A meter has decimals only when it needs them: `53 pts`.
+- Docs and skills: the samples an AI reads are compiled in CI, and fourteen that did not compile are fixed.
+
 ## [3.12.0] - 2027-01-02
 Fixes: accessibility, phones, menus, long dialogs, the visual editor and the Figma kit.
 
