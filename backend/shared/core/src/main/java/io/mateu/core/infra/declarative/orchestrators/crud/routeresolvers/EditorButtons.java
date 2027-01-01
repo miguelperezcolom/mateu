@@ -49,11 +49,17 @@ public final class EditorButtons {
    */
   public static List<UserTrigger> buttons(
       boolean isCreation, Object editor, HttpRequest httpRequest) {
+    var prefix = prefix(isCreation);
+    return renamed(editor, id -> prefix + id, httpRequest);
+  }
+
+  /** The object's buttons, each action under the id {@code rename} gives it. */
+  static List<UserTrigger> renamed(
+      Object editor, java.util.function.UnaryOperator<String> prefix, HttpRequest httpRequest) {
     var buttons = ReflectionPageMapper.buttonsOf(editor, httpRequest);
     if (editor instanceof ButtonsSupplier) {
       return buttons;
     }
-    var prefix = prefix(isCreation);
     var renamed = new ArrayList<UserTrigger>();
     for (var trigger : buttons) {
       if (trigger instanceof Button button) {
@@ -130,10 +136,10 @@ public final class EditorButtons {
         .withBubble(true);
   }
 
-  private static Button rename(String prefix, Button button) {
+  private static Button rename(java.util.function.UnaryOperator<String> prefix, Button button) {
     return button.actionId() == null
         ? button
-        : button.toBuilder().actionId(prefix + button.actionId()).build();
+        : button.toBuilder().actionId(prefix.apply(button.actionId())).build();
   }
 
   private EditorButtons() {}

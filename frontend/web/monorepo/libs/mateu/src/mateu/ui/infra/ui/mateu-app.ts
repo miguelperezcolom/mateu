@@ -1418,6 +1418,11 @@ export class MateuApp extends ComponentElement {
                (a tab pads itself 1rem) */
             .mateu-app-header--tabs { padding-inline: 1rem; }
             .mateu-app-header--tabs > .mateu-tabs { margin-left: 0 !important; }
+            /* the tabs take a line of their own, sliding sideways: beside the title neither was read whole */
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) { flex-wrap: wrap; row-gap: 0; }
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) > .mateu-app-brand { flex: 1 1 40%; }
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) .mateu-app-title { max-width: none; }
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) > .mateu-tabs { order: 9; flex: 1 0 calc(100% + 2rem) !important; margin-inline: -1rem !important; scrollbar-width: none; }
             .mateu-app-header { --mateu-header-wide-only: none; --mateu-header-narrow-only: inline-flex; }
             /* compact header: every pixel of the row is the menu's */
             .mateu-app-widgets { gap: var(--lumo-space-s, .5rem); }
@@ -1626,6 +1631,8 @@ export class MateuApp extends ComponentElement {
         /* a phone: the content starts where the header's row does, and has the room a table needs */
         @media (max-width: 600px) {
             .app-content { padding-left: 1rem; padding-right: 1rem; width: calc(100% - 2rem); }
+            /* under two lines: the title, and the tabs (see .mateu-app-header--tabs) */
+            div:has(> div > .mateu-app-header--tabs:not(.mateu-app-header--no-tabs)) > .app-content { height: calc(100vh - 7.5rem); }
         }
 
         .app-content.no-padding {

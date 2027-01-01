@@ -56,7 +56,7 @@ public record SearchRequest(
 | Method | Description |
 |---|---|
 | `search(request, httpRequest)` | **Required.** Return a page of rows matching the search criteria |
-| `selectionEnabled()` | Return `true` to enable row checkbox selection |
+| `selectionEnabled()` | Return `true` to enable row checkbox selection, in every layout (beside each row in `list` and `cards`). Not needed with a `@ListToolbarButton` that works on selected rows: the boxes come with it |
 | `rowClass()` | Returns the `Row` class; auto-inferred via generics, rarely overridden |
 | `gridLayout()` | The layout this listing renders in. Defaults to `GridLayout.auto`, which is a plain **table** at any width. Override to ask for `GridLayout.list`, `.cards`, `.masterDetail`, or `.tree` (hierarchical rows with a self-referential `children` list) |
 

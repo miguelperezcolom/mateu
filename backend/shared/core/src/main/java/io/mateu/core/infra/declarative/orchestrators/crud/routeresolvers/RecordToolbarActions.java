@@ -41,7 +41,34 @@ public final class RecordToolbarActions {
   /** Request attribute: the class whose {@code @ViewToolbarButton} methods lead that page. */
   public static final String CRUD_CLASS = "_mateuCrudRecordPageCrud";
 
+  /** Request attribute: the page draws the record's {@code @Button}s too (see {@link #buttons}). */
+  public static final String WITH_BUTTONS = "_mateuCrudRecordPageButtons";
+
   private RecordToolbarActions() {}
+
+  /**
+   * The record's own {@code @Button}s, under its page. Where the record has an edit form they are
+   * that form's ({@link EditorButtons}); where it has none — a listing that only opens its rows —
+   * this page is the only one they have, and they were shown nowhere.
+   */
+  static List<io.mateu.uidl.fluent.UserTrigger> buttons(
+      Object record,
+      io.mateu.core.infra.declarative.orchestrators.crud.Crud orchestrator,
+      HttpRequest httpRequest) {
+    if (record == null || orchestrator.canEdit()) {
+      return List.of();
+    }
+    httpRequest.setAttribute(WITH_BUTTONS, true);
+    var bubbling = new HashSet<String>();
+    for (var method : getAllMethods(record.getClass())) {
+      if (MetaAnnotations.isPresent(method, io.mateu.uidl.annotations.Button.class)
+          && bubbles(method)) {
+        bubbling.add(method.getName());
+      }
+    }
+    return EditorButtons.renamed(
+        record, id -> bubbling.contains(id) ? PREFIX + id : id, httpRequest);
+  }
 
   /**
    * The actions of a crud's {@code @ViewToolbarButton} methods: what they ask before running and
@@ -90,7 +117,11 @@ public final class RecordToolbarActions {
     }
     var names = new HashSet<String>();
     for (var method : getAllMethods(record.getClass())) {
-      if (MetaAnnotations.isPresent(method, Toolbar.class) && bubbles(method)) {
+      var shown =
+          MetaAnnotations.isPresent(method, Toolbar.class)
+              || (httpRequest.getAttribute(WITH_BUTTONS) != null
+                  && MetaAnnotations.isPresent(method, io.mateu.uidl.annotations.Button.class));
+      if (shown && bubbles(method)) {
         names.add(method.getName());
       }
     }

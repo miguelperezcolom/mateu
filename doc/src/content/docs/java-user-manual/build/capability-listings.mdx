@@ -137,6 +137,8 @@ public class Books implements Listing<Book>, Navigable<Book, String> {
 }
 ```
 
+Around those fields the page shows what the detail declares for a page: its banners (`BannerSupplier`, `@Banner`), its `@Toolbar` buttons and its `@Button`s, which run on the record. If the listing is also `Editable`, the `@Button`s belong to the edit form and appear there. Nothing in the detail can be typed into: for that, make the listing `Editable`, or return the address of an editable page, as below.
+
 There is still no New, Edit, or Delete chrome — only what was declared.
 
 When the record lives on another page — an editable screen declared in `routes.yaml`, another app —
@@ -329,7 +331,7 @@ Independent of capabilities, a listing can:
 - **Force a layout** — override `gridLayout()` (`table`, `list`, `cards`, `masterDetail`, `tree`).
 - **Toolbar actions** — `@Toolbar` and `@ListToolbarButton` methods become toolbar buttons; see [Listing&lt;Row&gt;](/java-user-manual/build/listing/).
 - **Export** — override `pdfExportable()` / `excelExportable()` / `csvExportable()`.
-- **Enable selection without Delete** — override `selectionEnabled()`.
+- **Enable selection without Delete** — override `selectionEnabled()`. A `@ListToolbarButton` that needs rows selected turns it on by itself.
 
 ---
 

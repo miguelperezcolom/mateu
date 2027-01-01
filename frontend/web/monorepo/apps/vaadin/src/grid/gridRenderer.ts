@@ -3,6 +3,8 @@ import { emptyStateTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
 import Grid from "@mateu/shared/apiClients/dtos/componentmetadata/Grid";
 import { GridDataProviderCallback, GridDataProviderParams } from "@vaadin/grid";
+import type { Grid as VaadinGrid } from "@vaadin/grid";
+import "@vaadin/grid/vaadin-grid-tree-toggle.js";
 import { html, LitElement, nothing } from "lit";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import { columnBodyRenderer } from "@vaadin/grid/lit";
@@ -12,8 +14,17 @@ import { isAppCompact } from "@infra/ui/density.ts";
 import type { GridItemModel } from "@vaadin/grid/src/vaadin-grid";
 import type { GridColumn as VaadinGridColumn } from "@vaadin/grid/vaadin-grid-column";
 
+/** The key a tree's rows are told apart by: with it an answer that brings the rows again keeps the open ones open. */
+const treeRowIdPath = (rows: unknown): string | undefined =>
+    Array.isArray(rows) && rows.length > 0 && rows.every(row => row?.id !== undefined && row?.id !== null) ? 'id' : undefined
 
-
+/** Opens or closes a row of a tree from the caret drawn by hand (a tree column whose text is an action). */
+const toggleTreeRow = (e: CustomEvent<{ value: boolean }>, item: unknown) => {
+    const grid = (e.target as HTMLElement).closest('vaadin-grid') as VaadinGrid | null
+    if (!grid) return
+    if (e.detail.value) grid.expandItem(item as never)
+    else grid.collapseItem(item as never)
+}
 
 export const renderGrid = (
                             container: LitElement,
@@ -56,6 +67,7 @@ export const renderGrid = (
         return html`
         <vaadin-grid style="${component.style}" class="${component.cssClasses}"
                      theme="${theme}"
+                     .itemIdPath="${treeRowIdPath(metadata.page?.content)}"
                      .itemHasChildrenPath="${'children'}" .dataProvider="${dataProvider}"
                      .size="${metadata.page?.content?.length ?? 0}"
                      slot="${component.slot??nothing}"
@@ -85,14 +97,26 @@ export const renderGrid = (
                     appData),
                     []
             )}></vaadin-grid-column>
-`:html`
+`:(col?.actionId ? html`
+            <vaadin-grid-column path="${mateuColumn.id}"
+                                header="${col?.label ?? nothing}"
+                                ?auto-width="${col?.autoWidth}"
+                                flex-grow="${col?.flexGrow ?? nothing}"
+                                width="${col?.width ?? nothing}"
+                                .column="${mateuColumn.metadata}"
+                                ${columnBodyRenderer((item: any, model: GridItemModel<any>, column: VaadinGridColumn) => html`
+                <vaadin-grid-tree-toggle .leaf="${!item.children?.length}" .level="${model.level ?? 0}" .expanded="${!!model.expanded}"
+                    @expanded-changed="${(e: CustomEvent<{ value: boolean }>) => toggleTreeRow(e, item)}">
+                    ${columnRenderer(item, model, column, col, container, baseUrl, state, data, appState, appData)}
+                </vaadin-grid-tree-toggle>`, [])}></vaadin-grid-column>
+` : html`
             <vaadin-grid-tree-column path="${mateuColumn.id}"
                                 header="${col?.label ?? nothing}"
                                 ?auto-width="${col?.autoWidth}"
                                 flex-grow="${col?.flexGrow ?? nothing}"
                                 width="${col?.width ?? nothing}"
             ></vaadin-grid-tree-column>
-`})}
+`)})}
             <span slot="empty-state">${emptyStateTemplate()}</span>
         </vaadin-grid>
     `

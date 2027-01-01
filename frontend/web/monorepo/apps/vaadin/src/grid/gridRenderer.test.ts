@@ -41,6 +41,25 @@ const paint = (template: unknown) => {
 afterEach(() => { document.body.innerHTML = '' })
 
 describe('renderGrid', () => {
+    it('a tree whose first column has an action keeps its caret and tells its rows apart by id', () => {
+        const withAction = [{ ...columns[0], metadata: { ...columns[0].metadata, actionId: 'open' } }, columns[1]]
+        const rows = [{ id: 'src', name: 'src', children: [{ id: 'src/a', name: 'a' }] }]
+        const grid = paint(renderGrid({} as LitElement, { type: 'ClientSide', metadata: { type: 'Grid', content: withAction, page: { content: rows }, tree: true } } as never, '', {}, {}, {}, {}))
+            .querySelector('vaadin-grid') as HTMLElement & { itemIdPath?: string }
+        expect(grid.itemIdPath).toBe('id')
+        expect(grid.querySelector('vaadin-grid-tree-column')).toBeNull()
+        const column = grid.querySelector('vaadin-grid-column') as HTMLElement & { renderer: (root: HTMLElement, column: unknown, model: unknown) => void, path?: string }
+        column.path = 'name'
+        const cell = document.createElement('div')
+        column.renderer(cell, column, { item: rows[0], level: 0, expanded: true })
+        const toggle = cell.querySelector('vaadin-grid-tree-toggle') as HTMLElement & { leaf: boolean, expanded: boolean }
+        expect([toggle.leaf, toggle.expanded]).toEqual([false, true])
+        const asked: unknown[] = []
+        column.addEventListener('action-requested', e => asked.push((e as CustomEvent).detail))
+        ;(cell.querySelector('vaadin-button') as HTMLElement).click()
+        expect(asked).toEqual([{ actionId: 'open', parameters: rows[0] }])
+    })
+
     it('plain rows: the page content, or the rows the component state carries', () => {
         const comp = { id: 'files', type: 'ClientSide', metadata: { type: 'Grid', content: columns, page: { content: [{ name: 'a' }] } }, style: 'height: 10rem' }
         const grid = paint(renderGrid({} as LitElement, comp as never, '', {}, {}, {}, {})).querySelector('vaadin-grid') as HTMLElement & { items: any[] }

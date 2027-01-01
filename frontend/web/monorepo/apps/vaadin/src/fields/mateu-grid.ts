@@ -468,7 +468,9 @@ export class MateuGrid extends MetadataDrivenElement {
         const selectedItems = this.selectedItems || []
         // read-only (a record's view page): a plain table — all rows, columns fit, cells wrap
         const layout = readOnlyGridLayout(this.field?.readOnly, items?.length ?? 0)
-        const columns = this.field?.readOnly ? (this.field?.columns ?? []).map(column => fitColumnToWidth(column, items ?? [])) : this.field?.columns?.map(freezeRowEditorButton)
+        // some column without a width of its own takes what the fixed ones leave
+        const leftover = !!this.field?.columns?.some(column => !(column?.metadata as { width?: string } | undefined)?.width)
+        const columns = this.field?.readOnly ? (this.field?.columns ?? []).map(column => fitColumnToWidth(column, items ?? [], leftover)) : this.field?.columns?.map(freezeRowEditorButton)
         // the rows are all here (they travel in the form's state), so the totals follow an edited cell
         const metas = leafColumns(this.field?.columns)
         const totals = totalsOfRows(metas, items)

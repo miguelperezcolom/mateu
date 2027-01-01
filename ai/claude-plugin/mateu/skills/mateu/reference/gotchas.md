@@ -59,7 +59,9 @@ Read this before generating; each line is a trap and its fix.
 
 - **Selects whose options come from data use `@Lookup`, not free text.** Declare
   `@Lookup(search = MyOptionsSupplier.class, label = MyLabelSupplier.class)`; suppliers
-  implement `LookupOptionsSupplier` / `LookupLabelSupplier`. Enums need nothing: they render as a
+  implement `LookupOptionsSupplier` / `LookupLabelSupplier`. A page implementing `OptionsSupplier` is
+  asked for EVERY field with options, enums included: override `supports(fieldType, fieldName, formType)`
+  to name the ones it answers for (an empty list also leaves the enum's own). Enums need nothing: they render as a
   select (radio buttons when ≤ 4 constants under `@AutoLayout`), labels humanized from the
   constant name (`CHECK_OUT` → "Check out"; `@Label` on a constant overrides).
 

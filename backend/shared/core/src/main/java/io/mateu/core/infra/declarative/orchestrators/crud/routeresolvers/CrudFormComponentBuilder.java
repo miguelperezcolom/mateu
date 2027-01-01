@@ -94,6 +94,9 @@ public class CrudFormComponentBuilder {
             .toc(DeclaredPageMetadata.toc(editor, orchestrator))
             .pageWidth(DeclaredPageMetadata.pageWidth(editor, orchestrator))
             .badges(createBadges(viewModel, httpRequest))
+            .banners(
+                io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageBanners(
+                    viewModel, httpRequest))
             .content(
                 getView(
                         editor,

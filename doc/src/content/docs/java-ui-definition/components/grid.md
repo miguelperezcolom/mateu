@@ -160,4 +160,18 @@ Grid.builder()
     .build()
 ```
 
+Give the first column an `actionId` to have something happen when a row's text is pressed — a file tree that opens the file. The caret still opens and closes the branch. The page needs the action, and the row arrives in its parameters:
+
+```java
+GridColumn.builder().id("name").label("File").actionId("open").build()
+
+@Action
+Object open(HttpRequest httpRequest) {
+    chosen = String.valueOf(httpRequest.getParameters(Map.class).get("id"));
+    return this;
+}
+```
+
+Give every row an `id`: with it, the branches the user opened stay open when the answer brings the rows again.
+
 **See it live in the Explorer:** [Grid, GridColumn & GridGroupColumn](https://explorer.mateu.io/components/listings-and-data/grid)

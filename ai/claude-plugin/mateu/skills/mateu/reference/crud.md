@@ -146,14 +146,19 @@ by default (`gridLayout()` = `auto` = table); override it for `cards`, `list`, `
   over the listing — the "editable listing" idiom), `Creatable<Form,Id>`
   (`creationForm()`+`create()` → New + `/new`), `Deletable<Id>` (`deleteAllById(ids)` →
   selection + Delete).
+- What `view(id)` returns is shown READ-ONLY: inputs are values, not controls. Its `BannerSupplier` /
+  `@Banner`, `@Toolbar` and (when the listing is not `Editable`) `@Button` methods are on the page and
+  run on the record. To fill something in there, make the listing `Editable`, open a `@Drawer`/dialog
+  with a form, or return a `URI` from `view` to a page of its own (`@UI("/x/:id")`).
 - A field of the `Filters` class filters by ONE value. For several or for a range use the type:
   `Set<SomeEnum>`, `DateRange`, `NumberRange`; each arrives filled in `filters(request)`.
 - A record that does not exist (`view`, or a page's loading): throw `NoSuchElementException("Booking X not found")`
   and Mateu shows a not-found page with that text. Any other exception is an error with a reference.
 - `@SplitCrud` on a CRUD or on a `Navigable` listing: list on the left, record on the right.
 - `SearchRequest` carries `searchText/filters/criteria/pageable` — the signature never changes.
-- `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on
-  capability listings too.
+- `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on any listing,
+  in any layout: the method takes `List<Row>` and the row boxes appear by themselves.
+- A row component called `id` is the record's key and is not a column: give a visible code its own field.
 
 Rule of thumb: listing that may grow → `Listing` + capabilities (additive). Entity CRUD →
 `AutoCrud<T>` (one line). CRUD with distinct per-screen models → `extends Crud<V,E,C,F,R,Id>`

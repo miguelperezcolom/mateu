@@ -181,13 +181,14 @@ export function readOnlyGridLayout(readOnly: boolean | undefined, rowCount: numb
         : { allRowsVisible: rowCount < 10, theme: undefined }
 }
 
-export function fitColumnToWidth<T extends { metadata?: any }>(column: T, rows: unknown[] = []): T {
+/** @param keepFixed a column with a fixed width keeps it, as in an editable grid: another one takes the leftover. */
+export function fitColumnToWidth<T extends { metadata?: any }>(column: T, rows: unknown[] = [], keepFixed = false): T {
     const md = column?.metadata
     if (!md || md.type === 'GridGroupColumn') return column
     const declared = typeof md.width === 'string' && md.width.trim() && md.width.trim() !== 'auto' ? md.width.trim() : null
     const values = (rows ?? []).map(row => (row && typeof row === 'object') ? (row as Record<string, unknown>)[md.id] : undefined)
     const width = declared ?? readOnlyColumnWidth(md.label, values)
-    return { ...column, metadata: { ...md, width, autoWidth: false, flexGrow: '1', frozen: false, frozenToEnd: false } }
+    return { ...column, metadata: { ...md, width, autoWidth: false, flexGrow: keepFixed && declared && String(md.flexGrow) === '0' ? '0' : '1', frozen: false, frozenToEnd: false } }
 }
 
 /** A cell value longer than this (in characters) is cut with an ellipsis rather than widening its column more. */
