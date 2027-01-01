@@ -195,6 +195,7 @@ public class ReflectionFormFieldMapper {
         && !ChoiceCollections.isChoiceCollection(field)
         && !fieldType.isEnum()
         && !List.class.isAssignableFrom(fieldType)
+        && !isSetOfValues(field, fieldType)
         && !Map.class.isAssignableFrom(fieldType)
         && !Amount.class.equals(fieldType)
         && !Status.class.equals(fieldType)
@@ -259,6 +260,13 @@ public class ReflectionFormFieldMapper {
     return key.matches("[A-Za-z_$][A-Za-z0-9_$]*")
         ? "${state." + key + "}"
         : "${state['" + key.replace("\\", "\\\\").replace("'", "\\'") + "']}";
+  }
+
+  /** A Set of plain values, or of the ids a {@code @Lookup} gives: a field, like a List of them. */
+  private static boolean isSetOfValues(Field field, Class<?> fieldType) {
+    return java.util.Set.class.isAssignableFrom(fieldType)
+        && (MetaAnnotations.isPresent(field, Lookup.class)
+            || isBasic(getGenericClass(field, java.util.Set.class, "E")));
   }
 
   /** Whether the field is drawn as a grid of rows. */

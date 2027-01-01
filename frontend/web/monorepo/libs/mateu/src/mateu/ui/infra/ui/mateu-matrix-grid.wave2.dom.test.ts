@@ -75,6 +75,13 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
     beforeEach(() => { actions = []; changes = [] })
     afterEach(() => { document.body.innerHTML = '' })
 
+    it('an icon of the design system in a cell is drawn, never written as text', async () => {
+        await mount({ ...GRID, sections: [{ rows: [{ id: 'r', label: 'Row', cells: [{ value: '1', icon: 'vaadin:trending-up' }, { value: '2', icon: 'star' }, { value: '3' }] }] }] })
+        const drawn = $$('td[role="gridcell"] .icon')
+        expect(drawn.map((i) => i.textContent!.trim())).toEqual(['', '★'])
+        expect(drawn[0].querySelector('[data-icon]')!.getAttribute('data-icon')).toBe('vaadin:trending-up')
+    })
+
     it('draws a grid of named gridcells: fill, mark ring, icon, tooltip, past and disabled', async () => {
         await mount()
         expect($('table').getAttribute('role')).toBe('grid')

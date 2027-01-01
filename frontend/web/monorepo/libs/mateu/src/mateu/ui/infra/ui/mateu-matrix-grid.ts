@@ -1,3 +1,4 @@
+import { icon } from '@infra/ui/renderers/neutralIcon.ts'
 import { css, html, LitElement, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { live } from 'lit/directives/live.js'
@@ -112,6 +113,12 @@ const ICONS: Record<string, string> = {
 /** A cell icon token as drawn: a glyph of the shared set (`vaadin:lock` is `lock`), else the token itself. */
 export const iconGlyph = (token?: string | null): string =>
     (token ? ICONS[token.toLowerCase().replace(/^vaadin:/, '')] ?? token : '')
+
+/** An icon token drawn: the grid's own glyphs first, then the design system's icon of that name. */
+const drawnIcon = (token: string) => {
+    const glyph = iconGlyph(token)
+    return glyph === token && /^[a-z][a-z0-9]*[:-][a-z0-9-]+$/i.test(token) ? icon(token) : glyph
+}
 
 /** The accessible name of a data cell (the drawing contract). */
 export const cellName = (rowLabel: string, columnLabel: string, value: string, tooltip?: string | null, changed = false): string =>
@@ -733,7 +740,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const tabindex = this.selecting ? (focused ? '0' : '-1') : (editable ? '0' : edited ? '-1' : nothing)
         const classes = ['cell', tone, mark, editable ? 'editable' : '', past ? 'past' : '', cell.disabled ? 'disabled' : '',
             selected ? 'selected' : '', changed ? 'changed' : '', cell.icon && !value ? 'icon-only' : ''].filter(Boolean).join(' ')
-        const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(cell.icon)}</span>` : nothing
+        const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${drawnIcon(cell.icon)}</span>` : nothing
         const content = cell.link && grid.cellActionId && !cell.disabled
             ? html`<button class="link" type="button" tabindex="${this.selecting ? '-1' : nothing}" aria-label="${name}"
                 @click="${() => this.dispatch(grid.cellActionId!, row.id, columnIndex, cell.value ?? '')}">${icon}${value}</button>`
@@ -803,7 +810,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
     }
 
     private barLabel(a: SelectionBarAction) {
-        return html`${a.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(a.icon)}</span>` : nothing}${a.label ?? a.actionId}`
+        return html`${a.icon ? html`<span class="icon" aria-hidden="true">${drawnIcon(a.icon)}</span>` : nothing}${a.label ?? a.actionId}`
     }
 
     /** The open menu of the selection bar (a group of actions), by its label. */
