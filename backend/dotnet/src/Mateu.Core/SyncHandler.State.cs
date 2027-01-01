@@ -108,6 +108,7 @@ internal sealed partial class SyncHandler
         var chosen = Chosen.Value;
         foreach (var p in ReflectionMapper.EditableProperties(instance.GetType()))
         {
+            if (RowButtons.Is(p)) continue; // the server's, never the request's
             Chosen.Value = chosen || p.Find<LookupAttribute>() is not null;
             // A list (or a routed view) the page embeds is an island: the page says what it is about, and
             // the island posts its own requests — nothing of it comes from the page's.

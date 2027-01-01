@@ -959,6 +959,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // A field's own action ([FieldAction]: fieldaction-<field>-<method>).
         if (rq.ActionId?.StartsWith(FieldActionIds.Prefix, StringComparison.Ordinal) == true)
             return ActionResult(InvokeFieldAction(type, instance, rq.ActionId, rq.ActionId, rq), rq);
+        // A button of a row of one of the form's lists.
+        if (rq.ActionId?.StartsWith(RowButtons.Prefix, StringComparison.Ordinal) == true && RowButtons.AnyIn(type))
+            return RunFormRowAction(type, instance, rq, layoutOverride);
         // The row editing actions of a list property (grid "+", Edit, Save, Remove, move…).
         if (FieldCrudTarget(type, rq.ActionId) is { } fieldCrud)
             return HandleFieldCrud(fieldCrud.Property, fieldCrud.FieldId, fieldCrud.Suffix, rq);

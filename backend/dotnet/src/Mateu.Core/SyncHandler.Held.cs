@@ -158,7 +158,7 @@ internal sealed partial class SyncHandler
     private static readonly AsyncLocal<bool> Chosen = new();
 
     /// <summary>Whether the property of an object that was there is the caller's, and some form writes it.</summary>
-    private static bool Own(PropertyInfo p) => Theirs(p) && !NoForms(p, false);
+    private static bool Own(PropertyInfo p) => Theirs(p) && !NoForms(p, false) && !RowButtons.Is(p);
 
     private static bool OwnAlways(PropertyInfo p) => Own(p) && !NoForms(p, true);
 

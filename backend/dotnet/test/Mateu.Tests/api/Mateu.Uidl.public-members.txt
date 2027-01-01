@@ -592,6 +592,20 @@ Mateu.Uidl.ColorScheme enum Light
 Mateu.Uidl.ColorScheme enum System
 Mateu.Uidl.ColspanAttribute ctor(System.Int32)
 Mateu.Uidl.ColspanAttribute property System.Int32 Value { get; }
+Mateu.Uidl.ColumnAction ctor(System.String, System.String, System.String = null, System.Boolean = False, System.String = null, System.String = null)
+Mateu.Uidl.ColumnAction property System.Boolean Disabled { get;init; }
+Mateu.Uidl.ColumnAction property System.Boolean Populated { get;init; }
+Mateu.Uidl.ColumnAction property System.Boolean SeparatorBefore { get;init; }
+Mateu.Uidl.ColumnAction property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ColumnAction> Children { get;init; }
+Mateu.Uidl.ColumnAction property System.Int32? Count { get;init; }
+Mateu.Uidl.ColumnAction property System.String Confirm { get;init; }
+Mateu.Uidl.ColumnAction property System.String DisabledReason { get;init; }
+Mateu.Uidl.ColumnAction property System.String Icon { get;init; }
+Mateu.Uidl.ColumnAction property System.String Label { get;init; }
+Mateu.Uidl.ColumnAction property System.String MethodNameInCrud { get;init; }
+Mateu.Uidl.ColumnAction property System.String Section { get;init; }
+Mateu.Uidl.ColumnActionGroup ctor(System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ColumnAction>)
+Mateu.Uidl.ColumnActionGroup property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ColumnAction> Actions { get;init; }
 Mateu.Uidl.ColumnMapping ctor()
 Mateu.Uidl.ColumnMapping property System.String CsvColumn { get;set; }
 Mateu.Uidl.ColumnMapping property System.String Sample { get;set; }
