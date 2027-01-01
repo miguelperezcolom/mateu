@@ -85,11 +85,12 @@ export function syncAppExtras(host: Host): void {
 
     // the task center lives in the top shell's tree (its navigation bubbles to mateu-ui from there)
     setTaskCenterHost(host.renderRoot)
-    // a new unread inbox entry pushed live is announced with a toast
+    // a new unread inbox entry pushed live is announced with a toast — keyed by the entry, as the
+    // answer that made it is: in the tab that ran the action, one replaces the other
     if (!inboxToastsInstalled) {
         inboxToastsInstalled = true
         inboxStore.onAdded((entry) => {
-            notify({ title: entry.title, text: entry.text ?? '', variant: entry.variant ?? 'info', duration: 5000 },
+            notify({ title: entry.title, text: entry.text ?? '', variant: entry.variant ?? 'info', duration: 5000, key: entry.id },
                 (owner as HTMLElement | null) ?? document.body)
         })
     }
