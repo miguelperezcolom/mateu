@@ -2906,6 +2906,11 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             gap: max(0.45rem, var(--lumo-space-s));
         }
         /* tabs after a form's fields are a block of their own, not one more row of it */
+        /* these contain their paint or layout: a dialog, drawer or action panel opened by what is inside
+           them was held (and cut) to their box instead of the window */
+        vaadin-tabsheet::part(content), vaadin-scroller, vaadin-split-layout, vaadin-form-layout {
+            contain: none;
+        }
         vaadin-form-layout + :is(vaadin-tabsheet, mateu-adaptive-tabs) {
             margin-top: max(0.45rem, var(--lumo-space-m));
         }
