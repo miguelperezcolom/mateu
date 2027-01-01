@@ -2594,7 +2594,22 @@
         }
       ],
       "yaml": {
-        "type": "Kanban"
+        "type": "Kanban",
+        "params": {
+          "columns": {
+            "path": "columns",
+            "parse": "groups",
+            "group": "title",
+            "items": "cards",
+            "fields": [
+              "title",
+              "description"
+            ]
+          }
+        }
+      },
+      "props": {
+        "columns": "TEXT"
       }
     },
     {
@@ -2612,7 +2627,22 @@
         }
       ],
       "yaml": {
-        "type": "Gantt"
+        "type": "Gantt",
+        "params": {
+          "tasks": {
+            "path": "tasks",
+            "parse": "records",
+            "fields": [
+              "title",
+              "start",
+              "end",
+              "progress"
+            ]
+          }
+        }
+      },
+      "props": {
+        "tasks": "TEXT"
       }
     },
     {
@@ -2626,7 +2656,9 @@
         "selectActionId": "TEXT",
         "resizeActionId": "TEXT",
         "openActionId": "TEXT",
-        "rangeSelectActionId": "TEXT"
+        "rangeSelectActionId": "TEXT",
+        "resources": "TEXT",
+        "blocks": "TEXT"
       },
       "sketch": [
         {
@@ -2637,7 +2669,28 @@
         }
       ],
       "yaml": {
-        "type": "PlanningBoard"
+        "type": "PlanningBoard",
+        "params": {
+          "resources": {
+            "path": "resources",
+            "parse": "records",
+            "fields": [
+              "id",
+              "label",
+              "group"
+            ]
+          },
+          "blocks": {
+            "path": "blocks",
+            "parse": "records",
+            "fields": [
+              "resourceId",
+              "start",
+              "end",
+              "label"
+            ]
+          }
+        }
       }
     },
     {
@@ -2774,7 +2827,22 @@
         }
       ],
       "yaml": {
-        "type": "Calendar"
+        "type": "Calendar",
+        "params": {
+          "events": {
+            "path": "events",
+            "parse": "records",
+            "fields": [
+              "title",
+              "date",
+              "startTime",
+              "endTime"
+            ]
+          }
+        }
+      },
+      "props": {
+        "events": "TEXT"
       }
     },
     {
@@ -2835,7 +2903,17 @@
         }
       ],
       "yaml": {
-        "type": "TrendChart"
+        "type": "TrendChart",
+        "params": {
+          "values": {
+            "path": "values",
+            "parse": "series",
+            "labels": "labels"
+          }
+        }
+      },
+      "props": {
+        "values": "TEXT"
       }
     },
     {
@@ -2853,7 +2931,18 @@
         }
       ],
       "yaml": {
-        "type": "Heatmap"
+        "type": "Heatmap",
+        "params": {
+          "cells": {
+            "path": "cells",
+            "parse": "pairs",
+            "label": "date",
+            "value": "value"
+          }
+        }
+      },
+      "props": {
+        "cells": "TEXT"
       }
     },
     {
@@ -2877,7 +2966,18 @@
         }
       ],
       "yaml": {
-        "type": "Funnel"
+        "type": "Funnel",
+        "params": {
+          "stages": {
+            "path": "stages",
+            "parse": "pairs",
+            "label": "label",
+            "value": "value"
+          }
+        }
+      },
+      "props": {
+        "stages": "TEXT"
       }
     },
     {
@@ -2894,7 +2994,20 @@
         }
       ],
       "yaml": {
-        "type": "OrgChart"
+        "type": "OrgChart",
+        "params": {
+          "root": {
+            "path": "root",
+            "parse": "tree",
+            "fields": [
+              "title",
+              "subtitle"
+            ]
+          }
+        }
+      },
+      "props": {
+        "root": "TEXT"
       }
     },
     {
@@ -2926,7 +3039,21 @@
         }
       ],
       "yaml": {
-        "type": "FeatureGrid"
+        "type": "FeatureGrid",
+        "params": {
+          "features": {
+            "path": "features",
+            "parse": "records",
+            "fields": [
+              "title",
+              "description",
+              "icon"
+            ]
+          }
+        }
+      },
+      "props": {
+        "features": "TEXT"
       }
     },
     {
@@ -3013,7 +3140,21 @@
         }
       ],
       "yaml": {
-        "type": "CommentThread"
+        "type": "CommentThread",
+        "params": {
+          "comments": {
+            "path": "comments",
+            "parse": "records",
+            "fields": [
+              "author",
+              "text",
+              "timestamp"
+            ]
+          }
+        }
+      },
+      "props": {
+        "comments": "TEXT"
       }
     },
     {
@@ -3037,7 +3178,21 @@
         }
       ],
       "yaml": {
-        "type": "FileList"
+        "type": "FileList",
+        "params": {
+          "files": {
+            "path": "files",
+            "parse": "records",
+            "fields": [
+              "name",
+              "size",
+              "url"
+            ]
+          }
+        }
+      },
+      "props": {
+        "files": "TEXT"
       }
     },
     {
@@ -3509,7 +3664,22 @@
         }
       ],
       "yaml": {
-        "type": "PricingTable"
+        "type": "PricingTable",
+        "params": {
+          "plans": {
+            "path": "plans",
+            "parse": "records",
+            "fields": [
+              "name",
+              "price",
+              "period",
+              "features"
+            ]
+          }
+        }
+      },
+      "props": {
+        "plans": "TEXT"
       }
     },
     {
@@ -3559,7 +3729,23 @@
         }
       ],
       "yaml": {
-        "type": "ProcessMonitor"
+        "type": "ProcessMonitor",
+        "params": {
+          "items": {
+            "path": "items",
+            "parse": "records",
+            "fields": [
+              "name",
+              "status",
+              "ok",
+              "warnings",
+              "errors"
+            ]
+          }
+        }
+      },
+      "props": {
+        "items": "TEXT"
       }
     },
     {
@@ -3597,7 +3783,8 @@
       "kind": "resourceGrid",
       "props": {
         "actionId": "TEXT",
-        "columns": "TEXT"
+        "columns": "TEXT",
+        "items": "TEXT"
       },
       "sketch": [
         {
@@ -3619,14 +3806,26 @@
         }
       ],
       "yaml": {
-        "type": "ResourceGrid"
+        "type": "ResourceGrid",
+        "params": {
+          "items": {
+            "path": "items",
+            "parse": "records",
+            "fields": [
+              "title",
+              "subtitle",
+              "statusLabel"
+            ]
+          }
+        }
       }
     },
     {
       "name": "Mateu/Display/TaskQueue",
       "kind": "taskQueue",
       "props": {
-        "actionId": "TEXT"
+        "actionId": "TEXT",
+        "groups": "TEXT"
       },
       "sketch": [
         {
@@ -3646,7 +3845,19 @@
         }
       ],
       "yaml": {
-        "type": "TaskQueue"
+        "type": "TaskQueue",
+        "params": {
+          "groups": {
+            "path": "groups",
+            "parse": "groups",
+            "group": "label",
+            "items": "items",
+            "fields": [
+              "title",
+              "caption"
+            ]
+          }
+        }
       }
     },
     {
@@ -3762,7 +3973,21 @@
         }
       ],
       "yaml": {
-        "type": "MessageList"
+        "type": "MessageList",
+        "params": {
+          "items": {
+            "path": "items",
+            "parse": "records",
+            "fields": [
+              "userName",
+              "text",
+              "time"
+            ]
+          }
+        }
+      },
+      "props": {
+        "items": "TEXT"
       }
     },
     {
@@ -6564,6 +6789,7 @@
     "frames": "A plain frame (not an instance) inside a page or slot is a layout: HorizontalLayout when its auto-layout is horizontal, else VerticalLayout — or the layout its name says (FormLayout, HorizontalLayout, VerticalLayout). A plain text layer is a Text (h2 from 24px, h3 from 18px).",
     "partial": "A frame named `partial:<name>` is a `{type: Partial, ref: <slug>}` and its children are written once to partials/<slug>.yaml (the name slugified: the server reads `partials/<ref>.yaml` literally); two names with the same slug get `-2`, `-3`.",
     "yaml": "Each entry's `yaml` says what it becomes: `type` (or `record` + `schema`: an object without a type, checked against that schema definition), `set` (constants at dotted paths), `params` (param -> dotted path, or {path, values, set, component+key, list+key, whenTrue, parse}; `parse: options` reads the text with the `options` syntax; null = drawn but not read), `items` (where `item.*` params collect, grouped by the layer's trailing number), `defaults` (values omitted), `slots` (slot -> {path, many | wrap, flatten}) and `into` (merged into the page, or appended to one of its lists). `yaml: null` = no YAML counterpart (see `yamlNote`).",
-    "chartData": "The `data` TEXT property of a Mateu/Display/Chart lists what it plots, typed in Figma's properties panel: `Label=number` items separated by `;` when the text has one, else by `,`, optionally preceded by the series name and a colon (`Films: A New Hope=18; The Empire Strikes Back=16`). It becomes `chartData: {labels: [...], datasets: [{label?, data: [...]}]}`. An item without a label or a number is a warning and is left out. The bars the library DRAWS are decoration: only the property is read; left at its default (the property's own name, `data`) the chart has no data."
+    "chartData": "The `data` TEXT property of a Mateu/Display/Chart lists what it plots, typed in Figma's properties panel: `Label=number` items separated by `;` when the text has one, else by `,`, optionally preceded by the series name and a colon (`Films: A New Hope=18; The Empire Strikes Back=16`). It becomes `chartData: {labels: [...], datasets: [{label?, data: [...]}]}`. An item without a label or a number is a warning and is left out. The bars the library DRAWS are decoration: only the property is read; left at its default (the property's own name, `data`) the chart has no data.",
+    "data": "A data component (Kanban, Gantt, PlanningBoard, Calendar, TrendChart, Heatmap, Funnel, OrgChart, FeatureGrid, CommentThread, FileList, PricingTable, ProcessMonitor, ResourceGrid, TaskQueue, MessageList) has TEXT properties named as the YAML keys they fill, typed in Figma's properties panel; each param's `parse` says the syntax. `records`: items separated by `;` when the text has a `;` or a `|`, else by `,`; the fields of an item separated by `|`, in the order of `fields` (trailing ones may be left out; a list field is split by `,`). `groups`: `Group: item, item; Group: item`, each item its fields. `tree`: `Head: child, child; child: grandchild`, the first head being the root. `pairs` and `series`: `Label=number` items, as a chart's `data`. An item that cannot be read is a warning and is left out. Left at its default (the property's own name) it is unset."
   }
 }

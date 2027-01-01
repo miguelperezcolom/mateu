@@ -197,6 +197,85 @@ export function parseOptions(text) {
   return { options, problems }
 }
 
+/** The items of a data property: split by `;` when the text has a `;` or a field bar, else by `,`. */
+function splitItems(text) {
+  const source = String(text ?? '')
+  return source.split(/[;|]/.test(source) ? ';' : ',').map((s) => s.trim()).filter(Boolean)
+}
+
+const splitList = (text) => text.split(',').map((s) => s.trim()).filter(Boolean)
+
+/** One item's `a | b | c` as an object with those `fields`, typed by `types`; null = a problem. */
+function record(item, fields, types, problems) {
+  const parts = item.split('|').map((s) => s.trim())
+  if (parts.length > fields.length || !parts[0]) {
+    problems.push(`"${item}" is not ${fields.join(' | ')}`)
+    return null
+  }
+  const out = {}
+  fields.forEach((field, i) => {
+    const text = parts[i]
+    if (!text) return
+    const type = types[field]
+    if (type === 'array') out[field] = splitList(text)
+    else if (type !== 'number' && type !== 'integer') out[field] = text
+    else if (Number.isFinite(Number(text))) out[field] = Number(text)
+    else problems.push(`"${text}" is not a number (${field} of "${parts[0]}")`)
+  })
+  return out
+}
+
+/** `a | b; c | d` (contract `yamlConventions.data`): `{records, problems}`. */
+export function parseRecords(text, fields, types = {}) {
+  const problems = []
+  const records = splitItems(text).map((item) => record(item, fields, types, problems)).filter(Boolean)
+  return { records, problems }
+}
+
+/** `Head: item, item; Head: item`: `{groups: [{head, items}], problems}`. */
+export function parseGroups(text, fields, types = {}) {
+  const problems = []
+  const groups = []
+  for (const raw of String(text ?? '').split(';').map((s) => s.trim()).filter(Boolean)) {
+    const colon = raw.indexOf(':')
+    const head = (colon < 0 ? raw : raw.substring(0, colon)).trim()
+    if (!head) {
+      problems.push(`"${raw}" needs a name before the colon`)
+      continue
+    }
+    const items = splitList(colon < 0 ? '' : raw.substring(colon + 1))
+    groups.push({ head, items: items.map((item) => record(item, fields, types, problems)).filter(Boolean) })
+  }
+  return { groups, problems }
+}
+
+/** Groups read as a hierarchy: the first head is the root, a later head is somebody already in it. */
+export function parseTree(text, fields) {
+  const { groups, problems } = parseGroups(text, fields)
+  const known = new Map()
+  let root
+  for (const { head, items } of groups) {
+    let parent = known.get(head)
+    if (!parent) {
+      if (root) {
+        problems.push(`"${head}" is nobody's child: name it as a child first`)
+        continue
+      }
+      parent = root = { title: head }
+      known.set(head, root)
+    }
+    for (const child of items) {
+      if (known.has(child.title)) {
+        problems.push(`"${child.title}" is there twice`)
+        continue
+      }
+      known.set(child.title, child)
+      parent.children = [...(parent.children ?? []), child]
+    }
+  }
+  return { root, problems }
+}
+
 /** A top-level layer that can be a screen (hidden ones and `_` scratch frames never are). */
 export function isScreen(node) {
   if (node.visible === false || String(node.name ?? '').startsWith('_')) return false
@@ -639,8 +718,11 @@ export class FigmaToYaml {
       }
       if (y.defaults && y.defaults[p.name] === p.value) continue
       if (s.parse) {
-        const parsed = this.parse(s.parse, value, node, p.name)
-        if (parsed !== undefined) this.put(ctx, s.path, parsed, true)
+        const parsed = this.parse(s, value, ctx, p.name)
+        if (parsed !== undefined) {
+          this.put(ctx, s.path, parsed.value, true)
+          if (parsed.labels) this.put(ctx, s.labels, parsed.labels, true)
+        }
         continue
       }
       if (s.list) {
@@ -718,19 +800,51 @@ export class FigmaToYaml {
   }
 
   /** A param whose text has a syntax of its own (`parse:` in a param spec); undefined = nothing to write. */
-  parse(kind, text, node, param) {
-    if (kind === 'options') {
-      const { options, problems } = parseOptions(text)
-      for (const m of problems) this.warn(node, `${param}: ${m}`)
-      return options.length ? options : undefined
+  parse(spec, text, ctx, param) {
+    const done = (value, problems, extra) => {
+      for (const m of problems) this.warn(ctx.node, `${param}: ${m}`)
+      return value === undefined || (Array.isArray(value) && !value.length) ? undefined : { value, ...extra }
     }
-    if (kind === 'chartData') {
-      const { chartData, problems } = parseChartData(text)
-      for (const m of problems) this.warn(node, `${param}: ${m}`)
-      return chartData
+    switch (spec.parse) {
+      case 'options': {
+        const { options, problems } = parseOptions(text)
+        return done(options, problems)
+      }
+      case 'chartData': {
+        const { chartData, problems } = parseChartData(text)
+        return done(chartData, problems)
+      }
+      case 'series': {
+        const { chartData, problems } = parseChartData(text)
+        return done(chartData?.datasets[0].data, problems, { labels: chartData?.labels })
+      }
+      case 'pairs': {
+        const { chartData, problems } = parseChartData(text)
+        const pairs = chartData?.labels.map((l, i) => ({ [spec.label]: l, [spec.value]: chartData.datasets[0].data[i] }))
+        return done(pairs, problems)
+      }
+      case 'records': {
+        const { records, problems } = parseRecords(text, spec.fields, this.fieldTypes(ctx, spec.path, spec.fields))
+        return done(records, problems)
+      }
+      case 'groups': {
+        const types = this.fieldTypes(ctx, `${spec.path}.${spec.items}`, spec.fields)
+        const { groups, problems } = parseGroups(text, spec.fields, types)
+        const value = groups.map((g) => ({ [spec.group]: g.head, ...(g.items.length ? { [spec.items]: g.items } : {}) }))
+        return done(value, problems)
+      }
+      case 'tree': {
+        const { root, problems } = parseTree(text, spec.fields)
+        return done(root, problems)
+      }
+      default:
+        return done(undefined, [`no parser "${spec.parse}"`])
     }
-    this.warn(node, `${param}: no parser "${kind}"`)
-    return undefined
+  }
+
+  /** What the schema types each field of the list at `path` as. */
+  fieldTypes(ctx, path, fields) {
+    return Object.fromEntries(fields.map((f) => [f, this.schema.resolve(ctx.schemaRoot, `${path}.${f}`)?.type]))
   }
 
   /** Sets `attrs` on every FormField under `obj` (a section's `propertyList`). */
