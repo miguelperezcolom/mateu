@@ -110,7 +110,16 @@ Read this before generating; each line is a trap and its fix.
 
 - **An assistant or a chat is one `MessageList` with an `input`**: bubbles (`mine`), what a message holds
   (`content`), its buttons (`actions`), `writing`, Stop, files. Its height, its scroll and the box at the bottom
-  are its own. The list of conversations goes in the app's menu, which folds on a phone.
+  are its own. `MessageInput.text` puts a question back in the
+  box. The list of conversations goes beside it: a `SplitLayout` with `masterLabel("Conversations")` and
+  `masterWidth("18rem")`, which folds behind a button on a phone; in the app's menu if it is only a list of links.
+
+- **A page built with components is as narrow as a form;** two panels or a conversation want
+  `@Style(StyleConstants.FULL_WIDTH_WITH_PADDING)`.
+
+- **The person can open something else while an answer is written.** The stream goes on with the object of its own
+  request, so its last `this` brings the page back to where it was. Keep each conversation's text in the store, stop
+  the old stream when another is opened (a flag both see), and end a stopped one with nothing.
 
 - **Text that is being written: one `@Action(sse = true)` returning a `Flux` of `new State(this)`**, with
   `Markdown` or `Text` showing `${state.answer}`. Emit `this` only when the structure changes. Do not chain an

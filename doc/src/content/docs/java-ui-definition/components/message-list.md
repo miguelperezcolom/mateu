@@ -103,5 +103,6 @@ The box sends with Enter; Shift+Enter starts a line. What is being written in it
 | `attachments` | `boolean` | Files are picked, dropped or pasted. They go to [`POST /upload`](/java-ui-definition/components/file-upload/#the-required-upload-endpoint) and travel as the `files` parameter: a list of `{id, name}` |
 | `busy` | `boolean` | An answer is being written: nothing is sent |
 | `stopActionId` | `String` | While `busy`, a Stop button that runs this action. It answers a request of its own, so what it changes must be somewhere both see (a store, a flag by conversation), not a field of the page |
+| `text` | `String` | What the page puts in the box for the person to go on from: a question to ask again, a suggestion. Each new text replaces what was written and takes the focus; set it back to `null` when the message is sent |
 
 It can also be used on its own, next to a `MessageList` without `input`.

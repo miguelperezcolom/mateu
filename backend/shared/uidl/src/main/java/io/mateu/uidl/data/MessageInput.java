@@ -12,6 +12,9 @@ import lombok.Builder;
  * /upload} and travel with the message as the {@code files} parameter (a list of {@code {id,
  * name}}). While {@code busy}, a Stop button that runs {@code stopActionId} takes the place of
  * Send.
+ *
+ * <p>{@code text} puts something in the box for the person to go on from — a question to ask again,
+ * a suggestion. Each new text replaces what was written there, and the box takes the focus.
  */
 @Builder
 public record MessageInput(
@@ -22,7 +25,8 @@ public record MessageInput(
     String placeholder,
     boolean attachments,
     boolean busy,
-    String stopActionId)
+    String stopActionId,
+    String text)
     implements Component {
 
   public MessageInput(String actionId) {
@@ -30,6 +34,6 @@ public record MessageInput(
   }
 
   public MessageInput(String id, String actionId, String style, String cssClasses) {
-    this(id, actionId, style, cssClasses, null, false, false, null);
+    this(id, actionId, style, cssClasses, null, false, false, null, null);
   }
 }

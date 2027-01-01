@@ -19,6 +19,8 @@ export class MateuMessageBox extends LitElement {
     @property() actionId?: string
     @property() stopActionId?: string
     @property() placeholder?: string
+    /** What the page puts in the box (a question to ask again). Each new text it says replaces what was written. */
+    @property() written?: string
     @property({ type: Boolean }) attachments = false
     @property({ type: Boolean }) busy = false
 
@@ -78,8 +80,13 @@ export class MateuMessageBox extends LitElement {
         if (e.type === 'drop') void this.attach(Array.from(e.dataTransfer.files))
     }
 
-    updated() {
+    willUpdate(changed: Map<string, unknown>) {
+        if (changed.has('written') && this.written) this.text = this.written
+    }
+
+    updated(changed: Map<string, unknown>) {
         const area = this.area
+        if (area && changed.get('written') !== this.written && changed.has('written') && this.written) area.focus()
         if (!area) return
         area.style.height = 'auto'
         area.style.height = `${area.scrollHeight}px`

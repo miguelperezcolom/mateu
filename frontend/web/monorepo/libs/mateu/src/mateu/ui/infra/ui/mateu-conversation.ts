@@ -33,6 +33,8 @@ export class MateuConversation extends LitElement {
 
     private sizes?: ResizeObserver
     private last = 0
+    private height = 0
+    private movedAt = 0
 
     connectedCallback() {
         super.connectedCallback()
@@ -70,18 +72,25 @@ export class MateuConversation extends LitElement {
     private toEnd() {
         const list = this.list
         if (!list) return
-        list.scrollTop = this.last = list.scrollHeight
+        list.scrollTop = list.scrollHeight
+        this.last = list.scrollTop
+        this.height = list.scrollHeight
         this.away = false
     }
 
     private onScroll = () => {
         const list = this.list!
         const gap = list.scrollHeight - list.scrollTop - list.clientHeight
-        // only going UP leaves the end: what grows below it does not
+        // Only a person going UP leaves the end. What grows below it does not, nor does a message that got
+        // shorter for a moment (the browser goes up with it) before its components were drawn.
+        const person = list.scrollHeight === this.height || Date.now() - this.movedAt < 300
         if (gap <= NEAR) this.away = false
-        else if (list.scrollTop < this.last) this.away = true
+        else if (list.scrollTop < this.last && person) this.away = true
         this.last = list.scrollTop
+        this.height = list.scrollHeight
     }
+
+    private moved = () => { this.movedAt = Date.now() }
 
     private message(item: MessageListItem, index: number) {
         return html`
@@ -105,22 +114,23 @@ export class MateuConversation extends LitElement {
 
     render() {
         return html`
-            <div class="messages" tabindex="${this.input ? '0' : nothing}" @scroll="${this.onScroll}">
+            <div class="messages" tabindex="${this.input ? '0' : nothing}" @scroll="${this.onScroll}"
+                 @wheel="${{ handleEvent: this.moved, passive: true }}" @touchmove="${{ handleEvent: this.moved, passive: true }}" @keydown="${this.moved}">
                 <ul>${this.items.length ? repeat(this.items, (item, index) => item.id ?? index, (item, index) => this.message(item, index))
                     : this.emptyText ? html`<li class="empty">${this.emptyText}</li>` : nothing}</ul>
             </div>
             ${this.input ? html`<div class="foot">
                 ${this.away ? html`<button type="button" class="end" @click="${() => this.toEnd()}">${chromeText('latestMessages')}</button>` : nothing}
                 <mateu-message-box .actionId="${this.input.actionId}" .stopActionId="${this.input.stopActionId}" .placeholder="${this.input.placeholder}"
-                                   .attachments="${!!this.input.attachments}" .busy="${!!this.input.busy}"
+                                   .written="${this.input.text}" .attachments="${!!this.input.attachments}" .busy="${!!this.input.busy}"
                                    @message-sent="${() => this.toEnd()}"></mateu-message-box></div>` : nothing}`
     }
 
     static styles = css`
-        :host { display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; }
+        :host { display: flex; flex-direction: column; align-self: stretch; width: 100%; min-width: 0; box-sizing: border-box; }
         .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
         .messages:focus-visible { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: -2px; border-radius: .25rem; }
-        .messages > ul { list-style: none; margin: 0 auto; padding: .25rem 0 1rem; max-width: 52rem; display: flex; flex-direction: column; gap: 1.5rem; }
+        .messages > ul { list-style: none; margin: 0 auto; padding: .25rem .5rem 1rem; max-width: 52rem; box-sizing: border-box; display: flex; flex-direction: column; gap: 1.5rem; }
         .messages > ul > li { display: flex; gap: .75rem; min-width: 0; }
         .avatar {
             flex: none; width: 2rem; height: 2rem; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: .8125rem; font-weight: 600;
@@ -145,7 +155,7 @@ export class MateuConversation extends LitElement {
         .actions { display: flex; flex-wrap: wrap; gap: .25rem; font-size: .875em; margin-inline-start: -.5rem; }
         .mine .actions { margin-inline: 0 -.5rem; }
         .messages > ul > .empty { color: var(--lumo-secondary-text-color, GrayText); justify-content: center; text-align: center; padding-block: 3rem; }
-        .foot { position: relative; flex: none; width: 100%; max-width: 52rem; margin-inline: auto; padding-top: .5rem; box-sizing: border-box; }
+        .foot { position: relative; flex: none; width: 100%; max-width: 52rem; margin-inline: auto; padding: .5rem .5rem 0; box-sizing: border-box; }
         .end {
             position: absolute; inset-block-end: calc(100% + .25rem); inset-inline-start: 50%; transform: translateX(-50%); cursor: pointer; white-space: nowrap;
             font: 500 .875rem/1.4 var(--lumo-font-family, system-ui, sans-serif); color: inherit; padding: .5rem .875rem; border-radius: 1.25rem;

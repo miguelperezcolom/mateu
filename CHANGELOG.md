@@ -26,6 +26,8 @@ and closing what was missing or wrong on the way.
 - **A conversation: `MessageList` with an `input`.** Messages on each side, what each one holds (any component), its own
   buttons, an answer that appears as it is written, Stop, and files picked, dropped or pasted. It takes the height of the
   page and stays at the last message.
+- `SplitLayout` with `masterLabel`: on a phone the master folds behind a button with that name. `masterWidth` is the width it
+  starts with.
 - **`Code`**: a file or a snippet in colour, with line numbers, Copy, the difference from another version and an action on a
   line. In Markdown, a block that says its language has its colours and a Copy button, and `- [x]` is drawn as a box.
 - Markdown takes the page's values: `${state.answer}`.
@@ -49,6 +51,7 @@ and closing what was missing or wrong on the way.
 - `@Hidden` with an expression hides a component too, not only a field.
 - A record opened from a listing asks before leaving with unsaved changes when its class says so.
 - A record whose `view` answers with another address leaves no step in the history: Back reaches the list again.
+- Java: `@UI("orders")`, without its slash, is the same page as `@UI("/orders")`.
 - What only looks like a tag in a title or a text (`List<String>`) is shown; it disappeared.
 - A navigable listing keeps its subtitle, banners, title and groups.
 - A card moved on a board goes back when its action fails. A list that a rule disables can no longer be changed.

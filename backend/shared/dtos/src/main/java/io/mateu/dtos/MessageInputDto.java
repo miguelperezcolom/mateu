@@ -19,5 +19,9 @@ public record MessageInputDto(
         boolean busy,
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        String stopActionId)
+        String stopActionId,
+    /** What the box is given to start from; each new text replaces what was written. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String text)
     implements ComponentMetadataDto {}

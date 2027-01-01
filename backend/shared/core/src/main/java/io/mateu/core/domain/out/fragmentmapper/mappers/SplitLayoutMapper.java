@@ -30,6 +30,8 @@ public class SplitLayoutMapper {
                     ? SplitLayoutVariantDto.valueOf(splitLayout.variant().name())
                     : null)
             .fullWidth(splitLayout.fullWidth())
+            .masterWidth(splitLayout.masterWidth())
+            .masterLabel(splitLayout.masterLabel())
             .build();
     return new ClientSideComponentDto(
         metadataDto,

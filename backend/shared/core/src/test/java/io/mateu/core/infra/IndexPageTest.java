@@ -191,4 +191,13 @@ class IndexPageTest {
     var at = html.indexOf("name=\"mateu-app\" content=\"");
     return html.substring(at, at + 50);
   }
+
+  @Test
+  void aUiWithoutItsSlashIsMountedAtTheSameAddress() {
+    var html = "<!-- AQUIUI --><!-- HASTAAQUIUI -->";
+
+    assertThat(IndexPage.mountUi(html, "orders", false)).contains("baseUrl=\"/orders\"");
+    assertThat(IndexPage.mountUi(html, "orders", false, "/crm")).contains("\"/crm/orders\"");
+    assertThat(IndexPage.mountUi(html, "", false)).contains("baseUrl=\"\"");
+  }
 }

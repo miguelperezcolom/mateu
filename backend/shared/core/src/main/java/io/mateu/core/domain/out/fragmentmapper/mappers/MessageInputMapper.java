@@ -26,6 +26,7 @@ public class MessageInputMapper {
             .attachments(messageInput.attachments())
             .busy(messageInput.busy())
             .stopActionId(messageInput.stopActionId())
+            .text(messageInput.text())
             .build();
   }
 }

@@ -8,7 +8,7 @@ import Tab from "@mateu/shared/apiClients/dtos/componentmetadata/Tab";
 import AccordionPanel from "@mateu/shared/apiClients/dtos/componentmetadata/AccordionPanel";
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
 import {renderComponent} from "@infra/ui/renderers/renderComponent.ts";
-import { FULL_WIDTH_STYLE, formItemLabelOf, formItemLabelText, renderMasterDetailLayout as renderStackedMasterDetail } from "@infra/ui/renderers/renderLayouts.ts";
+import { FULL_WIDTH_STYLE, foldingSplit, splitMasterStyle, formItemLabelOf, formItemLabelText, renderMasterDetailLayout as renderStackedMasterDetail } from "@infra/ui/renderers/renderLayouts.ts";
 import MasterDetailLayout from "@mateu/shared/apiClients/dtos/componentmetadata/MasterDetailLayout";
 import HorizontalLayout from "@mateu/shared/apiClients/dtos/componentmetadata/HorizontalLayout";
 import VerticalLayout from "@mateu/shared/apiClients/dtos/componentmetadata/VerticalLayout";
@@ -243,18 +243,18 @@ export const renderSplitLayout = (container: LitElement, component: Component, b
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'
     }
-    return html`
+    return foldingSplit(metadata, component.slot, html`
                <vaadin-split-layout 
                        style="${style}" 
                        class="${component.cssClasses}"
                        orientation="${metadata.orientation??nothing}"
                        theme="${metadata.variant??nothing}"
-                       slot="${component.slot??nothing}"
+                       slot="${metadata.masterLabel ? nothing : component.slot??nothing}"
                >
-                   <master-content>${renderComponent(container, component.children![0], baseUrl, state, data, appState, appData)}</master-content>
-                   <detail-content>${renderComponent(container, component.children![1], baseUrl, state, data, appState, appData)}</detail-content>
+                   <master-content data-split-master style="${metadata.masterWidth ? splitMasterStyle(metadata) : nothing}">${renderComponent(container, component.children![0], baseUrl, state, data, appState, appData)}</master-content>
+                   <detail-content data-split-detail style="${metadata.masterWidth ? 'flex: 1; min-width: 0;' : nothing}">${renderComponent(container, component.children![1], baseUrl, state, data, appState, appData)}</detail-content>
                </vaadin-split-layout>
-            `
+            `)
 }
 
 export const renderMasterDetailLayout = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {

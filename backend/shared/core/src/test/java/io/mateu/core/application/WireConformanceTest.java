@@ -3067,6 +3067,28 @@ class WireConformanceTest {
     }
   }
 
+  /** A side panel beside a page: its width, and the name that folds it where there is no room. */
+  @UI("/conformance/side-panel")
+  @Title("Side panel")
+  public static class SidePanelPage {
+    Component split =
+        io.mateu.uidl.data.SplitLayout.builder()
+            .id("split")
+            .masterWidth("18rem")
+            .masterLabel("Conversations")
+            .master(new io.mateu.uidl.data.Text("Trip to Rome"))
+            .detail(
+                io.mateu.uidl.data.MessageInput.builder()
+                    .id("box")
+                    .actionId("ask")
+                    .text("Where is it?")
+                    .build())
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public void ask() {}
+  }
+
   /** A conversation: whose each message is, what it holds, and the box to write the next one. */
   @UI("/conformance/conversation")
   @Title("Conversation")
@@ -4088,6 +4110,7 @@ class WireConformanceTest {
           "bulk-bar-listing",
           "code",
           "conversation",
+          "side-panel",
           "app-context-default",
           "kanban-column-limit",
           "triggers",
@@ -4330,6 +4353,7 @@ class WireConformanceTest {
             BulkBarBooks.class,
             CodePage.class,
             ConversationPage.class,
+            SidePanelPage.class,
             ContextDefaultApp.class,
             LimitedBoard.class,
             TriggersForm.class,

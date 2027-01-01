@@ -14,7 +14,7 @@ export const isConversation = (metadata: MessageList | undefined): boolean =>
 
 /** An input that says something only <mateu-message-box> has. */
 export const isMessageBox = (metadata: MessageInput | undefined): boolean =>
-    !!metadata && !!(metadata.attachments || metadata.busy || metadata.stopActionId || metadata.placeholder)
+    !!metadata && !!(metadata.attachments || metadata.busy || metadata.stopActionId || metadata.placeholder || metadata.text)
 
 const saysHeight = (style: string | undefined) => /(^|;)\s*(block-size|height)\s*:/i.test(style ?? '')
 
@@ -39,5 +39,5 @@ export const renderMessageBox = (component: ClientSideComponent) => {
     return html`
         <mateu-message-box class="${component.cssClasses || nothing}" style="${component.style || nothing}" slot="${component.slot ?? nothing}"
                            .actionId="${metadata.actionId}" .stopActionId="${metadata.stopActionId}" .placeholder="${metadata.placeholder}"
-                           .attachments="${!!metadata.attachments}" .busy="${!!metadata.busy}"></mateu-message-box>`
+                           .written="${metadata.text}" .attachments="${!!metadata.attachments}" .busy="${!!metadata.busy}"></mateu-message-box>`
 }

@@ -2196,6 +2196,9 @@
     }, {
       "name" : "stopActionId",
       "type" : "string"
+    }, {
+      "name" : "text",
+      "type" : "string"
     } ]
   }, {
     "type" : "MessageList",
@@ -2735,6 +2738,12 @@
     }, {
       "name" : "fullWidth",
       "type" : "boolean"
+    }, {
+      "name" : "masterWidth",
+      "type" : "string"
+    }, {
+      "name" : "masterLabel",
+      "type" : "string"
     } ]
   }, {
     "type" : "Stat",

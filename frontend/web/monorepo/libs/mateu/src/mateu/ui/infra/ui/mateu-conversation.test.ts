@@ -92,6 +92,30 @@ describe('a conversation', () => {
         expect(el.shadowRoot!.querySelector('mateu-message-box')).not.toBeNull()
     })
 
+    it('a message that gets shorter for a moment does not leave the end; a person who goes up does', async () => {
+        const el = await draw({ items: [{ text: 'a' }], input: { actionId: 'send' } })
+        const list = el.shadowRoot!.querySelector('.messages') as HTMLElement
+        const at = async (scrollHeight: number, scrollTop: number) => {
+            Object.defineProperties(list, { scrollHeight: { value: scrollHeight, configurable: true }, clientHeight: { value: 300, configurable: true } })
+            list.scrollTop = scrollTop
+            list.dispatchEvent(new Event('scroll'))
+            await el.updateComplete
+            return !!el.shadowRoot!.querySelector('.end')
+        }
+        expect(await at(1000, 700)).toBe(false)
+        expect(await at(1400, 660)).toBe(false)
+        expect(await at(1400, 1100)).toBe(false)
+        expect(await at(1400, 500)).toBe(true)
+    })
+
+    it('the page can put a question back in the box', async () => {
+        const { el, area } = await box({})
+        el.written = 'Where is it?'
+        await el.updateComplete
+        expect(area.value).toBe('Where is it?')
+        expect(el.shadowRoot!.activeElement).toBe(area)
+    })
+
     it('a plain list and a plain input stay the design system\'s own', () => {
         expect(isConversation({ type: 'MessageList', items: [{ text: 'Hi', userName: 'Ada' }] } as never)).toBe(false)
         expect(isConversation({ type: 'MessageList', items: [{ text: 'Hi', userName: 'Ada', mine: true }] } as never)).toBe(true)

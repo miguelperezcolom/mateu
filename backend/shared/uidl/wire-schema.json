@@ -4444,6 +4444,9 @@
         },
         "stopActionId" : {
           "type" : "string"
+        },
+        "text" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]
@@ -6006,6 +6009,12 @@
         },
         "fullWidth" : {
           "type" : "boolean"
+        },
+        "masterLabel" : {
+          "type" : "string"
+        },
+        "masterWidth" : {
+          "type" : "string"
         },
         "orientation" : {
           "$ref" : "#/$defs/OrientationDto"

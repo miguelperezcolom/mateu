@@ -1461,6 +1461,7 @@ export interface MessageInputDto {
   busy?: boolean;
   placeholder?: string;
   stopActionId?: string;
+  text?: string;
 }
 
 export interface MessageListDto {
@@ -2001,6 +2002,8 @@ export type SpacingVariantDto = "xs" | "s" | "m" | "l" | "xl";
 export interface SplitLayoutDto {
   type: "SplitLayout";
   fullWidth?: boolean;
+  masterLabel?: string;
+  masterWidth?: string;
   orientation?: OrientationDto;
   variant?: SplitLayoutVariantDto;
 }

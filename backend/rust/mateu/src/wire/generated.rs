@@ -1607,6 +1607,7 @@ wire_object! { MessageInputDto "MessageInput" {
     busy "busy": bool,
     placeholder "placeholder": String,
     stop_action_id "stopActionId": String,
+    text "text": String,
 } }
 
 wire_object! { MessageListDto "MessageList" {
@@ -2178,6 +2179,8 @@ wire_enum! { SpacingVariantDto {
 
 wire_object! { SplitLayoutDto "SplitLayout" {
     full_width "fullWidth": bool,
+    master_label "masterLabel": String,
+    master_width "masterWidth": String,
     orientation "orientation": Box<OrientationDto>,
     variant "variant": Box<SplitLayoutVariantDto>,
 } }
