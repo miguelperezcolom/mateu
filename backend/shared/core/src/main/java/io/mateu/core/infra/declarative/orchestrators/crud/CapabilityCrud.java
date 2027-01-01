@@ -230,6 +230,11 @@ public class CapabilityCrud extends Crud<Object, Object, Object, Object, Object,
   }
 
   @Override
+  protected boolean listSearchesOnOpening() {
+    return target.searchesOnOpening();
+  }
+
+  @Override
   public boolean bulkBar() {
     return target.bulkBar();
   }

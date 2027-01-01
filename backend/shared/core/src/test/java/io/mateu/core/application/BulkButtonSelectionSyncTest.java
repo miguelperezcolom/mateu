@@ -44,6 +44,11 @@ class BulkButtonSelectionSyncTest {
   @UI("/opens")
   public static class Opens extends Plain implements Navigable<Row, String> {
     @Override
+    public boolean searchesOnOpening() {
+      return false;
+    }
+
+    @Override
     public boolean bulkBar() {
       return true;
     }
@@ -108,8 +113,11 @@ class BulkButtonSelectionSyncTest {
   void aListingWhoseRowsOpenKeepsItsBulkBarAndItsScrolling() {
     assertThat(answerOf(Opens.class, "/opens"))
         .contains("bulkBar=true")
-        .contains("infiniteScrolling=true");
-    assertThat(answerOf(Plain.class, "/plain")).contains("infiniteScrolling=false");
+        .contains("infiniteScrolling=true")
+        .doesNotContain("OnLoadTriggerDto[");
+    assertThat(answerOf(Plain.class, "/plain"))
+        .contains("infiniteScrolling=false")
+        .contains("OnLoadTriggerDto[");
   }
 
   @Test

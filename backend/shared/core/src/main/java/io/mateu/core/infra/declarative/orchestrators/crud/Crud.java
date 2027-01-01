@@ -581,4 +581,9 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
   public boolean searchesOnOpening() {
     return false;
   }
+
+  /** Whether that trigger runs the search as the list opens, or waits for the user's query. */
+  protected boolean listSearchesOnOpening() {
+    return true;
+  }
 }
