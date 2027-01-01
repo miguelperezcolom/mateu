@@ -288,6 +288,11 @@ the class fixes it (`Columns = 2` keeps two columns on a small form); a `[Zone]`
 - `[Stereotype("combobox"), AllowCustomValue]`: what is typed is a value too.
 - `[NotCreatable, NotDeletable]` on a list property: the rows it has are all there are.
 - A record page shows the record's banners and, when the listing has no edit form, its `[Button]` methods.
+- `[InfiniteScrolling]` on a listing brings the next page at the end of the rows; `[SearchFirst]` makes it wait for the query.
+- `[Hidden("…")]` on a property that holds a component hides it too.
+- `[AppContext("Hotel", DefaultValue = "palma")]` is the option taken while the user has picked none.
+- `new KanbanColumn { Limit = 5 }` says how many cards the column should hold.
+- `new Code { CodeText = …, Before = …, LineActionId = … }` shows code, or the difference between two versions, with an action on a line (`code:` in YAML).
 
 ## CRUD
 

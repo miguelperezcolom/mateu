@@ -325,6 +325,11 @@ class fixes it (`columns=2` keeps two columns on a small form); a `@zones` form 
 - `Annotated[str, Stereotype("combobox"), AllowCustomValue()]`: what is typed is a value too.
 - `Annotated[list[Row], NotCreatable(), NotDeletable()]`: the rows it has are all there are.
 - A record page shows the record's banners and, when the listing has no edit form, its `@button` methods.
+- `def infinite_scrolling(self): return True` on a listing brings the next page at the end of the rows; `searches_on_opening()` returning `False` makes it wait for the query.
+- `Hidden("…")` on a field that holds a component hides it too.
+- `@app_context("Hotel", default_value="palma")` is the option taken while the user has picked none.
+- `KanbanColumn(limit=5)` says how many cards the column should hold.
+- `Code(code=…, before=…, line_action_id=…)` shows code, or the difference between two versions, with an action on a line.
 
 ## CRUD
 

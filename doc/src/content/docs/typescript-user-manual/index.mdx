@@ -196,6 +196,11 @@ the view itself names); any other action id answers 403.
 - `@stereotype("combobox") @allowCustomValue()`: what is typed is a value too.
 - `@notCreatable() @notDeletable()` on a list field: the rows it has are all there are.
 - A record page shows the record's banners and, when the listing has no edit form, its `@button()` methods.
+- `infiniteScrolling() { return true; }` on a listing brings the next page at the end of the rows; `searchesOnOpening()` returning `false` makes it wait for the query.
+- `@hidden("…")` on a field that holds a component hides it too.
+- `@appContext("Hotel", Hotel, "palma")`: the third argument is the option taken while the user has picked none.
+- `new Kanban({ columns: [{ id: "doing", limit: 5 }] })`: `limit` says how many cards the column should hold.
+- `new Code({ code, before, lineActionId })` shows code, or the difference between two versions, with an action on a line.
 
 ## CRUD and listings
 
