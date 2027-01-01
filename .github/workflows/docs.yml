@@ -1,23 +1,15 @@
-# Builds the documentation site (doc/, Astro + Starlight) and publishes it to mateu.io.
+# Builds the documentation site (doc/, Astro + Starlight) and publishes it to GitHub Pages
+# (https://mateu.io: the custom domain is set in the repository's Pages settings).
 #
 # - On every PR that touches doc/: build it and fail on build errors or on any internal link or
 #   image that does not resolve in the built site (scripts/check-links.mjs).
-# - On master: build and check it (no deploy).
-# - Once a day (06:00 UTC) and when run by hand (Actions › Docs › Run workflow): build master and
-#   deploy it to Netlify (production). Not per push or per release: each production deploy costs 15
-#   Netlify credits, and deploying on every docs change and every release (73 releases in three
-#   weeks) used up the month's plan by 2026-11-05. A day's releases reach the site the next morning;
-#   the snippets show the newest version Maven Central serves at build time.
+# - On master, when doc/ changes: build, check and publish.
+# - Once a day (06:00 UTC) and when run by hand (Actions › Docs › Run workflow): the same. The daily run
+#   is for what changes outside doc/: the snippets show the newest version Maven Central serves at build
+#   time, and the JSON Schemas are published under /uidl/.
 #
-# Why this exists: mateu.io is hosted on Netlify, but production deploys stopped tracking master
-# around 2026-08-14 (the PR deploy previews show "Deploy Preview canceled", and master commits get no
-# production deploy), so the site fell two months behind. Deploying from here makes the published
-# site a function of master again, independent of the Netlify UI build settings.
-#
-# Required repository secrets for the deploy step (PR builds need none):
-#   NETLIFY_AUTH_TOKEN  personal access token of the Netlify account that owns the site
-#   NETLIFY_SITE_ID     the site's API id (Site configuration → General → Site details)
-# Without them the deploy step is skipped with a notice, never failed.
+# The site was on Netlify until January 2027, where each production deploy is paid. A run by hand with
+# `netlify` ticked still publishes there, in case the domain has to go back to it.
 name: Docs
 
 # Pull requests: EVERY one, with the path filter inside (the `changes` job), so `docs-ok` always
@@ -32,6 +24,11 @@ on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      netlify:
+        description: 'Publish to Netlify too (the previous host; each deploy is paid)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -112,12 +109,25 @@ jobs:
       - name: Check internal links and images
         run: npm run check-links
         working-directory: doc
-      # The daily run and manual runs only (see the header): a push to master is built and checked,
-      # and reaches mateu.io the next morning — or now, with Actions › Docs › Run workflow.
-      # Master only: the release workflow dispatches this workflow on its examples-bump branch to give
-      # that PR its `docs-ok` check, and a branch must never be deployed to production.
-      - name: Deploy to Netlify (production)
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+      # Master only, here and below: the release workflow dispatches this workflow on its examples-bump
+      # branch to give that PR its `docs-ok` check, and a branch must never be published.
+      # The schemas declare `$id`s under https://mateu.io/uidl/: these copies make those ids resolve. (Netlify
+      # proxies them to master with doc/public/_redirects.)
+      - name: Package the schemas
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        run: |
+          mkdir -p doc/dist/uidl
+          cp backend/shared/uidl/*.json doc/dist/uidl/
+          cp backend/shared/uidl/uidl-schema.json doc/dist/uidl/schema.json
+      - name: Package for GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: doc/dist
+          # .well-known: the phone app's links
+          include-hidden-files: true
+      - name: Deploy to Netlify (by hand)
+        if: inputs.netlify && github.ref == 'refs/heads/master'
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
@@ -203,3 +213,18 @@ jobs:
             echo "::error::$bad job(s) failed or were cancelled — see the list above."
             exit 1
           fi
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
