@@ -105,6 +105,11 @@ Read this before generating; each line is a trap and its fix.
 - **`Text` is HTML in its default container (`div`).** For data somebody typed or sent name another:
   `Text.builder().container(TextContainer.span).text(subject)`, or a `@PlainText` field.
 
+- **Text that is being written: one `@Action(sse = true)` returning a `Flux` of `new State(this)`**, with
+  `Markdown` or `Text` showing `${state.answer}`. Emit `this` only when the structure changes. Do not chain an
+  action that returns `UICommand.runAction` of itself: the browser cuts an identical request repeated a dozen
+  times in four seconds ("request loop detected").
+
 - **A file or a snippet goes in `Code`, not in a `Text` or a Markdown fence**; with `before`, the difference.
 
 - **A clicked Kanban card arrives whole** as the parameter `_clickedCard`; a moved one as `_cardId`,

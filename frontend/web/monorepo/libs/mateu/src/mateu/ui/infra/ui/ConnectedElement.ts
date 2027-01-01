@@ -27,7 +27,7 @@ import {
 } from "@infra/ui/navTree.ts";
 import { registerRemoteMenuRetry } from "@infra/ui/remoteMenuRetry.ts";
 import { announce } from "@infra/a11y/announcer.ts";
-import { fragmentIsCurrent } from "@infra/ui/callbackTokenGuard.ts";
+import { fragmentIsCurrent, type Answering } from "@infra/ui/callbackTokenGuard.ts";
 import { resolveSafeUrl, safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { focusTarget } from '@infra/a11y/focusTarget.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
@@ -50,6 +50,9 @@ export default abstract class ConnectedElement extends LitElement {
     baseUrl = ''
 
     callbackToken = ''
+
+    /** See callbackTokenGuard.ts: the rest of a stream that has drawn this element. */
+    answering?: Answering
 
     private upstreamSubscription: Subscription | undefined;
 
@@ -78,7 +81,11 @@ export default abstract class ConnectedElement extends LitElement {
                         // a malformed tree (null children, children that are not a list) is made
                         // safe to iterate once, here, for every element and renderer (renderSafety)
                         saneTree(fragment.component)
+                        const token = this.callbackToken
                         this.applyFragment(fragment)
+                        if (this.callbackToken !== token) {
+                            this.answering = message.request ? { request: message.request, token: this.callbackToken } : undefined
+                        }
                         this.completeMenu(fragment)
                     }
                 }

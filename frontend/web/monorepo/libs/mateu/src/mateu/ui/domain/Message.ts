@@ -11,4 +11,6 @@ export default interface Message {
     /** The element whose request this message answers, when it answers one: the callback token
      *  only guards that element (see callbackTokenGuard). */
     initiator?: HTMLElement
+    /** The request this message answers: a stream answers one request with many messages. */
+    request?: object
 }

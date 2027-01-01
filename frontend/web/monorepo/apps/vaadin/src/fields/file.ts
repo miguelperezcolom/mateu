@@ -24,6 +24,7 @@ export function renderFileField(host: MateuField, _fieldId: string, value: Field
             >
                 <vaadin-upload ?disabled="${host.field.disabled}"
                         target="/upload"
+                        upload-format="multipart"
                         .files="${files}"
                         @upload-success="${host.fileUploaded}"
                         @files-changed="${host.fileChanged}"

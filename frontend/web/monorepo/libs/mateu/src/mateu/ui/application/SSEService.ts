@@ -372,7 +372,8 @@ export class SSEService implements Service {
                 ui: undefined,
                 error: undefined,
                 callbackToken,
-                initiator
+                initiator,
+                request: sent
             })
         })
         applyAcceptedEdits(uiIncrement, sent)

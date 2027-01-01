@@ -29,4 +29,14 @@ describe('fragmentIsCurrent', () => {
         expect(fragmentIsCurrent({ callbackToken: '' }, { callbackToken: 'x' })).toBe(true)
         expect(fragmentIsCurrent({ callbackToken: 'x' }, { callbackToken: '' })).toBe(true)
     })
+
+    it('a stream that drew the element goes on drawing it, until something else does', () => {
+        const stream = {}
+        const view = { callbackToken: 'drawn-by-the-stream', answering: { request: stream, token: 'drawn-by-the-stream' } }
+        const next = { callbackToken: 'asked', initiator: view, request: stream }
+        expect(fragmentIsCurrent(view, next)).toBe(true)
+        expect(fragmentIsCurrent(view, { ...next, request: {} })).toBe(false)
+        view.callbackToken = 'drawn-by-another'
+        expect(fragmentIsCurrent(view, next)).toBe(false)
+    })
 })
