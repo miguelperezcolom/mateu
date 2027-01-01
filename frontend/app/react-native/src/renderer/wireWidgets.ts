@@ -133,15 +133,7 @@ export function gridHeader(component: unknown): { leaves: GridLeaf[]; groups: { 
   return { leaves, groups: grouped ? groups : null };
 }
 
-/** The rows a tree grid shows: depth-first, a row's children only while it is expanded. */
-export function visibleTreeRows(rows: Dict[], expanded: ReadonlySet<string>, path = '', depth = 0): { row: Dict; depth: number; key: string; hasChildren: boolean }[] {
-  return rows.flatMap((row, i) => {
-    const key = `${path}${i}`;
-    const kids = Array.isArray(row['children']) ? (row['children'] as Dict[]) : [];
-    const self = { row, depth, key, hasChildren: kids.length > 0 };
-    return expanded.has(key) ? [self, ...visibleTreeRows(kids, expanded, `${key}.`, depth + 1)] : [self];
-  });
-}
+export { visibleTreeRows } from '../core/treeRows.ts';
 
 /** Tree grids: rows carrying `children` are flattened depth-first with their depth. */
 export function flattenTree(rows: Dict[], depth = 0): { row: Dict; depth: number }[] {
@@ -211,6 +203,20 @@ export function responsiveColumns(template: string | null | undefined, width: nu
   const tracks = trackCount(template);
   if (tracks > 0) return tracks;
   return Math.max(1, Math.floor(width / 280));
+}
+
+/** How a list (a grid field) column takes its room; null = an equal share of what is left. A declared
+ *  width is where it starts: it stays there when it may not grow (`flexGrow: 0`) and — in a read-only
+ *  list, whose columns otherwise all grow — some other column has no width, to take the rest. */
+export function gridColumnBox(
+  column: { width?: string | null; flexGrow?: string | number | null },
+  all: readonly { width?: string | null }[],
+  readOnly: boolean,
+): { flexGrow: number; flexShrink: number; flexBasis: number } | null {
+  const width = cssLengthPx(column.width);
+  if (width === null) return null;
+  const fixed = String(column.flexGrow) === '0' && (!readOnly || all.some((c) => cssLengthPx(c.width) === null));
+  return { flexGrow: fixed ? 0 : 1, flexShrink: 1, flexBasis: width };
 }
 
 /** A CSS length in px (px, rem/em at 16px, or a bare number); null when it is not one. */

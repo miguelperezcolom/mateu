@@ -1,0 +1,22 @@
+{
+  "column": { "id": "name", "actionId": "open" },
+  "rows": [
+    { "id": "src", "name": "src", "children": [{ "id": "src/a", "name": "a", "children": [{ "id": "src/a/x", "name": "x" }] }, { "id": "src/b", "name": "b" }] },
+    { "id": "doc", "name": "doc", "children": [{ "id": "doc/r", "name": "readme" }] }
+  ],
+  "press": [
+    { "name": "pressing a branch's text sends the column's action with its row", "row": "src", "expected": { "actionId": "open", "parameters": { "id": "src", "name": "src" } } },
+    { "name": "a leaf too", "row": "src/b", "expected": { "actionId": "open", "parameters": { "id": "src/b", "name": "b" } } }
+  ],
+  "open": [
+    {
+      "name": "open branches stay open when the answer brings the rows again, in another order and with one more",
+      "open": ["src", "src/a"],
+      "nextRows": [
+        { "id": "new", "name": "new", "children": [{ "id": "new/1", "name": "1" }] },
+        { "id": "src", "name": "src", "children": [{ "id": "src/a", "name": "a", "children": [{ "id": "src/a/x", "name": "x" }] }, { "id": "src/b", "name": "b" }] }
+      ],
+      "expected": ["new", "src", "src/a", "src/a/x", "src/b"]
+    }
+  ]
+}

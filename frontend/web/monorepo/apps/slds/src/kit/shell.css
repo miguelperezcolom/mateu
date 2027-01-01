@@ -16,3 +16,9 @@
 .mateu-context-subtitle { max-width: 20rem; }
 .mateu-app { box-sizing: border-box; }
 .mateu-app-pane { background: var(--slds-g-color-surface-container-1, #fff); }
+
+/* a phone: the app's name on the context bar is read whole (nothing else is on that row) */
+@media (max-width: 767px) {
+  .mateu-context-bar .slds-context-bar__app-name { max-width: none; }
+  .mateu-context-bar .slds-context-bar__app-name .slds-truncate { white-space: normal; max-width: none; line-height: 1.15; }
+}

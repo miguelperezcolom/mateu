@@ -2710,6 +2710,9 @@ oj-c-progress-bar[class*="mateu-tone-"] [role="progressbar"] > div { background-
   height: 100%;
   overflow: hidden;
 }
+/* a card with its selection box above it: the card takes what the box leaves, not the whole cell */
+.mateu-nested-cards > div:has(> .mateu-nested-card-select) { display: flex; flex-direction: column; }
+.mateu-nested-cards > div:has(> .mateu-nested-card-select) > .mateu-nested-card { height: auto; flex: 1 0 auto; }
 .mateu-nested-card-img {
   display: block;
   width: 100%;
@@ -2984,6 +2987,10 @@ oj-sp-simple-ui-shell.mateu-chromeless .oj-sp-simple-ui-shell-globalheader { dis
 /* RAIL: the docked navigator, narrow — compact rows */
 /* the app's name in the global header when it has no logo; a long one is cut, never the widgets */
 .mateu-header-title { color: var(--oj-core-text-color-inverse, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 40vw; }
+/* a phone: the app's name is read whole, on two lines if it takes them (beside it there is only search) */
+@media (max-width: 600px) {
+  .mateu-header-title { max-width: none; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+}
 /* the icon a menu entry declares, before its label (bar, dropdowns; the navigator has JET's own class) */
 .mateu-menu-icon { font-size: 1.15em; margin-inline-end: 0.5rem; vertical-align: -0.15em; }
 .mateu-nav-rail oj-navigation-list { font-size: var(--oj-typography-body-sm-font-size, 0.875rem); }

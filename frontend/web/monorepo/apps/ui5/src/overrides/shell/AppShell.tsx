@@ -111,6 +111,8 @@ export function AppShell({ session, app, current, onNavigate, children }: {
         {notifications && <NotificationInbox ref={inbox} session={session} app={{ ...app, ...target }} onNavigate={navigate} opener={notifAnchor} onUnread={setUnread} />}
         {account.control === 'menu' && profileAnchor && <ProfileMenu account={account} open opener={profileAnchor} onClose={() => setProfileAnchor(null)} />}
       </React.Suspense>
+      {/* the shell bar drops the title on a phone: a tabbed app says it whole under the bar */}
+      {narrow && layout === 'tabs' && <div className="mateu-ui5-phone-title">{title}</div>}
       <ShellBand session={session} app={app} s={s} />
       {tabs && menu.length > 0 && (layout !== 'tabs' || menu.length > 1) && (
         <TabsNav items={menu} h={h} hub={layout === 'tiles' ? hub : undefined} onHub={layout === 'tiles' ? (g) => setHub(g) : undefined} />

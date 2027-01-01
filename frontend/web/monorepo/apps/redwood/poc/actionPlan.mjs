@@ -3,6 +3,7 @@ import {
   validateRow, rowEditorOf, overlayTransportOf, actionTransportOf, formSectionsOf, rowsRefusalOf,
 } from './reduceContexts.mjs'
 import { interpolate } from './core/content.mjs'
+import { withTypedValues } from './core/rowEditor.mjs'
 import { withNestedSelection, NESTED_LISTING_PARAM } from './core/listing.mjs'
 import { withGridFieldSelections } from './tables.mjs'
 import { hostSaveIslandsOf } from './shellFlows.mjs'
@@ -32,6 +33,8 @@ export function outboundActionOf(reg, id, inputs = {}) {
     ? Object.assign({}, overlay.state, drawerDraft)
     : Object.assign({}, host && host.state, draft)
 
+  // what was typed in a combobox that takes free values, as the value to send
+  componentState = withTypedValues(overlay ? overlaySurfaceOf(reg) || overlay.tree : host && host.tree, componentState, (overlay || host || {}).data)
   // a host action on a listing with selection carries the marked rows (crud_selected_items), as
   // in Vaadin; the drawer's do not (they act on ITS record)
   // …and an action on the toolbar of a listing NESTED in the page (a record's documents) carries

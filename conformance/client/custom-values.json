@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "single: a text that is no option is the value", "multiple": false, "allow": true, "options": [{ "value": "ann", "label": "Ann" }], "value": "", "typed": "bob@y.org", "expected": "bob@y.org" },
+    { "name": "single: the label of an option picks the option", "multiple": false, "allow": true, "options": [{ "value": "ann", "label": "Ann" }], "value": "", "typed": "ann", "expected": "ann" },
+    { "name": "single: without allowCustomValue a text that is no option changes nothing", "multiple": false, "allow": false, "options": [{ "value": "ann", "label": "Ann" }], "value": "ann", "typed": "bob", "expected": "ann" },
+    { "name": "multi: a typed text is one more element", "multiple": true, "allow": true, "options": [{ "value": "ann", "label": "Ann" }], "value": ["ann"], "typed": " bob@y.org ", "expected": ["ann", "bob@y.org"] },
+    { "name": "multi: a text already picked is not added twice", "multiple": true, "allow": true, "options": [], "value": ["x"], "typed": "x", "expected": ["x"] },
+    { "name": "multi: the label of an option picks the option", "multiple": true, "allow": true, "options": [{ "value": "a1", "label": "Ann" }], "value": [], "typed": "Ann", "expected": ["a1"] },
+    { "name": "multi: a blank text adds nothing", "multiple": true, "allow": true, "options": [], "value": ["x"], "typed": "   ", "expected": ["x"] },
+    { "name": "multi: without allowCustomValue a text that is no option adds nothing", "multiple": true, "allow": false, "options": [{ "value": "ann", "label": "Ann" }], "value": [], "typed": "bob", "expected": [] }
+  ]
+}

@@ -10,6 +10,7 @@
  * multi-column layouts stack below a phone width, a Bpmn diagram is shown read-only (as on the
  * web); the Workflow and FormEditor editors live in DefinitionEditors.tsx. The decisions that can be made without React live in wireWidgets.ts / diagrams.ts.
  */
+import { openBranchesOf } from '../core/treeRows';
 import React, { useEffect, useRef, useState } from 'react';
 import { tileGridOf } from '../core/tileGrid';
 import { embeddedAppExtrasOf } from '../core/embeddedAppExtras';
@@ -389,16 +390,17 @@ export function GridRenderer({ component, state, data }: { component: unknown; s
   const m = meta(component);
   const { leaves: columns, groups } = gridHeader(component);
   const tree = m['tree'] === true;
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  // kept by the view, not by this component: an answer may remount it
+  const open = openBranchesOf(controller, `${controller.currentRoute}|${(component as Dict)['id'] ?? columns.map((c) => c.id).join()}`);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(open));
   const allRows = gridRowsOf(component, state, data);
   const rows = tree ? visibleTreeRows(allRows, expanded) : allRows.map((row, i) => ({ row, depth: 0, key: String(i), hasChildren: false }));
   const stripes = m['rowStripes'] === true;
   const colW = (c: GridLeaf) => c.width ?? 140;
-  const toggle = (key: string) => setExpanded((prev) => {
-    const next = new Set(prev);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
+  const toggle = (key: string) => {
+    if (!open.delete(key)) open.add(key);
+    setExpanded(new Set(open));
+  };
   return (
     <ScrollView horizontal style={styles.gridBox}>
       <View>
@@ -428,6 +430,19 @@ export function GridRenderer({ component, state, data }: { component: unknown; s
               const cellStyle = [styles.td, { width: colW(c), paddingLeft: 6 + indent, textAlign: (c.align === 'end' || c.align === 'right' ? 'right' : 'left') as 'left' | 'right' }];
               if (tree && ci === 0 && hasChildren) {
                 const open = expanded.has(key);
+                // a column with an action: the caret opens, the text acts
+                if (c.actionId) {
+                  return (
+                    <View key={c.id} style={[styles.treeCell, { width: colW(c), paddingLeft: indent }]}>
+                      <TouchableOpacity {...buttonA11y({ expanded: open, label: `${open ? 'Collapse' : 'Expand'} ${text}` })} onPress={() => toggle(key)}>
+                        <MIcon name={open ? 'chevron-down' : 'chevron-right'} size={18} color={theme.muted} />
+                      </TouchableOpacity>
+                      <TouchableOpacity {...buttonA11y({ role: 'link' })} style={styles.flex1} onPress={() => void controller.runAction(c.actionId!, gridCellParameters(c.actionId!, row))}>
+                        <Text style={[styles.treeCellText, styles.link]} numberOfLines={1}>{text}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                }
                 return (
                   <TouchableOpacity key={c.id} {...buttonA11y({ expanded: open, label: text })} style={[styles.treeCell, { width: colW(c), paddingLeft: indent }]} onPress={() => toggle(key)}>
                     <MIcon name={open ? 'chevron-down' : 'chevron-right'} size={18} color={theme.muted} />

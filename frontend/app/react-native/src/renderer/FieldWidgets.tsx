@@ -1,3 +1,4 @@
+import { typedValue, withTypedOptions } from '../core/customValues';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useRef, useState } from 'react';
 import { theme, themed } from '../theme';
@@ -55,15 +56,33 @@ export function RadioField({ options, value, editable, onChange }: {
 
 // ── multi-select (Set<Enum> fields) ──────────────────────────────────────────────────────────
 
-export function MultiSelectField({ options, value, editable, onChange }: {
+/** `@AllowCustomValue`: a text typed and confirmed is a value, whether or not it is an option. */
+export function TypedValueInput({ label, onTyped }: { label: string; onTyped: (text: string) => void }) {
+  const [text, setText] = useState('');
+  return (
+    <TextInput
+      style={styles.typedValue}
+      value={text}
+      onChangeText={setText}
+      accessibilityLabel={`Other value for ${label}`}
+      placeholder="Other value…"
+      returnKeyType="done"
+      onSubmitEditing={() => { onTyped(text); setText(''); }}
+    />
+  );
+}
+
+export function MultiSelectField({ options, value, editable, onChange, allowCustom, label }: {
   options: WidgetOption[];
   value: string[];
   editable: boolean;
   onChange: (v: string[]) => void;
+  allowCustom?: boolean;
+  label?: string;
 }) {
   return (
     <View style={styles.chips}>
-      {options.map((opt) => {
+      {(allowCustom ? withTypedOptions(options, value) : options).map((opt) => {
         const on = value.includes(opt.value);
         return (
           <TouchableOpacity {...buttonA11y()}
@@ -76,6 +95,12 @@ export function MultiSelectField({ options, value, editable, onChange }: {
           </TouchableOpacity>
         );
       })}
+      {allowCustom && editable && (
+        <TypedValueInput label={label ?? ''} onTyped={(text) => {
+          const next = typedValue(options, value, true, true, text) as string[];
+          if (next !== value) onChange(next);
+        }} />
+      )}
     </View>
   );
 }
@@ -552,6 +577,7 @@ const styles = themed(() => StyleSheet.create({
   listBoxItemOn: { backgroundColor: theme.primaryContainer },
   listBoxCheck: { width: 16, color: theme.primary, fontWeight: '700' },
   listBoxLabelOn: { fontWeight: '600' },
+  typedValue: { minWidth: 160, flexGrow: 1, borderWidth: 1, borderColor: theme.border, borderRadius: theme.radiusSm, paddingHorizontal: 12, paddingVertical: 6, fontSize: 14, color: theme.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, minHeight: 32, justifyContent: 'center', borderRadius: 16, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.white },
   chipOn: { backgroundColor: theme.primary, borderColor: theme.primary },

@@ -29,3 +29,5 @@ mateu-ui, #mateu-ui5 {
   --stack-gap-spacious: 1rem;
   --stack-gap-condensed: .25rem;
 }
+
+.mateu-ui5-phone-title { padding: 0.5rem 1rem; font-weight: 700; overflow-wrap: anywhere; }

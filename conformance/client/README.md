@@ -36,6 +36,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   expected }]`: the dialog worded from it, in six languages. Run by `confirmationTexts.conformance.test.ts`
   (libs/mateu), `poc/test-conformance.mjs` (Redwood), `actionConfirmation.conformance.test.ts` (React
   Native, also Primer, UI5 and SLDS) and `ActionConfirmationConformanceTest.kt` (IntelliJ).
+- `custom-values.json` — a combobox with `allowCustomValue`: what a typed and confirmed text makes of
+  the value (single and multi; an option's label picks the option). `fixed-rows.json` — what an editable
+  list with `rowsNotCreatable` / `rowsNotDeletable` offers. `focus-command.json` — where the `Focus`
+  command sends the user. `tree-row-action.json` — a tree whose first column has an `actionId`: what
+  pressing the text sends, and that open branches stay open when the rows come again. Run by
+  `casesRenderers.conformance.test.ts` (React Native, also Primer, UI5 and SLDS) and
+  `poc/test-conformance.mjs` (Redwood); the web reference and IntelliJ have no runner for them yet.
 - `list-holder.json` — whose state travels with a list field's own action when the row's editor sends it: the
   form's that holds the list, known by `<field>_rowClass`. The servers run its `server` half (the key is in the answer
   that opens the editor; a list action that comes without its list changes nothing)

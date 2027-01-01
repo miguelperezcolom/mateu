@@ -22,3 +22,11 @@ export function readOnlyColumnMinWidth(label: string | null | undefined, values:
   const ch = Math.max(3, Math.ceil(Math.max(header, longest)))
   return `calc(${ch}ch + 1rem)`
 }
+
+/**
+ * A read-only list's column that says its width (`flexGrow` 0) keeps it while another column of the
+ * list can take what is left; where every column is fixed they share the width as before.
+ */
+export function fixedColumnWidth(column: { width?: string; flexGrow?: string }, columns: readonly { width?: string }[]): string | undefined {
+  return column.width && column.flexGrow === '0' && columns.some((c) => !c.width) ? column.width : undefined
+}

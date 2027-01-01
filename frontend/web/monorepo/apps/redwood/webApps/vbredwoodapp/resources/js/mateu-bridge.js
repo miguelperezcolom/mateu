@@ -6301,7 +6301,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // (bridge.loadLookups) when the screen opens, like the row editor's
       const widget = fieldWidgetOf(f, data, { lookups: true, value: raw, textWhenEmpty: true })
       let value = raw == null ? null : (widget.isSelect ? plainValueOf(raw) : raw)
-      if (widget.isMultiSelect || widget.isCheckboxSet)
+      if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet)
         value = Array.isArray(raw) ? raw.map((v) => plainValueOf(v)) : (raw == null || raw === '' ? [] : String(raw).split(','))
       else if (widget.isMoney) {
         // an Amount travels as {currency, value, locale}: the input shows its number
@@ -11326,6 +11326,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
               // an enum is read by its label («In house»): the cell reads <id>__labelCell
               if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
+              // a width the column declares is kept; the ones without share what is left
+              Object.assign(def, columnWidthOf(c))
+              // …and its header is read: no sort icon beside it in a column that narrow, unless asked for
+              if (def.width && !c.sortable) def.sortable = 'disabled'
               return def
             })
           if (rowEditable) {
@@ -12082,12 +12086,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const paging = gridPageOf(flat, tree ? 0 : (m.size || 0), uiValueOf(gridKey + ':page', 0))
         // a column's actionId makes its cells LINKS that run it with the row's values (the web's
         // contract); the cell reads <id>__actionCell = {text, actionId, parameters}
-        const actionCols = leafColumns.filter((c) => c.actionId && !(tree && c === leafColumns[0]))
+        const actionCols = leafColumns.filter((c) => c.actionId)
         const rows = labelCellRows(paging.rows, leafColumns).map((r, i) => {
           const out = { ...r, _rowNumber: r._rowNumber == null ? i : r._rowNumber }
           for (const c of actionCols) {
             const values = {}
-            for (const k of Object.keys(r)) if (!k.startsWith('__') && k !== 'children' && !k.endsWith(LABEL_CELL_SUFFIX)) values[k] = r[k]
+            for (const k of Object.keys(r)) if (!k.startsWith('__') && k !== 'children' && !k.endsWith(LABEL_CELL_SUFFIX) && !(tree && k === '_rowNumber')) values[k] = r[k]
             const shown = labelColumn(c) ? out[c.id + LABEL_CELL_SUFFIX] : r[c.id]
             out[c.id + GRID_ACTION_CELL_SUFFIX] = { text: shown == null ? '' : String(shown), actionId: c.actionId, parameters: values }
           }
@@ -12096,7 +12100,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const columns = leafColumns.map((c, i) => {
           // sortable ONLY where declared (every column showed a sort icon)
           const def = { headerText: interp(c.label || c.id), field: c.id, sortable: c.sortable ? 'enabled' : 'disabled' }
-          if (tree && i === 0) def.template = 'cellTreeToggle'
+          if (tree && i === 0 && c.actionId) { def.field = c.id + GRID_ACTION_CELL_SUFFIX; def.template = 'cellTreeAction'; def.sortable = 'disabled' }
+          else if (tree && i === 0) def.template = 'cellTreeToggle'
           else if (c.actionId) { def.field = c.id + GRID_ACTION_CELL_SUFFIX; def.template = 'cellGridAction'; def.sortable = 'disabled' }
           // money formatted in the UI's locale, booleans Yes/No, dates localised (the raw value was shown)
           else if (labelColumn(c)) def.field = c.id + LABEL_CELL_SUFFIX
@@ -14223,7 +14228,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const asCards = md.gridLayout === 'cards' || !!md.showCards
     // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
     const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
+    // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
+    // page's own listing does: the table's selection column, or a box on each card
+    const selectable = !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
+    const marked = selectable ? nestedSelectionOf(key) : null
+    const checkedOf = (rowKey) => (marked && (marked.all ? !(marked.except || []).map(String).includes(rowKey)
+      : marked.keys.map(String).includes(rowKey)) ? ['selected'] : [])
     const cards = asCards ? rows.map((row, i) => ({
+      selectable,
+      nestedKey: key,
+      rowKey: String(row._rowNumber != null ? row._rowNumber : i),
+      checked: checkedOf(String(row._rowNumber != null ? row._rowNumber : i)),
       key: String(row._rowNumber != null ? row._rowNumber : i),
       image: imageCol ? text(row[imageCol.id]) : '',
       title: titleCol ? cellOf(row, titleCol) : '',
@@ -14248,9 +14263,6 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       else if (md.rowRoute && c === titleCol) def.template = 'cellNestedLink'
       return def
     })
-    // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
-    // page's own listing does — on a table; a card grid has no selection in Redwood
-    const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
     const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
     const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
       .filter((b) => b && b.actionId)
@@ -14277,7 +14289,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rows: tableRows,
       toolbar,
       hasToolbar: toolbar.length > 0,
-      selectionMode: selectable ? { row: 'multiple' } : { row: 'none' },
+      selectionMode: selectable && !asCards ? { row: 'multiple' } : { row: 'none' },
+      selectable,
       adp: !asCards && dataProviderFactory ? dataProviderFactory(tableRows) : null,
       loaded: !!loaded,
       isEmpty: !!loaded && rows.length === 0,
@@ -15167,6 +15180,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (table && table.isConnected === false) return
     if (table) nestedSelectionTables.set(String(key), table)
     const selection = selectionOfKeySet(keySet)
+    if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
+    else nestedSelections.delete(String(key))
+  }
+
+  /** The box of a nested listing's card ticked or cleared (nestedCardSelected). */
+  function toggleNestedSelection(key, rowKey, on) {
+    if (!key) return
+    const before = nestedSelectionOf(key) || { all: false, keys: [], except: [] }
+    const selection = toggleSelectionKey(before, Number.isNaN(Number(rowKey)) ? rowKey : Number(rowKey), on)
     if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
     else nestedSelections.delete(String(key))
   }
@@ -17694,6 +17716,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
   // ── ROW EDITOR of a form list (@DetailFormCustomisation position = modal) ──
@@ -17884,11 +17907,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if (nested) out.push(nested)
         continue
       }
-      if (f.dataType === 'array' && !optionsOf(f, ctx.data).length && !hasOptionsSource(f)) continue
+      if (f.dataType === 'array' && !optionsOf(f, ctx.data).length && !hasOptionsSource(f) && !f.allowCustomValue) continue
       const raw = f.dataType === 'array' ? state[f.fieldId] : plainValueOf(state[f.fieldId])
       const widget = fieldWidgetOf(f, ctx.data, { lookups: true, value: raw })
       const error = errors && errors[f.fieldId]
-      if (widget.isMultiSelect || widget.isCheckboxSet) {
+      if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) {
         out.push({
           ...widget,
           value: Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(',')),
@@ -18165,7 +18188,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (widget.isBoolean) value = !!raw
     else if (widget.isSelect) value = value == null ? null : plainValueOf(value)
     else if (widget.isNumber || widget.isMoney || widget.isSlider || widget.isStars) value = value == null || Number.isNaN(Number(value)) ? null : Number(value)
-    else if (widget.isMultiSelect || widget.isCheckboxSet) value = Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(','))
+    else if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) value = Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(','))
     else if (value != null && typeof value === 'object') value = plainValueOf(value)
     if (widget.readonly && value != null) value = shownReadOnlyValueOf(md, value)
     return {
@@ -18468,6 +18491,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a text per language (@Multilingual): mateu-multilingual-field, editable or read-only
     const multilingual = multilingualWidgetOf(f, value)
     if (multilingual) return multilingual
+    // a combobox that takes free values (allowCustomValue): oj-combobox-one / -many, with or without
+    // suggestions — a select can only pick what it offers
+    if (f.allowCustomValue && !f.readOnly && (st === 'combobox' || options.length)) {
+      return f.dataType === 'array' ? { isFreeMulti: true } : { isFreeCombo: true }
+    }
     // an editable password is typed into a masked input (oj-input-password): as plain text it
     // showed the secret in clear. A read-only one stays a text value — the fixed mask above.
     if (st === 'password' && !f.readOnly) return { isPassword: true }
@@ -18588,6 +18616,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       || (md.stereotype === 'richText' && !md.readOnly)
       || ((md.stereotype === 'markdown' || md.stereotype === 'html') && !md.readOnly)
       || CAPTURE_MODES[md.stereotype]
+      || (md.dataType === 'array' && md.allowCustomValue && md.stereotype === 'combobox')
       || (md.dataType === 'array' && ((md.options || []).length || hasOptionsSource(md))
         && (MULTI_SELECT_STEREOTYPES[md.stereotype] || CHECKBOX_SET_STEREOTYPES[md.stereotype])))
   }
@@ -18665,7 +18694,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         readonly: !!f.readOnly,
         isLookup: false,
         lookupActionId: '',
-        options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet) ? optionsOf(f, data) : [],
+        options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet || extra.isFreeCombo || extra.isFreeMulti) ? optionsOf(f, data) : [],
         ...flags,
         isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
         isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '', min: 0, max: 0, step: 1,
@@ -19150,6 +19179,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }
     return null
+  }
+
+  /** The state of a form with its free comboboxes' values normalised (freeValueOf): what was typed
+   *  goes trimmed, an option's label as its option, nothing blank or twice. */
+  function withTypedValues(tree, state, data) {
+    let out = state
+    if (!tree) return out
+    for (const f of collectFields(tree)) {
+      if (!f.allowCustomValue || !out || !(f.fieldId in out)) continue
+      out = { ...out, [f.fieldId]: freeValueOf(optionsOf(f, data), f.dataType === 'array', out[f.fieldId]) }
+    }
+    return out
   }
 
 
@@ -21268,7 +21309,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function flattenTreeRows(rows, isExpanded = () => true, childrenKey = 'children', depth = 0, path = '') {
     const out = []
     ;(rows || []).forEach((row, i) => {
-      const key = path ? path + '.' + i : String(i)
+      // told apart by its id — so the branches the user opened stay open when an answer brings the
+      // rows again — and by its position where rows carry none (core/treeRows.ts)
+      const id = row && row.id
+      const key = id !== undefined && id !== null ? '#' + id : (path ? path + '.' + i : String(i))
       const kids = Array.isArray(row && row[childrenKey]) ? row[childrenKey] : []
       const expanded = kids.length ? isExpanded(key) : false
       const { [childrenKey]: _ignored, ...flat } = row || {}
@@ -22112,6 +22156,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { key: 'l' + i, label, hasLabel: label.trim() !== '', values }
     }).filter((l) => l.values.length || l.hasLabel)
     return out.length ? { lines: out } : null
+  }
+
+
+  // A combobox whose options are suggestions (`allowCustomValue`): what a confirmed text makes of its
+  // value — 1:1 with React Native's core/customValues.ts (conformance/client/custom-values.json).
+
+  /** The value a typed text means: the option with that label (or value), else the text itself where
+   *  the field allows it, else nothing (null). */
+  function typedPickOf(options, allow, typed) {
+    const text = String(typed ?? '').trim()
+    if (!text) return null
+    const lower = text.toLowerCase()
+    const option = (options || []).find((o) => String(o.label ?? o.value).toLowerCase() === lower)
+      ?? (options || []).find((o) => String(o.value) === text)
+    if (option) return String(option.value)
+    return allow ? text : null
+  }
+
+  /** The field's value after `typed`: a list gets one more element, a single value is replaced;
+   *  unchanged where the text means nothing or is there already. */
+  function typedValue(options, value, multiple, allow, typed) {
+    const pick = typedPickOf(options, allow, typed)
+    if (pick === null) return value
+    if (!multiple) return pick
+    const list = Array.isArray(value) ? value : []
+    return list.some((v) => String(v) === pick) ? list : [...list, pick]
+  }
+
+  /** What the combobox holds (free texts as JET leaves them) as the value to send: trimmed, an
+   *  option's label as the option, nothing blank nor twice. */
+  function freeValueOf(options, multiple, raw) {
+    if (!multiple) return raw == null ? raw : typedPickOf(options, true, raw) ?? ''
+    const list = Array.isArray(raw) ? raw : raw == null || raw === '' ? [] : [raw]
+    return list.reduce((value, typed) => typedValue(options, value, true, true, typed), [])
   }
 
 
@@ -47497,6 +47575,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // WHAT AN ACTION SENDS, decided before anything leaves (runMateuAction used to decide it inline):
   // the state it carries (the drawer's with its draft, or the host's with the form draft and the
   // listing's selection), whether it may leave at all (rows required, required fields empty, a row
@@ -47522,6 +47601,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ? Object.assign({}, overlay.state, drawerDraft)
       : Object.assign({}, host && host.state, draft)
 
+    // what was typed in a combobox that takes free values, as the value to send
+    componentState = withTypedValues(overlay ? overlaySurfaceOf(reg) || overlay.tree : host && host.tree, componentState, (overlay || host || {}).data)
     // a host action on a listing with selection carries the marked rows (crud_selected_items), as
     // in Vaadin; the drawer's do not (they act on ITS record)
     // …and an action on the toolbar of a listing NESTED in the page (a record's documents) carries
@@ -52597,6 +52678,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     sameRowsInPlace,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    toggleNestedSelection,
     gateNestedToolbar,
     openRowByItsLink,
     surfaceNeedsRows,
