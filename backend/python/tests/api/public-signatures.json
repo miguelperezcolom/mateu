@@ -176,6 +176,9 @@
     "sum"
    ]
   },
+  "AllowCustomValue": {
+   "class": []
+  },
   "Announce": {
    "class": [
     [
@@ -4360,6 +4363,12 @@
    }
   },
   "NoSelection": {
+   "class": []
+  },
+  "NotCreatable": {
+   "class": []
+  },
+  "NotDeletable": {
    "class": []
   },
   "Notice": {

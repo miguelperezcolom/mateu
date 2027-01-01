@@ -34,7 +34,7 @@ from ..action_guard import may_read
 from ..mapper import ReflectionMapper
 from ..mapper._common import ROW_CLASS
 from ..mapper.crud_modes import crud_form_mode
-from ..mapper.fields import LIST_FIELD_ACTION_SUFFIXES, is_list_field
+from ..mapper.fields import LIST_FIELD_ACTION_SUFFIXES, rows_allow, is_list_field
 from ..naming import camel_case, humanize
 from ..reflection import view_fields
 from ..registry import type_name
@@ -62,6 +62,8 @@ class GridFieldHandlerMixin(MixinBase):
         return None
 
     def handle_list_field_action(self, cls, field, fid: str, suffix: str, rq: RunActionRq) -> UIIncrement:
+        if not rows_allow(field, suffix):
+            return self.error("The rows of this list are fixed.")
         state: dict[str, Any] = dict(rq.component_state or {})
         show = dict(state.get("_show_detail") or {})
         editing = dict(state.get("_editing") or {})

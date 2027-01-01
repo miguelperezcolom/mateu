@@ -467,6 +467,9 @@ class ListingHandlerMixin(MixinBase):
         if detail is None:
             raise RecordNotFound(id_)
         fn = action_guard.resolve_record_action(type(detail), name, toolbar)
+        if fn is None and toolbar and not issubclass(cls, Editable):
+            # a @button of a record with no edit form is pressed on this page
+            fn = action_guard.resolve_record_action(type(detail), name, False)
         if fn is None:
             if toolbar:
                 action_guard.no_such_action(cls, aid)

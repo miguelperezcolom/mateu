@@ -239,6 +239,57 @@ impl Navigable for NavigableBooks {
     }
 }
 
+#[model]
+struct OverdueStay {
+    id: String,
+    guest: String,
+}
+fresh!(OverdueStay { id = "1", guest = "Ann" });
+impl std::fmt::Display for OverdueStay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Stay {}", self.id)
+    }
+}
+impl Page for OverdueStay {
+    fn banners(&self) -> Option<Vec<PageBanner>> {
+        Some(vec![PageBanner::new("WARNING", "Overdue").description("Since May")])
+    }
+}
+
+#[actions]
+impl OverdueStay {
+    #[button]
+    fn pay(&self) -> Message {
+        Message::new(format!("paid {}", self.guest))
+    }
+    #[toolbar]
+    fn send(&self) -> Message {
+        Message::new(format!("sent {}", self.guest))
+    }
+}
+
+#[ui("/conformance/record-page-banner-buttons", title = "Stays")]
+#[derive(Default)]
+struct OverdueStays;
+listing_over!(OverdueStays, Book, NoFilters, all books());
+impl Navigable for OverdueStays {
+    type Detail = OverdueStay;
+    async fn view(&self, _: &str) -> Result<Option<OverdueStay>, ActionError> {
+        Ok(Some(OverdueStay::default()))
+    }
+}
+
+#[ui("/conformance/split-listing", title = "Books", split_crud)]
+#[derive(Default)]
+struct SplitBooks;
+listing_over!(SplitBooks, Book, NoFilters, all books());
+impl Navigable for SplitBooks {
+    type Detail = Book;
+    async fn view(&self, _: &str) -> Result<Option<Book>, ActionError> {
+        Ok(books().into_iter().next())
+    }
+}
+
 #[ui("/conformance/listing-navigable-header", title = "Books")]
 #[derive(Default)]
 struct NavigableBooksWithHeader;
@@ -874,6 +925,8 @@ mod matrices {
 }
 
 cases! {
+    "record-page-banner-buttons" => OverdueStays,
+    "split-listing" => SplitBooks,
     "crud" => ProductsCrud,
     "crud-new" => ProductsCrud,
     "crud-view" => ProductsCrud,

@@ -6,7 +6,7 @@ description: Conversational scaffolder for a single Mateu screen in Java — thr
 # Scaffolding a Mateu screen from three questions
 
 Java path (a `@UI` class). For a page declared as data (YAML under `specs/ui/`) use the
-**mateu-yaml** skill; C#/Python: **mateu-dotnet** / **mateu-python** — the three questions below
+**mateu-yaml** skill; C#/Python/TypeScript/Rust: **mateu-dotnet** / **mateu-python** / **mateu-typescript** / **mateu-rust** — the three questions below
 pick the page kind for them too.
 
 This skill automates "The Mateu Way" (https://mateu.io/the-mateu-way/): **family →

@@ -9,19 +9,22 @@ internal sealed partial class SyncHandler
 {
     /// <summary>The method of the detail behind an action of its record page: a [Toolbar] one comes as
     /// <c>action-on-view-{name}</c>, a [Button] one by its name. Null: none of the declared ones.</summary>
-    private static MethodInfo? RecordMethod(Type detail, string? actionId)
+    private static MethodInfo? RecordMethod(Type detail, string? actionId, bool canEdit)
     {
         if (actionId is null or "edit" or "cancel-view") return null;
         var onToolbar = actionId.StartsWith(ReflectionMapper.ActionOnViewPrefix, StringComparison.Ordinal);
         var name = onToolbar ? actionId[ReflectionMapper.ActionOnViewPrefix.Length..] : actionId;
-        return ReflectionMapper.RecordMethods(detail, onToolbar).FirstOrDefault(m => Naming.CamelCase(m.Name) == name);
+        MethodInfo? Named(bool toolbar) =>
+            ReflectionMapper.RecordMethods(detail, toolbar).FirstOrDefault(m => Naming.CamelCase(m.Name) == name);
+        // a [Button] of a record with no edit form is pressed on this page, under the same prefix
+        return Named(onToolbar) ?? (onToolbar && !canEdit ? Named(false) : null);
     }
 
     private UIIncrementDto RunRecordAction(CapabilityProfile profile, object listing, string id, string route, RunActionRqDto rq)
     {
         var detail = CapabilityView(profile, listing, id);
         var type = detail.GetType();
-        var method = RecordMethod(type, rq.ActionId);
+        var method = RecordMethod(type, rq.ActionId, profile.CanEdit);
         if (method is null || !_mapper.RecordMethodShown(detail, method)) throw ActionGuard.NoSuchAction(rq.ActionId!);
         ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, detail, rq);
         var result = method.Invoke(detail, BuildArguments(method, rq));

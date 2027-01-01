@@ -3142,6 +3142,96 @@ class WireConformanceTest {
     }
   }
 
+  /** An action that sends the user to a field. */
+  @UI("/conformance/focus-command")
+  @Title("Till")
+  public static class FocusTill {
+    public String product = "Coffee";
+    public int amount = 1;
+
+    @io.mateu.uidl.annotations.Action
+    public Object addLine() {
+      return java.util.List.of(
+          Message.success("Line added"), io.mateu.uidl.data.UICommand.focus("amount"));
+    }
+  }
+
+  /** Comboboxes whose options are suggestions: what is typed is a value too. */
+  @UI("/conformance/allow-custom-value")
+  @Title("Mail")
+  public static class Mail {
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.combobox)
+    @io.mateu.uidl.annotations.AllowCustomValue
+    public String subject = "Hello";
+
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.combobox)
+    public String closed = "Hello";
+  }
+
+  /** A guest of a stay. */
+  public record Lodger(String name) {}
+
+  /** A list field whose rows are all there are, beside one that takes more. */
+  @UI("/conformance/fixed-rows-field")
+  @Title("Stay")
+  public static class FixedRows {
+    @io.mateu.uidl.annotations.NotCreatable @io.mateu.uidl.annotations.NotDeletable
+    public java.util.List<Lodger> guests = java.util.List.of(new Lodger("Ann"));
+
+    public java.util.List<Lodger> visitors = java.util.List.of(new Lodger("Bob"));
+  }
+
+  /** A record with a banner and buttons of its own, and no edit form. */
+  public static class OverdueStay implements io.mateu.uidl.interfaces.BannerSupplier {
+    public String id = "1";
+    public String guest = "Ann";
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.PageBanner> banners() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.PageBanner(
+              io.mateu.uidl.data.BannerTheme.WARNING, "Overdue", "Since May"));
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Message pay() {
+      return Message.success("paid " + guest);
+    }
+
+    @io.mateu.uidl.annotations.Toolbar
+    public Message send() {
+      return Message.success("sent " + guest);
+    }
+
+    @Override
+    public String toString() {
+      return "Stay " + id;
+    }
+  }
+
+  @UI("/conformance/record-page-banner-buttons")
+  @Title("Stays")
+  public static class OverdueStays
+      implements io.mateu.uidl.interfaces.Listing<Book>,
+          io.mateu.uidl.interfaces.Navigable<OverdueStay, String> {
+    @Override
+    public io.mateu.uidl.data.ListingData<Book> search(
+        io.mateu.uidl.data.SearchRequest request, HttpRequest httpRequest) {
+      return books();
+    }
+
+    @Override
+    public OverdueStay view(String id, HttpRequest httpRequest) {
+      return new OverdueStay();
+    }
+  }
+
+  /** A record opened beside its list: its page offers no way back to it. */
+  @UI("/conformance/split-listing")
+  @Title("Books")
+  @io.mateu.uidl.annotations.SplitCrud
+  public static class SplitBooks extends NavigableBooks {}
+
   /** What a listing says over its rows is said when it is navigable too: subtitle and banner. */
   @UI("/conformance/listing-navigable-header")
   @Title("Books")
@@ -3777,6 +3867,9 @@ class WireConformanceTest {
           java.util.Map.entry("crud-new", ProductsCrud.class),
           java.util.Map.entry("crud-edit", ProductsCrud.class),
           java.util.Map.entry("crud-view", ProductsCrud.class),
+          java.util.Map.entry("focus-command", FocusTill.class),
+          java.util.Map.entry("record-page-banner-buttons", OverdueStays.class),
+          java.util.Map.entry("split-listing", SplitBooks.class),
           java.util.Map.entry("page-back-link-chain", BackLinkChainTab.class),
           java.util.Map.entry("page-back-link-chain-nested", BackLinkChainDeliveryTab.class),
           java.util.Map.entry("page-back-link-code-shell", BackLinkChainTab.class),
@@ -3852,6 +3945,11 @@ class WireConformanceTest {
 
   private static final List<String> CASES =
       List.of(
+          "focus-command",
+          "allow-custom-value",
+          "fixed-rows-field",
+          "record-page-banner-buttons",
+          "split-listing",
           "simple-form",
           "page-header",
           "tabs",
@@ -4104,6 +4202,11 @@ class WireConformanceTest {
                 new RoutedTabsRoutes(),
                 new ConformanceFlags(),
                 new ParityConformanceFixtures.TicketNumbers()),
+            FocusTill.class,
+            Mail.class,
+            FixedRows.class,
+            OverdueStays.class,
+            SplitBooks.class,
             SimpleForm.class,
             PageHeader.class,
             Tabs.class,
@@ -4487,6 +4590,8 @@ class WireConformanceTest {
           "routed-tabs-crud-listing",
           "crud-edit",
           "crud-view",
+          "record-page-banner-buttons",
+          "split-listing",
           "record-edit-in-place",
           "crud-hidden-in-edit",
           "crud-hidden-in-new",
@@ -4760,6 +4865,8 @@ class WireConformanceTest {
    */
   static final Set<String> MEDIATED_FORMS =
       Set.of(
+          "record-page-banner-buttons",
+          "split-listing",
           "crud-generated-new",
           "crud-generated-edit",
           "crud-new",

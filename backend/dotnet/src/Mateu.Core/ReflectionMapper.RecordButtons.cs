@@ -17,7 +17,7 @@ internal sealed partial class ReflectionMapper
         && !(detail is IVisibilitySupplier visibility && visibility.IsHidden(m.Name));
 
     /// <summary>The detail's own buttons: its toolbar, its footer and the actions of both.</summary>
-    private (List<ButtonDto> Toolbar, List<ButtonDto> Buttons, List<ActionDto> Actions) RecordButtons(object detail)
+    private (List<ButtonDto> Toolbar, List<ButtonDto> Buttons, List<ActionDto> Actions) RecordButtons(object detail, bool canEdit)
     {
         var onToolbar = RecordMethods(detail.GetType(), true).Where(m => RecordMethodShown(detail, m))
             .OrderBy(m => m.Find<ToolbarAttribute>()!.Order).ToList();
@@ -26,9 +26,11 @@ internal sealed partial class ReflectionMapper
         ButtonDto Off(ButtonDto button, MethodInfo m) =>
             disabled?.IsDisabled(m.Name) == true ? button with { Disabled = true } : button;
         var toolbar = onToolbar.Select(m => Off(MapToolbarButton(m), m) with { ActionId = ActionOnViewPrefix + Naming.CamelCase(m.Name) }).ToList();
-        var buttons = below.Select(m => Off(MapButton(m), m)).ToList();
+        // with no edit form this page is the only one a button has: it runs on the record
+        string Id(MethodInfo m) => (canEdit ? "" : ActionOnViewPrefix) + Naming.CamelCase(m.Name);
+        var buttons = below.Select(m => Off(MapButton(m), m) with { ActionId = Id(m) }).ToList();
         var actions = onToolbar.Select(m => ActionOnViewPrefix + Naming.CamelCase(m.Name))
-            .Concat(below.Select(m => Naming.CamelCase(m.Name)))
+            .Concat(below.Select(Id))
             .Select(id => new ActionDto(id, ValidationRequired: false)).ToList();
         return (toolbar, buttons, actions);
     }

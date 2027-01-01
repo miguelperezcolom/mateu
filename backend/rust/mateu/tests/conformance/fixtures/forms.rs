@@ -425,7 +425,32 @@ struct ShipmentStatusForm {
 }
 fresh!(ShipmentStatusForm { r#ref = "S-1", state = ShipmentState::Shipped, next = ShipmentState::Open });
 
+#[ui("/conformance/allow-custom-value", title = "Mail")]
+struct Mail {
+    #[field(stereotype = "combobox", allow_custom_value)]
+    subject: String,
+    #[field(stereotype = "combobox")]
+    closed: String,
+}
+fresh!(Mail { subject = "Hello", closed = "Hello" });
+
+#[model]
+#[derive(Default, Clone)]
+struct Lodger {
+    name: String,
+}
+
+#[ui("/conformance/fixed-rows-field", title = "Stay")]
+struct FixedRows {
+    #[field(not_creatable, not_deletable)]
+    guests: Vec<Lodger>,
+    visitors: Vec<Lodger>,
+}
+fresh!(FixedRows { guests = [Lodger { name: "Ann".into() }], visitors = [Lodger { name: "Bob".into() }] });
+
 cases! {
+    "allow-custom-value" => Mail,
+    "fixed-rows-field" => FixedRows,
     "simple-form" => SimpleForm,
     "form-columns" => FormColumnsForm,
     "tabs" => Tabs,

@@ -321,6 +321,11 @@ whole form, like the Java and .NET servers — see
 [how many columns](/java-ui-definition/forms/#how-many-columns)). `@form_layout(columns=N)` on the
 class fixes it (`columns=2` keeps two columns on a small form); a `@zones` form keeps two.
 
+- `UICommand.focus("amount")`, returned by an action, moves the focus to that field.
+- `Annotated[str, Stereotype("combobox"), AllowCustomValue()]`: what is typed is a value too.
+- `Annotated[list[Row], NotCreatable(), NotDeletable()]`: the rows it has are all there are.
+- A record page shows the record's banners and, when the listing has no edit form, its `@button` methods.
+
 ## CRUD
 
 Derive from `Crud[T]` and override `fetch` (and, as needed, `get` / `save` / `delete`). You get a

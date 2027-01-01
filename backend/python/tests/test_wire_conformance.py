@@ -37,6 +37,9 @@ from mateu_ui.uidl import AutoEditableView, Message, auto_save, view_toolbar_but
 from decimal import Decimal  # noqa: E402
 from mateu_ui.uidl import AuditEntry, Auditable  # noqa: E402
 from mateu_ui.dtos import MenuItem  # noqa: E402
+from dataclasses import dataclass  # noqa: E402
+from mateu_ui.dtos import UICommand  # noqa: E402
+from mateu_ui.uidl import AllowCustomValue, BannerSupplier, NotCreatable, NotDeletable, PageBanner, action, split_crud  # noqa: E402
 from mateu_ui.uidl import AppShell, AppSupplier, AppVariant, BackLink, BannerTheme, Dashboard, Disabled, Hidden, Message, Money, Panel, PlainText, SeparatorBefore, Tab, app, auto_layout, banner, fab, static_view, zones  # noqa: E402
 from mateu_ui.uidl.components import MetricCard, MetricTrend, Text  # noqa: E402
 from mateu_ui.uidl import Text as TextField  # noqa: E402
@@ -1266,6 +1269,72 @@ class NavigableBooksWithHeader(NavigableBooks, SubtitleSupplier, BannerSupplier)
         return [PageBanner(BannerTheme.INFO, "Stocktaking", "On Friday")]
 
 
+@ui("/conformance/focus-command")
+@title("Till")
+class FocusTill:
+    product: str = "Coffee"
+    amount: int = 1
+
+    @action()
+    def add_line(self):
+        return [Message("Line added", MessageVariant.SUCCESS, duration=3000, position=None), UICommand.focus("amount")]
+
+
+@ui("/conformance/allow-custom-value")
+@title("Mail")
+class Mail:
+    subject: Annotated[str, Stereotype("combobox"), AllowCustomValue()] = "Hello"
+    closed: Annotated[str, Stereotype("combobox")] = "Hello"
+
+
+@dataclass
+class Lodger:
+    name: str = ""
+
+
+@ui("/conformance/fixed-rows-field")
+@title("Stay")
+class FixedRows:
+    guests: Annotated[list[Lodger], NotCreatable(), NotDeletable()] = [Lodger("Ann")]
+    visitors: list[Lodger] = [Lodger("Bob")]
+
+
+class OverdueStay(BannerSupplier):
+    id: str = "1"
+    guest: str = "Ann"
+
+    def banners(self):
+        return [PageBanner(BannerTheme.WARNING, "Overdue", "Since May")]
+
+    @button()
+    def pay(self):
+        return Message(f"paid {self.guest}")
+
+    @toolbar()
+    def send(self):
+        return Message(f"sent {self.guest}")
+
+    def __str__(self):
+        return f"Stay {self.id}"
+
+
+@ui("/conformance/record-page-banner-buttons")
+@title("Stays")
+class OverdueStays(Listing[Book], Navigable[OverdueStay, str]):
+    def search(self, request, http=None):
+        return books()
+
+    def view(self, id):
+        return OverdueStay()
+
+
+@ui("/conformance/split-listing")
+@title("Books")
+@split_crud
+class SplitBooks(NavigableBooks):
+    pass
+
+
 class Sale:
     id: str = ""
     region: Annotated[str, GroupBy()] = ""
@@ -2036,13 +2105,13 @@ def normalise(node, in_actions: bool = False):
 #: The wizard is the same story: Java's is a mediator too (it advertises a ``*`` catch-all and
 #: keeps its position in its own state), the ports list next/back/skip/the completion and keep
 #: ``__step`` — so its actions and state stay out as well; everything it draws is pinned.
-MEDIATED = {"record-edit-in-place", "wizard-labels", "crud-generated-new", "crud-generated-edit", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "listing-navigable-header", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing", "foldout-detail"}
+MEDIATED = {"record-page-banner-buttons", "split-listing", "record-edit-in-place", "wizard-labels", "crud-generated-new", "crud-generated-edit", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "listing-navigable-header", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing", "foldout-detail"}
 
 
 #: The CRUD's record forms: Java's mediator answers them on the CRUD's own route, the ports on the
 #: record's (``/new``, ``/P-001/edit``) — the mediator protocol, left out on every side (Java's
 #: ``MEDIATED_FORMS``).
-MEDIATED_FORMS = {"record-edit-in-place", "crud-generated-new", "crud-generated-edit", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing"}
+MEDIATED_FORMS = {"record-page-banner-buttons", "split-listing", "record-edit-in-place", "crud-generated-new", "crud-generated-edit", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing"}
 
 #: Mediated record forms whose FORM state is pinned all the same (Java's FORM_STATE_PINNED): the
 #: record's field values are the form's, only the _-prefixed routing keys are protocol.
@@ -3537,7 +3606,7 @@ class SwitchableProductsListing(Listing[SwitchableProduct]):
         return ["table", "list", "cards"]
 
 
-CASES = [("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("zones-band", ZonedBandForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("collection-detail", HotelCollection), ("collection-detail-tree", CatalogueTree), ("collection-detail-tree-view", CatalogueTree), ("app-in-code", AppInCode), ("app-in-code-full", AppInCodeFull), ("app-widgets", WidgetsApp), ("app-widget-supplier", WidgetSupplierApp), ("page-favicon", PageFavicon), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("multiline-field", MultilineFieldForm), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("page-suppliers", PageSuppliersPage), ("page-title", PageTitlePage), ("field-suppliers", FieldSuppliersForm), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("listing-navigable-header", NavigableBooksWithHeader), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("field-actions", FieldActionsForm), ("field-action-run", FieldActionsForm), ("multilingual-field", MultilingualFieldForm), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("wizard-accordion", AccordionSignUpWizard), ("wizard-accumulative", AccumulativeSignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("foldout-detail", FoldoutDetailView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("grid-field-in-place", GridFieldInPlace), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("nested-lookup", NestedLookupForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("audit-history", AuditedPrices), ("audit-history-dialog", AuditedPrices), ("audit-history-search", AuditedPrices), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("tones", Tones), ("key-figures", KeyFiguresPage), ("tabs-in-sections", TabsInSections), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase), ("yaml-menus-buttons", YamlCase), ("yaml-slot-layouts", YamlCase), ("yaml-layout-attributes", YamlCase), ("yaml-display-components", YamlCase), ("yaml-form-field-attributes", YamlCase), ("trail-deep-path", YamlCase), ("app-page-width", YamlCase), ("action-tree", ActionTreePage), ("action-tree-refused", ActionTreePage), ("nested-tab-keys", NtHotel), ("nested-form-action-deep", NtHotel), ("matrix-selection", InventoryStripPage), ("matrix-selection-action", InventoryStripPage), ("matrix-editor", AllotmentPage), ("matrix-editor-save", AllotmentPage), ("matrix-spreadsheet", RatesSheetPage), ("dense-header-bulk-bar", DenseHeaderOrder), ("dense-header-bulk-bar-action", DenseHeaderOrder), ("dense-header-bulk-bar-refused", DenseHeaderOrder), ("bulk-bar-listing", BulkBarBooks), ("lazy-tab", W1Hotel), ("bound-dialog", W1Hotel), ("record-edit-in-place", InPlaceProductsCrud), ("density-app", YamlCase), ("cell-icons-tones", WaveShipmentsListing), ("group-span", OrderItemsListing), ("summary-band", PaymentsListing), ("status-field", ShipmentStatusForm), ("lookup-column", MembersListing), ("lookup-column-search", MembersListing), ("bar-cells", TraceListing), ("bar-cells-search", TraceListing), ("listing-frozen-columns", WideOrdersListing), ("grid-layouts", SwitchableProductsListing), ("matrix-layers", StockLayersPage), ("matrix-layers-save", StockLayersPage), ("matrix-layers-window", StockLayersPage), ("matrix-selection-action-parameters", InventoryStripPage), ("action-panel-inline", LinkCloudPage), ("action-panel-overlay", ActionPanelOverlayPage), ("calendar-views", CalendarViewsPage)]
+CASES = [("focus-command", FocusTill), ("allow-custom-value", Mail), ("fixed-rows-field", FixedRows), ("record-page-banner-buttons", OverdueStays), ("split-listing", SplitBooks), ("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("zones-band", ZonedBandForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("collection-detail", HotelCollection), ("collection-detail-tree", CatalogueTree), ("collection-detail-tree-view", CatalogueTree), ("app-in-code", AppInCode), ("app-in-code-full", AppInCodeFull), ("app-widgets", WidgetsApp), ("app-widget-supplier", WidgetSupplierApp), ("page-favicon", PageFavicon), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("multiline-field", MultilineFieldForm), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("page-suppliers", PageSuppliersPage), ("page-title", PageTitlePage), ("field-suppliers", FieldSuppliersForm), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("listing-navigable-header", NavigableBooksWithHeader), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("field-actions", FieldActionsForm), ("field-action-run", FieldActionsForm), ("multilingual-field", MultilingualFieldForm), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("wizard-accordion", AccordionSignUpWizard), ("wizard-accumulative", AccumulativeSignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("foldout-detail", FoldoutDetailView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("grid-field-in-place", GridFieldInPlace), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("nested-lookup", NestedLookupForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("audit-history", AuditedPrices), ("audit-history-dialog", AuditedPrices), ("audit-history-search", AuditedPrices), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("tones", Tones), ("key-figures", KeyFiguresPage), ("tabs-in-sections", TabsInSections), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase), ("yaml-menus-buttons", YamlCase), ("yaml-slot-layouts", YamlCase), ("yaml-layout-attributes", YamlCase), ("yaml-display-components", YamlCase), ("yaml-form-field-attributes", YamlCase), ("trail-deep-path", YamlCase), ("app-page-width", YamlCase), ("action-tree", ActionTreePage), ("action-tree-refused", ActionTreePage), ("nested-tab-keys", NtHotel), ("nested-form-action-deep", NtHotel), ("matrix-selection", InventoryStripPage), ("matrix-selection-action", InventoryStripPage), ("matrix-editor", AllotmentPage), ("matrix-editor-save", AllotmentPage), ("matrix-spreadsheet", RatesSheetPage), ("dense-header-bulk-bar", DenseHeaderOrder), ("dense-header-bulk-bar-action", DenseHeaderOrder), ("dense-header-bulk-bar-refused", DenseHeaderOrder), ("bulk-bar-listing", BulkBarBooks), ("lazy-tab", W1Hotel), ("bound-dialog", W1Hotel), ("record-edit-in-place", InPlaceProductsCrud), ("density-app", YamlCase), ("cell-icons-tones", WaveShipmentsListing), ("group-span", OrderItemsListing), ("summary-band", PaymentsListing), ("status-field", ShipmentStatusForm), ("lookup-column", MembersListing), ("lookup-column-search", MembersListing), ("bar-cells", TraceListing), ("bar-cells-search", TraceListing), ("listing-frozen-columns", WideOrdersListing), ("grid-layouts", SwitchableProductsListing), ("matrix-layers", StockLayersPage), ("matrix-layers-save", StockLayersPage), ("matrix-layers-window", StockLayersPage), ("matrix-selection-action-parameters", InventoryStripPage), ("action-panel-inline", LinkCloudPage), ("action-panel-overlay", ActionPanelOverlayPage), ("calendar-views", CalendarViewsPage)]
 
 
 _LOADS = "parts and columns that load after the page: not ported yet"

@@ -36,6 +36,7 @@ internal sealed partial class SyncHandler
     /// <c>_show_detail[fieldId]</c> / <c>_editing[fieldId]</c>, which the grid renderer reads.</summary>
     private UIIncrementDto HandleFieldCrud(PropertyInfo property, string fieldId, string suffix, RunActionRqDto rq)
     {
+        if (!ReflectionMapper.RowsAllow(property, suffix)) return Error("The rows of this list are fixed.");
         var rowType = ReflectionMapper.ListElementType(property.PropertyType)!;
         var showDetail = MapOf(GetState(rq.ComponentState, "_show_detail"));
         var editing = MapOf(GetState(rq.ComponentState, "_editing"));

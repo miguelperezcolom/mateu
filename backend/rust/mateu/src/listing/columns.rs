@@ -186,9 +186,7 @@ impl Served<'_> {
             let marker = action.list_toolbar_button.clone().unwrap_or_default();
             let look = action.toolbar.clone().unwrap_or_default();
             let id = format!("{prefix}{}", action.id);
-            // A listing with no records of its own names an unlabelled button by its method.
-            let label =
-                marker.label.as_deref().map_or_else(|| if prefix.is_empty() { action.id.into() } else { drawing.t(&humanize(action.id)) }, |l| drawing.t(l));
+            let label = drawing.t(&marker.label.clone().unwrap_or_else(|| humanize(action.id)));
             let set = |value: &Option<String>| value.clone().filter(|v| v != "none");
             let needs_rows = on(marker.rows_selected_required.unwrap_or(true));
             let mut button = obj(json!({
@@ -252,7 +250,9 @@ impl Served<'_> {
         let props = json!({
             "title": (records && !title_on_page && !self.hides(&title)).then_some(&title), "columns": self.columns(&drawing, row, opens), "toolbar": toolbar,
             "filters": filters, "filtersLayout": filters_layout, "searchable": searchable, "crudlType": "table",
-            "canEdit": on(!is_crud && abilities.edit), "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off || meta.drag_rows.is_some()),
+            "canEdit": on(!is_crud && abilities.edit), // A bulk button works on the checked rows: it brings the boxes.
+            "rowsSelectionEnabled": on(is_crud || abilities.remove != Offer::Off || meta.drag_rows.is_some()
+                || bulk_actions.iter().any(|a| a["rowsSelectedRequired"] == true)),
             "dragType": meta.drag_rows,
             "groupActions": said_by_groups(&drawing, meta),
             "rowsSource": meta.rest_listing.as_ref().map(|r| for_the_client(r.call().wire("GET"))),

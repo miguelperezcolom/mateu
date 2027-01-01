@@ -299,14 +299,22 @@ impl<'a> Served<'a> {
             let own = drawing.grouped(own, true);
             let at = toolbar.iter().position(|b| b["actionId"] == "cancel-view" || b["actionId"] == "edit").unwrap_or(toolbar.len());
             toolbar.splice(at..at, own);
-            let plain = drawing.page_buttons(record, false);
-            actions.extend(plain.iter().map(|(a, _)| Value::from(wire_action(a.id, Some(a), false))));
+            // With no edit form this page is the only one a button has: it runs on the record.
+            let only_here = !Abilities::of(list).edit;
+            let mut plain = drawing.page_buttons(record, false);
+            for (action, button) in &mut plain {
+                let id = if only_here && action.rest_action.is_none() { format!("{ON_RECORD}{}", action.id) } else { action.id.to_string() };
+                button["actionId"] = id.clone().into();
+                actions.push(wire_action(&id, Some(action), false).into());
+            }
             footer = drawing.grouped(plain, false);
         }
         if drawing.asks_the_server(record) {
             actions.push(json!({"id": REST_FETCH, "validationRequired": false}));
         }
+        let banners = drawing.banners(record);
         let props = json!({
+            "banners": (!banners.is_empty()).then_some(banners),
             "title": title, "toolbar": toolbar, "buttons": (!footer.is_empty()).then_some(footer), "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
         });
         let page = Node::new("Page", props).children(drawing.form_cards(record, viewing)).style(FORM).done();

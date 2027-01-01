@@ -171,6 +171,19 @@ public sealed class SliderMaxAttribute(int value) : Attribute
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
 public sealed class BulletedListAttribute : Attribute;
 
+/// <summary>On a [Stereotype("combobox")] property: the options are suggestions, so what is typed is a
+/// value too; on a list of strings each text confirmed with Enter is one more element.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class AllowCustomValueAttribute : Attribute;
+
+/// <summary>On a list property: the rows it came with are all there are (no "+", no row creation).</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class NotCreatableAttribute : Attribute;
+
+/// <summary>On a list property: its rows have no remove.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class NotDeletableAttribute : Attribute;
+
 /// <summary>Renders the property's dropdown as a TREE: the options carry children (supply them by
 /// implementing IOptionsSupplier). With LeavesOnly only leaf nodes are selectable.</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]

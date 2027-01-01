@@ -344,6 +344,12 @@ export const LIST_FIELD_ACTION_SUFFIXES = [
 ];
 const VALIDATING_SUFFIXES = new Set(["_create", "_create-and-stay", "_save"]);
 
+/** Whether a list field offers the row action of this suffix (@notCreatable / @notDeletable, Java's RowsOfField). */
+export function rowsAllow(f: FieldInfo, suffix: string): boolean {
+  if (suffix === "_add" || suffix === "_create" || suffix === "_create-and-stay") return !f.has("notCreatable");
+  return suffix !== "_remove" || !f.has("notDeletable");
+}
+
 function isListField(f: FieldInfo): boolean {
   return f.type.kind === "list" && !(f.type.of.kind === "class" && isComponentClass(f.type.of.cls)) && f.type.of.kind !== "component";
 }
@@ -369,6 +375,7 @@ export function fieldActionsOf(mapper: Mapper, cls: Function, only?: FieldInfo[]
           .join(",")
       : "";
     for (const suffix of LIST_FIELD_ACTION_SUFFIXES) {
+      if (!rowsAllow(f, suffix)) continue;
       const validating = VALIDATING_SUFFIXES.has(suffix);
       add(stripUndefined({ id: f.name + suffix, validationRequired: validating, fieldsToValidate: validating ? constrained || undefined : undefined }));
     }

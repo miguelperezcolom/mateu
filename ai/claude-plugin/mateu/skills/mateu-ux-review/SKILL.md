@@ -191,4 +191,4 @@ photograph and measure a whole app (`catalogue.mjs`, `contact-sheet.mjs`, `tasks
 
 - **mateu-run** — start the app and take screenshots.
 - **mateu-screen** — choose the right pattern when SCR-08 or IA-01 fails.
-- **mateu**, **mateu-yaml**, **mateu-dotnet**, **mateu-python** — fix the findings that belong to the app.
+- **mateu**, **mateu-yaml**, **mateu-dotnet**, **mateu-python**, **mateu-typescript**, **mateu-rust** — fix the findings that belong to the app.

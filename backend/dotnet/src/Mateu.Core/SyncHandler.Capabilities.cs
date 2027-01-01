@@ -80,7 +80,7 @@ internal sealed partial class SyncHandler
         return rq.ActionId switch
         {
             // the detail's own buttons, on its record page
-            _ when mode == "view" && id is not null && profile.CanView && RecordMethod(profile.DetailType, rq.ActionId) is not null =>
+            _ when mode == "view" && id is not null && profile.CanView && RecordMethod(profile.DetailType, rq.ActionId, profile.CanEdit) is not null =>
                 RunRecordAction(profile, listing, id, $"{baseRoute}/{id}", rq),
             // [SplitCrud]: the record opens beside the list
             "view" when splits && profile.CanView && CapabilityRowId(rq, profile) is { } besideId =>
@@ -184,7 +184,11 @@ internal sealed partial class SyncHandler
         CapabilityProfile profile, Type formType, object entity, string mode, string route, RunActionRqDto rq) =>
         FragmentResponse(_mapper.TitleOf(formType, entity),
             _mapper.MapCapabilityForm(profile.ListingType, formType, entity,
-                readOnly: mode == "view", CapabilityToolbar(profile, mode), route, recordButtons: mode == "view"), rq);
+                readOnly: mode == "view",
+                // [SplitCrud]: the list is beside the record, so there is no way back to it
+                CapabilityToolbar(profile, mode).Where(b => b.ActionId != "cancel-view"
+                    || !profile.ListingType.IsDefined(typeof(SplitCrudAttribute), true)).ToList(), route, recordButtons: mode == "view",
+                canEdit: profile.CanEdit), rq);
 
     /// <summary>Only the buttons the declared capabilities allow: the view page offers Edit only
     /// when editable; edit/create forms offer Cancel + Save.</summary>
@@ -192,7 +196,7 @@ internal sealed partial class SyncHandler
     {
         if (mode == "view")
         {
-            var toolbar = new List<ButtonDto> { new("Back to list", "cancel-view") };
+            var toolbar = new List<ButtonDto> { new("Back to list", "cancel-view") { ButtonStyle = "tertiary" } };
             if (profile.CanEdit) toolbar.Add(new ButtonDto("Edit", "edit"));
             return toolbar;
         }
@@ -223,7 +227,7 @@ internal sealed partial class SyncHandler
             profile.ListingType, formType, entity, readOnly: mode == "view",
             // beside the list there is no way back to it
             CapabilityToolbar(profile, mode).Where(b => mode != "view" || b.ActionId != "cancel-view").ToList(), route,
-            recordButtons: mode == "view"), rq);
+            recordButtons: mode == "view", canEdit: profile.CanEdit), rq);
         var drawer = new ClientSideComponentDto(
             new DrawerMetadataDto("crud-edit-drawer", mode == "new" ? "New" : mode == "view" ? _mapper.TitleOf(formType, entity) : "Edit", form)
                 { Width = "36rem", Modeless = profile.ListingType.IsDefined(typeof(SplitCrudAttribute), true) },

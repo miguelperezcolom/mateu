@@ -95,6 +95,10 @@ pub fn row_action(drawing: &Drawing, page: &'static TypeMeta, rq: &Rq) -> Option
     }
     let field = found.filter(|f| edited_in_place(drawing, f) && !f.read_only && access::left_open(drawing.who(), owner, f))?;
     let row = field.row()?;
+    if !crate::core::view::rows_allow(field, change) {
+        let text = "The rows of this list are fixed.";
+        return Some(Increment::message(json!({"variant": "error", "position": "middle", "title": "", "text": text, "duration": 5000})));
+    }
     if change == "_selected" {
         return Some(Increment::default());
     }

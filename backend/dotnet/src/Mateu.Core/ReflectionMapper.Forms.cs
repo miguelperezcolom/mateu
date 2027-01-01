@@ -745,6 +745,7 @@ internal sealed partial class ReflectionMapper
             Multiline = multiline,
             Options = options,
             TreeLeavesOnly = p.Find<TreeSelectAttribute>()?.LeavesOnly ?? false,
+            AllowCustomValue = p.Find<AllowCustomValueAttribute>() != null,
             // An integer field shows the +/- step buttons; a textarea spans both columns (Java
             // parity). initialValue is NOT emitted per field — the values ride in initialData/state.
             StepButtonsVisible = t == typeof(byte) || t == typeof(short) || t == typeof(int) || t == typeof(long),
@@ -1143,10 +1144,8 @@ internal sealed partial class ReflectionMapper
     /// ordered by its Order (stable), behaving as an [ActionOptions] on it declares —
     /// confirmation texts, transport knobs — with the placement's confirmation/selection flags
     /// OR-ed in. Methods the caller may not see are left out (refused on invocation anyway).</summary>
-    /// <para><paramref name="plain"/> (a listing with no interaction capability, Java's
-    /// PageListingBuilder): an unlabelled button carries the bare (camelCased) method name, as
-    /// Java's does there; a crud's or a bridged listing's is humanised and translated.</para>
-    private (List<ButtonDto> Buttons, List<ActionDto> Actions) BulkToolbar(Type type, string prefix, bool plain = false)
+    /// <para>An unlabelled button reads as words.</para>
+    private (List<ButtonDto> Buttons, List<ActionDto> Actions) BulkToolbar(Type type, string prefix)
     {
         var buttons = new List<ButtonDto>();
         var actions = new List<ActionDto>();
@@ -1159,7 +1158,7 @@ internal sealed partial class ReflectionMapper
             var look = m.Find<ToolbarAttribute>();
             var actionId = prefix + Naming.CamelCase(m.Name);
             var declared = m.Find<LabelAttribute>()?.Value;
-            var label = plain ? declared ?? Naming.CamelCase(m.Name) : T(declared ?? Naming.Humanize(m.Name));
+            var label = T(declared ?? Naming.Humanize(m.Name));
             var button = ActionEnablement.Dressed(new ButtonDto(label, actionId)
             {
                 ButtonStyle = Unset(look?.ButtonStyle),

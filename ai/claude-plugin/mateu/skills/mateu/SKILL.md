@@ -10,9 +10,9 @@ Mateu turns an **annotated Java class into a full screen**. The class is the vie
 stateless; a generic renderer paints the wire model it receives.
 
 This skill is the **Java** path. The same model can be authored as data (YAML under
-`specs/ui/` → skill **mateu-yaml**), in C# (**mateu-dotnet**) or Python (**mateu-python**);
-build wiring is **mateu-scaffold**, running/screenshotting **mateu-run**. There is also a Rust server
-(**preview**, no skill yet): https://mateu.io/rust-user-manual/.
+`specs/ui/` → skill **mateu-yaml**), in C# (**mateu-dotnet**), Python (**mateu-python**), TypeScript
+(**mateu-typescript**) or Rust (**mateu-rust**, preview);
+build wiring is **mateu-scaffold**, running/screenshotting **mateu-run**.
 
 ## The one rule
 

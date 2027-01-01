@@ -18,7 +18,7 @@ import { fixedScope, issue, SEAL_MARKER, sealed as sealedScope, simpleOwnFields 
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { inferredTree } from "./pageInference.js";
-import { builtInActionIds } from "./mapper/view.js";
+import { builtInActionIds, rowsAllow } from "./mapper/view.js";
 import { stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate, MenuItemOptions } from "../uidl/decorators.js";
@@ -1082,6 +1082,7 @@ export class SyncHandler {
       if (field.type.kind === "class") cls = field.type.cls;
     }
     if (!field || field.has("readOnly") || !editedInPlace(this.mapper, field) || !this.mayWrite(field, cls)) return undefined;
+    if (!rowsAllow(field, suffix)) return increment({ messages: [{ variant: "error", position: "middle", title: "", text: "The rows of this list are fixed.", duration: 5000 }] });
     if (suffix === "_selected") return increment();
     const posted = rq.componentState?.[fieldId];
     // what holds the list draws it, so its state names it: a state that doesn't is another's, and an answer built on it

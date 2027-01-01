@@ -17,6 +17,8 @@ type Json = Map<String, Value>;
 
 /// Cases where Java goes through a mediator the other backends do not have: its protocol is left out.
 const MEDIATED: &[&str] = &[
+    "record-page-banner-buttons",
+    "split-listing",
     "wizard-labels",
     "crud-generated-new",
     "crud-generated-edit",
@@ -48,6 +50,8 @@ const MEDIATED: &[&str] = &[
     "foldout-detail",
 ];
 const MEDIATED_FORMS: &[&str] = &[
+    "record-page-banner-buttons",
+    "split-listing",
     "crud-generated-new",
     "crud-generated-edit",
     "crud-hidden-in-edit",

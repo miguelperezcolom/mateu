@@ -22,6 +22,17 @@ public record FormFieldMetadataDto(string FieldId, string DataType, string Label
 
     public string Stereotype { get; init; } = "regular";
     public bool TreeLeavesOnly { get; init; }
+
+    /// <summary>A combobox whose options are suggestions: what is typed is a value too.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowCustomValue { get; init; }
+
+    /// <summary>A list field whose rows are all there are / stay.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RowsNotCreatable { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RowsNotDeletable { get; init; }
     public bool Required { get; init; }
     public bool ReadOnly { get; init; }
     public int Colspan { get; init; } = 1;
