@@ -79,7 +79,7 @@ export const formatMoneyValue = (raw: unknown, locale: string = uiLocale()): str
 }
 
 /** The decimal mark amounts are written with in `locale`: a comma or a point. */
-const decimalMark = (locale: string): ',' | '.' =>
+export const decimalMark = (locale: string): ',' | '.' =>
     formatMoneyNumber(1.5, locale).includes(',') ? ',' : '.'
 
 /** The amount as a money input shows it WHILE it is edited: every digit it has, nothing grouped. */

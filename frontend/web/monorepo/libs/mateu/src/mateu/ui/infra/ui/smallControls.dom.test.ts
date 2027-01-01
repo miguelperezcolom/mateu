@@ -30,6 +30,26 @@ describe('small controls', () => {
         expect(insert.mock.calls).toEqual([['insertText', false, '.']])
     })
 
+    it('takes 1,234 as thousands where the language groups with the comma, and as decimals where it does not', () => {
+        installDecimalComma()
+        const type = (text: string, lang: string) => {
+            document.documentElement.lang = lang
+            document.body.innerHTML = '<input type="number">'
+            const input = document.querySelector('input')!
+            Object.defineProperty(document, 'execCommand', { value: (_: string, __: boolean, mark: string) => { input.value += mark + '0' }, configurable: true })
+            for (const key of text) {
+                // jsdom keeps no "12." in a number input: the digit after the mark replaces the 0
+                if (input.dispatchEvent(new InputEvent('beforeinput', { data: key, bubbles: true, cancelable: true, composed: true })))
+                    input.value = input.value.endsWith('.0') ? input.value.slice(0, -1) + key : input.value + key
+            }
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }))
+            return input.value
+        }
+        expect(['12,5', '1,234', '1,234,567', '0,125'].map((text) => type(text, 'en'))).toEqual(['12.5', '1234', '1234567', '0.125'])
+        expect(['12,5', '1,234'].map((text) => type(text, 'es'))).toEqual(['12.5', '1.234'])
+        document.documentElement.lang = ''
+    })
+
     it('offers no page size when the server answers every row whatever is asked for', async () => {
         const mount = async (pageSize: number) => {
             const pager = Object.assign(document.createElement('mateu-pagination'), { totalElements: 44, pageSize, currentPageSize: 10, pageSizeOptions: [10, 25, 50] })
