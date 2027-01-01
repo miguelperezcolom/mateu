@@ -309,6 +309,8 @@ export function Blankslate({ children, illustration = 'NoData', className, style
   const actions = [...childrenOfType(children, BlankslateAction)]
   return (
     <IllustratedMessage name={illustration as never} titleText={textOf(heading?.props.children)} subtitleText={textOf(description?.props.children)} className={className} style={style}>
+      {/* Fiori words a subtitle of its own under any illustration: one with only a title says just that */}
+      {heading && !description && <span slot="subtitle" />}
       {actions}
     </IllustratedMessage>
   )
