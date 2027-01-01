@@ -23,6 +23,7 @@ import {
 } from "../savedViewsStore.ts";
 import { clearColumnPrefs, readColumnPrefs, writeColumnPrefs } from "../columnPrefsStore.ts";
 import { ListenerSlot } from '@infra/ui/connectionScope.ts'
+import { parseMoneyText } from '@infra/ui/moneyFormat.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { notify } from '@application/Notifier.ts'
 import { announce } from '@infra/a11y/announcer.ts'
@@ -43,6 +44,14 @@ import { splitQuickFilters } from '@infra/ui/listingControls.ts'
  * all. Styled with Lumo CSS vars (with fallbacks) so every design system that shares this bar
  * themes it through its own var overrides.
  */
+/** The number typed in `input`, as sent ('' when blank); undefined, and marked, when it is not one.
+    Text inputs: a number one drops the comma as it is typed, and 12,5 searched for 125. */
+const typedNumber = (input: HTMLInputElement): string | undefined => {
+    const number = input.value.trim() === '' ? '' : parseMoneyText(input.value)
+    input.setAttribute('aria-invalid', String(number === null))
+    return number === null ? undefined : String(number)
+}
+
 @customElement('mateu-filter-bar')
 export class MateuFilterBar extends LitElement {
 
@@ -333,7 +342,11 @@ export class MateuFilterBar extends LitElement {
     /** The search box took (or declined) its one chance to take the focus. */
     private autoFocusSettled = false
 
-    protected updated() {
+    protected updated(changed: Map<PropertyKey, unknown>) {
+        // a filter just chosen: what is typed next is its value, not text for the search box
+        if (changed.has('activeFilter') && this.activeFilter) {
+            this.renderRoot.querySelector<HTMLInputElement>('.panel-input-row input')?.focus()
+        }
         // autoFocusOnSearchText: focused by code, never the `autofocus` attribute — that one fires
         // on a fresh page load (taking the first Tab away from the skip link) and never after an
         // in-app navigation, where it would help. infra/a11y/initialFocus.ts decides.
@@ -443,14 +456,17 @@ export class MateuFilterBar extends LitElement {
     /** Two bound inputs; Apply (or Enter) commits both ends to <fieldId>_from/_to and searches. */
     private renderRangeWidget(field: FormField): TemplateResult {
         const inputType = field.stereotype === 'numberRange'
-            ? 'number'
+            ? 'text'
             : field.dataType === 'dateTime' ? 'datetime-local'
             : field.dataType === 'time' ? 'time'
             : 'date'
         const apply = (origin: HTMLElement) => {
             const row = origin.closest('.panel-input-row') as HTMLElement
-            const from = (row.querySelector('input.range-from') as HTMLInputElement).value
-            const to = (row.querySelector('input.range-to') as HTMLInputElement).value
+            const [from, to] = ['from', 'to'].map(end => {
+                const input = row.querySelector('input.range-' + end) as HTMLInputElement
+                return inputType === 'text' ? typedNumber(input) : input.value
+            })
+            if (from === undefined || to === undefined) return
             this.emitValueChanged(`${field.fieldId}_from`, from === '' ? undefined : from)
             this.emitValueChanged(`${field.fieldId}_to`, to === '' ? undefined : to)
             this.requestSearch()
@@ -461,12 +477,12 @@ export class MateuFilterBar extends LitElement {
         }
         return html`
             <div class="panel-input-row">
-                <input class="range-from" type="${inputType}" placeholder="${chromeText('rangeFrom')}"
+                <input class="range-from" type="${inputType}" inputmode="${inputType === 'text' ? 'decimal' : nothing}" placeholder="${chromeText('rangeFrom')}"
                        .value="${this.rangeBound(field, 'from')}"
                        @mousedown="${(e: Event) => e.stopPropagation()}"
                        @keydown="${onKeydown}"/>
                 <span class="range-separator" aria-hidden="true">–</span>
-                <input class="range-to" type="${inputType}" placeholder="${chromeText('rangeTo')}"
+                <input class="range-to" type="${inputType}" inputmode="${inputType === 'text' ? 'decimal' : nothing}" placeholder="${chromeText('rangeTo')}"
                        .value="${this.rangeBound(field, 'to')}"
                        @mousedown="${(e: Event) => e.stopPropagation()}"
                        @keydown="${onKeydown}"/>
@@ -517,12 +533,13 @@ export class MateuFilterBar extends LitElement {
         }
         const numeric = this.isNumericFilter(field)
         const apply = (input: HTMLInputElement) => {
-            if (input.value === '') return
-            this.applyFilter(field.fieldId, numeric ? Number(input.value) : input.value)
+            const value = numeric ? typedNumber(input) : input.value
+            if (!value) return
+            this.applyFilter(field.fieldId, numeric ? Number(value) : value)
         }
         return html`
             <div class="panel-input-row">
-                <input type="${numeric ? 'number' : 'text'}"
+                <input type="text" inputmode="${numeric ? 'decimal' : nothing}"
                        placeholder="${field.placeholder || this.labelOf(field)}"
                        @mousedown="${(e: Event) => e.stopPropagation()}"
                        @keydown="${(e: KeyboardEvent) => {

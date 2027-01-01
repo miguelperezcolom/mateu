@@ -148,6 +148,8 @@ by default (`gridLayout()` = `auto` = table); override it for `cards`, `list`, `
   selection + Delete).
 - A field of the `Filters` class filters by ONE value. For several or for a range use the type:
   `Set<SomeEnum>`, `DateRange`, `NumberRange`; each arrives filled in `filters(request)`.
+- A record that does not exist (`view`, or a page's loading): throw `NoSuchElementException("Booking X not found")`
+  and Mateu shows a not-found page with that text. Any other exception is an error with a reference.
 - `SearchRequest` carries `searchText/filters/criteria/pageable` — the signature never changes.
 - `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on
   capability listings too.
