@@ -202,6 +202,58 @@ the view itself names); any other action id answers 403.
 - `new Kanban({ columns: [{ id: "doing", limit: 5 }] })`: `limit` says how many cards the column should hold.
 - `new Code({ code, before, lineActionId })` shows code, or the difference between two versions, with an action on a line.
 
+## A conversation with an assistant
+
+A `MessageList` with an `input` is a whole conversation: it takes the height left on the page and the box stays
+at the bottom. An `async *` action streams:
+`yield this` draws the view, `yield new State(this)` sends only the state. Declare the history with `@listOf`, so
+it is read back from the browser's state as `Said` objects.
+Its items, box and properties are the same as in Java: see [MessageList](/java-ui-definition/components/message-list/).
+
+```ts
+import { action, listOf, MessageInput, MessageList, State, ui, type ActionRequest } from "@mateu-io/server";
+
+class Said {
+  mine = false;
+  text = "";
+  constructor(init: Partial<Said> = {}) {
+    Object.assign(this, init);
+  }
+}
+
+@ui("assistant")
+class Assistant {
+  @listOf(Said) said: Said[] = [];
+  answer = "";
+  busy = false;
+
+  component() {
+    const items = this.said.map((s) => ({ mine: s.mine, userName: s.mine ? "You" : "Assistant", text: s.text }));
+    if (this.busy) items.push({ userName: "Assistant", text: "${state.answer}", writing: true } as any);
+    return new MessageList({
+      items,
+      emptyText: "Ask about a booking, a rate or a guest.",
+      input: new MessageInput({ actionId: "send", placeholder: "Ask the assistant", busy: this.busy }),
+    });
+  }
+
+  @action() async *send(request: ActionRequest) {
+    this.said = [...this.said, new Said({ mine: true, text: String(request.parameters["message"]) })];
+    this.answer = "";
+    this.busy = true;
+    yield this; // the question, and the answer's place
+    for (const piece of ["There are ", "three rooms ", "left."]) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      this.answer += piece;
+      yield new State(this); // only the text: the page is not drawn again
+    }
+    this.said.push(new Said({ text: this.answer }));
+    this.busy = false;
+    yield this;
+  }
+}
+```
+
 ## CRUD and listings
 
 `class X extends Crud(Entity)` with `fetch`, `get`, `save`, `delete` gives the listing (search,

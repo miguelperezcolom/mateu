@@ -59,6 +59,7 @@ in the same change.
 | A component held by a field is hidden by its rule (`@Hidden("…")` → the `CustomField` carries the field's name) | ✅ | ✅ | ✅ |
 | `Code` viewer and its line action (`lineActionId`; case `code`; also in the TypeScript and Rust servers) | ✅ | ✅ | ✅ |
 | A Kanban column's `limit` (case `kanban-column-limit`) | ✅ | ✅ | ✅ |
+| `MessageList` as a whole conversation (`input`, items with `content`/`actions`/`writing`; case `conversation`) and an action that streams the view, then only its state (`new State(this)`; Python `yield State(self)`, TypeScript `yield new State(this)`, Rust `Effect::stream`) (also in the TypeScript and Rust servers) | ✅ | ✅ | ✅ |
 | `Anchor` (external links, `target` + rel=noopener) | ✅ | ✅ | ✅ |
 | Card menus (`@Menu(display = cards)` / `MenuGroup` / `menu_group`) | ✅ | ✅ | ✅ |
 | `ActionPanel` (categorised "I want to…" actions) | ✅ | ✅ | ✅ |
