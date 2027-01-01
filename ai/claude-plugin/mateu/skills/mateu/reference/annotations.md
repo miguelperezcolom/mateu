@@ -8,7 +8,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 ## Routing & app
 | Annotation | Use |
 |---|---|
-| `@UI("/path")` | register a class as a routed screen |
+| `@UI("/path")` | register a class as a routed screen; `@UI("/orders/:id")` works outside an app too (field `String id`; a literal `@UI("/orders/new")` wins) |
 | `specs/ui/routes.yaml` entry (`route: p/:id`, `viewModel: <FQCN>`) | extra / parameterised / nested inner routes — `@Route`/`@Routes` were **removed** (see https://mateu.io/concepts/routes-and-mounts/ and the **mateu-yaml** skill) |
 | `HomeRouteSupplier` (interface on the app class) | home route — `@HomeRoute` was **removed**; default home = first menu item. |
 | `@App(...)` | app-level layout/variant/theme toggle |

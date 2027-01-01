@@ -46,6 +46,51 @@ public class GeneratedControllersCompileTest {
         .contains("new CompiledRouteValue(\"/admin\", \"_empty\"");
   }
 
+  /**
+   * {@code :id} is the frameworks' {@code {id}}; a name they or the templates refuse is not used.
+   */
+  @Test
+  public void aPathParameterIsMappedAsTheFrameworksWriteIt() {
+    assertThat(UISourceFileGenerator.mappedPath("/orders/:id")).isEqualTo("/orders/{id}");
+    assertThat(UISourceFileGenerator.mappedPath("/orders/:id/lines/:id"))
+        .isEqualTo("/orders/{id}/lines/{p4}");
+    assertThat(UISourceFileGenerator.mappedPath("/orders/:order-id/:path"))
+        .isEqualTo("/orders/{p2}/{p3}");
+    for (var path : List.of("", "/", "/orders", "/orders/", "orders")) {
+      assertThat(UISourceFileGenerator.mappedPath(path)).isEqualTo(path);
+    }
+
+    var result =
+        process(
+            Map.of(
+                "com.acme.Order",
+                "package com.acme; @io.mateu.uidl.annotations.UI(\"/orders/:id\") public class"
+                    + " Order {}"));
+
+    assertThat(result.errors()).isEmpty();
+    assertThat(result.generatedSource("com.acme.OrderMateuController"))
+        .contains("@RequestMapping(\"/orders/{id}/mateu\")");
+    assertThat(result.generatedSource("com.acme.OrderUIRouteResolver"))
+        .contains("new CompiledRouteValue(\"/orders/:id\", \"_empty\"")
+        .contains("Pattern.compile(\"/orders/[^/]+\")");
+  }
+
+  /** {@code /orders/:id} and {@code /orders/:code} are the same addresses. */
+  @Test
+  public void twoMountsThatDifferInTheNameOfAParameterFailTheCompilation() {
+    var result =
+        process(
+            Map.of(
+                "com.acme.ById",
+                "package com.acme; @io.mateu.uidl.annotations.UI(\"/orders/:id\") public class ById"
+                    + " {}",
+                "com.acme.ByCode",
+                "package com.acme; @io.mateu.uidl.annotations.UI(\"/orders/:code\") public class"
+                    + " ByCode {}"));
+
+    assertThat(result.errors()).hasSize(1);
+  }
+
   /** A trailing slash is the same mount: the API lives at /shop/mateu, not /shop//mateu. */
   @Test
   public void aTrailingSlashIsDroppedFromTheApiPath() {

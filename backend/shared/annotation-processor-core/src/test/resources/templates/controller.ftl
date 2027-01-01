@@ -21,7 +21,7 @@ import java.util.Map;
 
 @CrossOrigin
 @RestController("${pkgName}.${simpleClassName}MateuController")
-@RequestMapping("${path}/mateu")
+@RequestMapping("${mappedPath}/mateu")
 @Slf4j
 public class ${simpleClassName}MateuController {
 

@@ -72,7 +72,10 @@ public class MateuUIAnnotationProcessor extends AbstractProcessor {
         String simpleClassName = e.getSimpleName().toString();
         String path = routeOf(e);
 
-        String claimedBy = claimedPaths.putIfAbsent(removeTrailingSlash(path), className);
+        String claimedBy =
+            claimedPaths.putIfAbsent(
+                // /orders/:id and /orders/:code are the same addresses
+                removeTrailingSlash(path).replaceAll("/:[^/]+", "/:"), className);
         if (claimedBy != null && !claimedBy.equals(className)) {
           processingEnv
               .getMessager()

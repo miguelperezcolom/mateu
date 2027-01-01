@@ -40,7 +40,9 @@ final class RouteAnnotationMatcher {
     var pattern = RouteAnnotations.routeOf(aClass);
     if (pattern != null
         && (matches(command.httpRequest().getAttribute("baseUrl") + route, pattern)
-            || (command.httpRequest().getAttribute("baseUrl") + cleanRoute).equals(pattern))) {
+            || (command.httpRequest().getAttribute("baseUrl") + cleanRoute).equals(pattern)
+            || (RoutedClassIndex.isParameterised(pattern)
+                && matches(command.httpRequest().getAttribute("baseUrl") + cleanRoute, pattern)))) {
       return Optional.of(new ResolvedRoute(route, pattern, aClass));
     }
     return Optional.empty();

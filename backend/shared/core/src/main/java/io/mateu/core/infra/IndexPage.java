@@ -143,6 +143,11 @@ public final class IndexPage {
       return new Spec(path, title, "", List.of(), "", false, null, "");
     }
 
+    /** This page at the concrete address of a path with parameters ({@link MountAddress}). */
+    public Spec withPath(String path) {
+      return new Spec(path, title, favicon, externalScripts, extraHead, debug, uiId, publicBase);
+    }
+
     public Spec withDebug(boolean debug) {
       return new Spec(path, title, favicon, externalScripts, extraHead, debug, uiId, publicBase);
     }

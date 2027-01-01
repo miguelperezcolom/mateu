@@ -23,13 +23,39 @@ class UISourceFileGenerator {
 
   /**
    * Turns a route pattern into the regex the pre-compiled route resolvers bake in ({@code :param}
-   * segments become {@code .*}). Only {@code @UI} feeds this now — inner routes are data.
+   * segments become {@code [^/]+}). Only {@code @UI} feeds this now — inner routes are data.
    */
   static String toRegex(String route) {
     if (route == null) return "";
     return Arrays.stream(route.split("/"))
-        .map(token -> token.startsWith(":") ? ".*" : token)
+        .map(token -> token.startsWith(":") ? "[^/]+" : token)
         .collect(Collectors.joining("/"));
+  }
+
+  /** The names the templates give to their own path variables: one path cannot repeat a name. */
+  private static final java.util.regex.Pattern TEMPLATE_VARIABLES =
+      java.util.regex.Pattern.compile("path|file|ignored|[sp][0-9]+");
+
+  /**
+   * {@code path} as the web frameworks map it: {@code /orders/{id}} for {@code /orders/:id}. The
+   * name only matters for reading the generated code, so one a framework could refuse is replaced
+   * by its position. A path without parameters is returned as it is.
+   */
+  static String mappedPath(String path) {
+    var used = new java.util.HashSet<String>();
+    var segments = path.split("/", -1);
+    for (int i = 0; i < segments.length; i++) {
+      if (segments[i].startsWith(":")) {
+        var name = segments[i].substring(1);
+        if (!name.matches("[A-Za-z][A-Za-z0-9]*")
+            || TEMPLATE_VARIABLES.matcher(name).matches()
+            || !used.add(name)) {
+          name = "p" + i;
+        }
+        segments[i] = "{" + name + "}";
+      }
+    }
+    return String.join("/", segments);
   }
 
   /** Generates the {@code <Class>UIRouteResolver} (a {@code RoutedClassProvider}) for a mount. */
@@ -133,6 +159,7 @@ class UISourceFileGenerator {
                   "externalScripts", externalScripts,
                   "frontendPath", frontendPath,
                   "indexHtmlPath", indexHtmlPath));
+      model.put("mappedPath", mappedPath(path));
       model.put("favicon", "");
       model.put("scripts", extractScripts(e));
       model.put("links", extractLinks(e));
@@ -177,6 +204,7 @@ class UISourceFileGenerator {
                   "externalScripts", new String[0],
                   "frontendPath", frontendPath,
                   "indexHtmlPath", indexHtmlPath));
+      model.put("mappedPath", mappedPath(path));
       model.put("favicon", "");
       model.put("scripts", scripts);
       model.put("links", links);
@@ -202,6 +230,7 @@ class UISourceFileGenerator {
           new Formatter(
               "controller.ftl",
               Map.of(
+                  "mappedPath", mappedPath(path),
                   "pkgName", pkgName,
                   "className", className,
                   "simpleClassName", simpleClassName,

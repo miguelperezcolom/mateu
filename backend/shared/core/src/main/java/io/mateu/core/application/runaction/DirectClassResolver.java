@@ -97,7 +97,7 @@ final class DirectClassResolver {
           var found =
               routeResolvers.stream()
                   .filter(r -> r.supportsRoute(candidate, parentRoute))
-                  .findFirst();
+                  .min(fewestParameters(candidate, parentRoute));
           if (found.isPresent()) {
             var resolvedClass =
                 found.get().resolveRoute(candidate, parentRoute, command.httpRequest());
@@ -113,12 +113,7 @@ final class DirectClassResolver {
                   Optional.of(
                       new ResolvedRoute(
                           candidate,
-                          found
-                              .get()
-                              .matchingPattern(candidate, parentRoute)
-                              .get()
-                              .routeRegex()
-                              .pattern(),
+                          found.get().matchingPattern(candidate, parentRoute).get().route(),
                           resolvedClass)));
             }
           }
@@ -128,6 +123,19 @@ final class DirectClassResolver {
 
     log.debug("no direct class matched {}", route);
     return Mono.empty();
+  }
+
+  /**
+   * Of the mounts that answer a route, the literal one first ({@code /orders/new} before {@code
+   * /orders/:id}); the first one of those as specific.
+   */
+  static java.util.Comparator<RouteResolver> fewestParameters(String route, String parentRoute) {
+    return java.util.Comparator.comparingInt(
+        resolver ->
+            resolver
+                .matchingPattern(route, parentRoute)
+                .map(pattern -> io.mateu.core.application.MountPaths.parameters(pattern.route()))
+                .orElse(Integer.MAX_VALUE));
   }
 
   /**

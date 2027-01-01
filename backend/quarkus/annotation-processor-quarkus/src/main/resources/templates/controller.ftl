@@ -18,7 +18,7 @@ import reactor.adapter.JdkFlowAdapter;
 
 // Cross-origin access is the opt-in mateu.cors.allowed-origins allow-list (io.mateu.MateuQuarkusRoutes),
 // the same in every adapter.
-@Path("${path}/mateu")
+@Path("${mappedPath}/mateu")
 public class ${simpleClassName}MateuController implements MateuController {
 
     private final MateuService service;
@@ -52,7 +52,10 @@ public class ${simpleClassName}MateuController implements MateuController {
     @Path("v3/pwa/{file}")
     @jakarta.ws.rs.GET
     public jakarta.ws.rs.core.Response pwa(@jakarta.ws.rs.PathParam("file") String file,
-            @jakarta.ws.rs.HeaderParam("X-Forwarded-Prefix") String forwardedPrefix) {
+            @jakarta.ws.rs.HeaderParam("X-Forwarded-Prefix") String forwardedPrefix<#if mappedPath != path>, @jakarta.ws.rs.core.Context io.vertx.core.http.HttpServerRequest request</#if>) {
+<#if mappedPath != path>
+        var baseUrl = baseOf(request);
+</#if>
         // the manifest's scope and the worker's allowed scope are the PUBLIC ones
         var asset = io.mateu.core.infra.Pwa.asset(file, uiId, io.mateu.core.infra.PublicBase.of(io.mateu.core.infra.PublicBase.configuredContextPath(), forwardedPrefix) + baseUrl);
         if (asset == null) {
@@ -69,6 +72,9 @@ public class ${simpleClassName}MateuController implements MateuController {
         String ignored,
         RunActionRqDto rq,
         HttpServerRequest serverHttpRequest) throws Throwable {
+<#if mappedPath != path>
+        var baseUrl = baseOf(serverHttpRequest);
+</#if>
         var httpRequest = new QuarkusHttpRequest(serverHttpRequest).storeRunActionRqDto(rq);
         httpRequest.setAttribute("uiId", uiId);
         httpRequest.setAttribute("baseUrl", baseUrl);
@@ -86,6 +92,9 @@ public class ${simpleClassName}MateuController implements MateuController {
         String ignored,
         RunActionRqDto rq,
         HttpServerRequest serverHttpRequest) throws Throwable {
+<#if mappedPath != path>
+        var baseUrl = baseOf(serverHttpRequest);
+</#if>
         var httpRequest = new QuarkusHttpRequest(serverHttpRequest).storeRunActionRqDto(rq);
         httpRequest.setAttribute("uiId", uiId);
         httpRequest.setAttribute("baseUrl", baseUrl);
@@ -93,5 +102,16 @@ public class ${simpleClassName}MateuController implements MateuController {
         return Multi.createFrom().publisher(JdkFlowAdapter.publisherToFlowPublisher(
                 io.mateu.QuarkusSse.guarded(service.runAction(uiId, rq, baseUrl, httpRequest))));
     }
+<#if mappedPath != path>
+
+    // The address this request was sent to (/orders/7 for /orders/:id): the base url of its page.
+    private static String baseOf(io.vertx.core.http.HttpServerRequest request) {
+        var base = io.mateu.core.infra.MountAddress.of("${path?j_string}", request.path(), io.mateu.core.infra.PublicBase.configuredContextPath());
+        if (base == null) {
+            throw new jakarta.ws.rs.NotFoundException();
+        }
+        return base;
+    }
+</#if>
 
 }

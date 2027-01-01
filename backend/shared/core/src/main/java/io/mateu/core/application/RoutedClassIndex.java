@@ -84,7 +84,9 @@ final class RoutedClassIndex {
   /**
    * The routed classes whose declared route matches {@code route} (as {@link
    * RouteAnnotationMatcher#matches(String, String)} does) or whose declared route EQUALS {@code
-   * equalTo} (may be null), in the providers' order.
+   * equalTo} (may be null), in the providers' order — but a route with parameters, which {@code
+   * equalTo} may also be a concrete form of, comes after the literal ones ({@code /orders/new}
+   * before {@code /orders/:id}), the one with the fewest first.
    */
   List<Entry> matching(String route, String equalTo) {
     var found = new TreeMap<Integer, Entry>();
@@ -96,11 +98,14 @@ final class RoutedClassIndex {
       PROVIDERS_SCANNED.incrementAndGet();
       if (!found.containsKey(entry.order())
           && (RouteAnnotationMatcher.matches(route, entry.pattern())
-              || entry.pattern().equals(equalTo))) {
+              || entry.pattern().equals(equalTo)
+              || (equalTo != null && RouteAnnotationMatcher.matches(equalTo, entry.pattern())))) {
         found.put(entry.order(), entry);
       }
     }
-    return List.copyOf(found.values());
+    return found.values().stream()
+        .sorted(java.util.Comparator.comparingInt(entry -> MountPaths.parameters(entry.pattern())))
+        .toList();
   }
 
   /** The first of {@link #matching} that also passes {@code test}, or null. */
