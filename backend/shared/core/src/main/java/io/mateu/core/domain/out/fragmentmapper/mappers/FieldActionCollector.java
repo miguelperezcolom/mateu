@@ -3,6 +3,7 @@ package io.mateu.core.domain.out.fragmentmapper.mappers;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 
+import io.mateu.core.domain.act.RowsOfField;
 import io.mateu.core.domain.out.componentmapper.FieldActionsReader;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Button;
@@ -124,6 +125,7 @@ public final class FieldActionCollector {
                           "_move-down",
                           "_cancel"),
                       suffixes)
+                  .filter(suffix -> RowsOfField.allows(field, suffix))
                   .map(
                       suffix -> {
                         boolean needsValidation =

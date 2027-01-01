@@ -78,7 +78,12 @@ public record FormField(
         Map<String, String> tones,
     // a combobox whose options are suggestions: what is typed is a value too (@AllowCustomValue)
     @io.mateu.uidl.annotations.Experimental("free values in a combobox (since 3.13)")
-        boolean allowCustomValue)
+        boolean allowCustomValue,
+    // an editable list whose rows are all there are / stay (@NotCreatable, @NotDeletable on it)
+    @io.mateu.uidl.annotations.Experimental("fixed rows of a list (since 3.13)")
+        boolean rowsNotCreatable,
+    @io.mateu.uidl.annotations.Experimental("fixed rows of a list (since 3.13)")
+        boolean rowsNotDeletable)
     implements Component {
 
   public FormField {
@@ -182,6 +187,8 @@ public record FormField(
         bulkActions,
         foldsToChip,
         tones,
+        false,
+        false,
         false);
   }
 

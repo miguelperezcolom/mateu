@@ -286,7 +286,7 @@ same concepts.
 - `io.mateu.uidl.data.Drawer`: `bind`
 - `io.mateu.uidl.data.FieldLink`: `presentation`
 - `io.mateu.uidl.data.FoldoutPanel`: `autoOpen`, `load`, `summary`
-- `io.mateu.uidl.data.FormField`: `allowCustomValue`, `bulkActions`, `foldsToChip`, `propertyCell`, `tones`
+- `io.mateu.uidl.data.FormField`: `allowCustomValue`, `bulkActions`, `foldsToChip`, `propertyCell`, `rowsNotCreatable`, `rowsNotDeletable`, `tones`
 - `io.mateu.uidl.data.GridColumn`: `icons`, `labelPath`, `load`, `toneWhen`, `tones`
 - `io.mateu.uidl.data.HeroSection`: `overline`, `tone`
 - `io.mateu.uidl.data.Image`: `Image`, `alt`

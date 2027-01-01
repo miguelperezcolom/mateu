@@ -34,6 +34,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 ## Field meaning & presentation
 | Annotation | Use |
 |---|---|
+| `@NotCreatable` / `@NotDeletable` on a list field | its rows are all there are: no "+" (nor Enter adding rows) / no remove button |
 | `@AllowCustomValue` | with `@Stereotype(combobox)`: what is typed is a value too; on `List<String>`, one element per Enter (recipients, tags) |
 | `@Stereotype(FieldStereotype.X)` | override the control (textarea, email, password, money, badge, uploadableImage, …) |
 | `@Label`, `@Help`, `@Icon` | label / tooltip / icon |

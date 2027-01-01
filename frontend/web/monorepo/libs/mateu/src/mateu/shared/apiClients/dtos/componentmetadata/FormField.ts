@@ -61,6 +61,10 @@ export default interface FormField extends ComponentMetadata {
     treeLeavesOnly?: boolean
     /** A combobox whose options are suggestions: what is typed is a value too (`@AllowCustomValue`). */
     allowCustomValue?: boolean
+    /** An editable list whose rows are all there are (`@NotCreatable`): nothing adds one. */
+    rowsNotCreatable?: boolean
+    /** An editable list whose rows stay (`@NotDeletable`): no remove button. */
+    rowsNotDeletable?: boolean
     multiline?: boolean
     propertyRow?: boolean
     /** A field of a `@Section(dense = true)` section: read-only, drawn as a PROPERTY CELL — the

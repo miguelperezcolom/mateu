@@ -11352,7 +11352,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               _rowNumber: row._rowNumber == null ? i : row._rowNumber,
               __rowKey: String(row._rowNumber == null ? i : row._rowNumber),
               __editActionId: fieldId + '_select',
-              __removeActionId: fieldId + '_remove',
+              // '' = its rows stay (@NotDeletable on the list)
+              __removeActionId: m.rowsNotDeletable ? '' : fieldId + '_remove',
             }
             : row))
           atom({
@@ -11365,7 +11366,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             adp: dataProviderFactory ? dataProviderFactory(shown) : null,
             isEmpty: rows.length === 0,
             rowEditable,
-            addActionId: rowEditable ? fieldId + '_add' : '',
+            addActionId: rowEditable && !m.rowsNotCreatable ? fieldId + '_add' : '',
             addLabel: chromeText('add'),
             ...(bulkActions.length ? {
               selectionMode: { row: 'multiple' },
@@ -19285,13 +19286,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         key: rowKey(row, index),
         fieldId,
         number: String(index + 1),
-        removeActionId: fieldId + '_remove',
+        // '' = its rows stay (@NotDeletable on the list)
+        removeActionId: field.rowsNotDeletable ? '' : fieldId + '_remove',
         removeLabel: chromeText('remove') + ' ' + (index + 1),
         cells: columns.map((c) => cellOf(fieldId, row, index, c, interp)),
       })),
       isEmpty: list.length === 0,
       emptyText: emptyTextOf(interp(field.label || '')),
-      addActionId: fieldId + '_add',
+      addActionId: field.rowsNotCreatable ? '' : fieldId + '_add',
       addLabel: chromeText('addRow'),
     }
   }

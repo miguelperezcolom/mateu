@@ -54,6 +54,17 @@ const cellIn = (row: any, column: any, container: any) => {
 afterEach(() => { document.body.innerHTML = '' })
 
 describe('a grid edited in its rows', () => {
+    it('offers no "+" nor trash where its rows are fixed, and Enter adds none', async () => {
+        const { g, actions } = await mount([{ _rowNumber: 1, concept: 'Ann', quantity: 1 }])
+        expect(g.shadowRoot!.querySelector('[icon="vaadin:plus"]')).not.toBeNull()
+        g.field = { ...g.field, rowsNotCreatable: true, rowsNotDeletable: true } as never
+        await g.updateComplete
+        expect(g.shadowRoot!.querySelector('[icon="vaadin:plus"]')).toBeNull()
+        expect(g.shadowRoot!.querySelector('[icon="vaadin:trash"]')).toBeNull()
+        ;(g as unknown as { addRow(): void }).addRow()
+        expect(actions).toEqual([])
+    })
+
     it('shows a broken cell\'s error in the cell', () => {
         const row = { _rowNumber: 7, concept: '', quantity: 0 }
         const container = { field: { fieldId: 'lines' }, state: { lines: [row] },

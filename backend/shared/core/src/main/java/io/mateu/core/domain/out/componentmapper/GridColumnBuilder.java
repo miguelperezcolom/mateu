@@ -105,6 +105,8 @@ public class GridColumnBuilder {
         .label(getLabel(field))
         .columns(columns)
         .inlineEditing(inlineEditing)
+        .rowsNotCreatable(!readOnly && !io.mateu.core.domain.act.RowsOfField.creatable(field))
+        .rowsNotDeletable(!readOnly && !io.mateu.core.domain.act.RowsOfField.deletable(field))
         .attributes(inlineEditing ? rowValidationsOf(field) : null)
         .style(getStyleForArray(field))
         .colspan(getColspan(field, null, null))

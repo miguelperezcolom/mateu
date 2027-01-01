@@ -90,7 +90,13 @@ public record FormFieldDto(
         java.util.Map<String, String> tones,
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
-        boolean allowCustomValue)
+        boolean allowCustomValue,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean rowsNotCreatable,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean rowsNotDeletable)
     implements ComponentMetadataDto {
 
   public FormFieldDto {

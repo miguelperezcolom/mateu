@@ -100,6 +100,18 @@ the form's save is refused until it is fixed. A row added and left completely em
 the form is saved. Where the cells do not fit side by side (a phone), every row is shown as a small
 stacked form with its labels.
 
+**A list with the rows it has.** `@NotCreatable` on the list takes away "+" (and Enter on the last row
+adds none); `@NotDeletable` takes away the remove button. Use them where the number of rows is decided
+elsewhere: the two guests of a booking, the lines of a count, a checklist.
+
+```java
+@NotCreatable @NotDeletable
+List<GuestData> guests;
+```
+
+They say what the screen offers; check in the backend what the save brings. Vaadin and Redwood follow
+them; in YAML and the fluent `FormField` they are `rowsNotCreatable` and `rowsNotDeletable`.
+
 **Any explicit choice wins.** To keep a list in a form, declare it:
 
 ```java

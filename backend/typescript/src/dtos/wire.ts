@@ -922,6 +922,8 @@ export interface FormFieldDto {
   required?: boolean;
   rightAligned?: boolean;
   rowSelectionShortcut?: string;
+  rowsNotCreatable?: boolean;
+  rowsNotDeletable?: boolean;
   sliderMax?: number;
   sliderMin?: number;
   step?: number;

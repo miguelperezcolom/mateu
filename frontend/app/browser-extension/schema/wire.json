@@ -2902,6 +2902,12 @@
         "rowSelectionShortcut" : {
           "type" : "string"
         },
+        "rowsNotCreatable" : {
+          "type" : "boolean"
+        },
+        "rowsNotDeletable" : {
+          "type" : "boolean"
+        },
         "sliderMax" : {
           "type" : "integer"
         },

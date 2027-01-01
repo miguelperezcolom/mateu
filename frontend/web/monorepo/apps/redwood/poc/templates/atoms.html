@@ -1440,15 +1440,15 @@
                                   </template>
                                 </oj-bind-for-each>
                                 <div class="mateu-rows-in-place-cell mateu-rows-in-place-actions" role="cell">
-                                  <oj-button display="icons" chroming="borderless" :data-action-id="[[ $current.data.removeActionId ]]" :data-row-key="[[ $current.data.key ]]"
-                                    on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $current.data.removeLabel ]]"></oj-bind-text></oj-button>
+                                  <oj-bind-if test="[[ !!$current.data.removeActionId ]]"><oj-button display="icons" chroming="borderless" :data-action-id="[[ $current.data.removeActionId ]]" :data-row-key="[[ $current.data.key ]]"
+                                    on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $current.data.removeLabel ]]"></oj-bind-text></oj-button></oj-bind-if>
                                 </div>
                               </div>
                             </template>
                           </oj-bind-for-each>
                         </div>
-                        <oj-button class="oj-sm-margin-2x-top mateu-rows-in-place-add" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
-                          on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button>
+                        <oj-bind-if test="[[ !!$current.data.addActionId ]]"><oj-button class="oj-sm-margin-2x-top mateu-rows-in-place-add" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
+                          on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button></oj-bind-if>
                       </div>
                     </oj-bind-if>
                     <!-- TABLE embedded in the content (a list with columns inside a
@@ -1513,9 +1513,9 @@
                               <oj-button display="icons" chroming="borderless"
                                 :data-action-id="[[ $current.row.__editActionId ]]" :data-row-key="[[ $current.row.__rowKey ]]"
                                 on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-edit"></span><oj-bind-text value="[[ $application.translations.appBundle.edit ]]"></oj-bind-text></oj-button>
-                              <oj-button display="icons" chroming="borderless"
+                              <oj-bind-if test="[[ !!$current.row.__removeActionId ]]"><oj-button display="icons" chroming="borderless"
                                 :data-action-id="[[ $current.row.__removeActionId ]]" :data-row-key="[[ $current.row.__rowKey ]]"
-                                on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $application.translations.appBundle.remove ]]"></oj-bind-text></oj-button>
+                                on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $application.translations.appBundle.remove ]]"></oj-bind-text></oj-button></oj-bind-if>
                             </div>
                           </template>
                           <!-- a tree Grid: the first column carries the indentation and the disclosure -->
@@ -1539,8 +1539,8 @@
                           </div>
                         </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.rowEditable ]]">
-                          <oj-button class="oj-sm-margin-2x-top" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
-                            on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button>
+                          <oj-bind-if test="[[ !!$current.data.addActionId ]]"><oj-button class="oj-sm-margin-2x-top" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
+                            on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button></oj-bind-if>
                         </oj-bind-if>
                       </div>
                     </oj-bind-if>

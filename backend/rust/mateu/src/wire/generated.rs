@@ -1064,6 +1064,8 @@ wire_object! { FormFieldDto "FormField" {
     required "required": bool,
     right_aligned "rightAligned": bool,
     row_selection_shortcut "rowSelectionShortcut": String,
+    rows_not_creatable "rowsNotCreatable": bool,
+    rows_not_deletable "rowsNotDeletable": bool,
     slider_max "sliderMax": i64,
     slider_min "sliderMin": i64,
     step "step": f64,
