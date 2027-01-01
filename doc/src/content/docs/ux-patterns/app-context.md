@@ -114,8 +114,8 @@ check (see above) — the widget stays fully decoupled from the screens.
   by the field's `LookupOptionsSupplier` or the enum constants).
 - **A default** — `defaultValue` is the option taken while the user has picked none: an enum's
   constant name, or the value of one of the supplier's options. The header shows it and every request
-  carries it. Without one the selector starts empty (`—`) and `appContext(…)` is `null`. Java and the
-  Vaadin renderer for now.
+  carries it. Without one the selector starts empty (`—`) and `appContext(…)` is `null`. Every
+  renderer applies it.
 - **Persistent** — the selection (and its label) is stored client-side (one entry per origin) and
   survives reloads, navigation and new tabs.
 - **Uniform reactivity** — picking a different value reloads the current route, so whatever screen
