@@ -1,39 +1,47 @@
 // Name conversions — the same rules as the other three servers (Java's Humanizer, .NET's Naming,
 // Python's mateu_ui.core.naming), so every backend calls a field or a constant the same.
 
+// A version or a code (V2, S3) keeps its capital, as Java's Humanizer keeps it.
+const CODE = /^[A-Z][0-9]+(?![a-z0-9])/;
+
+// A number is a word of its own after a word (`line1` → "Line 1"), not after a single letter (`V2`).
+const NUMBER_AFTER_A_WORD = /(?:\p{L}\p{Ll}|\p{Lu}{2})$/u;
+
 /** `first_name` / `firstName` → `"First name"`. */
 export function humanize(s: string): string {
   if (!s) return s;
   const out: string[] = [];
   let prevWordChar = false;
-  for (const c of s) {
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
     if (c === "_") {
       if (out.length && out[out.length - 1] !== " ") out.push(" ");
       prevWordChar = false;
       continue;
     }
     const upper = c !== c.toLowerCase() && c === c.toUpperCase();
-    if (upper && prevWordChar) out.push(" ");
-    out.push(c.toLowerCase());
+    const number = /[0-9]/.test(c) && NUMBER_AFTER_A_WORD.test(s.slice(0, i));
+    if ((upper && prevWordChar) || number) out.push(" ");
+    out.push(CODE.test(s.slice(i)) && !/[A-Z]/.test(s[i - 1] ?? "") ? c : c.toLowerCase());
     prevWordChar = /[\p{L}\p{N}]/u.test(c);
   }
   const text = out.join("").trim();
   return text ? text[0]!.toUpperCase() + text.slice(1) : text;
 }
 
-/** A CLASS name as Java's humanizer shows it: also split where letters meet digits
- *  (`W1Hotel` → "W 1 hotel"). */
-export function humanizeTypeName(s: string): string {
-  return humanize(s).replace(/(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/gu, " ");
-}
-
 const WORD_BOUNDARY = /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z])/g;
+const SHOWN_BOUNDARY =
+  /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])/g;
 
 /** An identifier as Java's `Humanizer.toUpperCaseFirst` shows it (enum members): `CHECK_OUT` → "Check out". */
 export function humanizeConstant(s: string): string {
   if (!s) return s;
   let t = s.replace(/\./g, " ").replace(/_/g, " ").replace(/-/g, " ");
-  t = t.replace(WORD_BOUNDARY, " ").toLowerCase();
+  t = t
+    .replace(SHOWN_BOUNDARY, " ")
+    .split(" ")
+    .map((w) => (/^[A-Z][0-9]+$/.test(w) ? w : w.toLowerCase()))
+    .join(" ");
   t = t.replace(/ +/g, " ");
   return t.length > 1 ? t[0]!.toUpperCase() + t.slice(1) : t;
 }

@@ -70,7 +70,7 @@ content:
           title: "No invoices for Wäschereidienstleistungsunternehmensgesellschaftmitbeschränkterhaftung"
           description: "Invoices from Wäschereidienstleistungsunternehmensgesellschaftmitbeschränkterhaftung arrive on the first working day of the month."
   - type: Card
-    title: {type: Text, container: h3, text: Inside a card, full width}
+    title: {type: Text, container: h3, text: "Inside a card, full width"}
     content:
       type: EmptyState
       title: No reviews to answer

@@ -1,6 +1,6 @@
 // A page's title: the declared @title, else a record's own toString(), else the class name humanized.
 import { classMarker } from "../../uidl/meta.js";
-import { humanizeTypeName } from "../naming.js";
+import { humanize } from "../naming.js";
 import { isComponent } from "../reflection.js";
 import { supplier } from "../../uidl/suppliers.js";
 
@@ -35,7 +35,7 @@ export function recordTitle(cls: Function, instance: object | null | undefined):
 function tabTitle(actual: Function, instance: object | null | undefined): string {
   const supplied = supplier<() => unknown>(instance, "pageTitle")?.();
   if (supplied) return String(supplied);
-  return classMarker<string>(actual, "pageTitle") || humanizeTypeName(actual.name);
+  return classMarker<string>(actual, "pageTitle") || humanize(actual.name);
 }
 
 export function titledByData(cls: Function, instance: object | null | undefined): boolean {

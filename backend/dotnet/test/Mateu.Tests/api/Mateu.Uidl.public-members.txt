@@ -135,6 +135,7 @@ Mateu.Uidl.ActionOptionsAttribute property System.String CustomEventDetail { get
 Mateu.Uidl.ActionOptionsAttribute property System.String CustomEventName { get;init; }
 Mateu.Uidl.ActionOptionsAttribute property System.String Href { get;init; }
 Mateu.Uidl.ActionOptionsAttribute property System.String Js { get;init; }
+Mateu.Uidl.ActionOptionsAttribute property System.String ModalTitle { get;init; }
 Mateu.Uidl.ActionOutcome enum Error
 Mateu.Uidl.ActionOutcome enum Forbidden
 Mateu.Uidl.ActionOutcome enum NotFound

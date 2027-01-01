@@ -1410,7 +1410,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         bool? routeSeeds = null)
     {
         var actions = (spec?.Actions ?? [])
-            .Select(a => a.Dto.BusyLabel is null ? a.Dto : a.Dto with { BusyLabel = ReflectionMapper.BusyLabelOf(a.Dto.BusyLabel) })
+            .Select(a => a.Dto.BusyLabel is null && a.Dto.ModalTitle is null ? a.Dto : a.Dto with
+            {
+                BusyLabel = ReflectionMapper.BusyLabelOf(a.Dto.BusyLabel),
+                ModalTitle = ReflectionMapper.BusyLabelOf(a.Dto.ModalTitle),
+            })
             .ToList();
         if (bare is not null)
         {

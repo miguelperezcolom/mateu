@@ -30,6 +30,7 @@ final class ActionDtoMapper {
         .bubble(action.bubble())
         .background(action.background())
         .confirmationTexts(mapConfirmationTexts(action.confirmationTexts()))
+        .modalTitle(translatedOrNull(action.modalTitle()))
         .rowsSelectedRequired(action.rowsSelectedRequired())
         .href(action.href())
         .js(action.js())
@@ -46,17 +47,16 @@ final class ActionDtoMapper {
         .restAction(mapRestAction(action.restAction()))
         .commands(mapSteps(action.steps(), httpRequest))
         .offline(action.offline() == io.mateu.uidl.annotations.OfflinePolicy.QUEUE ? "queue" : null)
-        .busyLabel(busyLabelOf(action))
+        .busyLabel(translatedOrNull(action.busyLabel()))
         .build();
   }
 
-  /** The busy label, translated like the button labels; null when unset or blank. */
-  private static String busyLabelOf(Action action) {
-    if (action.busyLabel() == null || action.busyLabel().isBlank()) {
+  /** A label of the action, translated like the button labels; null when unset or blank. */
+  private static String translatedOrNull(String label) {
+    if (label == null || label.isBlank()) {
       return null;
     }
-    return io.mateu.core.domain.out.componentmapper.TranslatorContext.translate(
-        action.busyLabel().trim());
+    return io.mateu.core.domain.out.componentmapper.TranslatorContext.translate(label.trim());
   }
 
   /**

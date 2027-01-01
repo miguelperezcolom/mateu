@@ -396,6 +396,10 @@ public sealed class ActionOptionsAttribute : Attribute
     /// keeps the button's own label. Translated like the button labels (<c>${i18n.key}</c> works).
     /// No effect on background actions. Experimental (busy button, since 3.2).</summary>
     public string? BusyLabel { get; init; }
+
+    /// <summary>The confirmation dialog's title when <see cref="ConfirmationTitle"/> is not set
+    /// (Java's @Action(modalTitle)); translated like the button labels.</summary>
+    public string? ModalTitle { get; init; }
 }
 
 /// <summary>What a client without connection does with an action (Java's OfflinePolicy).

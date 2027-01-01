@@ -84,7 +84,7 @@ content:
   features:
   - { icon: vaadin:bolt, title: Fast, description: Renders in milliseconds }
   - { icon: vaadin:lock, title: Secure, description: Your data stays yours, actionId: openSecurity }
-  - { icon: vaadin:globe, title: Everywhere, description: Web, native and VB }
+  - { icon: vaadin:globe, title: Everywhere, description: "Web, native and VB" }
 - type: Testimonials
   items:
   - { quote: It changed how we build back offices., author: Ada Lovelace, role: CTO at Analytical, rating: 5 }

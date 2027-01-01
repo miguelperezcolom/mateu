@@ -75,7 +75,7 @@ export class DevMode {
 
   private poll(): void {
     const now = snapshot(this.specsDirectory!);
-    const files = [...new Set([...now.keys(), ...this.seen.keys()])].filter((f) => now.get(f) !== this.seen.get(f)).sort();
+    const files = [...new Set([...now.keys(), ...this.seen.keys()])].filter((f) => now.get(f) !== this.seen.get(f)).sort((a, b) => a.localeCompare(b));
     if (!files.length) return;
     this.seen = now;
     this.changed(files);

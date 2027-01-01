@@ -35,7 +35,7 @@ from mateu_ui.uidl import (
 )
 
 from .. import held_values
-from ..naming import camel_case, humanize, humanize_class
+from ..naming import camel_case, humanize
 from ..reflection import (
     methods_with,
     view_fields,
@@ -75,7 +75,7 @@ class DecorationMapperMixin(MixinBase):
         if isinstance(instance, PageTitleSupplier):
             return self.T(instance.page_title())
         declared = getattr(cls, "__mateu_page_title__", None)
-        return self.T(declared) if declared else humanize_class(cls.__name__)
+        return self.T(declared) if declared else humanize(cls.__name__)
 
     @staticmethod
     def page_width_of(cls, instance) -> str | None:

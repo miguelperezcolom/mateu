@@ -6,7 +6,7 @@ use super::drawing::Drawing;
 use super::fields::NESTED_ACTION;
 use super::header::triggered;
 use super::increment::Increment;
-use super::naming::{action_id, humanize_type};
+use super::naming::{action_id, humanize};
 use super::request::Rq;
 use super::state::{SEAL, flattened};
 use crate::component::Json;
@@ -69,6 +69,7 @@ pub fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json
             "forEachSelectedRow": on(r.for_each_selected_row),
         }))),
         "offline": options.offline.as_deref().filter(|o| *o == "queue"), "busyLabel": said(options.busy_label.as_deref()),
+        "modalTitle": said(options.modal_title.as_deref()),
     }))
 }
 
@@ -79,7 +80,7 @@ fn literal(text: &str) -> String {
 
 pub fn tab_title(page: &dyn Model) -> String {
     let meta = page.meta();
-    page.hooks().page_title().filter(|t| !t.is_empty()).or(meta.page_title.clone()).unwrap_or_else(|| humanize_type(meta.name))
+    page.hooks().page_title().filter(|t| !t.is_empty()).or(meta.page_title.clone()).unwrap_or_else(|| humanize(meta.name))
 }
 
 pub fn title_of(page: &dyn Model) -> String {
@@ -474,5 +475,20 @@ impl Drawing<'_> {
         }
         out.commands.extend(page.hooks().commands().iter().map(|c| c.wire(&rq.initiator)));
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_action_of_the_code_sends_its_modal_title() {
+        let titled = |title: &str| {
+            let action = Some(crate::meta::ActionOptions { modal_title: Some(title.into()), ..Default::default() });
+            wire_action("go", Some(&ActionMeta { action, ..Default::default() }), true)
+        };
+        assert_eq!(titled("Sure?")["modalTitle"], "Sure?");
+        assert!(!titled("").contains_key("modalTitle"));
     }
 }

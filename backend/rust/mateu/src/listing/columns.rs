@@ -11,7 +11,7 @@ use crate::core::build::{Node, metadata, new_id, obj, on, said};
 use crate::core::drawing::Drawing;
 use crate::core::fields::{choices, column_data_type, column_icons, column_stereotype, column_tones, value_labels};
 use crate::core::header::add_look;
-use crate::core::naming::{humanize, humanize_type};
+use crate::core::naming::humanize;
 use crate::core::parts::offered_layouts;
 use crate::core::view::wire_action;
 use crate::definitions::{REST_FETCH, for_the_client};
@@ -272,7 +272,7 @@ impl Served<'_> {
             None => {
                 let buttons: Vec<_> = bulk.into_iter().chain(exports).chain(history.clone()).collect();
                 let shown = (!self.hides(&title)).then_some(&title);
-                let props = json!({"title": shown, "pageTitle": drawing.t(&humanize_type(meta.name)), "pageType": page_type, "toolbar": buttons});
+                let props = json!({"title": shown, "pageTitle": drawing.t(&humanize(meta.name)), "pageType": page_type, "toolbar": buttons});
                 Node::new("Page", props).children(vec![grid]).done()
             }
         };

@@ -601,6 +601,7 @@ options! {
         confirmation_message: Option<String>, confirmation_text: Option<String>, confirmation_denial_text: Option<String>, background: bool,
         sse: bool, href: Option<String>, js: Option<String>, custom_event: Option<String>, custom_event_detail: Option<String>,
         shortcut: Option<String>, offline: Option<String>, busy_label: Option<String>,
+        modal_title: Option<String>,
     }
     Button {
         label: Option<String>, group: Option<String>, order: i64, for_grid: Option<String>, section: Option<String>, enabled_when: Option<String>,

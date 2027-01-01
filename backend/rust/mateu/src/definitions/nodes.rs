@@ -609,6 +609,9 @@ pub fn action(drawing: &Drawing<'_>, node: &Value) -> Value {
     if let Some(label) = said(node["busyLabel"].as_str()) {
         out["busyLabel"] = drawing.t(label.trim()).into();
     }
+    if let Some(title) = said(node["modalTitle"].as_str()) {
+        out["modalTitle"] = drawing.t(title.trim()).into();
+    }
     if node["restAction"].is_object() {
         out["restAction"] = node["restAction"].clone();
         if let Some(call) = call_of(&node["restAction"]["source"]) {

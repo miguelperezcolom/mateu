@@ -18,6 +18,10 @@
     "@vaadin/*": "~25.3.3"
   },
   "overrides": {
+    "glob@>=9.2.0 <15.0.14": "^15.0.14",
+    "recursive-readdir": {
+      "minimatch": "^3.1.5"
+    },
     "@vaadin/*": "~25.3.3",
     "adm-zip": "^0.6.1",
     "lodash": "^4.18.1",
