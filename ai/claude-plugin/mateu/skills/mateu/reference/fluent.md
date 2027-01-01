@@ -66,6 +66,13 @@ listed parameters — the handler must be an `@Action` method; docs: https://mat
 | `TaskProgress` | `label`, `total`, `done`, `actionLabel`, `actionId` | — |
 | `ProcessMonitor` | `items(List<ProcessItem>)` (each with its own `actionId`) | — |
 
+Read what they send from the **parameters**: `httpRequest.getParameters(Map.class).get("_item")`.
+`httpRequest.getString(…)` reads the state, where it is not.
+
+**Files:** use a `FormField` with `dataType(FieldDataType.string)` and
+`stereotype(FieldStereotype.fileUpload)`: the file arrives in the field's value, with no endpoint to
+write. `FieldDataType.file` posts to an `/upload` of your own.
+
 ## Mixing fluent into a declarative screen
 
 A declarative class can hold a `Component` field (static) or a `Callable<?>`

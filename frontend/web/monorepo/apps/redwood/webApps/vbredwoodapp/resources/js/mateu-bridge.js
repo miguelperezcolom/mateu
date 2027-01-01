@@ -5057,6 +5057,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // ── editing ────────────────────────────────────────────────────────────────────────────────────
 
   const MATRIX_INTEGER = /^-?\d+$/
+  // `12,5` is 12.5; exactly three digits after the comma may be thousands: not guessed
+  const MATRIX_DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
   const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 
   /**
@@ -5064,11 +5066,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
    * bound both. Anything else (`text`, no editor) takes the text as typed.
    */
+  /** A number typed with a decimal comma, which JET would read as thousands (12,5 → 125). */
+  const matrixDecimalComma = (text) => typeof text === 'string' && MATRIX_DECIMAL_COMMA.test(text.trim())
+
   function matrixAcceptValue(editor, raw) {
-    const value = String(raw == null ? '' : raw).trim()
-    if (value === '') return { ok: true, value }
+    const typed = String(raw == null ? '' : raw).trim()
+    if (typed === '') return { ok: true, value: typed }
     const type = (editor && editor.type) || 'text'
-    if (type !== 'integer' && type !== 'number') return { ok: true, value }
+    if (type !== 'integer' && type !== 'number') return { ok: true, value: typed }
+    const value = type === 'number' ? typed.replace(MATRIX_DECIMAL_COMMA, '$1.$2') : typed
     if (!(type === 'integer' ? MATRIX_INTEGER : MATRIX_NUMBER).test(value)) return { ok: false, value }
     const n = Number(value)
     if (editor.min != null && n < editor.min) return { ok: false, value }
@@ -17554,7 +17560,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (!data) return
       if (typeof data === 'string') effects.events.push({ name: data, detail: null, source })
       // DispatchEventData carries `payload` on the wire; `detail` is the CloseModal's
-      else if (data.eventName) effects.events.push({ name: data.eventName, detail: data.payload ?? data.detail ?? null, source })
+      else if (data.eventName) effects.events.push({ name: data.eventName, detail: eventDetail(data.payload ?? data.detail ?? null), source })
     }
     for (const c of increment.commands || []) {
       const t = c.targetComponentId
@@ -17648,6 +17654,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setAppScope(kept)
     return { ...kept, contexts, stack, shell, effects }
   }
+
+  /** An event's payload, the parameters of what it runs: an object as it is, one value as `value` (the web's rule). */
+  const eventDetail = (payload) => (payload == null || (typeof payload === 'object' && !Array.isArray(payload)) ? payload : { value: payload })
 
   /** The detail of a DispatchEvent asking the shell to navigate (`navigation-requested`, its fields in
    *  `payload` — or `detail` — with a route), or null for any other event. */
@@ -35141,6 +35150,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
   function matrixTypedValueOf(input) {
     const numeric = input.getAttribute('data-mx-numeric') === 'true'
+    if (numeric && matrixDecimalComma(input.rawValue)) return input.rawValue
     if (numeric && typeof input.valid === 'string' && input.valid.indexOf('invalid') === 0) return null
     if (numeric && typeof input.value === 'number') return String(input.value)
     if (input.rawValue != null) return String(input.rawValue)

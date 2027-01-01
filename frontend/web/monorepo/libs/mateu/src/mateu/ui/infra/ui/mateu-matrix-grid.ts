@@ -500,7 +500,11 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     private startEdit(row: MatrixRow, columnIndex: number, typed?: string) {
         if (this.holdsRefusedValue()) return
-        this.editing = { rowId: row.id, columnIndex, draft: typed ?? this.displayed(row, columnIndex), invalid: false, typed: typed !== undefined, opened: this.displayed(row, columnIndex) }
+        const shown = this.displayed(row, columnIndex)
+        const editor = editorOf(row, this.grid!.columns![columnIndex])
+        // a number written with more than its digits («120.00 €») is not text to correct: the editor opens empty
+        const readable = acceptValue({ type: editor?.type }, shown).ok
+        this.editing = { rowId: row.id, columnIndex, draft: typed ?? (readable ? shown : ''), invalid: false, typed: typed !== undefined, opened: shown }
     }
 
     /** Batch mode: whether the open editor has a value its cell refuses; it says why and takes the focus back. */
@@ -700,12 +704,12 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const column = grid.columns![columnIndex]
         const editor = editorOf(row, column)
         const numeric = editor?.type === 'integer' || editor?.type === 'number'
+        // a phone's number pads have no minus sign: only where none can be needed
+        const keypad = numeric && (editor?.min ?? -1) >= 0 ? (editor?.type === 'integer' ? 'numeric' : 'decimal') : undefined
         const editing = this.editing!
         return html`<td class="cell ${tone} ${mark} editing" role="gridcell" aria-label="${name}" data-r="${rowIndex}" data-c="${columnIndex}">
-            <input type="${numeric ? 'number' : 'text'}" aria-label="${name}" .value="${live(editing.draft)}"
-                min="${numeric && editor?.min != null ? editor.min : nothing}"
-                max="${numeric && editor?.max != null ? editor.max : nothing}"
-                step="${numeric ? (editor?.step ?? (editor?.type === 'integer' ? 1 : 'any')) : nothing}"
+            <!-- text, not a number input: a browser drops what it does not take as it is typed, so 12,5 became 125 -->
+            <input type="text" inputmode="${keypad ?? nothing}" aria-label="${name}" .value="${live(editing.draft)}"
                 aria-invalid="${editing.invalid ? 'true' : 'false'}"
                 title="${editing.invalid ? this.refusal() : nothing}"
                 aria-describedby="${editing.invalid ? 'refusal' : nothing}"

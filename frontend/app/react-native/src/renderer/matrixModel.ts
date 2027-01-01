@@ -145,11 +145,15 @@ const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/;
  * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
  * bound both. Anything else (`text`, no editor) takes the text as typed.
  */
+/** `12,5` is 12.5. Exactly three digits after the comma may be thousands: not guessed. */
+const DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/;
+
 export const acceptValue = (editor: MatrixEditor | null | undefined, raw: string): { ok: boolean; value: string } => {
-  const value = (raw ?? '').trim();
-  if (value === '') return { ok: true, value };
+  const typed = (raw ?? '').trim();
+  if (typed === '') return { ok: true, value: typed };
   const type = editor?.type ?? 'text';
-  if (type !== 'integer' && type !== 'number') return { ok: true, value };
+  if (type !== 'integer' && type !== 'number') return { ok: true, value: typed };
+  const value = type === 'number' ? typed.replace(DECIMAL_COMMA, '$1.$2') : typed;
   if (!(type === 'integer' ? INTEGER : NUMBER).test(value)) return { ok: false, value };
   const n = Number(value);
   if (editor?.min != null && n < editor.min) return { ok: false, value };

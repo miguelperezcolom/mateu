@@ -2157,6 +2157,9 @@ class AppContext(val session: AppSession) {
                 val params: Map<String, Any?> = if (payload != null && payload.isObject) {
                     @Suppress("UNCHECKED_CAST")
                     mapper.convertValue(payload, Map::class.java) as Map<String, Any?>
+                } else if (payload != null && !payload.isNull && !payload.isMissingNode) {
+                    // one value and not an object: the web's `value`
+                    mapOf("value" to mapper.convertValue(payload, Any::class.java))
                 } else {
                     emptyMap()
                 }

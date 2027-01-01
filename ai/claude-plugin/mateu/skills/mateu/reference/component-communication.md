@@ -29,7 +29,9 @@ that name on **object** payloads.
 class CardexView extends AutoEditableView<Cardex> { ... }
 ```
 
-Repeatable via `@SubscribesTo`. `event.detail` is passed as parameters to `action`.
+Repeatable via `@SubscribesTo`. `event.detail` is passed as parameters to `action`:
+read them with `httpRequest.getParameters(MyPayload.class)` (or `Map.class`). A payload that is one
+value (`guest.cardex()` as text) arrives as the parameter `value`.
 
 ### Scope (`SubscriptionSource`)
 

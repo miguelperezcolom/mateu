@@ -25,7 +25,7 @@ update. Components also have no stable way to find each other — their DOM ids 
 Use the event bus. A component **emits** a named custom event by returning
 `UICommand.dispatchEvent(...)` from an action; other components **subscribe** to that event name with
 `@SubscribeTo` and run an action (typically a refresh) when it fires, receiving the event payload as
-the action parameters.
+the action parameters (a payload that is one value, such as a text, arrives as the parameter `value`).
 
 ```
 GuestsSection                                CheckInForm

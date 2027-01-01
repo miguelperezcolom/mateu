@@ -22,7 +22,7 @@ wildcard imports of both packages fail with "reference is ambiguous" — see
 [Java imports](/reference/java-imports/).
 :::
 
-Use the `ResourceGrid` component: a component-level `actionId`, a fixed `columns` count (0/absent → responsive auto-fill), an optional `recommendedLabel` (default "Recommended"), and a list of `ResourceItem`s. Each card shows a big `title`, a muted `subtitle`, a `statusLabel` chip (`statusColor` from the badge palette) and an optional colored `note` line. `disabled(true)` greys the card out and blocks clicks; `recommended(true)` adds an accent border plus a floating mini-tag; `selected(true)` marks the current choice.
+Use the `ResourceGrid` component: a component-level `actionId`, up to `columns` cards per row (fewer on a narrow screen; 0/absent → as many as fit), an optional `recommendedLabel` (default "Recommended"), and a list of `ResourceItem`s. Each card shows a big `title`, a muted `subtitle`, a `statusLabel` chip (`statusColor` from the badge palette) and an optional colored `note` line. `disabled(true)` greys the card out and blocks clicks; `recommended(true)` adds an accent border plus a floating mini-tag; `selected(true)` marks the current choice.
 
 ```java
 @Section("Asignar habitación")
@@ -42,7 +42,15 @@ Component rooms = ResourceGrid.builder()
 
 ![Resource grid](/images/docs/resource-grid/resource-grid.png)
 
-Clicking an **enabled** card dispatches the standard `action-requested` event with the component-level `actionId` and parameters `{ "_item": id }`; disabled cards never dispatch.
+Clicking an **enabled** card dispatches the standard `action-requested` event with the component-level `actionId` and parameters `{ "_item": id }`; disabled cards never dispatch. On the server the id is a **parameter** of the action; `httpRequest.getString("_item")` looks in the state, where it is not:
+
+```java
+@Action
+Object pickRoom(HttpRequest httpRequest) {
+    var room = httpRequest.getParameters(Map.class).get("_item");
+    return Message.success("Room " + room + " assigned");
+}
+```
 
 ## When to use it
 

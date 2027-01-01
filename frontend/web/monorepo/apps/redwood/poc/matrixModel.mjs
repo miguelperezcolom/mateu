@@ -113,6 +113,8 @@ export const matrixSelectedCount = (entries) => (entries || []).reduce((n, e) =>
 // ── editing ────────────────────────────────────────────────────────────────────────────────────
 
 const MATRIX_INTEGER = /^-?\d+$/
+// `12,5` is 12.5; exactly three digits after the comma may be thousands: not guessed
+const MATRIX_DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
 const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 
 /**
@@ -120,11 +122,15 @@ const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
  * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
  * bound both. Anything else (`text`, no editor) takes the text as typed.
  */
+/** A number typed with a decimal comma, which JET would read as thousands (12,5 → 125). */
+export const matrixDecimalComma = (text) => typeof text === 'string' && MATRIX_DECIMAL_COMMA.test(text.trim())
+
 export function matrixAcceptValue(editor, raw) {
-  const value = String(raw == null ? '' : raw).trim()
-  if (value === '') return { ok: true, value }
+  const typed = String(raw == null ? '' : raw).trim()
+  if (typed === '') return { ok: true, value: typed }
   const type = (editor && editor.type) || 'text'
-  if (type !== 'integer' && type !== 'number') return { ok: true, value }
+  if (type !== 'integer' && type !== 'number') return { ok: true, value: typed }
+  const value = type === 'number' ? typed.replace(MATRIX_DECIMAL_COMMA, '$1.$2') : typed
   if (!(type === 'integer' ? MATRIX_INTEGER : MATRIX_NUMBER).test(value)) return { ok: false, value }
   const n = Number(value)
   if (editor.min != null && n < editor.min) return { ok: false, value }

@@ -39,6 +39,10 @@ const keepIslandWithoutBreadcrumbs = (before: unknown[] | undefined, after: unkn
     })
 }
 
+/** An event's payload as the parameters of the action it runs: an object as it is, one value as `value`. */
+const eventParameters = (detail: unknown): unknown =>
+    detail === null || detail === undefined || (typeof detail === 'object' && !Array.isArray(detail)) ? detail : { value: detail }
+
 export default abstract class ComponentElement extends MetadataDrivenElement {
 
     // Extra named variables (besides state/data) visible to expressions and templates
@@ -622,7 +626,7 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                     detail: {
                         actionId: trigger.actionId,
-                        parameters: customEvent.detail,
+                        parameters: eventParameters(customEvent.detail),
                         _origin: { kind: 'event' }
                     },
                     bubbles: true,

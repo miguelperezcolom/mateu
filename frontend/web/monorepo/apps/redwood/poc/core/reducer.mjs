@@ -501,7 +501,7 @@ export function reduceContexts(reg, increment, opts = {}) {
     if (!data) return
     if (typeof data === 'string') effects.events.push({ name: data, detail: null, source })
     // DispatchEventData carries `payload` on the wire; `detail` is the CloseModal's
-    else if (data.eventName) effects.events.push({ name: data.eventName, detail: data.payload ?? data.detail ?? null, source })
+    else if (data.eventName) effects.events.push({ name: data.eventName, detail: eventDetail(data.payload ?? data.detail ?? null), source })
   }
   for (const c of increment.commands || []) {
     const t = c.targetComponentId
@@ -595,6 +595,9 @@ export function reduceContexts(reg, increment, opts = {}) {
   setAppScope(kept)
   return { ...kept, contexts, stack, shell, effects }
 }
+
+/** An event's payload, the parameters of what it runs: an object as it is, one value as `value` (the web's rule). */
+const eventDetail = (payload) => (payload == null || (typeof payload === 'object' && !Array.isArray(payload)) ? payload : { value: payload })
 
 /** The detail of a DispatchEvent asking the shell to navigate (`navigation-requested`, its fields in
  *  `payload` — or `detail` — with a route), or null for any other event. */

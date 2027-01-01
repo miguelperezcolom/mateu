@@ -29,7 +29,7 @@ import { surfaceAtomOf, surfaceOfNode } from './surfaces.mjs'
 import { chromeText } from './i18n.mjs'
 import {
   matrixCellKey, matrixRefOf, matrixEmptySelection, matrixCellsBetween, matrixSelectionEntries, matrixSelectedCount,
-  matrixAcceptValue, matrixEditorOf, matrixWithEdit, matrixPasteAnchor, matrixPasteEdits,
+  matrixAcceptValue, matrixDecimalComma, matrixEditorOf, matrixWithEdit, matrixPasteAnchor, matrixPasteEdits,
 } from './matrixModel.mjs'
 import {
   matrixToggleLayer, matrixEditsByLayer, matrixCellActionParameters, matrixSelectionOfRows, matrixWindowParameters,
@@ -321,6 +321,7 @@ function matrixShowLayers(grid, rt, visible) {
 /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
 function matrixTypedValueOf(input) {
   const numeric = input.getAttribute('data-mx-numeric') === 'true'
+  if (numeric && matrixDecimalComma(input.rawValue)) return input.rawValue
   if (numeric && typeof input.valid === 'string' && input.valid.indexOf('invalid') === 0) return null
   if (numeric && typeof input.value === 'number') return String(input.value)
   if (input.rawValue != null) return String(input.rawValue)

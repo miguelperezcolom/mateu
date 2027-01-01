@@ -123,16 +123,20 @@ object MatrixModel {
     private val INTEGER = Regex("^-?\\d+$")
     private val NUMBER = Regex("^-?(\\d+(\\.\\d*)?|\\.\\d+)$")
 
+    /** `12,5` is 12.5. Exactly three digits after the comma may be thousands: not guessed. */
+    private val DECIMAL_COMMA = Regex("^(-?\\d*),(\\d{1,2}|\\d{4,})$")
+
     /**
      * Whether a typed value is accepted by the cell's editor, and the value it stores (trimmed).
      * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
      * bound both. Anything else (`text`, no editor) takes the text as typed.
      */
     fun acceptValue(editor: Editor?, raw: String?): Accepted {
-        val value = (raw ?: "").trim()
-        if (value.isEmpty()) return Accepted(true, value)
+        val typed = (raw ?: "").trim()
+        if (typed.isEmpty()) return Accepted(true, typed)
         val type = editor?.type ?: "text"
-        if (type != "integer" && type != "number") return Accepted(true, value)
+        if (type != "integer" && type != "number") return Accepted(true, typed)
+        val value = if (type == "number") DECIMAL_COMMA.replace(typed, "$1.$2") else typed
         if (!(if (type == "integer") INTEGER else NUMBER).matches(value)) return Accepted(false, value)
         val n = value.toDouble()
         if (editor?.min != null && n < editor.min) return Accepted(false, value)

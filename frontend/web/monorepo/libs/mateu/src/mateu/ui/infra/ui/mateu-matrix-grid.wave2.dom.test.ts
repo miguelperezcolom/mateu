@@ -213,8 +213,8 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
         key(c, '5')
         await flush()
         let input = $('td.editing input') as HTMLInputElement
-        expect(input.type).toBe('number')
-        expect(input.getAttribute('max')).toBe('99')
+        // not a number input: a browser drops a comma from one as it is typed, and 12,5 was saved as 125
+        expect([input.type, input.getAttribute('inputmode')]).toEqual(['text', null])
         expect(input.value).toBe('5')
         input.value = '500'
         key(input, 'Enter')

@@ -914,8 +914,9 @@ describe('triggers', () => {
                 { type: TriggerType.OnCustomEvent, eventName: 'pax-selected', actionId: 'reload', source: 'DOCUMENT' },
                 { type: TriggerType.OnCustomEvent, eventName: 'saved', actionId: 'fromGuests', source: 'COMPONENT', from: 'guests' },
                 { type: TriggerType.OnCustomEvent, eventName: 'picked', actionId: 'own' },
+                { type: TriggerType.OnCustomEvent, eventName: 'coded', actionId: 'byCode', source: 'DOCUMENT' },
             ],
-            actions: [{ id: 'reload' }, { id: 'fromGuests' }, { id: 'own' }],
+            actions: [{ id: 'reload' }, { id: 'fromGuests' }, { id: 'own' }, { id: 'byCode' }],
         }))
         vi.advanceTimersByTime(0)
         // a sibling anywhere in the page
@@ -923,6 +924,10 @@ describe('triggers', () => {
         document.body.appendChild(sibling)
         sibling.dispatchEvent(new CustomEvent('pax-selected', { detail: { paxIndex: 2 }, bubbles: true }))
         expect(sent[0].detail).toMatchObject({ actionId: 'reload', parameters: { paxIndex: 2 } })
+
+        // a payload that is one value is a parameter too: it used to be sent bare, and the server refused it
+        document.dispatchEvent(new CustomEvent('coded', { detail: 'C-12' }))
+        expect(sent.pop()!.detail.parameters).toEqual({ value: 'C-12' })
 
         document.dispatchEvent(new CustomEvent('saved', { detail: { __source: 'invoices' } }))
         document.dispatchEvent(new CustomEvent('saved', { detail: { __source: 'guests' } }))
