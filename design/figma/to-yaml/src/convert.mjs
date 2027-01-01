@@ -218,6 +218,7 @@ function record(item, fields, types, problems) {
     if (!text) return
     const type = types[field]
     if (type === 'array') out[field] = splitList(text)
+    else if (type === 'boolean') { if (text === 'true') out[field] = true } // false is every boolean's default
     else if (type !== 'number' && type !== 'integer') out[field] = text
     else if (Number.isFinite(Number(text))) out[field] = Number(text)
     else problems.push(`"${text}" is not a number (${field} of "${parts[0]}")`)

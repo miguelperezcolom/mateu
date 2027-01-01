@@ -34,6 +34,16 @@ test('groups, tree, series and pairs', () => {
     [{ name: 'Friend', price: '30', period: 'year', features: ['Entry', 'News'] }])
 })
 
+test('a conversation: whose each message is, and the box', () => {
+  const { component, warnings } = convert('Conversation', { items: 'You | Where is it? | | true; Guide | Second floor', actionId: 'ask', placeholder: 'Ask the guide', attachments: true })
+  assert.deepEqual(component, {
+    type: 'MessageList',
+    items: [{ userName: 'You', text: 'Where is it?', mine: true }, { userName: 'Guide', text: 'Second floor' }],
+    input: { actionId: 'ask', placeholder: 'Ask the guide', attachments: true },
+  })
+  assert.deepEqual(warnings, [])
+})
+
 test('an untouched data component reads as before: no data, no warning', () => {
   for (const [name, key] of [['Kanban', 'columns'], ['Gantt', 'tasks'], ['TrendChart', 'values'], ['OrgChart', 'root'], ['MessageList', 'items']]) {
     const { component, warnings } = convert(name, {})

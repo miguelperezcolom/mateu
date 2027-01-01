@@ -31,6 +31,8 @@ and closing what was missing or wrong on the way.
 - **`Code`**: a file or a snippet in colour, with line numbers, Copy, the difference from another version and an action on a
   line. In Markdown, a block that says its language has its colours and a Copy button, and `- [x]` is drawn as a box.
 - Markdown takes the page's values: `${state.answer}`.
+- Figma UI Kit: `Code` and `Conversation`, and the name and width of a side panel in `SplitView`. Republish your copy of the
+  kit to have them.
 - `infiniteScrolling()` in a listing class, and in the list and cards layouts.
 - `UICommand.focus` sends the user to a field. `@AllowCustomValue` accepts in a combobox what is typed in it.
 - `@SplitCrud` on a navigable listing.
