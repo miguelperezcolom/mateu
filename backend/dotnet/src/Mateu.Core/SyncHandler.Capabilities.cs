@@ -123,7 +123,7 @@ internal sealed partial class SyncHandler
                 "edit" when profile.CanEdit && profile.CanView && id is not null => CapabilityEntity(
                     profile, profile.EditorType, CapabilityEdit(profile, listing, id),
                     "edit", $"{baseRoute}/{id}/edit", rq),
-                _ => FragmentResponse(Title(profile.ListingType),
+                _ => FragmentResponse(listing is ITitleSupplier ? _mapper.TitleOf(profile.ListingType, listing) : Title(profile.ListingType),
                     _mapper.MapCapabilityListing(profile, baseRoute), rq),
             },
             { } aid when aid.StartsWith("action-on-row-") =>

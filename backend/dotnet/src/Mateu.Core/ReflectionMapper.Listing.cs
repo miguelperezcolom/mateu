@@ -476,8 +476,14 @@ internal sealed partial class ReflectionMapper
         actions.AddRange(bulkActions);
         var crudGridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(crud, []) as string ?? "auto";
         var crudGridLayouts = GridLayoutsOf(viewType, crud);
+        // what the crud says over its rows (subtitle, banners): its title goes up with them
+        var island = RoutedTabs.HidesListingTitle();
+        var subtitle = island ? null : crud is ISubtitleSupplier subtitled
+            ? OptT(subtitled.Subtitle()) : OptT(viewType.Find<SubtitleAttribute>()?.Value);
+        var banners = island ? [] : Banners(viewType, crud!);
+        var titleOnPage = !string.IsNullOrWhiteSpace(subtitle) || banners.Count > 0;
         // a sub-resource island's listing draws no title: the host draws it above the island
-        var crudComponent = Client(new CrudMetadataDto(RoutedTabs.HidesListingTitle() ? null : RoutedTabs.DedupeTitle(title),
+        var crudComponent = Client(new CrudMetadataDto(island || titleOnPage ? null : RoutedTabs.DedupeTitle(title),
             columns, toolbar)
         {
             Filters = MapCrudFilters(element),
@@ -506,7 +512,8 @@ internal sealed partial class ReflectionMapper
                 hero.HeroTitle(), hero.HeroSubtitle(), hero.HeroImage(), null, true), null, []));
         pageChildren.Add(crudComponent);
         // [Compact]: the page carries the high-density preset + --mateu-compact:1, as a [Compact] view
-        var page = Client(new PageMetadataDto(null, null, null, [], []), null, pageChildren)
+        var page = Client(new PageMetadataDto(titleOnPage ? RoutedTabs.DedupeTitle(title) : null, null, subtitle, [], [])
+            { Banners = banners }, null, pageChildren)
             with { Style = viewType.Find<CompactAttribute>() != null ? CompactStyle : CrudFullWidthStyle };
         // A hero-search page starts EMPTY (the user searches); plain cruds preload their rows.
         var triggers = ListingTriggers(viewType, hero is null);
@@ -536,6 +543,15 @@ internal sealed partial class ReflectionMapper
         // declaring none stays a plain listing page: the title is the PAGE's, the filters lay out
         // inline and it is not routed through a crud (route "_empty").
         var bridged = profile.CanView || profile.CanEdit || profile.CanCreate || profile.CanDelete;
+        // what the listing says over its rows: its own title, subtitle and banners (an island's
+        // host draws its header itself)
+        if (instance is ITitleSupplier titled) title = T(titled.Title() ?? "");
+        var island = RoutedTabs.HidesListingTitle();
+        var subtitle = island ? null : instance is ISubtitleSupplier subtitled
+            ? OptT(subtitled.Subtitle()) : OptT(viewType.Find<SubtitleAttribute>()?.Value);
+        var banners = island ? [] : Banners(viewType, instance!);
+        // a crud's title goes up with them (a subtitle reads under its title)
+        var titleOnPage = bridged && (!string.IsNullOrWhiteSpace(subtitle) || banners.Count > 0);
         var columns = FrozenAtTheirEdges(WithoutTechnicalId(
                 EditableProperties(profile.RowType).Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)),
                 profile.RowType, rowsClickable))
@@ -614,7 +630,7 @@ internal sealed partial class ReflectionMapper
         List<FormFieldMetadataDto> listingFilters = profile.FiltersType is { } filtersType ? MapListingFilters(filtersType) : [];
         var gridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(instance, []) as string ?? "auto";
         var gridLayouts = GridLayoutsOf(viewType, instance);
-        var crud = Client(new CrudMetadataDto(bridged ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
+        var crud = Client(new CrudMetadataDto(bridged && !titleOnPage ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             Searchable = profile.Searchable,
             FiltersLayout = bridged ? "auto" : FiltersLayoutOf(listingFilters),
@@ -638,12 +654,13 @@ internal sealed partial class ReflectionMapper
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
         var compact = viewType.Find<CompactAttribute>() != null;
         var page = bridged
-            ? Client(new PageMetadataDto(null, null, null, [], []), null, [crud])
+            ? Client(new PageMetadataDto(titleOnPage ? RoutedTabs.DedupeTitle(title) : null, null, subtitle, [], [])
+                { Banners = banners }, null, [crud])
                 with { Style = compact ? CompactStyle : CrudFullWidthStyle }
             // the page header shows the title and the listing's bulk buttons on one line (Java's
             // ReflectionPageMapper.listingPageToolbar)
             : Client(new PageMetadataDto(title, T(Naming.Humanize(viewType.Name)), null, pageToolbar, [])
-                { PageType = PageTypeOf(viewType) }, null, [crud])
+                { PageType = PageTypeOf(viewType), Subtitle = subtitle, Banners = banners }, null, [crud])
                 with { Style = compact ? CompactStyle : null };
         return new ServerSideComponentDto(
             Guid.NewGuid().ToString(), viewType.FullName!, bridged ? route : "_empty", [page],

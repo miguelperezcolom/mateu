@@ -213,7 +213,7 @@ public class WireConformanceTests
     /// position in its own state), .NET lists next/back/skip/the completion and keeps
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
-        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
+        ["crud", "crud-grouped", "listing-navigable", "listing-navigable-header", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
          "record-edit-in-place", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
@@ -336,6 +336,7 @@ public class WireConformanceTests
         { "crud", typeof(ProductsCrud) },
         { "listing-filters", typeof(FilteredBooks) },
         { "listing-navigable", typeof(Wire.NavigableBooks) },
+        { "listing-navigable-header", typeof(Wire.NavigableBooksWithHeader) },
         { "crud-grouped", typeof(SalesCrud) },
         { "listing-columns", typeof(MeasurementsListing) },
         { "peer-nav", typeof(PeerNavPage) },
@@ -515,13 +516,19 @@ public class WireConformanceTests
     [Theory(Skip = "Pending: parts and columns that load after the page: not ported yet"), MemberData(nameof(Pending))]
     public void Pending_case(string @case) => Assert.Fail(@case);
 
+    /// <summary>Row buttons (ColumnAction) in a list's rows.</summary>
+    public static readonly TheoryData<string> PendingRowButtons = new() { { "form-grid-row-action" } };
+
+    [Theory(Skip = "Pending: row buttons (ColumnAction) in a list's rows: not ported yet"), MemberData(nameof(PendingRowButtons))]
+    public void Pending_row_buttons_case(string @case) => Assert.Fail(@case);
+
     [Fact]
     public void Every_case_of_the_corpus_is_wired()
     {
         // a case directory missing here would be a spec this port silently never checks
         var wired = Cases.Select(row => (string)row[0]).ToHashSet();
         var corpus = Directory.GetDirectories(Corpus).Select(Path.GetFileName).ToHashSet();
-        var pending = ((IEnumerable<object[]>)Pending).Select(row => (string)row[0]).ToHashSet();
+        var pending = ((IEnumerable<object[]>)Pending).Concat(PendingRowButtons).Select(row => (string)row[0]).ToHashSet();
         Assert.Empty(pending.Intersect(wired)); // ported: take it out of Pending
         Assert.Equal(corpus.OrderBy(c => c), wired.Union(pending).OrderBy(c => c));
         // and the allow-lists name only real cases, each with its paths
