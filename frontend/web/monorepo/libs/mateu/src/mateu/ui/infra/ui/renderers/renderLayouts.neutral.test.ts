@@ -50,6 +50,8 @@ describe('neutral form layout', () => {
         const el = draw(renderFormLayout(container, cs('f', { type: 'FormLayout', labelsAside: true },
             [field('name', { label: 'Hello ${state.name}' }), field('nolabel'), cs('t', { type: 'Text' })]), undefined, {}, {}, {}, {}))
         expect(el.firstElementChild!.getAttribute('style')).toContain('--mateu-label-width: 10rem')
+        const narrow = draw(renderFormLayout(container, cs('f', { type: 'FormLayout', labelsAside: true, itemLabelWidth: '120px' }, []) as never, '', {}, {}, {}, {}))
+        expect(narrow.firstElementChild!.getAttribute('style')).toContain('--mateu-label-width: 120px')
         const label = el.querySelector('label')!
         expect(label.textContent).toBe('Hello Ana')
         expect(el.querySelector('[data-child="name"]')!.getAttribute('data-label-rendered')).toBe('yes')

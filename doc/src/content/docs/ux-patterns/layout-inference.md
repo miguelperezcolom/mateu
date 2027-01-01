@@ -203,12 +203,9 @@ Inference only fills the gaps you left open — it never overrides a decision yo
 - **Global opt-in**: set `mateu.layout.inference.enabled=true` to enable inference for every class without annotating each one — then use `@AutoLayout(false)` on the exceptions (see [Global switches](#global-switches)).
 - **Composable**: `@AutoLayout` targets `ANNOTATION_TYPE` too, so it can be bundled into your own [semantic annotations](/java-ui-definition/annotations/semantic-annotations/) (e.g. a company-wide `@StandardForm`).
 
-## Renderer adaptation: `groupRelationship` and `adaptable`
+## Renderer adaptation: `adaptable`
 
-Inference does not just pick a widget — it tells the renderer **what the grouping means**, so each renderer (web, desktop, mobile) can adapt it to its medium. The tab layout on the wire carries two semantic hints:
-
-- `groupRelationship` — the semantic relation between the groups: `alternative` (the user looks at one group at a time — what tabs express), `sequential` (steps), or `simultaneous` (side by side). Developer-declared tabs and inferred section-tabs both emit `alternative`.
-- `adaptable` — `true` when the class is under `@AutoLayout`: the developer delegated the presentation, so a renderer **may degrade the tabs to an accordion** on a narrow viewport without losing the disclosure semantics. Tabs declared on a class *without* `@AutoLayout` still carry their `groupRelationship`, but are marked `adaptable: false` — the developer asked for tabs, so tabs they get.
+A tab layout travels with one hint for the renderer, `adaptable`: `true` when the class is under `@AutoLayout`. The developer delegated the presentation, so a renderer **may degrade the tabs to an accordion** on a narrow viewport without losing the disclosure semantics. Tabs declared on a class *without* `@AutoLayout` are marked `adaptable: false` — the developer asked for tabs, so tabs they get.
 
 ## The limits of inference
 

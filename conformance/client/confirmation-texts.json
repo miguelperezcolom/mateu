@@ -2289,6 +2289,45 @@
         "denialText": "Cancel",
         "destructive": false
       }
+    },
+    {
+      "name": "en: the action's modalTitle is the title",
+      "lang": "en",
+      "action": {
+        "id": "close-day",
+        "modalTitle": "Close the day?"
+      },
+      "asked": {
+        "label": "Close day"
+      },
+      "expected": {
+        "header": "Close the day?",
+        "message": "Do you want to continue?",
+        "confirmationText": "Close day",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: a declared title wins over modalTitle",
+      "lang": "en",
+      "action": {
+        "id": "close-day",
+        "modalTitle": "Close the day?",
+        "confirmationTexts": {
+          "title": "End of day"
+        }
+      },
+      "asked": {
+        "label": "Close day"
+      },
+      "expected": {
+        "header": "End of day",
+        "message": "Do you want to continue?",
+        "confirmationText": "Close day",
+        "denialText": "Cancel",
+        "destructive": false
+      }
     }
   ]
 }

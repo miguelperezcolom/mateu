@@ -1446,8 +1446,8 @@ export function islandContentOf(ctx, opts = {}) {
       // paints each field as a value, without an input box
       for (const l of layouts) l.readonly = l.fields.every((f) => f.readonly)
       // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
-      // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
-      for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+      // to the START of each field, in a 10rem column (or itemLabelWidth) — Redwood's own label-edge="start"
+      for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? m.itemLabelWidth || '10rem' : '33%' }
       // a DENSE app: the label above a short field, and a help line only where it says something
       if (appDensity() === 'dense') {
         for (const l of layouts) { if (l.labelEdge === 'inside') l.labelEdge = 'top'; l.assistance = 'reflow' }

@@ -31,6 +31,18 @@ const FIXTURE = {
 describe('parseSchema', () => {
     const schema = parseSchema(FIXTURE)
 
+    it('does not offer the properties no renderer reads', () => {
+        const prop = { type: 'string' }
+        const names = (component: string, ...props: string[]) => parseSchema({ $defs: {
+            [component]: { properties: { type: { const: component }, ...Object.fromEntries(props.map((p) => [p, prop])) } },
+        } }).components.get(component)!.props.map((p) => p.name)
+        expect(names('FormField', 'id', 'formTheme', 'formColumns')).toEqual(['id'])
+        expect(names('Listing', 'title', 'lazyLoading', 'lazyColumnRendering')).toEqual(['title', 'lazyColumnRendering'])
+        expect(names('TabLayout', 'variant', 'groupRelationship')).toEqual(['variant'])
+        expect(names('RemoteMenu', 'baseUrl', 'explode', 'disabledOnClick')).toEqual(['baseUrl'])
+        expect(names('RouteLink', 'label', 'disabledOnClick')).toEqual(['label'])
+    })
+
     it('lists only components (a `type` const), skipping enums, unions and hidden wire types', () => {
         expect([...schema.components.keys()].sort()).toEqual(['Button', 'VerticalLayout'])
     })

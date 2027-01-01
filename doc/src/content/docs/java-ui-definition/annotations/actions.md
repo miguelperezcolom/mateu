@@ -31,7 +31,6 @@ public @interface Action {
     String confirmationMessage() default "";
     String confirmationText() default "";
     String confirmationDenialText() default "";
-    String modalStyle() default "";
     String modalTitle() default "";
     String customEventName() default "";
     String customEventDetail() default "";
@@ -60,8 +59,7 @@ public @interface Action {
 | `confirmationMessage` | `String` | `""` | Body text of the confirmation dialog. |
 | `confirmationText` | `String` | `""` | Label for the confirm button. |
 | `confirmationDenialText` | `String` | `""` | Label for the button that declines. Blank: "Cancel", or "Go back" when the question itself speaks of cancelling. |
-| `modalStyle` | `String` | `""` | Inline CSS applied to the confirmation modal. |
-| `modalTitle` | `String` | `""` | Title of the modal wrapper. |
+| `modalTitle` | `String` | `""` | Title of the confirmation dialog when `confirmationTitle` is empty. |
 | `customEventName` | `String` | `""` | Browser custom event to fire on completion. |
 | `customEventDetail` | `String` | `""` | Payload attached to the custom event. |
 | `href` | `String` | `""` | Navigate to this URL instead of calling a method. |

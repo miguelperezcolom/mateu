@@ -234,6 +234,8 @@ test('forms: FormSection titles, colspan, labels aside, @PlainText as text, list
   assert.ok(items.some((a) => a.isHeading && a.text === 'Guest'))
   const layout = items.find((a) => a.isFormLayout)
   assert.deepEqual([layout.labelEdge, layout.labelWidth, layout.fields[0].colspanAttr], ['start', '10rem', '2of3'])
+  const narrow = itemsOf(card(node({ type: 'FormLayout', labelsAside: true, itemLabelWidth: '120px' }, [ff({})]))).find((a) => a.isFormLayout)
+  assert.equal(narrow.labelWidth, '120px')
   const plain = layoutFieldOf({ fieldId: 'p', label: 'P', dataType: 'money', stereotype: 'plainText' }, { p: 1180 })
   assert.deepEqual([plain.isText, plain.readonly, plain.fieldClass], [true, true, 'mateu-plain-ellipsis'])
   assert.match(plain.value, /1,180\.00/)

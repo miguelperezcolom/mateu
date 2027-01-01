@@ -91,13 +91,20 @@ export function pageOf(type, family) {
   return null
 }
 
+// Attributes the API keeps (nothing of anybody's stops parsing) but no renderer reads: not offered.
+const NO_EFFECT = {
+  FormField: ['formTheme', 'formColumns'],
+  Listing: ['lazyLoading'],
+  TabLayout: ['groupRelationship'],
+}
+
 // a table cell: backslashes first (or the pipe's escape could be undone), then the pipes
 const cell = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim()
 
 function row(c, family) {
   const page = pageOf(c.type, family)
   const name = page ? `[\`${c.type}\`](/${page}/)` : `\`${c.type}\``
-  const attrs = (c.attributes || []).map((a) => `\`${a.name}\``).join(', ')
+  const attrs = (c.attributes || []).filter((a) => !(NO_EFFECT[c.type] || []).includes(a.name)).map((a) => `\`${a.name}\``).join(', ')
   return `| ${name} | ${cell(c.description)} | ${attrs} |`
 }
 

@@ -180,7 +180,8 @@ export const declineText = (said: (string | undefined)[], lang?: string): string
  * <p>The declared texts win, each on its OWN. The four travel together in one record, so an action
  * that declares only a message — the common case: the developer wants to say what is about to happen,
  * not to rename the buttons — arrives with three empty strings, and taking the record as a block
- * blanked the header and left both buttons unlabelled.
+ * blanked the header and left both buttons unlabelled. The action's `modalTitle` is the header when
+ * the texts declare none.
  */
 export const confirmationDialogTexts = (action: Action | undefined, asked: ConfirmationAsked = {}, lang?: string): ConfirmationDialogTexts => {
     const isDelete = isDeleteAction(action?.id)
@@ -189,7 +190,7 @@ export const confirmationDialogTexts = (action: Action | undefined, asked: Confi
         text != null && text.trim().length > 0 ? text : fallback
     const verb = asked.label?.trim() || (isDelete || !action?.id ? chromeText(isDelete ? 'delete' : 'ok', lang) : idInWords(action.id))
     const confirmationText = declared(texts?.confirmationText, verb)
-    const header = declared(texts?.title, verb)
+    const header = declared(texts?.title, declared(action?.modalTitle, verb))
     return {
         header,
         message: declared(texts?.message, sentenceOf(asked, isDelete, lang)),

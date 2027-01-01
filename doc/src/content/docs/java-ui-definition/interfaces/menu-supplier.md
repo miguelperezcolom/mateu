@@ -76,9 +76,10 @@ public interface Actionable {
 | `component()` | Custom component rendered for this item (instead of a plain link) |
 | `className()` | CSS class applied to the item |
 | `disabled()` | Whether the item is greyed out and non-clickable |
-| `disabledOnClick()` | Whether the item becomes disabled after clicking |
 | `itemData()` | Arbitrary data attached to the item |
 | `description()` | Optional description for AI assistants |
+
+`disabledOnClick()` has no effect today: return `false`.
 
 ## Built-in implementation
 
