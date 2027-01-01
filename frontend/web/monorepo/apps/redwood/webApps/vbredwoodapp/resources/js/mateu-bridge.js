@@ -32278,11 +32278,43 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const visible = (el) => !!(el && (el.offsetParent || (el.getClientRects && el.getClientRects().length)))
 
+  /**
+   * A number typed with the OTHER decimal mark — 12,5 in English, 12.5 in Spanish — in the mark of `own`:
+   * JET reads the mark that is not the language's as thousands, and both became 125 without a sign.
+   * Exactly three digits after it ARE thousands (1,234 in English), and any other text stays as it is.
+   */
+  function decimalMarkText(text, own) {
+    const other = own === ',' ? '.' : ','
+    const t = String(text == null ? '' : text).trim()
+    const parts = t.split(other)
+    if (parts.length !== 2 || !/^[+-]?\d*$/.test(parts[0]) || !/^\d+$/.test(parts[1])) return text
+    return /^[+-]?[1-9]\d{0,2}$/.test(parts[0]) && parts[1].length === 3 ? text : parts.join(own)
+  }
+
+  /** Installs (once) the rule above on every JET number input of the document. */
+  function installDecimalMarks(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuDecimalMarks) return
+    doc.__mateuDecimalMarks = true
+    const settle = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== 'Tab') return
+      const input = e.target
+      if (!input || input.localName !== 'input' || !input.closest || !input.closest('oj-input-number')) return
+      const own = (1.5).toLocaleString((doc.documentElement && doc.documentElement.lang) || undefined).indexOf(',') > 0 ? ',' : '.'
+      const text = decimalMarkText(input.value, own)
+      if (text === input.value) return
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    // before JET reads the text, whatever makes it do so
+    for (const type of ['keydown', 'change', 'blur']) doc.addEventListener(type, settle, true)
+  }
+
   /** Installs (once) the behaviour of the document's action panels. */
   function installActionPanels(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuActionPanels) return
     doc.__mateuActionPanels = true
     installLinkClouds(doc)
+    installDecimalMarks(doc)
     const dialogOf = (id) => (id ? doc.getElementById(id) : null)
     const open = (id) => {
       const d = dialogOf(id)
@@ -52356,7 +52388,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installStickyHeader,
     installPlanningRange,
     installPlanningTools,
-    installActionPanels,
+    installActionPanels, installDecimalMarks, decimalMarkText,
     // the breadcrumb's level switcher (levelSwitcherPanel.mjs): the ▾ of a record crumb and its panel
     installLevelSwitchers,
     installRecordMerges,

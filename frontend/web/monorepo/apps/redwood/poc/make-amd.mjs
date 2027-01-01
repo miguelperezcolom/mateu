@@ -298,7 +298,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     installStickyHeader,
     installPlanningRange,
     installPlanningTools,
-    installActionPanels,
+    installActionPanels, installDecimalMarks, decimalMarkText,
     // the breadcrumb's level switcher (levelSwitcherPanel.mjs): the ▾ of a record crumb and its panel
     installLevelSwitchers,
     installRecordMerges,

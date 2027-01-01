@@ -931,17 +931,19 @@ export function GridRowForm({ columns, row, isNew, onSave, onDelete, onCancel }:
                     withTime={c.dataType === 'datetime'}
                     onChange={(v) => setDraft({ ...draft, [c.id]: v })}
                   />
+                ) : isNumber(c) ? (
+                  // the form's own number input: it keeps «12,» while it is typed (Number() gave NaN)
+                  <OutlinedDecimalInput
+                    label={c.label || c.id}
+                    text={draft[c.id] === null || draft[c.id] === undefined ? '' : String(draft[c.id])}
+                    keyboardType="decimal-pad"
+                    onChangeText={(v) => setDraft({ ...draft, [c.id]: typedNumber(v) })}
+                  />
                 ) : (
                   <OutlinedInput
                     label={c.label || c.id}
                     value={draft[c.id] === null || draft[c.id] === undefined ? '' : String(draft[c.id])}
-                    keyboardType={isNumber(c) ? 'decimal-pad' : 'default'}
-                    onChangeText={(v) =>
-                      setDraft({
-                        ...draft,
-                        [c.id]: isNumber(c) ? (v === '' ? null : Number(v)) : v,
-                      })
-                    }
+                    onChangeText={(v) => setDraft({ ...draft, [c.id]: v })}
                     autoCapitalize="none"
                   />
                 )}
