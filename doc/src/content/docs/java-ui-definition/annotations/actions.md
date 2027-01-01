@@ -495,6 +495,32 @@ public class DraftEditor {
 }
 ```
 
+### When two people have it open
+
+The save sends **every field of the form**, as it stands on that screen: a tab opened an hour ago puts
+back what somebody changed since. Where that can happen, keep the revision the screen was loaded with
+and refuse a save that comes from an older one:
+
+```java
+@AutoSave
+public class TaskForm {
+    @Hidden("true") String id;
+    @Hidden("true") int revision;      // what the record was at when this screen read it
+    String title;
+
+    Object save() {
+        if (revision != tasks.revisionOf(id)) {
+            throw new IllegalStateException("Somebody changed this task. Reload to see it.");
+        }
+        revision = tasks.save(id, title);   // the store adds one
+        return new State(this);
+    }
+}
+```
+
+An editable listing does this by itself when its record has a `@Version`
+field.
+
 ### How debounce works
 
 Every time the user edits a field, a timer starts counting down `debounceMillis` ms. If the user edits another field before the timer expires, it resets. The action fires only once the user has been idle for the full debounce window.

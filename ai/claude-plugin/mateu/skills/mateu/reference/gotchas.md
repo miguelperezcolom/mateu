@@ -83,6 +83,30 @@ Read this before generating; each line is a trap and its fix.
 - **`@KPI` goes to the page header, wherever the field is.** For a figure inside a form section use
   `@PlainText`, or a `MetricCard`.
 
+- **A page opened from the menu has no `@UI` of its own.** Its address is the menu's: with a second
+  `@UI("/board")` a link straight to `/board` draws the page alone, without the app's menu and header. Keep
+  `@UI` for the app (and for screens meant to stand alone).
+
+- **`OptionsSupplier` is two methods:** `supports(Class<?> fieldType, String fieldName, Class<?> formType)` and
+  `List<Option> options(String fieldName, HttpRequest httpRequest)`.
+
+- **`confirm = "Delete it?"` belongs to `@Toolbar`/`@ListToolbarButton`;** on `@Action` it is
+  `confirmationRequired = true` with `confirmationMessage`.
+
+- **A hidden field that must travel is `@Hidden("true")`; `@Hidden("!state.urgent")` follows a field.**
+  It works on components too, and a section whose fields are all hidden hides its title.
+
+- **`@AutoSave` sends the whole form:** an old tab puts back what somebody else changed. Keep a hidden
+  revision and refuse the save when it is not the record's.
+
+- **An uploaded file without a `FileStorage` is a data URI with its name:**
+  `data:application/pdf;name=offer.pdf;base64,…`.
+
+- **A clicked Kanban card arrives whole** as the parameter `_clickedCard`; a moved one as `_cardId`,
+  `_toColumnId`, `_toIndex`. Throw in the move action to refuse it: the card goes back.
+
+- **The option an `@AppContext` selector starts with is its `defaultValue`.**
+
 - **Don't make a view model a bean.** A `@UI` class is instantiated fresh on every request
   (its `@Autowired`/`@Inject` fields are still injected). If you do register it as a bean
   (`@Component`/`@Service`, e.g. for constructor injection) it MUST be `@Scope("prototype")` —
