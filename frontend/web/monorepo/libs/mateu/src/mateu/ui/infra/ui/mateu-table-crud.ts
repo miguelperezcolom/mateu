@@ -1,3 +1,4 @@
+import { pickedWith } from '@infra/ui/rowPicking.ts'
 import { announceUrlChange, URL_CHANGED_EVENT } from '@infra/ui/urlChanges.ts'
 import { LISTING_RELOAD_EVENT, rowFieldsReadBy } from './deferredColumns.ts'
 import { hasSelection, requiresSelection, sameSelection, selectionStillOnScreen, SELECTION_CHANGED_EVENT } from "@infra/ui/selectionGate";
@@ -159,6 +160,10 @@ const leafColumnsOf = (columns: ClientSideComponent[] | undefined): GridColumn[]
 
 @customElement('mateu-table-crud')
 export class MateuTableCrud extends LitElement {
+
+    /** The row whose box was used last, and whether Shift was down on this one: the rows between both follow it. */
+    private pickedLast: unknown
+    private pickingRange = false
 
 
     @property()
@@ -2007,9 +2012,11 @@ export class MateuTableCrud extends LitElement {
         const picked = (this.state?.['crud_selected_items'] ?? []) as any[]
         const rowPicker = (item: any, title: unknown) => html`
             <input type="checkbox" class="crud-row-picker" aria-label="${String(title ?? '')}" .checked="${live(picked.includes(item))}"
+                @click="${(e: MouseEvent) => { this.pickingRange = e.shiftKey }}"
                 @change="${() => {
                     const now = (this.state?.['crud_selected_items'] ?? []) as any[]
-                    this.state['crud_selected_items'] = now.includes(item) ? now.filter(each => each !== item) : [...now, item]
+                    this.state['crud_selected_items'] = pickedWith(rows, now, item, this.pickingRange ? this.pickedLast : undefined)
+                    this.pickedLast = item
                     this.state = { ...this.state }
                     this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
                 }}">`

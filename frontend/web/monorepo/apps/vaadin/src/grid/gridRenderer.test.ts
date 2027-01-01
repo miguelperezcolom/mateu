@@ -60,6 +60,33 @@ describe('renderGrid', () => {
         expect(asked).toEqual([{ actionId: 'open', parameters: rows[0] }])
     })
 
+    it('a tree answers to its keys: Right opens, Left closes, Enter does what the cell offers', () => {
+        const open = { id: 'src', children: [{ id: 'a' }] }
+        const grid = paint(renderGrid({} as LitElement, { type: 'ClientSide', metadata: { type: 'Grid', content: columns, page: { content: [open] }, tree: true } } as never, '', {}, {}, {}, {}))
+            .querySelector('vaadin-grid') as unknown as HTMLElement & { getEventContext: () => unknown, expandItem: (i: unknown) => void, collapseItem: (i: unknown) => void }
+        const done: string[] = []
+        grid.expandItem = () => done.push('open')
+        grid.collapseItem = () => done.push('close')
+        const cell = document.createElement('td')
+        grid.appendChild(cell)
+        const press = (key: string, item: unknown, expanded: boolean, column = grid.querySelector('vaadin-grid-tree-column')) => {
+            grid.getEventContext = () => ({ item, expanded, column })
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true })
+            cell.dispatchEvent(event)
+            return event.defaultPrevented
+        }
+        expect(press('ArrowRight', open, false)).toBe(true)
+        expect(press('ArrowLeft', open, true)).toBe(true)
+        expect(press('Enter', open, false)).toBe(true)
+        expect(done).toEqual(['open', 'close', 'open'])
+        // what moves through the cells stays the grid's
+        expect(press('ArrowRight', open, true)).toBe(false)
+        expect(press('ArrowLeft', open, false)).toBe(false)
+        expect(press('ArrowRight', { id: 'a' }, false)).toBe(false)
+        expect(press('ArrowRight', open, false, grid.querySelector('vaadin-grid-column'))).toBe(false)
+        expect(done).toHaveLength(3)
+    })
+
     it('plain rows: the page content, or the rows the component state carries', () => {
         const comp = { id: 'files', type: 'ClientSide', metadata: { type: 'Grid', content: columns, page: { content: [{ name: 'a' }] } }, style: 'height: 10rem' }
         const grid = paint(renderGrid({} as LitElement, comp as never, '', {}, {}, {}, {})).querySelector('vaadin-grid') as HTMLElement & { items: any[] }

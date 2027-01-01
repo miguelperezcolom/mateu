@@ -9,6 +9,7 @@ import { html, LitElement, nothing } from "lit";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import { columnBodyRenderer } from "@vaadin/grid/lit";
 import { columnRenderer, renderColumnOrGroup } from "./renderColumn.ts";
+import { treeKeys } from "./treeKeys.ts";
 import { gridThemeOf } from "./gridTheme.ts";
 import { isAppCompact } from "@infra/ui/density.ts";
 import type { GridItemModel } from "@vaadin/grid/src/vaadin-grid";
@@ -72,6 +73,7 @@ export const renderGrid = (
                      .size="${metadata.page?.content?.length ?? 0}"
                      slot="${component.slot??nothing}"
                      all-rows-visible
+                     @keydown="${treeKeys}"
         >
             ${metadata.content.map((mateuColumn, index) => {
             const col = mateuColumn.metadata as GridColumn
