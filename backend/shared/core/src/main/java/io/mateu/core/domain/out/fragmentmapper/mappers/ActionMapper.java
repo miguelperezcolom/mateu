@@ -51,6 +51,15 @@ public class ActionMapper {
               "nested-form-action-", serverSideObject.getClass(), serverSideObject, httpRequest));
       actions.addAll(NestedLookups.actions(serverSideObject, httpRequest));
     }
+    // the row buttons (ColumnAction) of a form's own list: unadvertised, the browser dropped the
+    // click
+    if (!plumbing && io.mateu.core.domain.act.FormGridRowActions.declaredBy(serverSideObject)) {
+      actions.add(
+          Action.builder()
+              .id(io.mateu.core.domain.act.FormGridRowActions.ADVERTISED)
+              .validationRequired(false)
+              .build());
+    }
     if (MetaAnnotations.isPresent(serverSideObject.getClass(), AutoSave.class)) {
       actions.add(Action.builder().id("*").build());
     }

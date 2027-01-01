@@ -22,6 +22,12 @@ final class CrudOrchestratorMetadata {
 
   /** The crud's title in the app's language (its translator, like a plain page's title). */
   static String title(Crud<?, ?, ?, ?, ?, ?> orchestrator) {
+    // a capability listing that says its own title (a Crud overrides title() itself)
+    if (orchestrator.behaviourSource() != orchestrator
+        && orchestrator.behaviourSource()
+            instanceof io.mateu.uidl.interfaces.TitleSupplier supplier) {
+      return supplier.title();
+    }
     if (MetaAnnotations.isPresent(orchestrator.metadataSource(), Title.class)) {
       return io.mateu.core.domain.out.componentmapper.TranslatorContext.translate(
           MetaAnnotations.find(orchestrator.metadataSource(), Title.class).value());

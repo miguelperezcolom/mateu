@@ -64,6 +64,16 @@ public class SearchActionHandler implements CrudOrchestratorActionHandler {
       // a hand-written search that did not honour request.ids() still shows only those rows
       found = IdSetFilter.narrow((ListingData<Object>) listing, ids, idField(orchestrator));
     }
+    if (found instanceof ListingData<?> listing) {
+      // as Listing.handleAction does for a plain listing: the groups and the band of a hand-written
+      // search that did not compute them itself
+      var rowClass = orchestrator.rowClass();
+      var data = ((ListingData<Object>) listing).withSynthesizedGroups(rowClass);
+      if (orchestrator.behaviourSource() instanceof io.mateu.uidl.interfaces.Listing<?> declaring) {
+        data = io.mateu.uidl.interfaces.GroupActions.applyVisibility(declaring, data, httpRequest);
+      }
+      found = data.withSynthesizedSummary(rowClass);
+    }
     return new Data(Map.of("crud", found));
   }
 

@@ -3075,6 +3075,44 @@ class WireConformanceTest {
     }
   }
 
+  /** What a listing says over its rows is said when it is navigable too: subtitle and banner. */
+  @UI("/conformance/listing-navigable-header")
+  @Title("Books")
+  public static class NavigableBooksWithHeader extends NavigableBooks
+      implements io.mateu.uidl.interfaces.SubtitleSupplier,
+          io.mateu.uidl.interfaces.BannerSupplier {
+    @Override
+    public String subtitle() {
+      return "Two on loan";
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.PageBanner> banners() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.PageBanner(
+              io.mateu.uidl.data.BannerTheme.INFO, "Stocktaking", "On Friday"));
+    }
+  }
+
+  /** A charge with a button of its own. */
+  public record Charge(String id, String concept, io.mateu.uidl.data.ColumnAction move) {}
+
+  /** A form whose own list has a button per row: it runs the form's method with the row. */
+  @UI("/conformance/form-grid-row-action")
+  @Title("Account")
+  public static class AccountForm {
+    @io.mateu.uidl.annotations.ReadOnly
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.grid)
+    java.util.List<Charge> charges =
+        java.util.List.of(
+            new Charge("1", "Bar", new io.mateu.uidl.data.ColumnAction("move", "Move")));
+
+    @io.mateu.uidl.annotations.Action
+    public io.mateu.uidl.data.Message move(Charge charge) {
+      return new io.mateu.uidl.data.Message("moved " + charge.concept());
+    }
+  }
+
   /** A sale: grouped by region, totals over amount and a count over invoice. */
   public static class Sale implements io.mateu.uidl.interfaces.Identifiable {
     public String id;
@@ -3794,6 +3832,8 @@ class WireConformanceTest {
           "crud",
           "listing-filters",
           "listing-navigable",
+          "listing-navigable-header",
+          "form-grid-row-action",
           "crud-grouped",
           "listing-columns",
           "peer-nav",
@@ -4041,6 +4081,8 @@ class WireConformanceTest {
             InPlaceProductsCrud.class,
             FilteredBooks.class,
             NavigableBooks.class,
+            NavigableBooksWithHeader.class,
+            AccountForm.class,
             SalesCrud.class,
             MeasurementsListing.class,
             PeerNavPage.class,
@@ -4347,6 +4389,7 @@ class WireConformanceTest {
           "crud", ProductsCrud.class,
           "crud-grouped", SalesCrud.class,
           "listing-navigable", NavigableBooks.class,
+          "listing-navigable-header", NavigableBooksWithHeader.class,
           "crud-hidden-in", EmployeesCrud.class,
           "bulk-actions", BulkProductsCrud.class);
 

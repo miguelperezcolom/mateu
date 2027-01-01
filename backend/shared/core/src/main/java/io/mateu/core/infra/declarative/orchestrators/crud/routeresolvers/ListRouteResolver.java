@@ -164,18 +164,35 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                         httpRequest));
     String title;
     httpRequest.setAttribute("windowTitle", title = orchestrator.title());
+    // what a plain listing's page says over its rows, the crud's list says too. The title goes up
+    // with them (a subtitle reads under its title); an island's host draws its header itself.
+    var island =
+        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
+            .isHideTitleRequest(httpRequest);
+    var declaring = orchestrator.behaviourSource();
+    var subtitle =
+        island
+            ? null
+            : io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageSubtitle(
+                declaring);
+    var banners =
+        island
+            ? List.<PageBanner>of()
+            : io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageBanners(
+                declaring, httpRequest);
+    var titleOnPage =
+        (subtitle != null && !subtitle.isBlank()) || (banners != null && !banners.isEmpty());
     return PageView.builder()
+        .title(titleOnPage ? title : null)
+        .subtitle(subtitle)
+        .banners(banners == null ? List.of() : banners)
         .style(orchestrator.getStyleForList(columns))
         .content(
             List.of(
                 Listing.builder()
                     .listingType(ListingType.table)
                     // a @Subresource island: the host draws the title (or leaves it out)
-                    .title(
-                        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
-                                .isHideTitleRequest(httpRequest)
-                            ? null
-                            : title)
+                    .title(island || titleOnPage ? null : title)
                     .toolbar(toolbar)
                     .searchable(orchestrator.searchable())
                     // @Compact on the crud: dense rows (Vaadin's compact theme, Redwood's grid)

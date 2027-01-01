@@ -1,0 +1,149 @@
+{
+  "commands" : [ {
+    "data" : "Account",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "action-on-row-*"
+      }, {
+        "id" : "move"
+      }, {
+        "id" : "charges_create",
+        "validationRequired" : true
+      }, {
+        "id" : "charges_create-and-stay",
+        "validationRequired" : true
+      }, {
+        "id" : "charges_add"
+      }, {
+        "id" : "charges_select"
+      }, {
+        "id" : "charges_selected"
+      }, {
+        "id" : "charges_prev"
+      }, {
+        "id" : "charges_next"
+      }, {
+        "id" : "charges_save",
+        "validationRequired" : true
+      }, {
+        "id" : "charges_remove"
+      }, {
+        "id" : "charges_move-up"
+      }, {
+        "id" : "charges_move-down"
+      }, {
+        "id" : "charges_cancel"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "cssClasses" : "mateu-section",
+          "metadata" : {
+            "content" : {
+              "children" : [ {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "columns" : [ {
+                          "metadata" : {
+                            "autoWidth" : true,
+                            "dataType" : "string",
+                            "label" : "Id",
+                            "stereotype" : "regular",
+                            "type" : "GridColumn"
+                          },
+                          "type" : "ClientSide"
+                        }, {
+                          "metadata" : {
+                            "autoWidth" : true,
+                            "dataType" : "string",
+                            "label" : "Concept",
+                            "stereotype" : "regular",
+                            "type" : "GridColumn"
+                          },
+                          "type" : "ClientSide"
+                        }, {
+                          "metadata" : {
+                            "autoWidth" : true,
+                            "dataType" : "action",
+                            "label" : "Move",
+                            "stereotype" : "regular",
+                            "type" : "GridColumn"
+                          },
+                          "type" : "ClientSide"
+                        } ],
+                        "dataType" : "array",
+                        "fieldId" : "charges",
+                        "formColumns" : 1,
+                        "formPosition" : "right",
+                        "itemIdPath" : "_rowNumber",
+                        "label" : "Charges",
+                        "minHeightWhenDetailVisible" : "16rem",
+                        "optionsColumns" : 1,
+                        "readOnly" : true,
+                        "stereotype" : "grid",
+                        "style" : "min-width: 10rem; width: 100%;",
+                        "type" : "FormField"
+                      },
+                      "style" : "min-width: 10rem; width: 100%;",
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "autoResponsive" : true,
+                    "expandColumns" : true,
+                    "maxColumns" : 1,
+                    "type" : "FormLayout"
+                  },
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "style" : "width: 100%;",
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "Div"
+              },
+              "style" : "flex: 1; min-width: 0; width:100%;",
+              "type" : "ClientSide"
+            },
+            "type" : "Card",
+            "variants" : [ "outlined" ]
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Account form",
+          "pageType" : "form",
+          "title" : "Account",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "charges" : [ {
+        "concept" : "Bar",
+        "move" : {
+          "label" : "Move",
+          "methodNameInCrud" : "move"
+        }
+      } ]
+    }
+  } ],
+  "wireVersion" : "3.0"
+}
