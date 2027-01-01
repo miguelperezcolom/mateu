@@ -401,6 +401,8 @@ export class MateuPage extends LitElement {
         const cards = this._sectionCards()
         // zone columns / side-by-side sections are never indexed (sectionIndex.ts)
         const entries = indexableSections(cards)
+            // a section whose fields the rules hid is not on the page (hiddenSection.ts)
+            .filter(el => el.style.display !== 'none')
             .map(el => ({ title: this._sectionTitle(el), el }))
             .filter((e): e is { title: string, el: HTMLElement } => !!e.title)
 

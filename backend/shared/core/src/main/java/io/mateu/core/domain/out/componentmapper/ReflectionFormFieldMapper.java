@@ -117,6 +117,7 @@ public class ReflectionFormFieldMapper {
       // A Callable of a Component / an adapted type / an orchestrator keeps its island treatment.
       if (value == null || isBasic(value.getClass())) {
         return CustomField.builder()
+            .id(ruledId(prefix, field))
             .label(getLabel(field))
             .content(
                 new io.mateu.uidl.data.Text(
@@ -153,6 +154,7 @@ public class ReflectionFormFieldMapper {
       if (value != null) {
         var bridge = new io.mateu.core.infra.adapters.AdaptedComponentTree(value, fieldAdapter);
         return CustomField.builder()
+            .id(ruledId(prefix, field))
             .label(getLabel(field))
             .content(bridge)
             .colspan(getColspan(field, instance, httpRequest))
@@ -165,6 +167,7 @@ public class ReflectionFormFieldMapper {
       // A Component is not data: when the view is rebuilt from the client's state the field is
       // null. Draw an empty field instead of failing.
       return CustomField.builder()
+          .id(ruledId(prefix, field))
           .label(getLabel(field))
           .content(component != null ? LoadAnnotations.part(prefix, field, component) : new Div(""))
           .colspan(getColspan(field, instance, httpRequest))
@@ -327,5 +330,15 @@ public class ReflectionFormFieldMapper {
                 readOnly,
                 maxColumns,
                 level));
+  }
+
+  /**
+   * The id of a component holder: the field's name when a rule of the view can hide it
+   * ({@code @Hidden("…")}), which is what the rule says. Without one no rule names it and it has
+   * none.
+   */
+  private static String ruledId(String prefix, Field field) {
+    var hidden = MetaAnnotations.find(field, io.mateu.uidl.annotations.Hidden.class);
+    return hidden == null || hidden.value().isEmpty() ? null : prefix + field.getName();
   }
 }

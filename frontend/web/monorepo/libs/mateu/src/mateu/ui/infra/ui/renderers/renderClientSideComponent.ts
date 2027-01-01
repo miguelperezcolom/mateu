@@ -118,6 +118,7 @@ import { renderLedger } from "@infra/ui/renderers/ledgerRenderer.ts";
 import { renderPaymentPicker } from "@infra/ui/renderers/paymentPickerRenderer.ts";
 import { renderProcessMonitor } from "@infra/ui/renderers/processMonitorRenderer.ts";
 import { renderNotFound } from "@infra/ui/renderers/notFoundRenderer.ts";
+import { isSectionEmptied } from "@infra/ui/hiddenSection.ts";
 import { ruleRequires } from "@infra/ui/ruleRequired.ts";
 export const updateStyle = (component: ClientSideComponent, data: ComponentData): string => {
     let style = component.style
@@ -131,6 +132,9 @@ export const updateStyle = (component: ClientSideComponent, data: ComponentData)
         if (data[component.id + '.hidden'] == true) {
             style += 'display: none;'
         }
+    }
+    if (isSectionEmptied(component, data)) {
+        style = (style ? style.replace(/;?\s*$/, ';') : '') + 'display: none;'
     }
     return style
 }

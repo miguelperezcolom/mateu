@@ -1,7 +1,7 @@
 import { LitElement, html, type TemplateResult } from 'lit';
 import { ComponentRenderer } from '@infra/ui/renderers/ComponentRenderer'
 import { BasicComponentRenderer } from '@infra/ui/renderers/BasicComponentRenderer'
-import { updateMedata } from '@infra/ui/renderers/renderClientSideComponent'
+import { resolvedComponent } from '@infra/ui/renderers/renderClientSideComponent'
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent"
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType.ts"
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts"
@@ -98,10 +98,9 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
         const type = component?.metadata?.type as ComponentMetadataType | undefined
         const widget = type ? VAADIN_WIDGETS[type] : undefined
         if (widget && component) {
-            // The client-side rules' attributes (<id>.disabled in the data: @Disabled,
-            // @DisabledUnless, a rule disabling a button) — the core renderer applies them; these
-            // Vaadin widgets bypassed it, so what the server disabled stayed enabled.
-            const resolved = { ...component, metadata: updateMedata(component, data) } as ClientSideComponent
+            // What the client-side rules say of it (<id>.disabled, <id>.hidden, a section whose
+            // fields are all hidden): the core renderer applies it, and these widgets bypass it.
+            const resolved = resolvedComponent(component, data)
             return widget(container, resolved, baseUrl, state, data, appState, appData, labelAlreadyRendered)
         }
         return super.renderClientSideComponent(container, component, baseUrl, state, data, appState, appData, labelAlreadyRendered)
