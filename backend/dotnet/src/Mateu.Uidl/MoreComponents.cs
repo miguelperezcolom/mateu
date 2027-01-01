@@ -188,25 +188,54 @@ public sealed record NotFound : ComponentBase
     public string? BackLabel { get; init; }
 }
 
-/// <summary>One message of a <see cref="MessageList"/>.</summary>
+/// <summary>One message of a <see cref="MessageList"/>; its text is Markdown.</summary>
 public sealed record MessageListItem(string? Text, string? UserName)
 {
     public string? Time { get; init; }
     public string? UserImg { get; init; }
     public string? UserAbbr { get; init; }
     public int? UserColorIndex { get; init; }
+    /// <summary>Tells a message from the rest when the list is drawn again.</summary>
+    public string? Id { get; init; }
+    /// <summary>On the side of whoever is reading.</summary>
+    public bool Mine { get; init; }
+    /// <summary>What it holds under its text: a chart, a form, a permission to give.</summary>
+    public IReadOnlyList<IComponent> Content { get; init; } = [];
+    /// <summary>What can be done with it: small buttons below it.</summary>
+    public IReadOnlyList<IComponent> Actions { get; init; } = [];
+    /// <summary>It is still being written: its text takes the page's values (<c>${state.answer}</c>).</summary>
+    public bool Writing { get; init; }
 }
 
-/// <summary>A list of chat messages (id defaults to "messageList", as in Java). (C# analogue of
-/// io.mateu.uidl.data.MessageList.)</summary>
+/// <summary>A conversation (id defaults to "messageList", as in Java). With an <see cref="Input"/> it is a
+/// whole conversation panel: it takes the height left on the page, the messages scroll inside it and the box
+/// is always at the bottom. (C# analogue of io.mateu.uidl.data.MessageList.)</summary>
 public sealed record MessageList : ComponentBase
 {
     public IReadOnlyList<MessageListItem> Items { get; init; } = [];
+    public MessageInput? Input { get; init; }
+    /// <summary>What it says before the first message.</summary>
+    public string? EmptyText { get; init; }
 }
 
-/// <summary>A message box: sending runs <see cref="ActionId"/> (id defaults to "messageInput").
-/// (C# analogue of io.mateu.uidl.data.MessageInput.)</summary>
-public sealed record MessageInput(string? ActionId) : ComponentBase;
+/// <summary>Where a message is written: sending runs <see cref="ActionId"/> with the text as the
+/// <c>message</c> parameter (id defaults to "messageInput"). (C# analogue of
+/// io.mateu.uidl.data.MessageInput.)</summary>
+public sealed record MessageInput(string? ActionId) : ComponentBase
+{
+    public string? Placeholder { get; init; }
+    /// <summary>Files can be picked, dropped or pasted; they travel as the <c>files</c> parameter.</summary>
+    public bool Attachments { get; init; }
+    /// <summary>An answer is being written: Stop takes the place of Send.</summary>
+    public bool Busy { get; init; }
+    public string? StopActionId { get; init; }
+}
+
+/// <summary>What an action answers to set the page's STATE from an object — typically
+/// <c>new State(this)</c> after changing the view's fields — without drawing the page again (Java's
+/// io.mateu.uidl.data.State). Yielded by an action returning <c>IAsyncEnumerable&lt;object&gt;</c>, which
+/// streams as Java's Flux.</summary>
+public sealed record State(object Source);
 
 /// <summary>A virtualised list of components; <see cref="TotalElements"/> defaults to the count of
 /// <see cref="Content"/>. (C# analogue of io.mateu.uidl.data.VirtualList over a Page.)</summary>

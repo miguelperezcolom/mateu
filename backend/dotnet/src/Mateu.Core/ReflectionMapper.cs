@@ -212,6 +212,16 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     /// <summary>The class's [AutoSave] (directly or through a composed attribute), else null.</summary>
     internal static AutoSaveAttribute? AutoSaveOf(Type type) => type.Find<AutoSaveAttribute>();
 
+    /// <summary>A list of plain values or of the application's own objects.</summary>
+    private static bool IsDataList(Type type)
+    {
+        if (!type.IsGenericType || !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
+            || type.GetGenericArguments() is not [var item]) return false;
+        return item == typeof(string) || item.IsPrimitive
+            || (item.IsClass && item != typeof(object) && !typeof(IComponent).IsAssignableFrom(item)
+                && item.Assembly != typeof(IComponent).Assembly);
+    }
+
     /// <summary>The AutoSave trigger on the wire: <c>{type: "AutoSave", actionId, debounceMillis}</c>
     /// (mirrors Java's AutoSaveTriggerDto; debounceMillis always travels — 0 means no debounce).</summary>
     internal static object AutoSaveTrigger(string actionId, int debounceMillis) =>
@@ -499,8 +509,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             {
                 if (!p.CanRead || !p.CanWrite || !ReadableValues.MayRead(p)) continue;
                 var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
-                if (t != typeof(string) && !t.IsPrimitive && !t.IsEnum && t != typeof(decimal)) continue;
-                initialData[Naming.CamelCase(p.Name)] = p.GetValue(instance);
+                // plain values, and a list of the application's own data (what a conversation said)
+                if (IsDataList(t))
+                    initialData[Naming.CamelCase(p.Name)] = ReadableValues.OfForm(p.GetValue(instance), p.PropertyType);
+                else if (t == typeof(string) || t.IsPrimitive || t.IsEnum || t == typeof(decimal))
+                    initialData[Naming.CamelCase(p.Name)] = p.GetValue(instance);
             }
         }
         else if (tree is null)

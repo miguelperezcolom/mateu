@@ -2533,6 +2533,29 @@ public class BulkBarBooks : IListing<Book>
     public Message Archive(List<Book> selection) => Message.Success($"{selection.Count} archived");
 }
 
+/// <summary>A conversation: whose each message is, what it holds, and the box to write the next one.</summary>
+[UI("conformance/conversation"), Title("Conversation")]
+public class ConversationPage
+{
+    public IComponent Talk { get; set; } = new MessageList
+    {
+        Id = "talk", EmptyText = "Ask me",
+        Items =
+        [
+            new MessageListItem("Plan my week", "You")
+            {
+                Id = "q1", Mine = true, Actions = [new Button("Edit", "edit") { Id = "edit" }],
+            },
+            new MessageListItem("${state.answer}", "Assistant") { Content = [new Text("A chart")], Writing = true },
+        ],
+        Input = new MessageInput("send") { Placeholder = "Ask", Attachments = true, Busy = true, StopActionId = "stop" },
+    };
+
+    [Action] public Message Send() => new("ok");
+    [Action] public Message Stop() => new("ok");
+    [Action] public Message Edit() => new("ok");
+}
+
 /// <summary>Code as it is written, and the difference between two versions of it.</summary>
 [UI("conformance/code"), Title("Code")]
 public class CodePage
