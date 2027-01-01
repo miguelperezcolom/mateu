@@ -70,6 +70,9 @@ public class PageListingBuilder {
             .bulkBar(
                 instance instanceof io.mateu.uidl.interfaces.Listing<?> listing
                     && listing.bulkBar())
+            .infiniteScrolling(
+                instance instanceof io.mateu.uidl.interfaces.Listing<?> scrolled
+                    && scrolled.infiniteScrolling())
             .groupBy(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(
                         getRowClass(instance), httpRequest)

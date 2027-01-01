@@ -38,6 +38,10 @@ export const userInputCount = (): number => inputs
 /** Remembers the user's last click/key (capture phase, so no component can hide it). */
 export function installActionOriginTracker(doc: Document = document): void {
     if (installed) return
+    // scrolling through rows that load as one goes asks for page after page: the person's doing too
+    for (const gesture of ['wheel', 'touchmove']) {
+        doc.addEventListener(gesture, e => { if (e.isTrusted) inputs++ }, { capture: true, passive: true })
+    }
     installed = true
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
     doc.addEventListener('click', (e) => { if (e.isTrusted) inputs++; lastInput = { kind: 'pointer', at: now() } }, true)

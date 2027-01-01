@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import './mateu-table-crud'
 import type { MateuTableCrud } from './mateu-table-crud'
 import { componentRenderer, ComponentRenderer } from './renderers/ComponentRenderer'
@@ -32,6 +32,30 @@ const mount = async (over: Record<string, unknown>) => {
     const boxes = () => [...((el.shadowRoot ?? el) as ParentNode).querySelectorAll<HTMLInputElement>('.crud-row-picker')]
     return { el, seen, boxes }
 }
+
+describe('rows that load as one scrolls', () => {
+    let seen: ((entries: { isIntersecting: boolean }[]) => void) | undefined
+    beforeAll(() => {
+        vi.stubGlobal('IntersectionObserver', class { constructor(cb: never) { seen = cb } observe() {} disconnect() {} })
+    })
+    afterAll(() => { vi.unstubAllGlobals() })
+
+    it('asks for the next page once, keeps what is checked, and stops at the last row', async () => {
+        const { el, boxes } = await mount({ gridLayout: 'list', rowsSelectionEnabled: true, infiniteScrolling: true, pageSize: 2 })
+        expect((el.shadowRoot ?? el).querySelector('.crud-more')).toBeNull()
+        el.data = { crud: { page: { pageNumber: 0, pageSize: 2, totalElements: 3, content: ROWS } } }
+        await el.updateComplete
+        boxes()[0].click()
+        const asked: any[] = []
+        el.addEventListener('action-requested', (e: Event) => asked.push((e as CustomEvent).detail))
+        seen!([{ isIntersecting: false }])
+        expect(asked).toHaveLength(0)
+        seen!([{ isIntersecting: true }])
+        seen!([{ isIntersecting: true }])
+        expect(asked.map(a => [a.actionId, a.parameters._searchState.page, a.parameters._searchState.size])).toEqual([['search', 1, 2]])
+        expect(el.state.crud_selected_items).toEqual([ROWS[0]])
+    })
+})
 
 describe('the boxes of a list and of cards', () => {
     for (const gridLayout of ['list', 'cards']) {

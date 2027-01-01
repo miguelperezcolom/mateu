@@ -57,6 +57,8 @@ public record SearchRequest(
 |---|---|
 | `search(request, httpRequest)` | **Required.** Return a page of rows matching the search criteria |
 | `selectionEnabled()` | Return `true` to enable row checkbox selection, in every layout (beside each row in `list` and `cards`). Not needed with a `@ListToolbarButton` that works on selected rows: the boxes come with it |
+| `infiniteScrolling()` | Return `true` to bring the next page when the user reaches the end of the rows, with no pager: a mailbox, a feed. In `list` and `cards` on the Vaadin, Primer, UI5 and SLDS renderers; in `table`, on Vaadin. `search()` is asked page by page all the same, so answer the page's rows **and the total** |
+| `bulkBar()` | Return `true` to show the actions on selected rows in a bar over the rows while some are selected, instead of disabled in the toolbar |
 | `rowClass()` | Returns the `Row` class; auto-inferred via generics, rarely overridden |
 | `gridLayout()` | The layout this listing renders in. Defaults to `GridLayout.auto`, which is a plain **table** at any width. Override to ask for `GridLayout.list`, `.cards`, `.masterDetail`, or `.tree` (hierarchical rows with a self-referential `children` list) |
 

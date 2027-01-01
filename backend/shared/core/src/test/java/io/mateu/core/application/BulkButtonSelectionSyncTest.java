@@ -44,6 +44,16 @@ class BulkButtonSelectionSyncTest {
   @UI("/opens")
   public static class Opens extends Plain implements Navigable<Row, String> {
     @Override
+    public boolean bulkBar() {
+      return true;
+    }
+
+    @Override
+    public boolean infiniteScrolling() {
+      return true;
+    }
+
+    @Override
     public Row view(String id, HttpRequest httpRequest) {
       return new Row(id, "Ann");
     }
@@ -91,6 +101,15 @@ class BulkButtonSelectionSyncTest {
     assertThat(answerOf(None.class, "/none"))
         .contains("rowsSelectionEnabled=false")
         .doesNotContain("rowsSelectionEnabled=true");
+  }
+
+  /** What the listing class says of itself is said too once its rows open. */
+  @Test
+  void aListingWhoseRowsOpenKeepsItsBulkBarAndItsScrolling() {
+    assertThat(answerOf(Opens.class, "/opens"))
+        .contains("bulkBar=true")
+        .contains("infiniteScrolling=true");
+    assertThat(answerOf(Plain.class, "/plain")).contains("infiniteScrolling=false");
   }
 
   @Test

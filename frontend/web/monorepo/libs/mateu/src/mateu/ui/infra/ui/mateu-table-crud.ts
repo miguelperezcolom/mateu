@@ -74,6 +74,7 @@ import { sharesThePageWithAnotherListing } from '@infra/ui/listingUrlScope.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 import { renderComponent } from '@infra/ui/renderers/renderComponent.ts'
 import { live } from 'lit/directives/live.js'
+import { ref } from 'lit/directives/ref.js'
 import { keyed } from 'lit/directives/keyed.js'
 import { collectionKeyOf, hasRestore, PageLoader, registerPageLoader, rememberOpening, takeRestore } from '@infra/ui/collectionMemory.ts'
 import { fetchedPageOf, focusOpenedRow, ListingSnapshot, rememberedPageOf, rowOfRoute, scrollerOf } from '@infra/ui/collectionOpening.ts'
@@ -740,6 +741,7 @@ export class MateuTableCrud extends LitElement {
         this.removeEventListener('grid-layout-snapshot', this.gridLayoutSnapshotListener)
         this.removeEventListener('grid-layout-apply', this.gridLayoutApplyListener)
         clearTimeout(this.loadingTimer)
+        this._moreObserver?.disconnect()
         window.removeEventListener('resize', this.windowResizeListener)
         this.resizeObserver?.disconnect()
         this.removeEventListener(SELECTION_CHANGED_EVENT, this.selectionChangedListener)
@@ -921,7 +923,8 @@ export class MateuTableCrud extends LitElement {
         })
 
         const page = this.state.page as number | undefined
-        if (page && page > 0) values.page = String(page)
+        // (rows that load as one scrolls are read from the first: there is no page to come back to)
+        if (page && page > 0 && !metadata.infiniteScrolling) values.page = String(page)
 
         // the size only when it is not the listing's default: a link at the default stays clean
         const size = pageSizeUrlParam(this.state.size, metadata.pageSize)
@@ -1099,7 +1102,9 @@ export class MateuTableCrud extends LitElement {
 
     handleSearchRequested = (callback: (() => void) | undefined) => {
         const metadata = (this.component as ClientSideComponent).metadata as Crud
-        this.state = { ...this.state, size: this._pageSizeOf(metadata), crud_selected_items: [] }
+        this.state = { ...this.state, size: this._pageSizeOf(metadata),
+            // more rows under the ones on screen: those keep their boxes checked
+            ...(metadata.infiniteScrolling && Number(this.state.page) > 0 ? {} : { crud_selected_items: [] }) }
         // the selection was just reset: selection-gated toolbar buttons (here and in the page header)
         this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
         this._syncStateToUrl(metadata)
@@ -1265,6 +1270,33 @@ export class MateuTableCrud extends LitElement {
         const {params, callback} = e.detail
         this.state = { ...this.state, size: params.pageSize, page: params.page }
         this.handleSearchRequested(callback)
+    }
+
+    private _moreObserver: IntersectionObserver | undefined
+    private _moreAsked = false
+
+    /** The next page of a list or of cards that loads as one scrolls (a table asks for it itself). */
+    private askForMoreRows = () => {
+        const page = (this.data?.[this.id] as { page?: { content?: unknown[], totalElements?: number } } | undefined)?.page
+        const loaded = page?.content?.length ?? 0
+        const pageSize = this.currentPageSize()
+        if (this._moreAsked || !(pageSize > 0) || loaded === 0 || loaded >= (page?.totalElements ?? 0)) return
+        this._moreAsked = true
+        this.fetchMoreElements(new CustomEvent('fetch-more-elements', { detail: {
+            params: { page: Math.floor(loaded / pageSize), pageSize },
+            callback: () => { this._moreAsked = false },
+        } }))
+    }
+
+    /** The end of the rows comes into view: watched anew after each page, for a window taller than one. */
+    private watchEndOfRows = (end: Element | undefined) => {
+        this._moreObserver?.disconnect()
+        this._moreAsked = false
+        if (!end || typeof IntersectionObserver === 'undefined') return
+        this._moreObserver = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) this.askForMoreRows()
+        })
+        this._moreObserver.observe(end)
     }
 
     directionChanged = (e: CustomEvent) => {
@@ -2155,7 +2187,7 @@ export class MateuTableCrud extends LitElement {
             }
 
             return html`
-                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--lumo-space-m); padding: var(--lumo-space-s) 0;">
+                <div style="flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--lumo-space-m); padding: var(--lumo-space-s) 0;">
                     ${rows.length === 0 ? html`<div style="grid-column: 1 / -1;">${emptyBlock()}</div>` : nothing}
                     ${rows.map(item => withPicker(item, titleCol ? rowCellText(item, titleCol) : '', html`
                         <div role="button" tabindex="0" class="crud-card"
@@ -2364,7 +2396,7 @@ export class MateuTableCrud extends LitElement {
             </div>
         ` : html`
             ${metadata.infiniteScrolling ? html`
-                <div>${chromeTextf('itemsFound', { count: this.data[this.id]?.page?.totalElements ?? 0 })}</div>
+                <div style="flex: none;">${chromeTextf('itemsFound', { count: this.data[this.id]?.page?.totalElements ?? 0 })}</div>
             ` : nothing}
             ${!rendererOwnsLayouts && gridLayout === 'list' ? renderTwoLineList()
             : !rendererOwnsLayouts && gridLayout === 'cards' ? (metadata.contentHeight ? html`
@@ -2377,6 +2409,11 @@ export class MateuTableCrud extends LitElement {
             : componentRenderer.get()?.renderTableComponent(this, this.awaitingFirstSearch
                 ? { ...component, metadata: { ...(component.metadata as object), emptyStateMessage: chromeText('searchToStart') } } as unknown as ClientSideComponent
                 : component, this.baseUrl, this.state, this.data, this.appState, this.appData)}
+            ${metadata.infiniteScrolling && !rendererOwnsLayouts && (gridLayout === 'list' || gridLayout === 'cards')
+                && rows.length > 0 && rows.length < (listing?.page?.totalElements ?? 0) ? keyed(rows.length, html`
+                <div class="crud-more" ${ref(this.watchEndOfRows)}>
+                    <button type="button" class="crud-btn" @click="${this.askForMoreRows}">${chromeText('showMore')}</button>
+                </div>`) : nothing}
             <slot></slot>
         `
 
@@ -2647,7 +2684,8 @@ export class MateuTableCrud extends LitElement {
         .crud-btn.danger:hover { background: var(--lumo-error-color-10pct, rgba(192,57,43,.1)); }
         .crud-btn.danger.primary { background: var(--lumo-error-color, #c0392b); color: #fff; border-color: transparent; }
 
-        .m-listbox { display: flex; flex-direction: column; }
+        /* as tall as its rows: the area around it scrolls. Shrunk to it, the rows ran over what follows */
+        .m-listbox { display: flex; flex-direction: column; flex: none; }
         /* a row that opens something looks like one: its own edge, and an answer to the pointer */
         .m-item { padding: .625rem .75rem; border-block-end: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); }
         .m-item:hover:not([disabled]):not([selected]) { background: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
@@ -2670,6 +2708,7 @@ export class MateuTableCrud extends LitElement {
             box-shadow: inset 3px 0 0 var(--lumo-primary-color, #1676f3);
             background: var(--lumo-primary-color-5pct, rgba(26,115,232,.06));
         }
+        .crud-more { flex: none; display: flex; justify-content: center; padding: .75rem; }
         .crud-pick-row { display: flex; align-items: flex-start; gap: .25rem; min-width: 0; }
         .crud-pick-row > :last-child { flex: 1; min-width: 0; }
         .crud-row-picker { width: 1.125rem; height: 1.125rem; margin: .85rem .25rem 0; flex: none; accent-color: var(--lumo-primary-color, #1676f3); cursor: pointer; }

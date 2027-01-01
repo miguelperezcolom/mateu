@@ -229,6 +229,16 @@ public class CapabilityCrud extends Crud<Object, Object, Object, Object, Object,
     return target.selectionEnabled() || super.selectionEnabled();
   }
 
+  @Override
+  public boolean bulkBar() {
+    return target.bulkBar();
+  }
+
+  @Override
+  public boolean infiniteScrolling() {
+    return target.infiniteScrolling();
+  }
+
   /** Editable without Navigable = the "editable listing": rows open the editor in a drawer. */
   @Override
   public boolean editInDrawer() {

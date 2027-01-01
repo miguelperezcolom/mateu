@@ -322,7 +322,7 @@ same concepts.
 - `io.mateu.uidl.fluent.Listing`: `bulkBar`, `dragType`, `gridLayouts`, `groupColumns`, `groupDisplay`, `preSearch`, `rowStatusField`, `rowToneWhen`, `summaryPosition`
 - `io.mateu.uidl.interfaces.Actionable`: `presentation`
 - `io.mateu.uidl.interfaces.HttpRequest`: `actionOrigin`, `getRemoteAddress`
-- `io.mateu.uidl.interfaces.Listing`: `bulkBar`, `gridLayouts`
+- `io.mateu.uidl.interfaces.Listing`: `bulkBar`, `gridLayouts`, `infiniteScrolling`
 - `io.mateu.uidl.interfaces.NotificationsSupplier`: `dismissNotifications`, `notificationDetail`, `onNotificationAction`
 
 **Internal members** of otherwise stable types (`@Internal`: framework plumbing, outside the promise — do not call or override them):

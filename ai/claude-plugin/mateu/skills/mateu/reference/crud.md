@@ -155,6 +155,8 @@ by default (`gridLayout()` = `auto` = table); override it for `cards`, `list`, `
 - A record that does not exist (`view`, or a page's loading): throw `NoSuchElementException("Booking X not found")`
   and Mateu shows a not-found page with that text. Any other exception is an error with a reference.
 - `@SplitCrud` on a CRUD or on a `Navigable` listing: list on the left, record on the right.
+- `infiniteScrolling()` → `true`: no pager, the next page comes when the end of the rows is reached (mailbox, feed).
+  `bulkBar()` → `true`: bulk actions in a bar over the rows. `gridLayout()` → `GridLayout.list` for one-line-plus-detail rows.
 - `SearchRequest` carries `searchText/filters/criteria/pageable` — the signature never changes.
 - `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on any listing,
   in any layout: the method takes `List<Row>` and the row boxes appear by themselves.
