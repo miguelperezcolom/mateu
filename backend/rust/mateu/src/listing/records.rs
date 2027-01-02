@@ -192,19 +192,19 @@ impl<'a> Served<'a> {
         let creating = form.id.is_none();
         // Who asks may store it: a repeat has the first answer, and not that the record is already there.
         self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
-        // The version of an Editable's editor: what the browser posts only says whether the user saw the latest. The
-        // application is handed the stored one, and moves it itself. (A Crud compares in its own `save`.)
-        let version = match (facets.crud, facets.editable, &form.id) {
-            (None, Some(edit), Some(_)) => edit.record().fields.iter().find(|f| f.version).map(|f| f.id),
+        // The version: what the browser posts only says whether the user saw the latest. The record is saved from the
+        // stored one. A `Crud` moves it forward here; an `Editable`'s `save` moves it itself.
+        let was = match &form.id {
+            Some(id) => self.find(list, id, true).await?,
+            None => None,
+        };
+        let version = match (&was, facets.crud.is_some() || facets.editable.is_some()) {
+            (Some(was), true) => was.meta().fields.iter().find(|f| f.version).map(|f| f.id),
             _ => None,
         };
         let mut unversioned = posted.clone();
         version.map(|v| unversioned.remove(v));
         let (mut record, unread) = self.on_screen(list, form, &unversioned).await?;
-        let was = match &form.id {
-            Some(id) => self.find(list, id, true).await?,
-            None => None,
-        };
         let opened_as = version.and_then(|v| was.as_ref()?.field_values(&[v]).pop().map(|(_, stored)| (v, stored)));
         if let Some((v, now)) = &opened_as
             && let Some(then) = posted.get(*v).filter(|then| !then.is_null())
@@ -251,6 +251,13 @@ impl<'a> Served<'a> {
             if let Some(field) = record.field_mut(&name) {
                 field.assign(&value);
             }
+        }
+        if facets.crud.is_some()
+            && let Some((v, now)) = &opened_as
+            && let Some(now) = now.as_i64()
+            && let Some(field) = record.field_mut(v)
+        {
+            field.assign(&json!(now + 1));
         }
         let mut next = self.base.clone();
         match (facets.crud, facets.editable, facets.creatable) {
