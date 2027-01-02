@@ -15,14 +15,16 @@ const readColumns = (columns: GridColumnNode[] | undefined): GridColumnNode[] =>
     .map((c) => ({ ...c, metadata: { ...c.metadata, editable: false, ...(c.metadata?.columns ? { columns: readColumns(c.metadata.columns) } : {}) } }))
 
 /** A list a rule disables is shown to be read: no cell, row button or "+" to change it with. */
+interface Picked { value?: unknown, label?: string }
+
 /** The picked options plus the values that are none of them: what was typed (`allowCustomValue`), in the value's order. */
-const customCache = new WeakMap<unknown[], { known: unknown[], items: unknown[] }>()
-export const withCustomValues = (known: any[] | undefined, value: unknown): any[] => {
+const customCache = new WeakMap<unknown[], { known: Picked[], items: Picked[] }>()
+export const withCustomValues = (known: Picked[] | undefined, value: unknown): Picked[] => {
     if (!Array.isArray(value) || value.length === 0) return known ?? []
     const picked = known ?? []
     // the same array for the same value and picks: a new one would be a new selection, and answered as such
     const cached = customCache.get(value)
-    if (cached && cached.known.length === picked.length && cached.known.every((each, i) => each === picked[i])) return cached.items as any[]
+    if (cached && cached.known.length === picked.length && cached.known.every((each, i) => each === picked[i])) return cached.items
     const items = value.map(each => picked.find(option => String(option.value) === String(each)) ?? { value: each, label: String(each) })
     customCache.set(value, { known: picked, items })
     return items

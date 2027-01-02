@@ -182,8 +182,8 @@ export function readOnlyGridLayout(readOnly: boolean | undefined, rowCount: numb
 }
 
 /** @param keepFixed a column with a fixed width keeps it, as in an editable grid: another one takes the leftover. */
-export function fitColumnToWidth<T extends { metadata?: any }>(column: T, rows: unknown[] = [], keepFixed = false): T {
-    const md = column?.metadata
+export function fitColumnToWidth<T extends { metadata?: object }>(column: T, rows: unknown[] = [], keepFixed = false): T {
+    const md = column?.metadata as (Record<string, unknown> & { id: string, label?: string }) | undefined
     if (!md || md.type === 'GridGroupColumn') return column
     const declared = typeof md.width === 'string' && md.width.trim() && md.width.trim() !== 'auto' ? md.width.trim() : null
     const values = (rows ?? []).map(row => (row && typeof row === 'object') ? (row as Record<string, unknown>)[md.id] : undefined)

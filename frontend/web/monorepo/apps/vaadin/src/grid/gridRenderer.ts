@@ -15,6 +15,8 @@ import { isAppCompact } from "@infra/ui/density.ts";
 import type { GridItemModel } from "@vaadin/grid/src/vaadin-grid";
 import type { GridColumn as VaadinGridColumn } from "@vaadin/grid/vaadin-grid-column";
 
+type TreeRow = Record<string, unknown> & { children?: unknown[] }
+
 /** The key a tree's rows are told apart by: with it an answer that brings the rows again keeps the open ones open. */
 const treeRowIdPath = (rows: unknown): string | undefined =>
     Array.isArray(rows) && rows.length > 0 && rows.every(row => row?.id !== undefined && row?.id !== null) ? 'id' : undefined
@@ -106,7 +108,7 @@ export const renderGrid = (
                                 flex-grow="${col?.flexGrow ?? nothing}"
                                 width="${col?.width ?? nothing}"
                                 .column="${mateuColumn.metadata}"
-                                ${columnBodyRenderer((item: any, model: GridItemModel<any>, column: VaadinGridColumn) => html`
+                                ${columnBodyRenderer((item: TreeRow, model: GridItemModel<TreeRow>, column: VaadinGridColumn) => html`
                 <vaadin-grid-tree-toggle .leaf="${!item.children?.length}" .level="${model.level ?? 0}" .expanded="${!!model.expanded}"
                     @expanded-changed="${(e: CustomEvent<{ value: boolean }>) => toggleTreeRow(e, item)}">
                     ${columnRenderer(item, model, column, col, container, baseUrl, state, data, appState, appData)}

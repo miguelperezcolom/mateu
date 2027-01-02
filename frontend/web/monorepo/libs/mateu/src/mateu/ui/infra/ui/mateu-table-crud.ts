@@ -2018,18 +2018,18 @@ export class MateuTableCrud extends LitElement {
         // the rows a bulk button acts on, where they are not a table's: a box beside each row (the
         // table has its own). Not inside it: the row is a button, and a control in another is not read
         const picking = !!metadata.rowsSelectionEnabled
-        const picked = (this.state?.['crud_selected_items'] ?? []) as any[]
-        const rowPicker = (item: any, title: unknown) => html`
+        const picked = (this.state?.['crud_selected_items'] ?? []) as unknown[]
+        const rowPicker = (item: unknown, title: unknown) => html`
             <input type="checkbox" class="crud-row-picker" aria-label="${String(title ?? '')}" .checked="${live(picked.includes(item))}"
                 @click="${(e: MouseEvent) => { this.pickingRange = e.shiftKey }}"
                 @change="${() => {
-                    const now = (this.state?.['crud_selected_items'] ?? []) as any[]
+                    const now = (this.state?.['crud_selected_items'] ?? []) as unknown[]
                     this.state['crud_selected_items'] = pickedWith(rows, now, item, this.pickingRange ? this.pickedLast : undefined)
                     this.pickedLast = item
                     this.state = { ...this.state }
                     this.dispatchEvent(new CustomEvent(SELECTION_CHANGED_EVENT, { bubbles: true, composed: true }))
                 }}">`
-        const withPicker = (item: any, title: unknown, row: TemplateResult) =>
+        const withPicker = (item: unknown, title: unknown, row: TemplateResult) =>
             picking ? html`<div class="crud-pick-row">${rowPicker(item, title)}${row}</div>` : row
 
         const renderTwoLineList = () => {
