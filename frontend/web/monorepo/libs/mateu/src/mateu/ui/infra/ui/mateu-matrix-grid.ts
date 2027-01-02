@@ -5,7 +5,7 @@ import { live } from 'lit/directives/live.js'
 import type MatrixGrid from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import type { MatrixCell, MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import {
-    acceptValue, cellKey, editorOf, emptySelection, isEditableCell, pasteAnchor, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
+    acceptValue, cellKey, drawnNumber, editorOf, emptySelection, isEditableCell, pasteAnchor, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
     selectExtend, selectedCount, selectionActionParameters, selectionBarItems, selectionConfirmationMessage, selectionEntries,
     selectionFromEntries, selectToggle, toneByRules, withEdit,
 } from './matrixModel'
@@ -14,6 +14,7 @@ import { openConfirmDialog } from './confirmDialog'
 import { confirmationDialogTexts } from './confirmationTexts'
 import type Action from '@mateu/shared/apiClients/dtos/componentmetadata/Action'
 import { chromeText, chromeTextf } from './chromeTexts'
+import { uiLocale } from './moneyFormat.ts'
 import {
     browserStorage, cellActionParameters, drawnEdits, editsByLayer, hasWindow, layerEditsKey, layeredGrid, layersOf,
     readLayerChoice, refOfRow, selectionOfRows, selectionOnDrawnRows, toggleLayer, visibleLayers, settledEdits, windowParameters,
@@ -732,7 +733,8 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const ruleTone = cell.disabled ? '' : toneByRules(grid.toneRules, value, refOfRow(this.refs, row.id).rowId, column.id, '')
         const tone = toneOf(ruleTone || cell.tone, column.tone)
         const mark = !cell.disabled && cell.mark && TONES.has(cell.mark) ? `mark-${cell.mark}` : ''
-        const name = cellName(row.label ?? '', column.label ?? column.id, value, cell.tooltip, changed)
+        const drawn = isEditing ? value : drawnNumber(value, editorOf(row, column), uiLocale())
+        const name = cellName(row.label ?? '', column.label ?? column.id, drawn, cell.tooltip, changed)
         if (isEditing) return this.renderEditor(row, rowIndex, columnIndex, name, tone, mark)
         const editable = !cell.disabled && this.canEdit(rowIndex, columnIndex)
         const past = !!(cell.past || column.past)
@@ -748,8 +750,8 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${drawnIcon(cell.icon)}</span>` : nothing
         const content = cell.link && grid.cellActionId && !cell.disabled
             ? html`<button class="link" type="button" tabindex="${this.selecting ? '-1' : nothing}" aria-label="${name}"
-                @click="${() => this.dispatch(grid.cellActionId!, row.id, columnIndex, cell.value ?? '')}">${icon}${value}</button>`
-            : html`${icon}<span class="value">${value}</span>`
+                @click="${() => this.dispatch(grid.cellActionId!, row.id, columnIndex, cell.value ?? '')}">${icon}${drawn}</button>`
+            : html`${icon}<span class="value">${drawn}</span>`
         return html`<td class="${classes}" role="gridcell" data-r="${rowIndex}" data-c="${columnIndex}"
             tabindex="${tabindex}"
             aria-label="${name}"

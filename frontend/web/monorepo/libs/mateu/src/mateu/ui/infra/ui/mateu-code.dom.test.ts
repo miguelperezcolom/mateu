@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import './mateu-code'
 import type { MateuCode } from './mateu-code'
 
@@ -20,7 +20,10 @@ describe('mateu-code', () => {
         const el = await mount({ code: 'if (a) {\n    b = "${state.x}" + "<img src=x onerror=1>"\n}', fileName: 'a.js' })
         expect(lines(el)).toEqual(['if (a) {', '    b = "${state.x}" + "<img src=x onerror=1>"', '}'])
         expect(el.shadowRoot!.querySelector('img')).toBeNull()
-        expect(el.shadowRoot!.querySelector('.hljs-keyword')?.textContent).toBe('if')
+        // the colours are loaded apart: wait for them, not for a time
+        await vi.waitFor(() => expect(el.shadowRoot!.querySelector('.hljs-keyword')?.textContent).toBe('if'), 10_000)
+        expect(lines(el)).toEqual(['if (a) {', '    b = "${state.x}" + "<img src=x onerror=1>"', '}'])
+        expect(el.shadowRoot!.querySelector('img')).toBeNull()
     })
 
     it('a language nobody knows is shown without colours', async () => {

@@ -134,6 +134,18 @@ export type MatrixEdits = Record<string, Record<string, string>>
 const INTEGER = /^-?\d+$/
 const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 
+/**
+ * How a cell edited as a number is drawn: with the marks of the reader's language from ten thousand on (a year stays
+ * a year) and the decimals it came with. Only for the eye: what is edited, saved or compared is the value itself.
+ */
+export const drawnNumber = (value: string, editor: MatrixEditor | null | undefined, locale?: string): string => {
+    if ((editor?.type !== 'integer' && editor?.type !== 'number') || !/^-?[1-9]\d{4,14}(\.\d{1,6})?$/.test(value)) return value
+    const decimals = value.split('.')[1]?.length ?? 0
+    try {
+        return new Intl.NumberFormat(locale || undefined, { useGrouping: true, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Number(value))
+    } catch { return value }
+}
+
 /** `12,5` is 12.5. Exactly three digits after the comma may be thousands: not guessed. */
 const DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
 
