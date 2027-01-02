@@ -35,13 +35,13 @@ import { routedTabKey, shows } from "../routedTabs.js";
 import { HOST_SAVE_MARKER, isLazyTab, LEVEL_MARKER, participatesInHostSave } from "../recordEditing.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json, codeMembers } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
-import { Button, Component, HorizontalLayout } from "../../uidl/components.js";
+import { Button, Component, HorizontalLayout, Text } from "../../uidl/components.js";
 import { supplier } from "../../uidl/suppliers.js";
 import type { PageBanner } from "../../uidl/messages.js";
 import { classMarker, metaOf } from "../../uidl/meta.js";
 import { camelCase, humanize, humanizeConstant } from "../naming.js";
 import {
-  enumMembers,
+  enumLabel, enumMembers,
   FieldInfo,
   isComponent,
   methodsWith,
@@ -323,7 +323,7 @@ export class Mapper {
     const e = f.type.kind === "enum" ? f.type.enum : f.type.kind === "list" && f.type.of.kind === "enum" ? f.type.of.enum : undefined;
     if (!e) return [];
     const labels = (f.marker<Record<string, string>>("enumLabels") ?? {}) as Record<string, string>;
-    return enumMembers(e).map((m) => ({ value: m.name, label: this.T(labels[m.name] ?? humanizeConstant(m.name)) }));
+    return enumMembers(e).map((m) => ({ value: m.name, label: this.T(labels[m.name] ?? enumLabel(m.name, m.value)) }));
   }
 
   asOption(o: unknown): Json {
@@ -731,7 +731,7 @@ export class Mapper {
   valueLabelsOf(t: FieldType): Json | undefined {
     if (t.kind !== "enum") return undefined;
     const out: Json = {};
-    for (const m of enumMembers(t.enum)) out[m.name] = humanizeConstant(m.name);
+    for (const m of enumMembers(t.enum)) out[m.name] = this.T(enumLabel(m.name, m.value));
     return out;
   }
 
@@ -845,7 +845,7 @@ export class Mapper {
     let value = (instance as Json)[f.name];
     if (typeof value === "function") value = (value as () => unknown).call(instance);
     if (value === null || value === undefined) return null;
-    return client(meta("CustomField", { content: this.mapComponent(value as Component), colspan: f.marker<number>("colspan") ?? 1 }), {
+    return client(meta("CustomField", { label: this.T(f.marker<string>("label") ?? humanize(f.name)), content: this.mapComponent(value as Component), colspan: f.marker<number>("colspan") ?? 1 }), {
       // the field's name when a rule of the view can hide it (`@hidden("…")`), which is what the rule says
       id: typeof f.marker("hidden") === "string" ? f.name : "fieldId",
     });
@@ -1456,23 +1456,28 @@ export class Mapper {
     return undefined;
   }
 
-  mapRules(cls: Function, instance: object): Json[] {
+  mapRules(cls: Function, instance: object, fields: FieldInfo[] = viewFields(cls)): Json[] {
     const rules: Json[] = [...(classMarker<Json[]>(cls, "rules") ?? [])];
-    for (const f of viewFields(cls)) {
+    // in Java's order: what is disabled, then what is hidden
+    for (const f of fields) {
       const disabled = f.marker("disabled");
       if (disabled !== undefined || !leftEnabled(f)) {
-        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
-      }
-      const hidden = f.marker("hidden");
-      if (typeof hidden === "string" && hidden) {
-        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "hidden", expression: hidden, result: "Continue" });
+        // @disabled("state.x == 'y'") disables while the expression holds
+        const expression = typeof disabled === "string" && disabled ? disabled : "true";
+        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression, result: "Continue" });
       }
     }
     // fields the form disables for this request (Java's DisabledSupplier → a disabled rule)
     const disabledBy = supplier<(n: string) => boolean>(instance, "isDisabled");
     if (disabledBy) {
-      for (const f of viewFields(cls)) {
+      for (const f of fields) {
         if (disabledBy(f.name)) rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
+      }
+    }
+    for (const f of fields) {
+      const hidden = f.marker("hidden");
+      if (typeof hidden === "string" && hidden) {
+        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "hidden", expression: hidden, result: "Continue" });
       }
     }
     const ruleSupplier = instance as { rules?: () => Json[] };
@@ -1555,6 +1560,8 @@ export class Mapper {
   hostRoute = "_empty";
 
   mapComponent(c: Component | ComponentDto): ComponentDto {
+    // a text written where a component goes (a Card's title) is that Text
+    if (typeof c === "string") return this.mapComponent(new Text({ text: c }));
     const anyC = c as unknown as Json;
     if ((c as Component).wireType === "EmbeddedView" && this.embed) return this.embed((c as unknown as { view: object }).view, this.hostRoute);
     if (anyC["type"] === "ClientSide" || anyC["type"] === "ServerSide") return c as ComponentDto;
@@ -1573,7 +1580,7 @@ export class Mapper {
         if (v !== undefined && v !== null) children = [...children, ...(Array.isArray(v) ? v : [v]).map((x) => this.mapComponent(x as Component))];
         continue;
       }
-      props[k] = this.mapProp(v, k);
+      props[k] = typeof v === "string" && COMPONENT_SLOTS[wireType]?.includes(k) ? this.mapComponent(v as unknown as Component) : this.mapProp(v, k);
     }
     if ((wireType === "Dialog" || wireType === "Drawer") && "bind" in props) this.bindOverlay(props);
     const special = this.specialMetadata(wireType, c as Component, props, children);
@@ -2006,6 +2013,14 @@ function matrixGridMetadata(props: Json): Json {
     windowLabel: blankToNull(props["windowLabel"]),
   };
 }
+
+/** The properties that hold a component, where a plain string stands for a Text. */
+const COMPONENT_SLOTS: Record<string, string[]> = {
+  Card: ["content", "title", "subtitle", "media", "headerPrefix", "header", "headerSuffix", "footer"],
+  Dialog: ["header", "content", "footer"],
+  Drawer: ["header", "content", "footer"],
+  ConfirmDialog: ["content"],
+};
 
 const CHILD_KEYS: Record<string, string[]> = {
   Form: ["content"],

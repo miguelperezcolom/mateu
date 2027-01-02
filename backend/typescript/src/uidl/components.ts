@@ -81,7 +81,7 @@ export const Button = fluent<ButtonProps>("Button");
 export const VerticalLayout = fluent<ComponentProps & { spacing?: boolean; padding?: boolean; horizontalAlignment?: string; justification?: string }>("VerticalLayout");
 export const HorizontalLayout = fluent<ComponentProps & { spacing?: boolean; padding?: boolean; verticalAlignment?: string; justification?: string; wrap?: boolean }>("HorizontalLayout");
 export const Div = fluent<ComponentProps>("Div");
-export const Card = fluent<ComponentProps & { title?: string; subtitle?: string; content?: Component; header?: Component; footer?: Component; media?: Component; variants?: string[] }>("Card");
+export const Card = fluent<ComponentProps & { title?: Component | string; subtitle?: Component | string; content?: Component | string; header?: Component | string; headerPrefix?: Component | string; headerSuffix?: Component | string; footer?: Component | string; media?: Component | string; variants?: string[] }>("Card");
 export const Badge = fluent<ComponentProps & { text?: string; color?: string; pill?: boolean }>("Badge");
 export const Anchor = fluent<ComponentProps & { text?: string; url?: string; target?: string }>("Anchor");
 export const Image = fluent<ComponentProps & { src?: string; alt?: string }>("Image");
@@ -569,3 +569,94 @@ export interface NavLink {
 export interface LinkSupplier {
   link(fieldName: string): NavLink | null | undefined;
 }
+
+// ── Every other component of the catalogue: its members under the wire names ───────────────────
+/** A stack of collapsible panels where one or more can be expanded at a time. */
+export const AccordionLayout = fluent<ComponentProps & { panels?: Component[]; variant?: unknown }>("AccordionLayout");
+/** One collapsible panel of an accordion, with a label and its content. */
+export const AccordionPanel = fluent<ComponentProps & { label?: string; content?: Component; active?: boolean; disabled?: boolean }>("AccordionPanel");
+/** Priced extras with a live running total (e.g. upsell packages at check-in): a responsive grid of AddOn cards, each with a +/✓ toggle, and a header-right total (`totalLabel` + `currency` + sum of added prices, computed client-side). */
+export const AddOnPicker = fluent<ComponentProps & { totalLabel?: string; currency?: string; actionId?: string; items?: unknown[] }>("AddOnPicker");
+/** A compact row of overlapping avatars that collapses extras into a +N chip. */
+export const AvatarGroup = fluent<ComponentProps & { avatars?: Component[]; maxItemsVisible?: number }>("AvatarGroup");
+/** A BPMN diagram rendered from BPMN 2.0 XML. */
+export const Bpmn = fluent<ComponentProps & { xml?: string }>("Bpmn");
+/** A highlighted call-to-action block: an icon, a title, a description and an optional CTA button (`ctaLabel` + `actionId`). `theme` tints it — one of `"info"`, `"success"`, `"warning"` or `"danger"` (default info). */
+export const CalloutCard = fluent<ComponentProps & { title?: string; description?: string; icon?: string; ctaLabel?: string; actionId?: string; theme?: string }>("CalloutCard");
+/** A chart (bar, line, pie and others) drawn from labelled datasets. */
+export const Chart = fluent<ComponentProps & { chartType?: unknown; chartData?: unknown; chartOptions?: unknown }>("Chart");
+/** A checklist with a progress bar: a list of ChecklistItems (done/undone) and a header showing how many are complete. */
+export const Checklist = fluent<ComponentProps & { title?: string; items?: unknown[] }>("Checklist");
+/** A read-only discussion thread: a list of Comments, each with an author, text, timestamp and nested `replies`. */
+export const CommentThread = fluent<ComponentProps & { comments?: unknown[] }>("CommentThread");
+/** A side-by-side comparison of two values (e.g. two periods, plans or options): a `title`, a left and right label+value, and a `delta` with a `trend` (`"up"` / `"down"` / `"flat"`) between them. */
+export const ComparisonCard = fluent<ComponentProps & { title?: string; leftLabel?: string; leftValue?: string; rightLabel?: string; rightValue?: string; delta?: string; trend?: string; lowerIsBetter?: boolean }>("ComparisonCard");
+/** A reference to a named business component in the ComponentCatalog: drop `new ComponentRef("AgencySelector")` anywhere a component goes and it stands for that catalogue entry's bound composition. */
+export const ComponentRef = fluent<ComponentProps & { ref?: string }>("ComponentRef");
+/** A genuinely NEW component type the platform does not ship: the explicit, relegated per-renderer escape hatch. */
+export const CustomComponent = fluent<ComponentProps & { name?: string; props?: unknown; content?: Component[] }>("CustomComponent");
+/** A responsive grid of dashboard tiles (Scoreboard, DashboardPanel, MetricCard or any other component). `columns` fixes the number of grid columns; 0 (the default) lets the renderer pick a responsive column count. */
+export const DashboardLayout = fluent<ComponentProps & { columns?: number; items?: Component[] }>("DashboardLayout");
+/** A persistent context banner for the entity a flow operates on (e.g. the guest of a check-in wizard): the `title` with its `badges` (Chips), a `subtitle`, key `facts` (Fact label-over-value pairs) and one highlighted metric on the right (`metricLabel`, big accent-colored `metricValue`, `metricCaption`). */
+export const EntityHeader = fluent<ComponentProps & { title?: string; badges?: unknown[]; subtitle?: string; facts?: unknown[]; metricLabel?: string; metricValue?: string; metricCaption?: string }>("EntityHeader");
+/** A read-only FAQ list: collapsible question/answer rows. */
+export const Faq = fluent<ComponentProps & { items?: unknown[] }>("Faq");
+/** A responsive grid of feature cards (icon + title + description), for landing/marketing pages. */
+export const FeatureGrid = fluent<ComponentProps & { features?: unknown[]; columns?: number }>("FeatureGrid");
+/** A read-only list of attached files, each shown with a type icon, name and size. */
+export const FileList = fluent<ComponentProps & { files?: unknown[] }>("FileList");
+/** One lateral panel of a FoldoutLayout: a category of information associated to the record shown in the overview. */
+export const FoldoutPanel = fluent<ComponentProps & { title?: string; subtitle?: string; icon?: string; open?: boolean; width?: string; content?: Component; summary?: Component; autoOpen?: boolean }>("FoldoutPanel");
+/** A responsive form grid: its `content` (fields, rows) flows into up to `maxColumns` columns, with labels on top or, with `labelsAside`, to the left of each field. */
+export const FormLayout = fluent<ComponentProps & { content?: Component[]; autoResponsive?: boolean; labelsAside?: boolean; maxColumns?: number; columnWidth?: string; expandColumns?: boolean; expandFields?: boolean; responsiveSteps?: unknown; itemLabelWidth?: string; columnSpacing?: string; itemRowSpacing?: string; itemLabelSpacing?: string }>("FormLayout");
+/** A titled section of a form that groups fields, with an optional toolbar. */
+export const FormSection = fluent<ComponentProps & { title?: string; toolbar?: unknown[]; content?: Component[] }>("FormSection");
+/** A read-only conversion funnel: stacked horizontal bars, each narrower than the last, showing how a value drops through stages with the conversion percentage between them. */
+export const Funnel = fluent<ComponentProps & { stages?: unknown[] }>("Funnel");
+/** A read-only calendar heatmap (GitHub-contributions style): one square per day, laid out in week-columns, colored by intensity from 0 to the maximum value. */
+export const Heatmap = fluent<ComponentProps & { cells?: unknown[] }>("Heatmap");
+/** A folio/invoice breakdown with a total: `lines` (LedgerLine) rendered as concept-left, monospace-amount-right rows (negative amounts in error red, included lines show their label instead of an amount), then a divider and the `totalLabel` with the big `total` (`null` → the client computes the sum of non-included amounts). */
+export const Ledger = fluent<ComponentProps & { currency?: string; totalLabel?: string; lines?: unknown[]; total?: number }>("Ledger");
+/** A street map: tiles centred on `position` ("lat, lon") at `zoom`, with optional `markers`. */
+const MapComponent = fluent<ComponentProps & { position?: string; zoom?: string; markers?: unknown[]; markerActionId?: string; tileUrl?: string; attribution?: string }>("Map");
+export { MapComponent as Map };
+/** A block of text rendered from Markdown. */
+export const Markdown = fluent<ComponentProps & { markdown?: string }>("Markdown");
+/** Consumption against a limit (e.g. balance vs preauthorization): a small-caps `label`, the formatted `value` big with the `unit` symbol appended, a progress track filled to `value/max`, and a muted `caption` (absent → the computed fill percent). */
+export const Meter = fluent<ComponentProps & { label?: string; value?: number; max?: number; unit?: string; caption?: string; warnAt?: number; dangerAt?: number }>("Meter");
+/** A current-vs-upgrade offer card: an optional `image` header, a floating `tag` chip, `title` + `subtitle`, `features` as outline chips and a footer. */
+export const OfferCard = fluent<ComponentProps & { tag?: string; title?: string; subtitle?: string; image?: string; features?: unknown[]; priceLabel?: string; actionLabel?: string; actionId?: string; current?: boolean; currentLabel?: string; added?: boolean; addedLabel?: string }>("OfferCard");
+/** A read-only hierarchy chart (org chart, category tree) of a single `root` OrgNode. */
+export const OrgChart = fluent<ComponentProps & { root?: unknown; display?: unknown; focus?: string }>("OrgChart");
+/** A payment method picker with context and confirm CTA: a row of segmented buttons (PaymentMethod, initial selection seeded from `selected`, toggled client-side), an optional success-tinted context chip (`contextLabel` over `contextValue`) and a primary `confirmLabel` button dispatching `actionId` with `{ "_method": selectedId }`. */
+export const PaymentPicker = fluent<ComponentProps & { actionId?: string; methodActionId?: string; methods?: unknown[]; selected?: string; contextLabel?: string; contextValue?: string; confirmLabel?: string }>("PaymentPicker");
+/** A planning board / tape chart: one row per PlanningResource, one column per day between `from` and `to`, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs. */
+export const PlanningBoard = fluent<ComponentProps & { resources?: unknown[]; blocks?: unknown[]; from?: unknown; to?: unknown; moveActionId?: string; selectActionId?: string; attributeColumns?: unknown[]; resizeActionId?: string; openActionId?: string; rangeSelectActionId?: string }>("PlanningBoard");
+/** A popover: the `wrapped` component, and the `content` shown in a small floating panel next to it — on click by default, or on hover/focus with `trigger = hover` (read-only details: a rate breakdown, a reservation summary). */
+export const Popover = fluent<ComponentProps & { content?: Component; wrapped?: Component; trigger?: unknown }>("Popover");
+/** A pricing / plan-comparison table: a row of PricingPlan cards side by side, one optionally marked `featured` (highlighted). */
+export const PricingTable = fluent<ComponentProps & { plans?: unknown[] }>("PricingTable");
+/** A monitored-automations health board: a bordered list of ProcessItem rows, each with a colored status dot, the process name and involved systems, OK/warning/error counters and an optional fix button dispatching the item's `actionId` with no parameters. */
+export const ProcessMonitor = fluent<ComponentProps & { items?: unknown[] }>("ProcessMonitor");
+/** A progress bar showing a value between a minimum and maximum, or an indeterminate wait. */
+export const ProgressBar = fluent<ComponentProps & { indeterminate?: boolean; min?: number; max?: number; value?: number; valueKey?: string; text?: string; theme?: string }>("ProgressBar");
+/** A read-only horizontal progress indicator: a row of numbered Steps connected by a line, showing where a multi-step process stands. */
+export const ProgressSteps = fluent<ComponentProps & { steps?: unknown[]; vertical?: boolean; resultTitle?: string }>("ProgressSteps");
+/** COMPARE AND MERGE: two (or more) records of the same type side by side, one column per record and one row per field, with the rows whose values differ highlighted and a pick per row ("use the value from A") — plus a free edit where a field is editable. */
+export const RecordMerge = fluent<ComponentProps & { title?: string; records?: unknown[]; fields?: unknown[]; mergeActionId?: string; mergeLabel?: string; parameters?: unknown; differencesOnly?: boolean }>("RecordMerge");
+/** An availability/selection grid (e.g. a room picker): a CSS grid of ResourceItem cards with a fixed `columns` count (0/absent → responsive auto-fill). */
+export const ResourceGrid = fluent<ComponentProps & { actionId?: string; columns?: number; recommendedLabel?: string; items?: unknown[] }>("ResourceGrid");
+/** A shimmering placeholder shown while real content loads. */
+export const Skeleton = fluent<ComponentProps & { variant?: unknown; count?: number }>("Skeleton");
+/** Places a component into a named slot of a template. */
+export const Slotted = fluent<ComponentProps & { content?: Component }>("Slotted");
+/** A compact KPI stat: a label, a big value (with optional unit), a delta with a trend direction (`"up"` / `"down"` / `"flat"`) and an inline sparkline drawn from `spark`. */
+export const Stat = fluent<ComponentProps & { label?: string; value?: string; unit?: string; delta?: string; trend?: string; spark?: unknown[]; actionId?: string; lowerIsBetter?: boolean }>("Stat");
+/** A subtask completion banner (e.g. "pax 1/4 registered"): a `label`, `done`/`total` pills (filled up to `done`) and a right-aligned button (`actionLabel` + `actionId`, dispatched with no parameters; hidden when absent). */
+export const TaskProgress = fluent<ComponentProps & { label?: string; total?: number; done?: number; actionLabel?: string; actionId?: string }>("TaskProgress");
+/** A responsive grid of testimonial / quote cards (a quote, an author with role and avatar, an optional star rating), for landing/marketing pages. */
+export const Testimonials = fluent<ComponentProps & { items?: unknown[] }>("Testimonials");
+/** A read-only vertical timeline / activity feed: a chronological list of TimelineItems, each a dot on a vertical rail with a title, optional description, timestamp label and icon. */
+export const Timeline = fluent<ComponentProps & { items?: unknown[] }>("Timeline");
+/** A read-only lightweight line/area chart: a single series of `values` plotted as an SVG line (optionally area-filled), with optional x-axis `labels`, min/max markers and a hover tooltip. */
+export const TrendChart = fluent<ComponentProps & { title?: string; values?: unknown[]; labels?: unknown[]; color?: string; area?: boolean }>("TrendChart");

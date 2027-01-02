@@ -128,8 +128,9 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
   }
 }
 
-function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
-  const title = mapper.T(recordTitle(cls, instance));
+/** The page's @toolbar and @button methods (or what its ToolbarSupplier / ButtonsSupplier give) and
+ *  the actions that run them: a page's, and a wizard's (Java's withPageBars). */
+export function pageBars(mapper: Mapper, cls: Function, instance: object): { toolbar: Json[]; buttons: Json[]; actions: Json[] } {
   const toolbarMethods = methodsWith(cls, "toolbar")
     .filter((m) => offered(mapper, m, instance))
     .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
@@ -140,7 +141,6 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   const pageButtonMethods = sortedByButtonOrder(buttonMethods.filter((m) => !forGridOf(m)));
   const pageButtons = pageButtonMethods.map((m) => disabledBySupplier(mapper.mapButton(m), m, instance));
   let buttons = groupedButtons(pageButtonMethods, pageButtons, "button");
-  const fabs = mapper.fabs(cls);
   let actions: Json[] = [...toolbarMethods, ...pageButtonMethods].map((m, i) =>
     actionOf(String([...toolbarButtons, ...pageButtons][i]!["actionId"]), cls, { shortcut: ([...toolbarButtons, ...pageButtons][i]!["shortcut"] as string) || undefined }),
   );
@@ -161,6 +161,14 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
       if (id && actions.every((a) => a["id"] !== id) && hasMethod(instance, id)) actions.push(actionOf(id, cls, { validationRequired: false }));
     }
   }
+  return { toolbar, buttons, actions };
+}
+
+function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
+  const title = mapper.T(recordTitle(cls, instance));
+  const { toolbar, buttons, actions: barActions } = pageBars(mapper, cls, instance);
+  let actions = barActions;
+  const fabs = mapper.fabs(cls);
   for (const fab of fabs) {
     if (actions.every((a) => a["id"] !== fab["actionId"])) actions.push(actionOf(String(fab["actionId"]), cls, { validationRequired: false }));
   }

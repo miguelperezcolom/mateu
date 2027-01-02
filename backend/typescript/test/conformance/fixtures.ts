@@ -1348,6 +1348,39 @@ class LabelledWizard extends Wizard {
   }
 }
 
+@ui("/conformance/wizard-rules")
+@title("Rules")
+class RulesWizard extends Wizard {
+  @step(1) kind = "";
+  @step(1) @required() @hidden("state.kind != 'x'") reason = "";
+  @step(1) @disabled("state.kind == 'x'") code = "";
+  @step(1) check = new Button({ label: "Check it", actionId: "checkIt" });
+  @step(2) city = "";
+  @step(3) reference = "";
+
+  @toolbar("Help")
+  help(): unknown {
+    return Message.success("Help is on the way");
+  }
+
+  checkIt(): unknown {
+    return Message.success("Checked " + this.kind);
+  }
+
+  override beforeStepNavigate(_from: number, _to: number): unknown {
+    return this.kind === "stay" ? this : undefined;
+  }
+
+  @wizardCompletionAction("Join")
+  join(): unknown {
+    return null;
+  }
+
+  override stepTitle(step: number): string | undefined {
+    return ({ 1: "First", 2: "Where", 3: "Thanks" } as Record<number, string>)[step];
+  }
+}
+
 @ui("/conformance/page-no-breadcrumbs")
 @title("Welcome")
 @noBreadcrumbs()
@@ -2018,6 +2051,11 @@ const cases: Record<string, Function> = {
   "wizard-accordion": AccordionSignUpWizard,
   "wizard-accumulative": AccumulativeSignUpWizard,
   "wizard-labels": LabelledWizard,
+  "wizard-rules": RulesWizard,
+  "wizard-rules-next": RulesWizard,
+  "wizard-rules-veto": RulesWizard,
+  "wizard-step-button": RulesWizard,
+  "wizard-toolbar-run": RulesWizard,
   "page-no-breadcrumbs": PageNoBreadcrumbs,
   "page-breadcrumbs": PageBreadcrumbs,
   "page-decorations": PageDecorationsPage,
