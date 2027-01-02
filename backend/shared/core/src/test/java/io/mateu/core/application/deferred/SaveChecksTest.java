@@ -362,14 +362,13 @@ class SaveChecksTest {
   @Test
   void theStepBeingLeftIsLookedAt() {
     Map<String, Object> first = Map.of("position", 0, "first-notes", "typed");
-    Map<String, Object> last = Map.of("position", 1, "last-notes", "typed");
     assertThat(run(LoadingWizard.class, "", "next", first)).contains(REFUSAL);
     assertThat(run(LoadingWizard.class, "", "next", first, "editor")).doesNotContain(REFUSAL);
-    assertThat(run(LoadingWizard.class, "", "finish", last)).contains(REFUSAL);
+    assertThat(run(LoadingWizard.class, "", "finish", first)).contains(REFUSAL);
     assertThat(SAVED).isEmpty();
-    assertThat(run(LoadingWizard.class, "", "finish", last, "editor")).doesNotContain(REFUSAL);
+    assertThat(run(LoadingWizard.class, "", "finish", first, "editor")).doesNotContain(REFUSAL);
     run(PlainWizard.class, "", "next", first);
-    run(PlainWizard.class, "", "finish", last);
+    run(PlainWizard.class, "", "finish", first);
     assertThat(SAVED).containsExactly("finished", "finished");
   }
 

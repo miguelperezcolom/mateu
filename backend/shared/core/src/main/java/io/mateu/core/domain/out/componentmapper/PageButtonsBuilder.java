@@ -50,8 +50,37 @@ final class PageButtonsBuilder {
       boolean groupPrimary,
       boolean separatorBefore,
       int order,
-      Enablement enablement) {
-    RawButton withActionId(String id) {
+      Enablement enablement,
+      String shortcut) {
+    RawButton(
+        String label,
+        String actionId,
+        boolean disabled,
+        ButtonStyle buttonStyle,
+        ButtonColor buttonColor,
+        ButtonSize buttonSize,
+        String group,
+        boolean groupPrimary,
+        boolean separatorBefore,
+        int order,
+        Enablement enablement) {
+      this(
+          label,
+          actionId,
+          disabled,
+          buttonStyle,
+          buttonColor,
+          buttonSize,
+          group,
+          groupPrimary,
+          separatorBefore,
+          order,
+          enablement,
+          null);
+    }
+
+    /** Under another id; the key of its action goes on it, or nothing names that id in words. */
+    RawButton as(String id, String shortcut) {
       return new RawButton(
           label,
           id,
@@ -63,7 +92,8 @@ final class PageButtonsBuilder {
           groupPrimary,
           separatorBefore,
           order,
-          enablement);
+          enablement,
+          shortcut);
     }
   }
 
@@ -140,6 +170,7 @@ final class PageButtonsBuilder {
       }
       getAllMethods(source.instance().getClass()).stream()
           .filter(method -> MetaAnnotations.isPresent(method, source.marker()))
+          .filter(source.which())
           .filter(method -> isVisible(source.instance(), method, httpRequest))
           .map(
               method ->
@@ -148,7 +179,11 @@ final class PageButtonsBuilder {
                           Toolbar.class,
                           isDisabled(source.instance(), method, httpRequest),
                           httpRequest)
-                      .withActionId(source.actionId().apply(method)))
+                      .as(
+                          source.actionId().apply(method),
+                          io.mateu.uidl.fluent.ToolbarButtons.shortcutOf(
+                              MetaAnnotations.find(
+                                  method, io.mateu.uidl.annotations.Action.class))))
           .forEach(rawButtons::add);
     }
     return new ArrayList<>(groupRawButtons(rawButtons));
@@ -336,6 +371,7 @@ final class PageButtonsBuilder {
         .disabledReason(e.disabledReason())
         .confirm(e.confirm())
         .rowsSelectedRequired(e.rowsSelectedRequired())
+        .shortcut(r.shortcut())
         .build();
   }
 

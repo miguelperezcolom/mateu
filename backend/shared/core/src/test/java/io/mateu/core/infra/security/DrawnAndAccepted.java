@@ -66,8 +66,14 @@ public final class DrawnAndAccepted {
       if (shown == (locks.get(key) || given)) {
         continue;
       }
-      if (shown && !PageScope.isAPage(type, httpRequest) && isAView(drawn.getKey(), fields)) {
-        continue; // a record's view edits nothing: its actions are told so (PageScope.ofRecord)
+      if (shown
+          && (!PageScope.isAPage(type, httpRequest)
+              || io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers
+                  .ActionOnViewActionHandler.isOnARecordPage(httpRequest))
+          && isAView(drawn.getKey(), fields)) {
+        // a record's view edits nothing: its actions are told so (PageScope.ofRecord), and the
+        // record drawn again by one of its own is that view
+        continue;
       }
       // one disabled or hidden goes out as an input, with a rule that shuts it; what a page gives
       // its

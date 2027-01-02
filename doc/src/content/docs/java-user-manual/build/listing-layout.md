@@ -83,6 +83,17 @@ renderer `list` renders as list items (the phone's list items, at every width), 
 renders the table, and a click on a row (when it has no `rowRoute` and is not navigable) opens its
 fields in a panel beside it — a full-screen sheet on a phone.
 
+**A `list` without labels**: under its title, each row of the `list` layout says `Label: value` for the other
+columns. Where the value speaks for itself (a mail's subject and time), give the row field an empty label and
+only the value is written. The table's header is empty for that column too, so do it on listings that are
+always a list.
+
+```java
+public record Mail(
+    String id, @Priority(value = 1, identifier = true) String from,
+    @Label("") String subject, @Label("") String when) {}
+```
+
 **Rows on several lines (`@Line`)**: a listing with more columns than fit side by side can put some
 of them on a second (third…) line of each row — `@Line(2)` on the row field. Line 1 keeps the
 ordinary columns (header labels, sorting, widths); the other lines are drawn under it as

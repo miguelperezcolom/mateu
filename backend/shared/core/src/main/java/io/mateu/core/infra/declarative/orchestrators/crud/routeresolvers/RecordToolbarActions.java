@@ -7,8 +7,11 @@ import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.RestAction;
 import io.mateu.uidl.annotations.Toolbar;
 import io.mateu.uidl.annotations.ViewToolbarButton;
+import io.mateu.uidl.data.Button;
+import io.mateu.uidl.data.ButtonGroup;
 import io.mateu.uidl.fluent.Action;
 import io.mateu.uidl.fluent.ToolbarButtons;
+import io.mateu.uidl.fluent.UserTrigger;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Method;
 import java.util.HashSet;
@@ -93,6 +96,64 @@ public final class RecordToolbarActions {
         .toList();
   }
 
+  /**
+   * The toolbar a record supplies ({@code ToolbarSupplier}): the buttons that name a method of the
+   * record run as its {@code @Toolbar} ones do.
+   */
+  static List<UserTrigger> supplied(Object record, HttpRequest httpRequest) {
+    var own = new HashSet<String>();
+    for (var method : getAllMethods(record.getClass())) {
+      if (isOwn(method, record)) {
+        own.add(method.getName());
+      }
+    }
+    return renamed(
+        io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.toolbarOf(
+            record, httpRequest),
+        id -> own.contains(id) ? PREFIX + id : id);
+  }
+
+  private static boolean isOwn(Method method, Object record) {
+    return bubbles(method)
+        && io.mateu.core.application.security.ActionMethods.isHandler(method, record.getClass());
+  }
+
+  /** The same buttons, each action under the id {@code rename} gives it. */
+  public static List<UserTrigger> renamed(
+      List<? extends UserTrigger> triggers, java.util.function.UnaryOperator<String> rename) {
+    return triggers.stream().map(trigger -> renamed(trigger, rename)).toList();
+  }
+
+  private static UserTrigger renamed(
+      UserTrigger trigger, java.util.function.UnaryOperator<String> rename) {
+    if (trigger instanceof Button button) {
+      return renamed(button, rename);
+    }
+    if (trigger instanceof ButtonGroup group) {
+      return new ButtonGroup(
+          group.id(),
+          group.label(),
+          group.iconOnLeft(),
+          group.iconOnRight(),
+          group.separatorBefore(),
+          group.buttons() == null
+              ? null
+              : group.buttons().stream().map(button -> renamed(button, rename)).toList(),
+          group.primary() == null ? null : renamed(group.primary(), rename),
+          group.items() == null ? null : renamed(group.items(), rename),
+          group.section(),
+          group.visibleWhen(),
+          group.enabledWhen(),
+          group.disabledReason());
+    }
+    return trigger;
+  }
+
+  private static Button renamed(Button button, java.util.function.UnaryOperator<String> rename) {
+    var id = button.resolvedActionId();
+    return id == null ? button : button.toBuilder().actionId(rename.apply(id)).build();
+  }
+
   /** The action id of the button for a record's {@code @Toolbar} method. */
   static String actionId(Method method) {
     return bubbles(method) ? PREFIX + method.getName() : method.getName();
@@ -130,6 +191,21 @@ public final class RecordToolbarActions {
         .filter(action -> names.contains(action.id()))
         .map(action -> action.withId(PREFIX + action.id()).withBubble(true))
         .forEach(actions::add);
+    if (record instanceof io.mateu.uidl.interfaces.ToolbarSupplier) {
+      for (var method : getAllMethods(record.getClass())) {
+        if (isOwn(method, record) && names.add(method.getName())) {
+          actions.add(
+              FieldActionCollector.withBusyLabelOf(
+                      method,
+                      ToolbarButtons.toolbarAction(
+                          PREFIX + method.getName(),
+                          MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class),
+                          false,
+                          false))
+                  .withBubble(true));
+        }
+      }
+    }
     if (httpRequest.getAttribute(CRUD_CLASS) instanceof Class<?> crudClass) {
       actions.addAll(ofCrud(crudClass, httpRequest));
     }

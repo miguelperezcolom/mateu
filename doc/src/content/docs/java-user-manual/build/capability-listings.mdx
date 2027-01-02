@@ -137,7 +137,20 @@ public class Books implements Listing<Book>, Navigable<Book, String> {
 }
 ```
 
-Around those fields the page shows what the detail declares for a page: its banners (`BannerSupplier`, `@Banner`), its `@Toolbar` buttons and its `@Button`s, which run on the record. If the listing is also `Editable`, the `@Button`s belong to the edit form and appear there. Nothing in the detail can be typed into: for that, make the listing `Editable`, or return the address of an editable page, as below.
+A detail made of components (`ComponentTreeSupplier`) is drawn with them, under the same header and toolbar:
+
+```java
+public class Conversation implements ComponentTreeSupplier {
+    String id;
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+        return Text.builder().text("Conversation " + id).build();
+    }
+}
+```
+
+Around the detail the page shows what it declares for a page: its banners (`BannerSupplier`, `@Banner`), its figures and badges (`@KPI`, `@BadgeInHeader`), its `@Toolbar` buttons (or `ToolbarSupplier`, for buttons that depend on the record) and its `@Button`s, which run on the record. Those actions, and the ones in its content or in the rows of a list it holds (`ColumnAction`, `@OnRowSelected`), may answer the record (`return this`, nothing, or `List.of(record, Message.success("…"))`): the page shows it with its new values, and keeps its header and toolbar. A toolbar or row button that only answers a message shows the record again, loaded with `view`. If the listing is also `Editable`, the `@Button`s belong to the edit form and appear there. Nothing in the detail can be typed into: for that, make the listing `Editable`, or return the address of an editable page, as below.
 
 There is still no New, Edit, or Delete chrome — only what was declared.
 
@@ -330,7 +343,9 @@ Independent of capabilities, a listing can:
 - **Say what a page says** — `@Title`, `@Subtitle` / `SubtitleSupplier`, `BannerSupplier`, and `@GroupBy` on a row component.
 - **Open empty** — a listing runs its search as soon as it opens. For a search-first page that should wait for the query, override `searchesOnOpening()` to return `false` (the `SmartSearchPage` and `HeroSearch` archetypes do; add `@Trigger(type = TriggerType.OnLoad, actionId = "search")` to preload them).
 - **Force a layout** — override `gridLayout()` (`table`, `list`, `cards`, `masterDetail`, `tree`).
-- **Toolbar actions** — `@Toolbar` and `@ListToolbarButton` methods become toolbar buttons; see [Listing&lt;Row&gt;](/java-user-manual/build/listing/).
+- **Toolbar actions** — `@Toolbar` and `@ListToolbarButton` methods become toolbar buttons (the second works on the selected rows); see [Listing&lt;Row&gt;](/java-user-manual/build/listing/). A `ToolbarSupplier` supplies them in code.
+- **Other actions** — an `@Action` method runs by its name, from wherever the page names it: the Undo of `Message.undoable("1 archived", "undoLast", Map.of())`, a dialog's button. After a method that answers nothing or a message, the rows are searched again. In any other answer, `UICommand.runAction("search")` searches them.
+- **Figures** — `@KPI` fields go over the rows.
 - **Export** — override `pdfExportable()` / `excelExportable()` / `csvExportable()`.
 - **Enable selection without Delete** — override `selectionEnabled()`. A `@ListToolbarButton` that needs rows selected turns it on by itself.
 

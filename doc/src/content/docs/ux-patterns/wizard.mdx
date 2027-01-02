@@ -94,12 +94,14 @@ public class ContactStep implements WizardStep {
 }
 ```
 
-The completion method's return value decides where the wizard goes:
+The completion method's return value decides where the wizard goes. The result step has no completion button, and
+a completion asked for again from it (a page left open) does not run:
 
 | Returns | Result |
 |---|---|
-| `null` | The result step. |
-| `Message.error(...)` (or any other object) | That answer, and the wizard stays on the step. |
+| `null`, or the wizard itself (`return this`) | The result step. |
+| A `Message` that is not an error, or a list of them (with commands or a `URI` too) | The result step, and what you answered. |
+| `Message.error(...)`, a list with one in it, or any other object (a dialog, a page) | That answer, and the wizard stays on the step. |
 | A `Flux` — typically a [`LongTask`](/ux-patterns/long-running-jobs/) | The progress streams live, then the result step. If the stream emits a `Message.error`, the wizard stays on the step instead. |
 
 A completion method declared to return a `Flux` is advertised as an SSE action, so the client receives the progress as it is produced:

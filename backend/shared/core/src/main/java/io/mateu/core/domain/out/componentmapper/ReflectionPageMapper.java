@@ -220,6 +220,11 @@ public class ReflectionPageMapper {
     return getBanners(instance, httpRequest);
   }
 
+  /** The figures of a page's header (its {@code @KPI} fields). */
+  public static List<io.mateu.uidl.data.KPI> getPageKpis(Object instance, HttpRequest httpRequest) {
+    return getKpis(instance, httpRequest);
+  }
+
   /** Page-header badges (from {@code @BadgeInHeader} fields / {@code HeaderBadgesSupplier}). */
   public static List<io.mateu.uidl.data.Badge> getPageBadges(
       Object instance, io.mateu.uidl.interfaces.HttpRequest httpRequest) {

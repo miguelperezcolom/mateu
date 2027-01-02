@@ -304,6 +304,7 @@ public class RunActionUseCase {
                                     result, command.httpRequest());
                               }
                             })
+                        .map(result -> CrudForms.onItsPage(instance, result, command))
                         .flatMap(
                             result ->
                                 mapToUiIncrement(result, command)
