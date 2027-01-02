@@ -25,7 +25,7 @@ and closing what was missing or wrong on the way.
 
 - **Review a change with `Code`**: `sideBySide` shows a difference in two columns whose lines face each other, and `notes` draw
   any component under the lines they talk about. Shift+click or Shift+Enter picks several lines, and the action gets
-  `_endLine`. The Explorer and the docs have the whole screen, "Review a change".
+  `_endLine`. In the five languages. The Explorer and the docs have the whole screen, "Review a change".
 - A reference of components and supplier interfaces for Python, C#, TypeScript and Rust, in their manuals and skills, written from
   their sources.
 - **A chart answers**: `Chart.actionId` runs an action when a point, a bar or a slice is pressed, with the mouse or the
@@ -98,6 +98,7 @@ and closing what was missing or wrong on the way.
   `maxColumns`, a carousel has an accessible name, and long titles wrap in SLDS.
 - Redwood: a guided process without a primary button in its toolbar is no longer blank, yes/no fields outside a form are
   drawn, and the embedded component takes the phone layout from its own width. IntelliJ: `Code` is drawn.
+- `FormField.autofocus` did nothing on Vaadin: the field now takes the focus when its page opens.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
