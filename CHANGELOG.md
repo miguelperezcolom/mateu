@@ -88,6 +88,11 @@ and closing what was missing or wrong on the way.
 - Python: header badges, options or a grid's page of the wrong type say what was expected; an `Option` and a page given as a
   dict are accepted.
 - Web: the message of an unknown `Text` container lists the valid ones, and a `StatusList` uses the width it is given.
+- React renderers, Redwood and the mobile app: `${state.x}` in the texts of components and of confirmations shows its value.
+  React and the mobile app: Back keeps the place, and a guided process has Previous and Next. React: `FormLayout` keeps to its
+  `maxColumns`, a carousel has an accessible name, and long titles wrap in SLDS.
+- Redwood: a guided process without a primary button in its toolbar is no longer blank, yes/no fields outside a form are
+  drawn, and the embedded component takes the phone layout from its own width. IntelliJ: `Code` is drawn.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
