@@ -23,6 +23,9 @@ and closing what was missing or wrong on the way.
 
 ### Added
 
+- **Review a change with `Code`**: `sideBySide` shows a difference in two columns whose lines face each other, and `notes` draw
+  any component under the lines they talk about. Shift+click or Shift+Enter picks several lines, and the action gets
+  `_endLine`. The Explorer and the docs have the whole screen, "Review a change".
 - A reference of components and supplier interfaces for Python, C#, TypeScript and Rust, in their manuals and skills, written from
   their sources.
 - **A chart answers**: `Chart.actionId` runs an action when a point, a bar or a slice is pressed, with the mouse or the
