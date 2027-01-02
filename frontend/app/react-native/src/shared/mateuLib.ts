@@ -135,3 +135,4 @@ export {
   type PlanningAxis,
   type PlanningWindow,
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/planningAxis.ts';
+export { componentWithTexts } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/componentTextProps.ts';

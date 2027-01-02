@@ -28,7 +28,7 @@ import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
 import { evaluateCondition, FLOW_COMMAND, flowOfCommands, runFlow, type FlowData, type FlowHost, type FlowOutcome, type FlowRun } from '../shared/mateuLib.ts';
-import { confirmationAskedOf, confirmationOf } from './actionConfirmation.ts';
+import { confirmationAskedOf, confirmationOf, withResolvedTexts } from './actionConfirmation.ts';
 import { busyAnnouncement, busyPresentation, type BusyAction, type BusyPresentation } from './busyButton.ts';
 import { finishedAnnouncement, progressOf, type TaskAction, type TaskEvent } from './taskCenter.ts';
 import { inboxChangeOf } from './inbox.ts';
@@ -753,7 +753,8 @@ export class MateuViewController {
     // @Action(confirmationRequired): ask first, with the declared texts — same order as the web's
     // mateu-component (selection guard, validation, then the question).
     const asking = this.actionConfirmation[actionId];
-    const confirmation = asking && confirmationOf(asking, confirmationAskedOf(asking, actionId, this.view.component, this.currentComponentState, parameters), uiLocale());
+    const askedCtx = { state: this.currentComponentState, data: this.view.data, appState: this.session.appState, appData: this.session.appData };
+    const confirmation = asking && confirmationOf(withResolvedTexts(asking, (t) => interpolate(t, askedCtx)), confirmationAskedOf(asking, actionId, this.view.component, this.currentComponentState, parameters), uiLocale());
     if (confirmation && !(await this.session.confirmAction(confirmation))) return 'cancelled';
 
     // @Action(js = …) runs in the CLIENT and never reaches the server method. The web runs it only

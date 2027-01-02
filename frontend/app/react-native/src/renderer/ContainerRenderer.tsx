@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { dialogTexts } from '../core/componentTexts';
 import { Modal, Pressable, ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { accordionLook, drawsNothing, segmentsFit, tabLayoutLook } from './patternGaps';
@@ -471,7 +472,7 @@ export function PopoverRenderer({ component, state }: { component: unknown; stat
 export function ConfirmDialogRenderer({ metadata, state }: { metadata: Dict; state: Dict }) {
   const controller = useViewController();
   const runAction = (actionId: string) => void controller.runAction(actionId);
-  const m = metadata;
+  const m = dialogTexts(metadata, { state, appState: controller.session.appState, appData: controller.session.appData });
   return (
     <View style={styles.dialog}>
       {!!m['header'] && <PaperText variant="headlineSmall" style={styles.dialogTitle}>{m['header'] as string}</PaperText>}

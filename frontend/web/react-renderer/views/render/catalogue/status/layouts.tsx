@@ -212,7 +212,7 @@ export function CarouselLayout({ component, metadata: m, state, data }: Catalogu
     if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1))
   }
   return (
-    <section className="mateu-st-carousel" aria-roledescription="carousel" aria-label={str(m['alt']) || undefined}
+    <section className="mateu-st-carousel" aria-roledescription="carousel" aria-label={tx('carouselName')}
       onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null }}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
       onKeyDown={(e) => { if (m['disableKeys'] === true) return; if (e.key === 'ArrowLeft') go(index - 1); if (e.key === 'ArrowRight') go(index + 1) }}

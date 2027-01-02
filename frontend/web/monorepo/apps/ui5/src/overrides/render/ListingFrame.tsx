@@ -50,7 +50,7 @@ function ListReport({ m, toolbar, trail, children }: { m: { id: string; title: s
         hidePinButton={!filterable}
         headerArea={filterable ? <DynamicPageHeader className="mateu-list-report-filters">{part('filters')}</DynamicPageHeader> : undefined}
       >
-        <section className="mateu-listing mateu-fiori-content" aria-label={m.title || undefined}>
+        <section className="mateu-listing mateu-fiori-content" data-content-view aria-label={m.title || undefined}>
           {part('table')}
           {children}
         </section>

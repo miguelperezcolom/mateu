@@ -26,8 +26,8 @@ export function Cards({ rows, defs, cellOf, pick }: { rows: Row[]; defs: ColDef[
               </div>
               {rest.map((c) => (
                 <div key={c.fieldId} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--base-size-8)' }}>
-                  <Text size="small" style={{ color: 'var(--fgColor-muted)' }}>{c.label}</Text>
-                  <Text size="small">{cellOf(row, c)}</Text>
+                  <Text size="small" style={{ color: 'var(--fgColor-muted)', flexShrink: 0, maxWidth: '50%' }}>{c.label}</Text>
+                  <Text size="small" style={{ minWidth: 0, textAlign: 'end', overflowWrap: 'anywhere' }}>{cellOf(row, c)}</Text>
                 </div>
               ))}
             </div>
@@ -114,7 +114,7 @@ export function MasterDetail({ rows, defs, cellOf }: { rows: Row[]; defs: ColDef
           <dl style={{ margin: 0, display: 'grid', gap: 'var(--base-size-12)' }}>
             {defs.map((c) => (
               <div key={c.fieldId}>
-                <dt><Text size="small" style={{ color: 'var(--fgColor-muted)' }}>{c.label}</Text></dt>
+                <dt><Text size="small" style={{ color: 'var(--fgColor-muted)', flexShrink: 0, maxWidth: '50%' }}>{c.label}</Text></dt>
                 <dd style={{ margin: 0 }}>{cellOf(selected, c)}</dd>
               </div>
             ))}
