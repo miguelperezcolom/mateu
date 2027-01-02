@@ -45,7 +45,7 @@ def one_line(text: str, limit: int = 0) -> str:
     text = re.sub(r"</?\w+[^>]*>", "", text).replace("``", "`").replace("&lt;", "<").replace("&gt;", ">")
     text = " ".join(text.split())
     # what is said about the Java twin is of no use to whoever writes this language
-    text = re.sub(r"\s*\((?:the [^()]*analogue|mirrors|Mirrors|Java's|the analogue)[^()]*(?:\([^()]*\)[^()]*)*\)", "", text)
+    text = re.sub(r"\s*\((?:the [^()]*analogue|mirrors|Mirrors|Java's)[^()]*(?:\([^()]*\)[^()]*)*\)", "", text)
     first = re.split(r"(?<=[.!?])\s+(?=[A-Z`])", text)[0]
     first = re.sub(r"(?<!e\.g)(?<!i\.e)\.$", "", first).strip()
     if limit and len(first) > limit:

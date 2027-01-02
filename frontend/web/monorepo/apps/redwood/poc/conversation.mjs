@@ -160,19 +160,19 @@ export function fillMessageBox(doc, el) {
     picker.setAttribute('hidden', '')
     const add = boxIconButton(doc, 'mateu-box-attach', chromeText('attachFiles'), 'attach')
     add.addEventListener('click', () => picker.click && picker.click())
-    picker.addEventListener('change', () => { attach(Array.from(picker.files || [])); picker.value = '' })
+    picker.addEventListener('change', () => { void attach(Array.from(picker.files || [])); picker.value = '' })
     area.addEventListener('paste', (e) => {
       const files = Array.from((e.clipboardData && e.clipboardData.files) || [])
       if (!files.length) return
       e.preventDefault()
-      attach(files)
+      void attach(files)
     })
     const drag = (e) => {
       if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return
       e.preventDefault()
       if (e.type === 'dragover') box.setAttribute('data-dropping', '')
       else box.removeAttribute('data-dropping')
-      if (e.type === 'drop') attach(Array.from(e.dataTransfer.files || []))
+      if (e.type === 'drop') void attach(Array.from(e.dataTransfer.files || []))
     }
     for (const type of ['dragover', 'dragleave', 'drop']) box.addEventListener(type, drag)
     line.appendChild(add)

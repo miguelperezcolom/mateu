@@ -62,7 +62,7 @@ export function PageRenderer({ component, metadata, state, data }: { component: 
   // @Toc: tri-state, the page's own section cards (a top-level page only)
   // a section whose fields rules hid is neither drawn nor listed
   const ruled = ruledHidden(controller.fieldAttributes as never, state, data)
-  const ruledKey = Object.keys(ruled).sort().join('|')
+  const ruledKey = Object.keys(ruled).sort((a, b) => a.localeCompare(b)).join('|')
   const sections = useMemo(() => sectionsOf(children, (s) => isSectionEmptied(s as never, ruled)), [children, ruledKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const toc = level === 0 && !controller.windowless && showsToc(metadata['toc'], sections)
   const rootRef = useRef<HTMLDivElement>(null)

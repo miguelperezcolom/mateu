@@ -115,7 +115,7 @@ export function defineCodeView(win = typeof window !== 'undefined' ? window : nu
       this.coloured = {}
       this.copied = false
       this.render()
-      this.colour(spec, raw)
+      void this.colour(spec, raw)
     }
     async colour(spec, raw) {
       const language = spec.language || (/\.([a-z0-9]+)$/i.exec(spec.fileName || '') || [])[1]

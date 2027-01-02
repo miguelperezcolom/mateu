@@ -43,7 +43,7 @@ const minutesOf = (time: string | null | undefined, otherwise: number) => {
 
 /** The axis of a board; its window is what it says, or the one its blocks need. Undefined: nothing to show. */
 export const planningAxis = (window: PlanningWindow, blocks: { start?: string | null, end?: string | null }[]): PlanningAxis | undefined => {
-    const said = blocks.flatMap(block => [block.start, block.end]).filter((value): value is string => !!value).map(value => value.slice(0, 10)).sort()
+    const said = blocks.flatMap(block => [block.start, block.end]).filter((value): value is string => !!value).map(value => value.slice(0, 10)).sort((a, b) => a.localeCompare(b))
     const both = window.from && window.to
     const first = both ? window.from! : window.slotMinutes ? window.from ?? window.to ?? said[0] : said[0]
     const last = both ? window.to! : window.slotMinutes && (window.from || window.to) ? first : said[said.length - 1]
