@@ -908,6 +908,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     messageSendOf,
     installConversations,
     installSplitFolds,
+    installChartActions,
+    setChartActionSink,
     setMessageBoxActionSink,
     installBpmn,
     installCookieConsent,

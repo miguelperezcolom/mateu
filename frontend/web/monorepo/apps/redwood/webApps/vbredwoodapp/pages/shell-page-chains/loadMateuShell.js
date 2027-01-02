@@ -187,6 +187,8 @@ define([
       bridge.setMessageBoxActionSink(runPageAction);
       bridge.installConversations();
       bridge.installSplitFolds();
+      bridge.setChartActionSink(runPageAction);
+      bridge.installChartActions();
       bridge.installPaymentPickers();
       bridge.installRowClickSelectionGuard();
       bridge.setScoreboardActionSink(runPageAction);

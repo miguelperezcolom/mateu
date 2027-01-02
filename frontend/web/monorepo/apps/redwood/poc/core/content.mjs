@@ -1940,7 +1940,9 @@ export function islandContentOf(ctx, opts = {}) {
       return
     }
     if (t === 'Chart' || t === 'TrendChart') {
-      atom(chartAtomOf(m, t, interp), container)
+      const chart = chartAtomOf(m, t, interp)
+      const said = styleObjectOf(node.style || m.style)
+      atom({ ...chart, chartStyle: { ...chart.chartStyle, ...said } }, container)
       return
     }
     // a Card INSIDE another block (an example card holding cards, a card in a zone): a block cannot

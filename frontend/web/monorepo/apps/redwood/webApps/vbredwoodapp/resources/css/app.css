@@ -1803,7 +1803,7 @@ oj-sp-scoreboard .oj-sp-scoreboard-card-container.mateu-kpi-actionable:hover .oj
    (it re-lays out on resize) and anything taller than its panel scrolls instead of being cut. */
 oj-sp-dashboard-grid .oj-sp-dashboard-panel-content { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 oj-sp-dashboard-grid .oj-sp-dashboard-panel-content > div:has(> oj-chart) { flex: 1 1 auto; min-height: 10rem; display: flex; flex-direction: column; }
-oj-sp-dashboard-grid .oj-sp-dashboard-panel-content oj-chart { flex: 1 1 auto; height: auto !important; min-height: 10rem; }
+oj-sp-dashboard-grid .oj-sp-dashboard-panel-content oj-chart { flex: 1 1 auto; height: auto !important; min-height: 10rem; max-height: 20rem; }
 /* one left edge down the dashboard: Spectra's header takes the template's gutter, which its compact density
    narrows, while its content keeps the spacing classes'; and a metric card pads its text off that edge */
 oj-sp-dashboard-landing-page { --oj-sp-template-padding-horizontal: 1rem; }

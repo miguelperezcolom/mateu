@@ -882,6 +882,8 @@ export function chartAtomOf(m, t, interp = (x) => x) {
       id: si + ':' + i,
       // a non-number (NaN) made oj-chart write `<path d="MNaN…">`: a gap instead
       value: Number.isFinite(num) ? num : null,
+      // what the chart's action is told of this point (the web's chartPointParameters)
+      ...(m.actionId ? { point: { _label: labels[i] ?? null, _dataset: d.label ?? null, _index: i, _value: value } } : {}),
       series: pie ? label : (d.label || 'Series ' + (si + 1)),
       group: pie ? (d.label || 'Total') : label,
       ...(color ? { color } : {}),
@@ -905,9 +907,11 @@ export function chartAtomOf(m, t, interp = (x) => x) {
     innerRadius: spec.innerRadius || 0,
     lineType: spec.markersOnly ? 'none' : 'auto',
     markerDisplayed: spec.markersOnly ? 'on' : 'auto',
-    // a Chart names its datasets in a legend even when there is one (Chart.js / the web does);
-    // a TrendChart is a single unnamed line: no legend
-    legend: !trend && (datasets.length > 1 || pie || !!(datasets[0] && datasets[0].label)) ? 'on' : 'off',
+    // a legend only when there is something to tell apart (the web's chartLook)
+    legend: !trend && (datasets.length > 1 || pie) ? 'on' : 'off',
+    // pressing a point runs it: JET's own drilling (pointer and keyboard)
+    drilling: !trend && m.actionId ? 'on' : 'off',
+    actionId: (!trend && m.actionId) || '',
     // a TrendChart is the compact trend line the web draws, not a full chart: no axes, short
     axisRendered: trend ? 'off' : 'on',
     chartStyle: { width: '100%', height: trend ? '7rem' : pie ? '18rem' : '16rem' },

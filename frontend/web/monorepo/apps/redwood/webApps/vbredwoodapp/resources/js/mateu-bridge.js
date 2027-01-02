@@ -8533,6 +8533,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         id: si + ':' + i,
         // a non-number (NaN) made oj-chart write `<path d="MNaN…">`: a gap instead
         value: Number.isFinite(num) ? num : null,
+        // what the chart's action is told of this point (the web's chartPointParameters)
+        ...(m.actionId ? { point: { _label: labels[i] ?? null, _dataset: d.label ?? null, _index: i, _value: value } } : {}),
         series: pie ? label : (d.label || 'Series ' + (si + 1)),
         group: pie ? (d.label || 'Total') : label,
         ...(color ? { color } : {}),
@@ -8556,9 +8558,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       innerRadius: spec.innerRadius || 0,
       lineType: spec.markersOnly ? 'none' : 'auto',
       markerDisplayed: spec.markersOnly ? 'on' : 'auto',
-      // a Chart names its datasets in a legend even when there is one (Chart.js / the web does);
-      // a TrendChart is a single unnamed line: no legend
-      legend: !trend && (datasets.length > 1 || pie || !!(datasets[0] && datasets[0].label)) ? 'on' : 'off',
+      // a legend only when there is something to tell apart (the web's chartLook)
+      legend: !trend && (datasets.length > 1 || pie) ? 'on' : 'off',
+      // pressing a point runs it: JET's own drilling (pointer and keyboard)
+      drilling: !trend && m.actionId ? 'on' : 'off',
+      actionId: (!trend && m.actionId) || '',
       // a TrendChart is the compact trend line the web draws, not a full chart: no axes, short
       axisRendered: trend ? 'off' : 'on',
       chartStyle: { width: '100%', height: trend ? '7rem' : pie ? '18rem' : '16rem' },
@@ -12067,7 +12071,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'Chart' || t === 'TrendChart') {
-        atom(chartAtomOf(m, t, interp), container)
+        const chart = chartAtomOf(m, t, interp)
+        const said = styleObjectOf(node.style || m.style)
+        atom({ ...chart, chartStyle: { ...chart.chartStyle, ...said } }, container)
         return
       }
       // a Card INSIDE another block (an example card holding cards, a card in a zone): a block cannot
@@ -49826,6 +49832,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }).observe(root, { subtree: true, childList: true })
   }
 
+  // ── Chart.actionId: a point of a chart drilled (oj-chart's ojItemDrill) runs the chart's action ──
+  let chartActionSink = null
+  function setChartActionSink(fn) { chartActionSink = typeof fn === 'function' ? fn : null }
+
+  function installChartActions(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuChartActions) return
+    doc.__mateuChartActions = true
+    doc.addEventListener('ojItemDrill', (e) => {
+      const chart = e.target && e.target.closest && e.target.closest('[data-mateu-chart-action]')
+      const detail = e.detail || {}
+      const item = detail.itemData || detail.data || {}
+      const point = item.point || (detail.data && detail.data.point)
+      if (!chart || !point || !chartActionSink) return
+      chartActionSink(chart.getAttribute('data-mateu-chart-action'), point, surfaceAtomOf(chart))
+    })
+  }
+
 
 
 
@@ -54786,7 +54809,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
-    'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations', 'installSplitFolds',
+    'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations', 'installSplitFolds', 'installChartActions',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -54794,7 +54817,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'setElementEventSink', 'setRuleActionSink', 'setCalendarActionSink', 'setMatrixActionSink',
     'setMapActionSink', 'setPlanningRangeSink', 'setUndoSink', 'setPollingRunner', 'setDropSink',
     'setKeysActionSink', 'setRecordMergeSink', 'setFactActionSink', 'setScoreboardActionSink', 'setTaskActionSink',
-    'setRowSelectSink', 'setFieldActionSink', 'setMessageBoxActionSink',
+    'setRowSelectSink', 'setFieldActionSink', 'setMessageBoxActionSink', 'setChartActionSink',
   ])
 
   /** What the standalone shell installs and the component deliberately does NOT, and why. */
@@ -56041,6 +56064,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     messageSendOf,
     installConversations,
     installSplitFolds,
+    installChartActions,
+    setChartActionSink,
     setMessageBoxActionSink,
     installBpmn,
     installCookieConsent,

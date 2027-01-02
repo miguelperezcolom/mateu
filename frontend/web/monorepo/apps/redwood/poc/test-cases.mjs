@@ -14,6 +14,7 @@ import { redirectOfLoad } from './transport.mjs'
 import { fillMessageBox, setMessageBoxActionSink, uploadMultipart } from './conversation.mjs'
 import { makeDom, FakeEvent } from './test-harness-dom.mjs'
 import { settleSplitFold } from './splitFold.mjs'
+import { installChartActions, setChartActionSink } from './displayDom.mjs'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 const node = (metadata, extra = {}) => ({ type: 'ClientSide', metadata, ...extra })
@@ -281,6 +282,18 @@ test('a named master is folded behind a button where there is no room, and takes
   assert.equal(fold.querySelector('button').textContent, '☰ Conversations')
   settleSplitFold(doc, fold, false)
   assert.deepEqual([master.hasAttribute('popover'), fold.querySelector('button'), master.style.width], [false, null, '18rem'])
+})
+
+test('a chart with an action is drilled into it, with the point; one series has no legend', () => {
+  const [chart] = atomsOf(hostOf([node({ type: 'Chart', actionId: 'open', chartType: 'bar', chartData: { labels: ['Jan', 'Feb'], datasets: [{ label: 'Sales', data: [10, 20] }] } }, { style: 'height: 30rem' })]))
+  assert.deepEqual([chart.drilling, chart.legend, chart.chartStyle.height], ['on', 'off', '30rem'])
+  const listeners = {}
+  const sent = []
+  setChartActionSink((id, p) => sent.push([id, p]))
+  installChartActions({ addEventListener: (type, fn) => { listeners[type] = fn } })
+  const host = { closest: () => host, getAttribute: (n) => (n === 'data-mateu-chart-action' ? chart.actionId : null), parentElement: null }
+  listeners.ojItemDrill({ target: host, detail: { itemData: chart.items[1] } })
+  assert.deepEqual(sent, [['open', { _label: 'Feb', _dataset: 'Sales', _index: 1, _value: 20 }]])
 })
 
 let failed = 0
