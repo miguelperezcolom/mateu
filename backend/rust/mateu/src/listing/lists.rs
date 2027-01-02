@@ -4,7 +4,7 @@ use super::columns::HISTORY;
 use super::erased::Abilities;
 use super::export::{MAX_ROWS, format_of};
 use super::islands::Island;
-use super::records::{Form, RECORD_ID};
+use super::records::{FROM_CONFLICT_DIALOG, Form, RECORD_ID};
 use super::search::wire_row;
 use super::{Offer, id_in, text_of};
 use crate::Model;
@@ -19,7 +19,7 @@ use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
 use crate::core::sync::{Outcome, assign};
 use crate::definitions::{REST_FETCH, button_of_a_record, field_in, of_a_list, options_of_a_record, query_of};
-use crate::effect::{ActionError, Effect, Forbidden, Record, UserError};
+use crate::effect::{ActionError, Effect, Forbidden, Record, UiCommand, UserError};
 use crate::meta::TypeMeta;
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -249,10 +249,19 @@ impl<'a> Served<'a> {
 
     async fn run(&self) -> Result<Increment, ActionError> {
         let answer = self.answered().await?;
-        match &self.island {
-            Some(island) => self.kept_inside(island, answer).await,
-            None => Ok(answer),
+        let mut answer = match &self.island {
+            Some(island) => self.kept_inside(island, answer).await?,
+            None => answer,
+        };
+        // A button of the conflict dialog: whatever it answers, the dialog it was pressed in closes.
+        if self.is_from_conflict_dialog() {
+            answer.commands.insert(0, UiCommand::close_modal().wire(&self.ex.rq.initiator));
         }
+        Ok(answer)
+    }
+
+    fn is_from_conflict_dialog(&self) -> bool {
+        self.ex.rq.parameters.get(FROM_CONFLICT_DIALOG) == Some(&Value::Bool(true))
     }
 
     pub async fn answered(&self) -> Result<Increment, ActionError> {
@@ -324,6 +333,15 @@ impl<'a> Served<'a> {
             ("edit", At::Record(Form { id: Some(record), .. })) => {
                 allowed(abilities.edit)?;
                 Ok(self.go(&format!("{}/edit", self.at(&record))))
+            }
+            // The conflict dialog's Reload: the drawer shows the stored record.
+            ("cancel-edit", _) if in_drawer && abilities.edit && self.is_from_conflict_dialog() => {
+                let record = state.get(RECORD_ID).map(text_of).filter(|id| !id.is_empty()).or_else(|| id_in(&state));
+                let record = record.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                self.ensure_reachable(&*list, &record, true).await?;
+                let stored = self.find(&*list, &record, true).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
+                let drawn = self.draw_form(&*list, &*stored, &Form { in_drawer, ..Form::of(RecordMode::Edit, &record) }).await?;
+                Ok(drawn.and(Increment::command(UiCommand::mark_as_clean().wire(&self.ex.rq.initiator))))
             }
             ("cancel-new" | "cancel-view" | "cancel-edit", _) if in_drawer => Ok(self.close_drawer()),
             ("cancel-new" | "cancel-view", _) => Ok(self.go(&self.base)),

@@ -776,3 +776,74 @@ async fn a_drawer_drawn_again_still_has_the_version_it_was_opened_with() {
         assert_eq!(RATE.with_borrow(|r| (r.name.clone(), r.version)), ("Winter".into(), 2));
     }
 }
+
+#[model]
+#[derive(Default, Clone)]
+struct Ticket {
+    id: String,
+    title: String,
+    #[field(version)]
+    version: i64,
+}
+
+static TICKET: std::sync::Mutex<Option<Ticket>> = std::sync::Mutex::new(None);
+fn ticket() -> Ticket {
+    TICKET.lock().unwrap().clone().unwrap_or_default()
+}
+
+/// The version is the guard of two people editing the same record; the save moves it forward.
+#[ui("/editable-tickets", title = "Tickets")]
+#[derive(Default)]
+struct EditableTickets;
+impl List for EditableTickets {
+    type Row = Ticket;
+    type Filters = NoFilters;
+    async fn search(&self, _: Query<NoFilters>) -> Result<Found<Ticket>, ActionError> {
+        Ok(vec![ticket()].into())
+    }
+}
+impl Editable for EditableTickets {
+    type Editor = Ticket;
+    async fn edit(&self, _: &str) -> Result<Option<Ticket>, ActionError> {
+        Ok(Some(ticket()))
+    }
+    async fn save(&self, edited: Ticket) -> Result<Option<String>, ActionError> {
+        let id = edited.id.clone();
+        *TICKET.lock().unwrap() = Some(Ticket { version: edited.version + 1, ..edited });
+        Ok(Some(id))
+    }
+}
+
+#[tokio::test]
+async fn the_version_of_an_editables_editor_guards_its_save() {
+    let mateu = Mateu::new().page::<EditableTickets>().log(|_| {}).build().unwrap();
+    let stored = |v| *TICKET.lock().unwrap() = Some(Ticket { id: "t1".into(), title: "Leak".into(), version: v });
+    let press = |action: &str, title: &str, version: Value, parameters: Value| {
+        json!({"route": "/editable-tickets/t1/edit", "actionId": action, "parameters": parameters,
+               "componentState": {"id": "t1", "title": title, "version": version}})
+    };
+    let now = || (ticket().title, ticket().version);
+
+    stored(1);
+    say(&mateu, press("save", "Leak in 204", json!(1), json!({}))).await;
+    assert_eq!(now(), ("Leak in 204".into(), 2));
+
+    // The second one opened it before that save: told, and nothing is written.
+    let told = say(&mateu, press("save", "Broken tap", json!(1), json!({}))).await.to_string();
+    assert!(told.contains("changed while you were editing") && told.contains("cancel-edit"), "{told}");
+    assert_eq!(now(), ("Leak in 204".into(), 2));
+
+    // Reload closes the dialog; Overwrite goes on from the stored version, not from the old one.
+    let reloaded = say(&mateu, press("cancel-edit", "Broken tap", json!(1), json!({"_conflictDialog": true}))).await;
+    assert!(reloaded.to_string().contains("CloseModal"), "{reloaded}");
+    let over = say(&mateu, press("save", "Broken tap", json!(1), json!({"_conflictDialog": true, "_forceOverwrite": true}))).await;
+    assert!(over.to_string().contains("CloseModal"), "{over}");
+    assert_eq!(now(), ("Broken tap".into(), 3));
+
+    // A version ahead of the stored one, or missing, is saved from the stored one.
+    stored(4);
+    say(&mateu, press("save", "a", json!("999"), json!({}))).await;
+    assert_eq!(now(), ("a".into(), 5));
+    say(&mateu, press("save", "b", Value::Null, json!({}))).await;
+    assert_eq!(now(), ("b".into(), 6));
+}
