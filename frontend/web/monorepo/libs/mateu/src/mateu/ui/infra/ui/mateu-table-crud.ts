@@ -2244,7 +2244,7 @@ export class MateuTableCrud extends LitElement {
             const asTable = (metadata.gridLayout ?? 'auto') === 'auto' && metadata.crudlType !== 'card' && this.isPhoneCards()
                 && !isMultiLine(allCols)
             const opens = !asTable || isSelector || !!metadata.rowRoute || allCols.some(isNavCol)
-            const onCard = (item: any) => (e: Event) => isSelector
+            const onCard = (item: unknown) => (e: Event) => isSelector
                 ? dispatchRowAction(e, 'action-on-row-select', item)
                 : handleCardClick(e.target as HTMLElement, 'view', item)
 
