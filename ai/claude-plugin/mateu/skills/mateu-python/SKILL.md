@@ -121,6 +121,7 @@ camelCased method name (`browse_products` ↔ `browseProducts`).
 - A record that does not exist: answer `None` from `view`, or `raise RecordNotFound(id)` — the not-found page.
 - Page width: `@page_width(PageWidth.FIXED | FULL_WIDTH | EDGE_TO_EDGE)`.
 - A wide field in a form: `Annotated[str, Colspan(2)]`.
+- `Editable` listing: `Annotated[int, Version(), Hidden("true")]` on the editor stops one user overwriting another (reload/overwrite dialog); `save` gets the stored version and must increment it.
 
 ## References (read on demand)
 

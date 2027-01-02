@@ -120,6 +120,7 @@ JSON action id is the camelCased method name.
 - A record that does not exist: answer `null` (or throw `KeyNotFoundException`) from `View` — the not-found page.
 - Page width: `[PageWidth(PageWidthStyle.Fixed | FullWidth | EdgeToEdge)]`.
 - A wide field in a form: `[Colspan(2)]`.
+- Editable listing: `[Hidden, Version] int Version` on the editor stops one user overwriting another (reload/overwrite dialog); `Save` gets the stored version and must increment it.
 
 ## References (read on demand)
 

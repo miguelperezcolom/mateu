@@ -540,6 +540,10 @@ A bare `IListing<TRow>` is just the table (sorting + pagination free). Then:
 | `ICreatable<TForm, TId>` | `CreationForm()` + `Create(form)` | the New button + `/new` form |
 | `IDeletable<TId>` | `DeleteAllById(ids)` | row selection + the Delete button |
 
+**Two people editing the same record:** give the editor a `[Hidden, Version] public int Version`. A save
+over a newer record than `Edit(id)` now answers opens the reload/overwrite dialog; `Save` gets the stored
+version and must move it forward (or let its store do it).
+
 Capability methods take **typed objects** (the framework binds the submitted state for you —
 `Save(editor)`, `Create(form)`), the C# idiom of the port. `ListingData.From(rows)` sorts and
 pages in memory; construct it with an explicit `TotalElements` to push paging to the database.
