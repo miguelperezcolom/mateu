@@ -71,6 +71,8 @@ and closing what was missing or wrong on the way.
 - **The page of a record** draws a `ComponentTreeSupplier` and the buttons of a `ToolbarSupplier`, and keeps its header
   and its buttons after its own actions.
 - A completed wizard shows its result and does not run again.
+- Vaadin: a table with infinite scrolling could freeze the browser, asking for the same page again and again before it
+  arrived.
 - (Java) The list of shortcuts (`?`) names a listing's actions as their buttons do.
 - React renderers and Redwood: a record of a `@SplitCrud` has a way back to its list, and in Redwood so does any record
   opened from a listing's row. A `div` `Text` is drawn as sanitized HTML, as on Vaadin.

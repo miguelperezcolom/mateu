@@ -460,3 +460,25 @@ describe('a table with loaded cells attached again (small 11)', () => {
         expect(t.deferredCell(ROWS[0], 'city')).toBeDefined()
     })
 })
+
+describe('mateu-table, infinite scrolling', () => {
+    // the listing above keeps the page it asks for in its state, which redraws the table before any
+    // answer: asking again then went round for ever (a listing in a hidden tab froze the browser)
+    it('asks for a page once until its rows arrive', async () => {
+        const rows = Array.from({ length: 10 }, (_, i) => ({ id: i }))
+        const { t, events } = await mount({ infiniteScrolling: true, columns: [] }, { data: { people: { page: { content: rows, totalElements: 50 } } } })
+        const asked = () => events.filter(e => e.type === 'fetch-more-elements').map(e => e.detail.params.page)
+        const grid = () => t.dataProvider({ page: 1, pageSize: 10 } as never, () => {})
+        grid()
+        // the same rows in a new object, as a listing's redraw hands them
+        t.state = { size: 10, page: 1 }
+        t.data = { people: { page: { content: rows, totalElements: 50 } } }
+        await t.updateComplete
+        grid()
+        expect(asked()).toEqual([1])
+        t.data = { people: { page: { content: [...rows, ...rows], totalElements: 50 } } }
+        await t.updateComplete
+        t.dataProvider({ page: 2, pageSize: 10 } as never, () => {})
+        expect(asked()).toEqual([1, 2])
+    })
+})
