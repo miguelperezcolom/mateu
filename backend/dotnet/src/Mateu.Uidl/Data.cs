@@ -70,6 +70,35 @@ public sealed class Message(string text, MessageVariant variant = MessageVariant
             Actions = [new MessageAction(null, undoActionId, undoParameters, null, StyleUndo)],
         };
 
+    /// <summary>The fields of the form that are wrong (field → message), in the order written; see
+    /// <see cref="Invalid(string, string)"/>. (Mirrors io.mateu.uidl.data.Message.fieldErrors.)</summary>
+    public IReadOnlyDictionary<string, string> FieldErrors { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>A field of the form is wrong, and only the server can tell ("that email is already
+    /// used"): the field says it in its place, like one of the form's own rules, until it is edited or
+    /// the form is sent again. <paramref name="field"/> is its name in the form, as it travels.</summary>
+    public static Message Invalid(string field, string message) =>
+        Invalid(new Dictionary<string, string> { [field] = message });
+
+    /// <summary>Several fields are wrong: the name of each and what it has to say.</summary>
+    public static Message Invalid(IReadOnlyDictionary<string, string> fieldErrors) =>
+        new(Listed(fieldErrors), MessageVariant.Error)
+        {
+            Duration = 0,
+            Position = null,
+            FieldErrors = new Dictionary<string, string>(fieldErrors),
+        };
+
+    /// <summary>The same message, naming one more field that is wrong.</summary>
+    public Message WithFieldError(string field, string message)
+    {
+        var more = new Dictionary<string, string>(FieldErrors) { [field] = message };
+        // the text is the list of the fields' messages unless somebody wrote another
+        return Copy(text: Listed(FieldErrors) == Text ? Listed(more) : Text, fieldErrors: more);
+    }
+
+    private static string Listed(IReadOnlyDictionary<string, string> errors) => string.Join("\n", errors.Values);
+
     /// <summary>The same message offering one more action. EXPERIMENTAL.</summary>
     public Message WithAction(MessageAction action) => Copy(actions: [.. Actions, action]);
 
@@ -80,9 +109,10 @@ public sealed class Message(string text, MessageVariant variant = MessageVariant
     public Message WithKey(string key) => Copy(key: key);
 
     private Message Copy(IReadOnlyList<MessageAction>? actions = null, MessagePersistence? persistence = null,
-        string? key = null) =>
-        new(Text, Variant, Title)
+        string? key = null, string? text = null, IReadOnlyDictionary<string, string>? fieldErrors = null) =>
+        new(text ?? Text, Variant, Title)
         {
+            FieldErrors = fieldErrors ?? FieldErrors,
             Duration = Duration,
             Position = Position,
             UndoLabel = UndoLabel,

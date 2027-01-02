@@ -2569,6 +2569,36 @@ public class SidePanelPage
     [Action] public Message Ask() => new("ok");
 }
 
+/// <summary>A chart that answers: its action is told the point that was pressed.</summary>
+[UI("conformance/chart"), Title("Chart")]
+public class ChartPage
+{
+    public IComponent ByAge { get; set; } = new Chart
+    {
+        ChartType = "bar",
+        ChartData = new ChartData
+        {
+            Labels = ["Not due", "Late"],
+            Datasets = [new ChartDataset { Label = "Owed", Data = [1400.0, 300.5] }],
+        },
+        ActionId = "open",
+    };
+
+    [Action] public Message Open() => Message.Success("ok");
+}
+
+/// <summary>A rule only the server knows: the message names the fields that are wrong.</summary>
+[UI("conformance/field-errors"), Title("Field errors")]
+public class FieldErrorsPage
+{
+    public string? Email { get; set; } = "ada@example.com";
+    public string? Code { get; set; } = "X1";
+
+    [Action]
+    public Message Create() => Message.Invalid("email", "That email is already used")
+        .WithFieldError("code", "Unknown code");
+}
+
 /// <summary>A planning board by hours: what is assigned to each vehicle, against the clock of a day.</summary>
 [UI("conformance/planning-hours"), Title("Planning by hours")]
 public class PlanningHoursPage

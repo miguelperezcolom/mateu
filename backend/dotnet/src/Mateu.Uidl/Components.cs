@@ -1458,6 +1458,10 @@ public sealed record Chart : ComponentBase
     public string ChartType { get; init; } = "bar";
     public ChartData? ChartData { get; init; }
     public IReadOnlyDictionary<string, object?>? ChartOptions { get; init; }
+
+    /// <summary>Runs when a point, a bar or a slice is pressed, told <c>_label</c>, <c>_dataset</c>,
+    /// <c>_index</c> and <c>_value</c>.</summary>
+    public string? ActionId { get; init; }
 }
 
 /// <summary>A BPMN 2.0 diagram from its XML (read-only).</summary>

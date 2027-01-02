@@ -1771,6 +1771,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         {
             Actions = actions,
             Key = msg.Key,
+            FieldErrors = msg.FieldErrors.Count > 0 ? msg.FieldErrors : null,
         };
         return msg.Persistence is { } persistence
             ? dto with { Persistence = persistence.ToString().ToLowerInvariant() }

@@ -277,7 +277,7 @@ internal static class ComponentMapper
             ag.MaxItemsVisible)),
         Chart ch => Dto(ch, new ChartMetadataDto(ch.ChartType, ch.ChartData is null ? null
             : new ChartDataDto(ch.ChartData.Labels, ch.ChartData.Datasets.Select(d => new ChartDatasetDto(d.Label, d.Data)).ToList()),
-            ch.ChartOptions)),
+            ch.ChartOptions) { ActionId = ch.ActionId }),
         Bpmn bp => Dto(bp, new BpmnMetadataDto(bp.Xml)),
         ProgressBar pb2 => Dto(pb2, new ProgressBarMetadataDto(pb2.Value)
         {

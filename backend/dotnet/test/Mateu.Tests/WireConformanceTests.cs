@@ -366,6 +366,8 @@ public class WireConformanceTests
         { "conversation", typeof(Wire.ConversationPage) },
         { "side-panel", typeof(Wire.SidePanelPage) },
         { "planning-hours", typeof(Wire.PlanningHoursPage) },
+        { "chart", typeof(Wire.ChartPage) },
+        { "field-errors", typeof(Wire.FieldErrorsPage) },
         { "code", typeof(Wire.CodePage) },
         { "app-context-default", typeof(Wire.ContextDefaultApp) },
         { "kanban-column-limit", typeof(Wire.LimitedBoard) },
