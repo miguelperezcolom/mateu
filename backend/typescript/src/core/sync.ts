@@ -328,6 +328,23 @@ export class SyncHandler {
     return this.fragmentResponse(title, this.mapper.mapComponent(page) as unknown as Json, rq);
   }
 
+  /** The parameters of the `@ui` route answering the request, when they are the state of the view it is for:
+   *  not a list's, nor those of the page around an island. */
+  private declaredForTheView(rq: RunActionRq): Record<string, string> {
+    const declared = this.registry.pathParams(rq.route);
+    const found = Object.keys(declared).length ? this.registry.resolveByPrefix(rq.route) : undefined;
+    if (!found || isList(found[0])) return {};
+    const named = this.registry.byTypeName(rq.serverSideType);
+    return !named || named === found[0] || classMarker(named, "app") !== undefined ? declared : {};
+  }
+
+  /** Puts those parameters in the request's state; what the client already holds wins. */
+  private addDeclaredParams(rq: RunActionRq): void {
+    const state = rq.componentState ?? {};
+    const missing = Object.entries(this.declaredForTheView(rq)).filter(([n]) => state[n] === undefined || state[n] === null);
+    if (missing.length) rq.componentState = { ...state, ...Object.fromEntries(missing) };
+  }
+
   private async answer(rq: RunActionRq): Promise<Increment> {
     if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
     // the addresses in their final form, before anything reads them
@@ -432,6 +449,7 @@ export class SyncHandler {
     if (rq.actionId === "_live-updates") {
       return increment({ commands: Object.entries(LiveHeaderValues.current()).map(([id, value]) => ({ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } })) });
     }
+    this.addDeclaredParams(rq);
     const routed = await this.ext.before(rq);
     if (routed) return routed;
     const type = this.registry.resolve(rq.serverSideType, rq.route);
@@ -754,7 +772,9 @@ export class SyncHandler {
   underParent(cls: Function, record: object, rq: RunActionRq, stored: boolean): void {
     const own = new Set(viewFields(cls).map((f) => f.name));
     const address = Object.fromEntries(Object.entries(currentRequest().binding?.address ?? {}).filter(([n]) => own.has(n)));
-    const parent = { ...address, ...scopeValuesFor(cls), ...sealedScope(fixedScope(this.mapper.uploads, cls, rq)) };
+    const parent: Json = { ...address, ...scopeValuesFor(cls), ...sealedScope(fixedScope(this.mapper.uploads, cls, rq)) };
+    // the parent's id (`cust/:id/orders`) is never the record's own
+    delete parent["id"];
     // the parent of one that has it already is not to be changed by opening it under another; a zero or an empty text
     // is one too, but in a record that is new
     const has = record as Json;
@@ -861,7 +881,7 @@ export class SyncHandler {
   private addressAt(route: string | null | undefined, type: string | null | undefined): Json {
     const cls = this.registry.byTypeName(type ?? "");
     const match = entryOf(this.routes, route, type, !!cls && isOrchestrator(cls));
-    return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : {};
+    return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : this.registry.pathParams(route);
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true, flatten = true): Increment {
