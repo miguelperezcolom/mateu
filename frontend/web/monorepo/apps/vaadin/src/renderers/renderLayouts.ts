@@ -1,3 +1,4 @@
+import './guidedStepNav'
 import { tabBadgeOf } from '@infra/ui/headerTones.ts'
 import Component from "@mateu/shared/apiClients/dtos/Component";
 import { justifyContentOf } from "@infra/ui/layout/justifyContent.ts";
@@ -409,6 +410,9 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
                 `
     }
 
+    // a guided process goes on from the foot of its step too, not only from the strip above it
+    const stepNav = component.id === 'guided-process' ? html`<mateu-step-nav></mateu-step-nav>` : nothing
+
     return html`
         <vaadin-tabsheet
                 theme="${variant??nothing}"
@@ -437,7 +441,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
             </vaadin-tabs>
 
             ${component.children?.map((child, index) => withinTab(tabIds[index], () => withinTabKey(routeKeys[index], () => renderTab(container, child as ClientSideComponent, baseUrl, state, data, appState, appData, tabIds[index]))))}
-        </vaadin-tabsheet>
+        </vaadin-tabsheet>${stepNav}
             `
 }
 
