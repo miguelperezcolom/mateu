@@ -1,4 +1,5 @@
 import { takeAppContextDefaults } from "@infra/appContextStore.ts"
+import { watchOverflow } from './tabsOverflow'
 import { customElement, query, state } from "lit/decorators.js";
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
 import { stripRoutePrefix } from '@infra/ui/routePrefix.ts'
@@ -1242,6 +1243,7 @@ export class MateuApp extends ComponentElement {
 
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        watchOverflow(this.renderRoot.querySelector<HTMLElement>('nav.mateu-tabs'));
         syncCommandCenter(this);
         // whether this shell's header carries "Sign out" (else the page offers its own button)
         noteShell(this, drawsHeader((this.component as ClientSideComponent | undefined)?.metadata as App | undefined));
@@ -1681,6 +1683,15 @@ export class MateuApp extends ComponentElement {
         .left-menu-group > summary::-webkit-details-marker { display: none; }
         /* Native tab strip (TABS variant, was vaadin-tabs). */
         .mateu-tabs { display: flex; align-items: stretch; gap: .1rem; overflow-x: auto; }
+        /* what does not fit is a swipe away: a chevron at the edge says there is more (tabsOverflow.ts) */
+        .mateu-tabs[data-more-start]::before, .mateu-tabs[data-more-end]::after {
+            flex: none; position: sticky; z-index: 1; width: 2.25rem; display: flex; align-items: center; pointer-events: none;
+            font-size: 1.5rem; line-height: 1; color: var(--lumo-secondary-text-color, #667);
+        }
+        .mateu-tabs[data-more-start]::before { content: '‹'; inset-inline-start: 0; margin-inline-end: -2.35rem; justify-content: flex-start; padding-inline-start: .25rem; box-sizing: border-box; background: linear-gradient(to left, transparent, var(--lumo-base-color, #fff) 60%); }
+        .mateu-tabs[data-more-end]::after { content: '›'; inset-inline-end: 0; margin-inline-start: -2.35rem; justify-content: flex-end; padding-inline-end: .25rem; box-sizing: border-box; background: linear-gradient(to right, transparent, var(--lumo-base-color, #fff) 60%); }
+        .mateu-tabs:dir(rtl)[data-more-start]::before { content: '›'; background: linear-gradient(to right, transparent, var(--lumo-base-color, #fff) 60%); }
+        .mateu-tabs:dir(rtl)[data-more-end]::after { content: '‹'; background: linear-gradient(to left, transparent, var(--lumo-base-color, #fff) 60%); }
         .mateu-tab { border: none; background: transparent; font: inherit; cursor: pointer; padding: .85rem 1rem; color: var(--lumo-secondary-text-color, #667); border-bottom: 2px solid transparent; white-space: nowrap; }
         .mateu-tab:hover { color: var(--lumo-body-text-color, #161513); }
         .mateu-tab--active { color: var(--lumo-primary-text-color, #1676f3); border-bottom-color: var(--lumo-primary-color, #1676f3); font-weight: 600; }
