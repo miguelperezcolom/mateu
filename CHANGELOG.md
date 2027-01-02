@@ -75,6 +75,11 @@ and closing what was missing or wrong on the way.
 - Vaadin: a guided process has Previous and Next under each step; a listing inside a page grows with its rows (up to 60)
   instead of scrolling inside the page; a button under the fields of a form keeps its distance; a carousel has an
   accessible name.
+- **Mobile app**: the fields a server's message names are marked; charts have the web's colours and answer a press; a stream
+  no longer moves the screen back to the top; a record of a `@SplitCrud` has a way back to its list; HTML text is drawn
+  without its tags.
+- Redwood: a planning board by hours fits its stacked blocks, and its rows can be read on a phone. UI5: the values of the
+  header are no longer indented on a phone. IntelliJ: the fields a server's message names are marked.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
