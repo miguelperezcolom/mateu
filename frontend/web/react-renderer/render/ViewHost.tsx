@@ -5,6 +5,8 @@ import { firstComponentFragment } from '@rn/core/chatStream'
 import { useRendererKit } from './RendererKit'
 import { setContentController } from '@mr/shell/appLevel'
 import { forgetTab, noteTabShows } from '@infra/ui/inTabHistory.ts'
+import { splitListOf } from '@infra/ui/splitRecord.ts'
+import { tx } from '@mr/i18n/texts'
 
 const ControllerContext = createContext<MateuViewController | null>(null)
 
@@ -144,6 +146,11 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controller])
 
+  // a @SplitCrud shows one pane at a time here: a record has a button back to its list. Where the
+  // list was on screen before, the browser's Back is the way to the same place of it.
+  const split = splitListOf(session.splitLists, controller.currentRoute)
+  if (split && !split.record) split.list.seen = true
+
   const retry = () => {
     if (serverSideNode) controller.mountServerSide(serverSideNode)
     else if (target) void controller.navigate(target.route, target.consumedRoute, target.serverSideType)
@@ -153,6 +160,15 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
     <ControllerProvider value={controller}>
       <ChromeContext.Provider value={chrome ?? null}>
         {PresenceChip && !!target && !embedded && !serverSideNode && <PresenceChip controller={controller} />}
+        {split?.record ? (
+          <button type="button" className="mateu-split-back"
+            onClick={() => {
+              if (split.list.seen) window.history.back()
+              else session.openView({ label: '', route: split.route, consumedRoute: split.route, serverSideType: split.list.serverSideType })
+            }}>
+            <span aria-hidden="true">‹</span> {tx('back')}
+          </button>
+        ) : null}
         <ViewBody controller={controller} view={view} retry={retry} embedded={embedded || !!serverSideNode} />
       </ChromeContext.Provider>
     </ControllerProvider>

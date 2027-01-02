@@ -14,6 +14,8 @@ import { tabBadgeOf } from '@rn/core/headerTones'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
 import { tabHoldingField, tabPathIndex, tabPathRoute } from '@rn/core/tabRoutes'
 import { tabPanelDrawn } from '@rn/core/recordEditing'
+import { isHtmlText } from '@infra/ui/htmlText.ts'
+import { sanitizeHtml } from '@mr/render/safeHtml'
 import { modeForWidth } from '@infra/ui/adaptiveTabsMode.ts'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { FieldRenderer } from './FieldRenderer'
@@ -290,6 +292,14 @@ const text: Draw = ({ component, m, ctx }) => {
   }
   // variants: b = bold, i = italic
   const variants = (m['variants'] as string[] | undefined) ?? []
+  // a `div` Text is HTML (cleaned with the web's one policy), every other container plain text
+  if (isHtmlText(m['container'], value)) {
+    return (
+      <div className="mateu-html-text"
+        style={{ fontSize: TEXT_FONT[String(m['size'] ?? '')], margin: m['noMargins'] ? 0 : undefined, fontWeight: variants.includes('b') ? 600 : undefined, fontStyle: variants.includes('i') ? 'italic' : undefined, ...own }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }} />
+    )
+  }
   return (
     <Text as="p" size={TEXT_SIZE[String(m['size'] ?? '')] ?? 'medium'}
       style={{ margin: m['noMargins'] ? 0 : undefined, fontWeight: variants.includes('b') ? 600 : undefined, fontStyle: variants.includes('i') ? 'italic' : undefined, ...own }}>
@@ -299,6 +309,7 @@ const text: Draw = ({ component, m, ctx }) => {
 }
 const TEXT_STYLE = [...LAYOUT_STYLE, 'margin', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'text-align']
 const TEXT_SIZE: Record<string, 'large' | 'medium' | 'small'> = { xl: 'large', l: 'large', s: 'small', xs: 'small' }
+const TEXT_FONT: Record<string, string> = { xl: '1.375rem', l: '1.125rem', s: '.875rem', xs: '.8125rem' }
 
 // `${state.vip ? 'VIP' : ''}`: a badge whose text comes out empty is not shown
 const badge: Draw = ({ m, ctx }) => {

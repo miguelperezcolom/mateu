@@ -643,7 +643,9 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
 
                         ${metadata.layout == 'SPLIT'?html`
                             <mateu-split-stack class="m-md" ?record="${_splitDetailRoute !== 'new'}"
-                                    @split-back="${() => backToSplitList(container, _splitConsumedRoute)}">
+                                    .listRoute="${_splitConsumedRoute}"
+                                    @split-back="${() => backToSplitList(container, _splitConsumedRoute)}"
+                                    @split-moved="${(e: CustomEvent) => { container.state = { ...container.state, _route: e.detail.route } }}">
                                 <mateu-api-caller data-split-list-pane>
                                     <div style="display: block; width: calc(100% - 1rem);">
                                     <mateu-ux

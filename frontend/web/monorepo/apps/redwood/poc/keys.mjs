@@ -1,4 +1,5 @@
 import { attrSelectorValue } from './rules.mjs'
+import { installTableKeys } from './tableKeys.mjs'
 
 // KEYBOARD of the VB shell: the declared shortcuts and the ACCESS KEYS.
 //  - @Action(shortcut) of the current screen: the shortcut launches the action (through the Element
@@ -179,6 +180,7 @@ export function installKeys(doc = typeof document !== 'undefined' ? document : n
   if (!doc || doc.__mateuKeys) return
   doc.__mateuKeys = true
   installEmptySearchEnter(doc)
+  installTableKeys(doc)
   let holdTimer = null
   doc.addEventListener('keydown', (e) => {
     // holding Alt (alone): the keys appear

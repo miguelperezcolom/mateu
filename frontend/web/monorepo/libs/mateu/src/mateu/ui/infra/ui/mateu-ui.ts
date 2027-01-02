@@ -1,4 +1,5 @@
 import {customElement, property, state} from "lit/decorators.js";
+import { takeSplitMove } from '@infra/ui/splitRecord.ts'
 import {css, html, LitElement, nothing} from "lit";
 import { stripRoutePrefix } from '@infra/ui/routePrefix.ts'
 import {appData, appState} from "@domain/state";
@@ -226,6 +227,13 @@ export class MateuUi extends LitElement {
             // Between two states of the listing on screen: the listing searches again on its own;
             // rebuilding the screen would re-mount the app and reload the route for a page change.
             if (isListingMove(moved.from, isListingEntry(e.state), w.location)) {
+                this._lastUrl = w.location.href
+                announceUrlChange()
+                return
+            }
+            // Back/forward within a split list (@SplitCrud): only its record's pane changes, the list
+            // keeps its place
+            if (takeSplitMove(moved.from.href, w.location.pathname)) {
                 this._lastUrl = w.location.href
                 announceUrlChange()
                 return

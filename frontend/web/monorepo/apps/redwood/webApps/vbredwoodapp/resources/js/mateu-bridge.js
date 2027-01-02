@@ -10170,6 +10170,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -12282,6 +12283,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               // its LEVEL sets the size (h1 largest … h6), a declared size wins over the level
               ...withTextVariants(m, styledTextOf((HEADING_SIZE_CLASSES[m.size] || HEADING_CLASSES[m.container]) + (notFirst ? ' oj-sm-margin-10x-top' : ''), node.style || m.style)),
             }, container)
+          } else if (mateuBundleResolver.isHtmlText(m.container, text)) {
+            // a `div` Text is HTML (cleaned by the allowlist, images and presentation styles kept);
+            // any other container is plain text
+            const variants = m.variants || []
+            let html = sanitizeHtml(text, { presentation: true })
+            if (variants.includes('b')) html = '<b>' + html + '</b>'
+            if (variants.includes('i')) html = '<i>' + html + '</i>'
+            if (html) atom({ isRichText: true, label: '', html }, container)
           } else {
             atom({ isText: true, text, ...withTextVariants(m, styledTextOf(TEXT_CLASSES[m.size] || 'oj-typography-body-md', node.style || m.style)) }, container)
           }
@@ -34478,6 +34487,72 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // A listing's tree and its checkboxes by keyboard and Shift, as on Vaadin: Right opens the closed row
+  // the table is on and Left closes the open one (Enter is the row's action, which already opens a group
+  // row); Shift on a row's checkbox checks (or unchecks) the rows in between. Installed by installKeys.
+
+  /** The disclosure button Right / Left press on `row`, or null: only one that has something to do. */
+  function treeToggleFor(row, key, rtl = false) {
+    if (!row || (key !== 'ArrowRight' && key !== 'ArrowLeft')) return null
+    const forward = key === (rtl ? 'ArrowLeft' : 'ArrowRight')
+    const icon = row.querySelector(forward ? '.oj-ux-ico-chevron-right' : '.oj-ux-ico-chevron-down')
+    return icon ? icon.closest('oj-button') : null
+  }
+
+  /** The checkboxes a Shift press from `from` to `to` still has to press so the range matches `to`. */
+  function boxesToPress(boxes, from, to) {
+    if (from < 0 || to < 0 || from >= boxes.length) return []
+    const checked = boxes[to].checked
+    const out = []
+    for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+      if (i !== to && boxes[i].checked !== checked) out.push(boxes[i])
+    }
+    return out
+  }
+
+  const rowsOf = (table) => [...table.querySelectorAll('tbody > tr')]
+
+  function installTableKeys(doc) {
+    if (!doc || doc.__mateuTableKeys) return
+    doc.__mateuTableKeys = true
+    doc.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+      const target = e.target
+      const table = target && target.closest ? target.closest('oj-table') : null
+      // a control inside a cell has the focus: the key is its own
+      if (!table || (target !== table && target.closest('input, textarea, select, oj-button, oj-c-button, a'))) return
+      const at = table.currentRow && table.currentRow.rowIndex
+      const row = target.closest('tr') || (at == null ? null : rowsOf(table)[at])
+      const toggle = treeToggleFor(row, e.key, doc.documentElement && doc.documentElement.dir === 'rtl')
+      if (!toggle) return
+      e.preventDefault()
+      e.stopPropagation()
+      ;(toggle.querySelector('button') || toggle).click()
+    }, true)
+    // Shift (a click, or Space on the box) checks the rows in between
+    const last = new WeakMap()
+    let pressing = false
+    doc.addEventListener('click', (e) => {
+      const box = e.target
+      if (pressing || !box || box.type !== 'checkbox' || !box.closest) return
+      const table = box.closest('oj-table')
+      if (!table || !box.closest('tbody')) return
+      const boxes = rowsOf(table).map((r) => r.querySelector('input[type=checkbox]')).filter(Boolean)
+      const to = boxes.indexOf(box)
+      const from = last.has(table) ? last.get(table) : -1
+      last.set(table, to)
+      if (!e.shiftKey || from < 0) return
+      // after the click has taken effect
+      setTimeout(() => {
+        pressing = true
+        try { boxesToPress(boxes, from, to).forEach((b) => b.click()) } finally { pressing = false }
+      }, 0)
+    }, true)
+  }
+
+
+
 
   // KEYBOARD of the VB shell: the declared shortcuts and the ACCESS KEYS.
   //  - @Action(shortcut) of the current screen: the shortcut launches the action (through the Element
@@ -34658,6 +34733,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!doc || doc.__mateuKeys) return
     doc.__mateuKeys = true
     installEmptySearchEnter(doc)
+    installTableKeys(doc)
     let holdTimer = null
     doc.addEventListener('keydown', (e) => {
       // holding Alt (alone): the keys appear
@@ -38801,8 +38877,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
-  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts, ui/conversationModel.ts
-  // source sha256 3d04f5d7986c72531ea025a6b5e02c3232e07ef19a3a73637102f51d32be3b7b
+  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts, ui/conversationModel.ts, ui/htmlText.ts
+  // source sha256 908ff039cfc4284b658faa8b24d47f9ef370547476d2ed7f1d525f99e6407344
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -43478,6 +43554,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
     }
 
+    // ── ui/htmlText.ts ──
+    __defs["ui/htmlText.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "isHtmlText", { enumerable: true, get: () => isHtmlText });
+      /**
+       * A `Text` in a `div` (the default container, and what an authored definition without one means) is
+       * HTML; in every other container it is plain text (docs: components/text). Only a text with markup
+       * or an entity in it needs drawing as HTML — the rest looks the same either way. Whoever draws it as
+       * HTML sanitizes it first (sanitizePolicy).
+       */
+      const MARKUP = /<[a-z!/]|&(#\d+|#x[0-9a-f]+|[a-z]+);/i
+
+      const isHtmlText = (container         , text        )          =>
+          (container === undefined || container === null || container === '' || container === 'div') && MARKUP.test(text)
+
+    }
+
     const resolver = __mateuRequire('http/bundleResolver.ts')
     const i18n = __mateuRequire('i18n/translations.ts')
     const code = __mateuRequire('ui/codeText.ts')
@@ -43493,6 +43585,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       unknownTagsAsText: __mateuRequire('ui/tagsAsText.ts').unknownTagsAsText,
       filledMarkdown: __mateuRequire('ui/markdownFill.ts').filledMarkdown,
       planningAxis: __mateuRequire('ui/planningAxis.ts').planningAxis,
+      isHtmlText: __mateuRequire('ui/htmlText.ts').isHtmlText,
       ...__mateuRequire('ui/conversationModel.ts'),
       parseBundleManifest: resolver.parseBundleManifest,
       isBundleManifest: resolver.isBundleManifest,
