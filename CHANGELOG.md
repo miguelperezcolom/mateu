@@ -54,13 +54,26 @@ and closing what was missing or wrong on the way.
 - **Two people editing the same record** (Java): a `@Version` in the editor of an `Editable` listing was not looked at, and
   the second save replaced the first. It opens the conflict dialog now, as in an `AutoCrud`. The save is your own, so it
   has to move the version forward; Mateu says so in the log when it stays as it was.
-- (Java) What Mateu takes out of a request before your code sees it (a field the user may not write, the size of a page) was
-  read again by `getComponentState` and the like when two such limits applied at once.
+- (Java) `getComponentState` and the like answer the state of the request your code was handed, also when Mateu prepared
+  it in two steps.
+- **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
+  field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
+  the wizard itself, changed.
+- **C#: a list of enum values typed in a form was lost**; it is saved now.
+- TypeScript, Python, Rust and C#: a listing's toolbar, options from a source with other names, enum labels and a wizard's
+  title are as in Java. A `?` in a route you navigate to is a query (TypeScript, Python). A plain text is accepted where a
+  component goes (TypeScript, Python).
+- **On a phone**: a `@SplitCrud` shows the list or the record (in Vaadin with a way back to the same place of the list); the
+  values of the header wrap instead of widening the page; in Vaadin a long `Details` summary wraps, and the list of a tree
+  select stays on the screen.
+- An image with an empty source shows nothing. A grid whose rows are fixed has no arrows to move them.
+- React and Redwood: a number edited in a cell lines up with its header.
+- An apostrophe no longer splits a word in a label ("Vehicle's driver").
 - **Charts** (Vaadin, Primer, UI5 and SLDS) have a look of their own: colours that can be told apart with any colour
   blindness, in light and in dark (`--mateu-chart-1`…`-8` change them), thin lines, the page's letter, and no legend when
   there is one series. A chart as wide as the page is no longer as high as the screen: 20rem at most, unless you say a height.
-- A `MatrixGrid` cell edited as a number is drawn with the thousands marks of the reader's language from 10,000 on (Vaadin,
-  Primer, UI5 and SLDS); it is edited and saved as before.
+- A `MatrixGrid` cell edited as a number is drawn with the thousands marks of the reader's language from 10,000 on,
+  in every renderer; it is edited and saved as before.
 - A cell of a `MatrixGrid` with a `selectionActionId` opens with a double click: the page no longer waits for that action.
 - Numbers edited in the cells of a grid (Vaadin) line up with their header, like the ones that are only read.
 - Listings (Vaadin): the room left in a table goes to the text columns whose values would be cut, instead of being shared equally with the ones that do not need it.
