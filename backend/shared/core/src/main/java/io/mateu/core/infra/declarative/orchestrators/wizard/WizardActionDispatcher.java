@@ -1,10 +1,17 @@
 package io.mateu.core.infra.declarative.orchestrators.wizard;
 
+import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
+import static io.mateu.core.infra.reflection.read.HolderFieldChecker.isNonDataHolder;
+import static io.mateu.core.infra.reflection.read.ValueProvider.getValue;
 import static io.mateu.core.infra.reflection.write.ValueWriter.setValue;
 
+import io.mateu.core.domain.ActionEnablement;
+import io.mateu.core.domain.FieldAccess;
+import io.mateu.core.domain.act.FluentHandlerButtons;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.WizardCompletionAction;
+import io.mateu.uidl.data.Button;
 import io.mateu.uidl.data.Message;
 import io.mateu.uidl.data.NotificationVariant;
 import io.mateu.uidl.interfaces.Draftable;
@@ -223,9 +230,18 @@ final class WizardActionDispatcher {
         }
         wizard.position = wizard.numberOfSteps() - 1;
       } else {
+        var button = stepButton(wizard, actionId, httpRequest);
+        if (button != null) {
+          return runStepButton(button, actionId, wizard, httpRequest);
+        }
         var toolbarMethod = stepToolbarMethod(wizard, actionId);
         if (toolbarMethod != null) {
           return runStepToolbar(toolbarMethod, wizard, httpRequest);
+        }
+        var own = ownMethod(wizard, actionId, httpRequest);
+        if (own != null) {
+          hydrateCurrentStep(wizard, httpRequest);
+          return runOn(own, wizard, wizard, httpRequest);
         }
       }
     }
@@ -253,6 +269,105 @@ final class WizardActionDispatcher {
   }
 
   /**
+   * The wizard's own method called {@code actionId} — a {@code @Toolbar} or {@code @Button} drawn
+   * in the page's bars, or one a trigger, a shortcut or a banner of the class names — or null.
+   */
+  private static java.lang.reflect.Method ownMethod(
+      Wizard wizard, String actionId, HttpRequest httpRequest) {
+    if (OWN_ACTIONS.contains(actionId)) {
+      return null;
+    }
+    return getAllMethods(wizard.getClass()).stream()
+        .filter(method -> actionId.equals(method.getName()))
+        .filter(
+            method ->
+                io.mateu.core.application.security.ActionMethods.isInvocable(
+                    method, wizard, httpRequest))
+        .findFirst()
+        .orElse(null);
+  }
+
+  /** The {@code Button} field of the step on screen that dispatches {@code actionId}, or null. */
+  private static Button stepButton(Wizard wizard, String actionId, HttpRequest httpRequest) {
+    if (OWN_ACTIONS.contains(actionId) || wizard.position < 0) {
+      return null;
+    }
+    var step = wizard.getStep();
+    if (step instanceof Class<?>) {
+      return null;
+    }
+    return getAllFields(step.getClass()).stream()
+        .filter(field -> Button.class.isAssignableFrom(field.getType()))
+        .filter(field -> FieldAccess.isShown(step, field, httpRequest))
+        .map(field -> (Button) getValue(field, step))
+        .filter(
+            button -> button != null && actionId.equals(FluentHandlerButtons.actionIdOf(button)))
+        .findFirst()
+        .orElse(null);
+  }
+
+  /**
+   * A fluent button among the step's fields: its own handler, or the step method its action id
+   * names, run on the step as the user left it.
+   */
+  private static Object runStepButton(
+      Button button, String actionId, Wizard wizard, HttpRequest httpRequest) throws Exception {
+    hydrateCurrentStep(wizard, httpRequest);
+    if (FluentHandlerButtons.hasHandler(button)) {
+      ownItsHandlers(wizard);
+    }
+    var hydrated = stepButton(wizard, actionId, httpRequest);
+    if (hydrated != null && FluentHandlerButtons.hasHandler(hydrated)) {
+      ActionEnablement.check(hydrated.enabledWhen(), hydrated.disabledReason(), httpRequest);
+      io.mateu.core.application.security.ActionMethods.aboutToRun(httpRequest);
+      if (hydrated.runnable() != null) {
+        hydrated.runnable().run();
+      }
+      return answerOverStep(
+          hydrated.callable() != null ? hydrated.callable().call() : null, wizard);
+    }
+    var method =
+        getAllMethods(wizard.currentStepField().getType()).stream()
+            .filter(m -> actionId.equals(m.getName()))
+            .findFirst()
+            .orElse(null);
+    return method != null ? runStepToolbar(method, wizard, httpRequest) : wizard;
+  }
+
+  /**
+   * A handler written where the field is declared belongs to the instance it was made in, and the
+   * step was rebuilt from the state into another one: what the step holds is carried to an instance
+   * whose handlers are its own.
+   */
+  private static void ownItsHandlers(Wizard wizard) throws Exception {
+    var step = wizard.getStep();
+    var constructor = step.getClass().getDeclaredConstructor();
+    constructor.setAccessible(true);
+    var own = constructor.newInstance();
+    for (var field : getAllFields(step.getClass())) {
+      if (Modifier.isStatic(field.getModifiers())
+          || Modifier.isFinal(field.getModifiers())
+          || isNonDataHolder(field)
+          || Button.class.isAssignableFrom(field.getType())) {
+        continue;
+      }
+      field.setAccessible(true);
+      field.set(own, field.get(step));
+    }
+    setValue(wizard.currentStepField(), wizard, own);
+  }
+
+  private static Object answerOverStep(Object result, Wizard wizard) {
+    if (result == null) {
+      return wizard;
+    }
+    if (result instanceof Message message) {
+      return java.util.List.of(message, wizard);
+    }
+    return result;
+  }
+
+  /**
    * Runs a step's toolbar method on the step as the user left it (hydrated, not validated: a helper
    * button such as "Suggest" or "Check" works on a half-filled step) and shows the wizard again on
    * the same step, with whatever the method changed. A message it answers shows over it; any other
@@ -261,7 +376,13 @@ final class WizardActionDispatcher {
   private static Object runStepToolbar(
       java.lang.reflect.Method method, Wizard wizard, HttpRequest httpRequest) throws Exception {
     hydrateCurrentStep(wizard, httpRequest);
-    var step = wizard.getStep();
+    return runOn(method, wizard.getStep(), wizard, httpRequest);
+  }
+
+  /** Runs {@code method} of the step, or of the wizard, and shows the step again. */
+  private static Object runOn(
+      java.lang.reflect.Method method, Object step, Wizard wizard, HttpRequest httpRequest)
+      throws Exception {
     if (!io.mateu.core.application.security.ActionMethods.isInvocable(method, step, httpRequest)) {
       throw io.mateu.core.application.security.ActionMethods.notAnAction(
           step.getClass(), method.getName());
@@ -286,13 +407,7 @@ final class WizardActionDispatcher {
             rq.serverSideComponentRoute());
     var result =
         io.mateu.core.infra.reflection.write.RunMethodActionRunner.invoke(method, step, command);
-    if (result == null) {
-      return wizard;
-    }
-    if (result instanceof Message message) {
-      return java.util.List.of(message, wizard);
-    }
-    return result;
+    return answerOverStep(result, wizard);
   }
 
   /** Rebuilds the current step from the request's state (no validation). */

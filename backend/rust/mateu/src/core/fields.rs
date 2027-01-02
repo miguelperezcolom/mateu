@@ -3,7 +3,7 @@
 use super::access;
 use super::build::{Node, obj, on, said};
 use super::drawing::{Drawing, RecordMode, is_technical_id};
-use super::naming::{action_id, humanize, humanize_constant};
+use super::naming::{action_id, humanize, humanize_constant, source_name};
 use super::rows;
 use crate::Model;
 use crate::component::Json;
@@ -119,7 +119,13 @@ impl Drawing<'_> {
 
     /// The values a field offers: the page's own, else those of its enum.
     pub fn options(&self, field: &FieldMeta, page: Option<&dyn Model>) -> Vec<Value> {
-        let supplied = page.map(|p| p.hooks().options(field.id)).unwrap_or_default();
+        // By the name the screen has, else by the name the code has.
+        let supplied = page.map(|p| {
+            let shown = p.hooks().options(field.id);
+            let written = source_name(field.id);
+            if shown.is_empty() && written != field.id { p.hooks().options(&written) } else { shown }
+        });
+        let supplied = supplied.unwrap_or_default();
         if !supplied.is_empty() {
             return supplied.into_iter().filter_map(|o| serde_json::to_value(o).ok()).map(labelled).collect();
         }
@@ -174,7 +180,7 @@ impl Drawing<'_> {
         if matches!(field.kind, Kind::Component) {
             let content = self.map_component(page.field(field.id)?.component()?);
             return Some(
-                Node::new("CustomField", json!({"content": content, "colspan": field.colspan.unwrap_or(1)}))
+                Node::new("CustomField", json!({"label": self.label(Some(page), field), "content": content, "colspan": field.colspan.unwrap_or(1)}))
                     .set("style", component_field_style(field, page).as_deref())
                     // The field's name when a rule of the view can hide it, which is what the rule says.
                     .id(if field.hidden_when().is_some() { field.id } else { "fieldId" })

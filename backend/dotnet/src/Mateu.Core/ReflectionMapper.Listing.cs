@@ -306,7 +306,7 @@ internal sealed partial class ReflectionMapper
         return arg.IsEnum ? arg : null;
     }
 
-    private static List<FormFieldMetadataDto> MapListingFilters(Type filters) => WithMainFilters(filters,
+    private List<FormFieldMetadataDto> MapListingFilters(Type filters) => WithMainFilters(filters,
         EditableProperties(filters)
             .Where(ReadableValues.MayRead) // an [EyesOnly] filter the caller may not read is not offered
             .Select(p =>
@@ -322,14 +322,14 @@ internal sealed partial class ReflectionMapper
                     return new FormFieldMetadataDto(id, "string", label)
                     {
                         Stereotype = "multiSelect",
-                        Options = Enum.GetNames(el).Select(n => new OptionDto(n, EnumLabel(el, n))).ToList(),
+                        Options = Enum.GetNames(el).Select(n => new OptionDto(n, T(EnumLabel(el, n)))).ToList(),
                         OptionsColumns = 0,
                     };
                 if (t.IsEnum)
                     return new FormFieldMetadataDto(id, "string", label)
                     {
                         Stereotype = "select",
-                        Options = Enum.GetNames(t).Select(n => new OptionDto(n, EnumLabel(t, n))).ToList(),
+                        Options = Enum.GetNames(t).Select(n => new OptionDto(n, T(EnumLabel(t, n)))).ToList(),
                         OptionsColumns = 0,
                     };
                 // a filter lays out no options grid: Java sends no optionsColumns for one
@@ -621,6 +621,19 @@ internal sealed partial class ReflectionMapper
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
         // listing's toolbar and, on a plain listing, beside the title
         var pageToolbar = bulkButtons.ToList();
+        // the listing's own [Toolbar] methods (Java's @Toolbar): page buttons, run by their name
+        foreach (var m in viewType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                     .InDeclarationOrder()
+                     .Where(m => m.Find<ToolbarAttribute>() is not null && m.Find<ListToolbarButtonAttribute>() is null
+                                 && Offers(m, instance))
+                     .OrderBy(m => m.Find<ToolbarAttribute>()!.Order))
+        {
+            var button = MapToolbarButton(m);
+            toolbar.Add(button);
+            pageToolbar.Add(button);
+            if (actions.All(a => a.Id != button.ActionId))
+                actions.Add(new ActionDto(button.ActionId, ValidationRequired: false));
+        }
         // IUploadEnabled: Import (Java's PageListingBuilder), ahead of History
         if (UploadImport.AddTo(viewType, toolbar, actions, toolbar.Count, T) is { } upload) pageToolbar.Add(upload);
         if (HistoryButton(viewType, instance) is { } history)
@@ -850,14 +863,14 @@ internal sealed partial class ReflectionMapper
     /// [RangeFilter] numerics to min–max ranges.</summary>
     // a filter named like a path parameter of the route's chain (or an island's scope) is fixed by
     // where the listing is mounted, not chosen by the user (Java's CrudlMapper.routeScope)
-    private static List<FormFieldMetadataDto> MapCrudFilters(Type element)
+    private List<FormFieldMetadataDto> MapCrudFilters(Type element)
     {
         var scope = RoutedTabs.RouteScope();
         var filters = MapCrudFiltersUnscoped(element);
         return scope.Count == 0 ? filters : filters.Select(f => scope.Contains(f.FieldId) ? f with { ReadOnly = true } : f).ToList();
     }
 
-    private static List<FormFieldMetadataDto> MapCrudFiltersUnscoped(Type element) => WithMainFilters(element,
+    private List<FormFieldMetadataDto> MapCrudFiltersUnscoped(Type element) => WithMainFilters(element,
         EditableProperties(element)
             // a field the caller may not read ([EyesOnly]) is no filter either: its label, options
             // and the matching rows would tell what the hidden column holds (Java's FieldAccess)
@@ -875,7 +888,7 @@ internal sealed partial class ReflectionMapper
                     : IsNumeric(x.Type) && x.Property.Find<RangeFilterAttribute>() != null ? "numberRange"
                     : "regular";
                 var options = x.Type.IsEnum
-                    ? Enum.GetNames(x.Type).Select(n => new OptionDto(n, EnumLabel(x.Type, n))).ToList()
+                    ? Enum.GetNames(x.Type).Select(n => new OptionDto(n, T(EnumLabel(x.Type, n)))).ToList()
                     : new List<OptionDto>();
                 return new FormFieldMetadataDto(
                     Naming.CamelCase(x.Property.Name), InferDataType(x.Type, x.Property), label)
@@ -914,17 +927,17 @@ internal sealed partial class ReflectionMapper
 
     /// <summary>An enum column's cell labels (member name → EnumLabel), null for any other type —
     /// display only, the rows keep the raw name (Java: GridColumnBuilder.getValueLabels).</summary>
-    private static Dictionary<string, string>? ValueLabelsOf(PropertyInfo p)
+    private Dictionary<string, string>? ValueLabelsOf(PropertyInfo p)
     {
         var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
-        return t.IsEnum ? Enum.GetNames(t).ToDictionary(n => n, n => EnumLabel(t, n)) : null;
+        return t.IsEnum ? Enum.GetNames(t).ToDictionary(n => n, n => T(EnumLabel(t, n))) : null;
     }
 
-    private static List<OptionDto>? EditorOptionsOf(PropertyInfo p)
+    private List<OptionDto>? EditorOptionsOf(PropertyInfo p)
     {
         var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
         return t.IsEnum
-            ? Enum.GetNames(t).Select(n => new OptionDto(n, EnumLabel(t, n))).ToList()
+            ? Enum.GetNames(t).Select(n => new OptionDto(n, T(EnumLabel(t, n)))).ToList()
             : null;
     }
 
@@ -967,7 +980,7 @@ internal sealed partial class ReflectionMapper
                 // (Java parity: the grid inline-editor machinery consults the form's
                 // OptionsSupplier — e.g. the import wizard's targetField cell).
                 var supplied = editable && instance is IOptionsSupplier supplier
-                    ? supplier.Options(Naming.CamelCase(c.Name))
+                    ? SuppliedOptions(supplier, c.Name)
                     : null;
                 return new GridColumnDto(new GridColumnMetaDto(
                     Naming.CamelCase(c.Name),
@@ -1316,6 +1329,7 @@ internal sealed partial class ReflectionMapper
         // a date-time cell travels whole, as Java's Jackson writes a LocalDateTime
         DateTime dt => dt.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
         Enum e => e.ToString(),
+        System.Collections.IEnumerable constants when ElementEnum(value.GetType()) is not null => NamesOf(constants),
         _ => value,
     };
 }

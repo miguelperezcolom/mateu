@@ -326,15 +326,16 @@ impl Drawing<'_> {
             })
             .collect();
         let set = |id: &str, attribute: &str, expression: &str| json!({"filter": "true", "action": "SetDataValue", "fieldName": id, "fieldAttribute": attribute, "expression": expression, "result": "Continue"});
-        for f in &owner.fields {
+        // A wizard shows one step: the rules are those of the fields on the screen.
+        let fields = owner.fields.iter().filter(|f| page.facets().wizard.is_none() || self.step.is_none_or(|step| f.step.unwrap_or(1) == step));
+        let fields: Vec<_> = fields.collect();
+        for f in &fields {
             if f.disabled.is_some() || !access::holds(self.who().identity, f.disabled_unless.as_ref()) {
                 out.push(set(f.id, "disabled", said(f.disabled.as_deref()).unwrap_or("true")));
             }
-            if let Some(condition) = f.hidden_when() {
-                out.push(set(f.id, "hidden", condition));
-            }
         }
-        out.extend(owner.fields.iter().filter(|f| page.hooks().is_disabled(f.id)).map(|f| set(f.id, "disabled", "true")));
+        out.extend(fields.iter().filter(|f| page.hooks().is_disabled(f.id)).map(|f| set(f.id, "disabled", "true")));
+        out.extend(fields.iter().filter_map(|f| Some(set(f.id, "hidden", f.hidden_when()?))));
         out.extend(page.hooks().rules().into_iter().filter_map(|mut r| {
             r.result.get_or_insert(Box::new(crate::wire::RuleResultDto::Continue));
             serde_json::to_value(r).ok()

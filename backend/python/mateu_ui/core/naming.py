@@ -86,7 +86,7 @@ def humanize_constant(s: str) -> str:
         return s
     s = s.replace(".", " ").replace("_", " ").replace("-", " ")
     s = re.sub(
-        r"(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])",
+        r"(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z'’])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9'’])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])",
         " ",
         s,
     )

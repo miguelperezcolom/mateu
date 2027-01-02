@@ -60,7 +60,7 @@ internal static class RowEditing
         || p.Find<DetailsAttribute>() is not null
         || p.Find<EditableOnlyWhenCreatingAttribute>() is not null
         || p.Find<GeneratedValueAttribute>() is not null
-        || p.Find<DisabledAttribute>() is not null
+        || p.Find<DisabledAttribute>() is { Value.Length: 0 }
         || p.Find<DisabledUnlessAttribute>() is not null
         || p.Find<ReadOnlyUnlessAttribute>() is not null
         || p.Find<EyesOnlyAttribute>() is not null;

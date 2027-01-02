@@ -13,7 +13,10 @@ import type { Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { answerLookup, isLookupSearch, nestedLookupActions } from "./lookups.js";
 import { ofNestedForm } from "./nestedState.js";
-import { fieldActionsOf, withActionOptions } from "./mapper/view.js";
+import { fieldActionsOf, hasMethod, pageBars, subtitleOf, withActionOptions } from "./mapper/view.js";
+import { triggeredActionIds } from "./mapper/mapper.js";
+import { recordTitle } from "./mapper/titles.js";
+import { Button, Component } from "../uidl/components.js";
 import { camelCase, humanize } from "./naming.js";
 import { methodMarkers, methodsWith, viewFields, type FieldInfo } from "./reflection.js";
 import { typeName } from "./registry.js";
@@ -97,7 +100,7 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   const stepFields = viewFields(cls).map((f) => [f, stepOf(f)] as const);
   const currentFields = stepFields.filter(([, s]) => s === current).map(([f]) => f);
   const fields = currentFields.map((f) => mapper.mapField(f, wizard, resultStep));
-  const title = mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
+  const title = mapper.T(recordTitle(cls, wizard));
   const titleText = client(meta("Text", { text: title, container: "h2" }), { style: "margin: 0;" });
   const stepTitle = (i: number) => mapper.optT(wizard.stepTitle(i));
   const hasResult = completion !== undefined && total > 1;
@@ -193,10 +196,22 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   } else {
     layout = client(meta("VerticalLayout"), { children: [titleText, progress, ...body, bar], style: "width: 100%" });
   }
+  // the wizard's own page bars, as any page's (Java's withPageBars); its h2 already names it
+  const bars = pageBars(mapper, cls, wizard);
+  const header = stripUndefined({
+    toolbar: bars.toolbar.length ? bars.toolbar : undefined,
+    buttons: bars.buttons.length ? bars.buttons : undefined,
+    banners: nonEmpty(mapper.banners(cls, wizard)),
+    badges: nonEmpty(mapper.badges(cls, wizard)),
+    kpis: nonEmpty(mapper.kpis(cls, wizard)),
+    subtitle: mapper.optT(subtitleOf(cls, wizard)),
+  });
+  if (Object.keys(header).length) layout = client(meta("Page", header), { children: [layout] });
   const initial: Json = { __step: current };
   for (const [f] of stepFields) {
     if (!mapper.permitted(f)) continue;
     const value = (wizard as unknown as Json)[f.name];
+    if (value instanceof Component) continue; // a button of the step is UI, not data
     const rowType = mapper.gridRowType(f);
     initial[f.name] = rowType ? gridRows(mapper, f, value) : isNestedFormField(f) && value ? ofNestedForm(mapper.formInitialData(value.constructor, value), value.constructor) : readable(mapper, f.type, value, (v) => toWire(f.type, v));
     if (rowType) initial[f.name + ROW_CLASS] = typeName(rowType);
@@ -210,6 +225,17 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   if (!resultStep && draftable(wizard)) actions.push({ id: "saveDraft", validationRequired: false }, { id: "saveAndClose", validationRequired: false });
   if (!resultStep) actions.push({ id: "back", validationRequired: false });
   actions.push(...nestedLookupActions(mapper, cls, wizard, currentFields), ...fieldActionsOf(mapper, cls, currentFields), ...proxyActions(cls, wizard));
+  // what the class declares: its triggers (and what they run), its rules and its bars' buttons —
+  // and the rules of the step on screen, whose fields are the wizard's
+  const { triggers, emits } = mapper.eventsOf(cls);
+  const advertise = (a: Json) => {
+    if (actions.every((b) => b["id"] !== a["id"])) actions.push(a);
+  };
+  bars.actions.forEach(advertise);
+  for (const id of [...triggeredActionIds(cls), ...stepButtonIds(mapper, wizard, currentFields)]) {
+    if (hasMethod(wizard, id)) advertise({ id, validationRequired: false });
+  }
+  const rules = mapper.mapRules(cls, wizard, currentFields);
   refuseRestMarker(cls, "restListing", "a Listing");
   refuseRestMarker(cls, "restData", "a form view");
   return stripUndefined({
@@ -221,11 +247,50 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
     style: "max-width:900px;margin: auto;",
     initialData: initial,
     actions,
-    triggers: [],
+    triggers,
+    emitsName: emits,
+    rules: rules.length ? rules : undefined,
     pageWidth: classMarker<string>(cls, "pageWidth"),
     pageType: pageTypeOf(cls),
     validations: clientValidations(mapper, cls, wizard, false, currentFields),
   });
+}
+
+function nonEmpty<T>(list: T[]): T[] | undefined {
+  return list.length ? list : undefined;
+}
+
+/** The action ids of the fluent Buttons held by the step's fields. */
+function stepButtonIds(mapper: Mapper, wizard: Wizard, fields: FieldInfo[]): string[] {
+  const out: string[] = [];
+  for (const f of fields) {
+    if (!mapper.permitted(f)) continue;
+    const value = (wizard as unknown as Json)[f.name];
+    if (value instanceof Button && value.actionId) out.push(value.actionId);
+  }
+  return out;
+}
+
+/** What the application's code answered over the step: nothing or the wizard itself draws it again,
+ *  a message shows over it, anything else is the answer (Java's WizardActionDispatcher). */
+async function answerOver(handler: SyncHandler, rq: RunActionRq, wizard: Wizard, result: unknown, render: () => Increment): Promise<Increment> {
+  if (result === undefined || result === null || result === wizard) return render();
+  // Java answers a list [message, wizard] without naming the window again
+  const again = () => ({ ...render(), commands: [] });
+  if (result instanceof Message) return merge(again(), await handler.mapResult(result, rq));
+  if (Array.isArray(result) && result.includes(wizard)) {
+    const rest = result.filter((r) => r !== wizard);
+    return rest.length ? merge(again(), await handler.mapResult(rest, rq)) : again();
+  }
+  return handler.mapResult(result, rq);
+}
+
+/** What beforeStepNavigate answered instead of moving: the wizard itself (alone or among others) is
+ *  drawn again with its new state; anything else is the answer as it is, so a message leaves the
+ *  screen as the user has it (Java's WizardActionDispatcher). */
+async function vetoed(handler: SyncHandler, rq: RunActionRq, wizard: Wizard, veto: unknown, render: () => Increment): Promise<Increment> {
+  if (veto === wizard || (Array.isArray(veto) && veto.includes(wizard))) return answerOver(handler, rq, wizard, veto, render);
+  return handler.mapResult(veto, rq);
 }
 
 type StepFields = readonly (readonly [FieldInfo, number])[];
@@ -326,7 +391,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   let step = typeof raw === "number" ? Math.trunc(raw) : 1;
   const steps = new Steps(cls, wizard);
   const route = rq.consumedRoute || "_empty";
-  const title = handler.mapper.T(classMarker<string>(cls, "title") ?? humanize(cls.name));
+  const title = handler.mapper.T(recordTitle(cls, wizard));
   const render = (s: number) => handler.fragmentResponse(title, mapWizard(handler.mapper, cls, wizard, route, s), rq);
   const aid = rq.actionId ?? "";
   // a draftable wizard opened afresh (no position in the state yet) resumes on the step the user left
@@ -342,7 +407,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   // neither trusted nor the only client (Java's WizardActionDispatcher.requiredMissing).
   const requiredMissing = (): Increment | undefined => {
     const missing = viewFields(cls)
-      .filter((f) => stepOf(f) === step && f.has("required") && handler.mapper.visible(f) && editable(handler.mapper, cls, f))
+      .filter((f) => stepOf(f) === step && f.has("required") && !f.has("hidden") && handler.mapper.visible(f) && editable(handler.mapper, cls, f))
       .filter((f) => {
         const v = (wizard as unknown as Json)[f.name];
         return v === null || v === undefined || (typeof v === "string" && v.trim() === "") || (Array.isArray(v) && !v.length);
@@ -355,7 +420,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     const refused = requiredMissing();
     if (refused) return refused;
     const veto = wizard.beforeStepNavigate(step, steps.total);
-    if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+    if (veto !== undefined && veto !== null) return vetoed(handler, rq, wizard, veto, () => render(step));
     const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
     handler.ensureMayInvoke(methodMarkers(cls, completion[0]), aid);
     ensureEnabled(wizard, methodMarkers(cls, completion[0]), aid, rq);
@@ -372,7 +437,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
       const target = steps.next(step);
       if (target !== undefined) {
         const veto = wizard.beforeStepNavigate(step, target);
-        if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+        if (veto !== undefined && veto !== null) return vetoed(handler, rq, wizard, veto, () => render(step));
         wizard.onNext(step, target);
         step = target;
       }
@@ -390,7 +455,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     const target = steps.previous(step);
     if (target !== undefined) {
       const veto = wizard.beforeStepNavigate(step, target);
-      if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+      if (veto !== undefined && veto !== null) return vetoed(handler, rq, wizard, veto, () => render(step));
       step = target;
     }
   } else if (aid === "next" && requiredMissing()) {
@@ -401,7 +466,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   } else if (aid === "next") {
     const target = steps.next(step)!;
     const veto = wizard.beforeStepNavigate(step, target);
-    if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+    if (veto !== undefined && veto !== null) return vetoed(handler, rq, wizard, veto, () => render(step));
     wizard.onNext(step, target);
     step = target;
   } else if (aid === "goToStep") {
@@ -409,9 +474,25 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     const target = typeof sid === "string" && sid.startsWith("step-") ? Number(sid.slice(5)) : NaN;
     if (Number.isInteger(target) && target >= 1 && target < step && steps.applies(target)) {
       const veto = wizard.beforeStepNavigate(step, target);
-      if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
+      if (veto !== undefined && veto !== null) return vetoed(handler, rq, wizard, veto, () => render(step));
       step = target;
     }
   }
+  else if (aid && !WIZARD_ACTIONS.has(aid)) {
+    // a @toolbar / @button method of the wizard, one a trigger names, or the one a fluent Button of
+    // the step names: it runs on the step as the user left it
+    const onStep = viewFields(cls).filter((f) => stepOf(f) === step);
+    const fn = handler.resolveAction(cls, aid, () => new Set([...handler.advertisedIds(cls, wizard), ...stepButtonIds(handler.mapper, wizard, onStep)]));
+    // an id nobody declared runs nothing: the step is drawn again
+    if (!fn) return render(step);
+    const name = Object.getOwnPropertyNames(cls.prototype).find((n) => camelCase(n) === aid) ?? aid;
+    const markers = methodMarkers(cls, name) ?? {};
+    handler.ensureMayInvoke(markers, aid);
+    ensureEnabled(wizard, markers, aid, rq);
+    aboutToRun(cls, markers, aid);
+    return answerOver(handler, rq, wizard, await fn.call(wizard, handler.actionRequest(rq)), () => render(step));
+  }
   return render(step);
 }
+
+const WIZARD_ACTIONS = new Set(["next", "back", "skip", "goToStep", "saveDraft", "saveAndClose"]);

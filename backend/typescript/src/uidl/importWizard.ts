@@ -8,7 +8,7 @@ import { Message } from "./messages.js";
 import { label, listOf, plainText, readOnly, step, stereotype, type, wizardCompletionAction } from "./decorators.js";
 import { marker, type Ctor } from "./meta.js";
 import { Wizard } from "./wizard.js";
-import { enumMembers, viewFields, type FieldInfo, type FieldType } from "../core/reflection.js";
+import { enumMembers, enumValue, viewFields, type FieldInfo, type FieldType } from "../core/reflection.js";
 import { fieldViolations } from "../core/validation.js";
 
 /** One row of the mapping grid: a CSV column, a sample value and the field it pours into. */
@@ -130,7 +130,7 @@ export abstract class ImportWizard<Row extends object = object> extends Wizard {
           continue;
         }
         try {
-          row[f.name] = coerce(f.type, raw.trim());
+          row[f.name] = coerce(f.type, raw.trim(), row[f.name]);
         } catch {
           rowIssues.push(new RowIssue(line, mapping.csvColumn, raw, "Cannot convert to " + typeLabel(f.type)));
         }
@@ -173,7 +173,7 @@ function typeLabel(t: FieldType): string {
 }
 
 /** A CSV cell into the field's type; throws on an unconvertible value. */
-function coerce(t: FieldType, raw: string): unknown {
+function coerce(t: FieldType, raw: string, current?: unknown): unknown {
   switch (t.kind) {
     case "string":
       return raw;
@@ -200,7 +200,7 @@ function coerce(t: FieldType, raw: string): unknown {
     case "enum": {
       const member = enumMembers(t.enum).find((m) => m.name === raw || String(m.value) === raw);
       if (!member) throw new Error(raw);
-      return member.value;
+      return enumValue(t.enum, member.name, current);
     }
     default:
       throw new Error(raw);

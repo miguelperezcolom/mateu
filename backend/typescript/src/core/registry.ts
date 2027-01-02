@@ -5,7 +5,8 @@ import { trimSlashes } from "./paths.js";
 import { ContentSlotKeyError, contentSlotsOf, type ContentSlotDeclaration } from "./microfrontends.js";
 
 export function normalizeRoute(route: string | null | undefined): string {
-  const r = trimSlashes(route ?? "");
+  // a query (or a fragment) is no part of the route
+  const r = trimSlashes((route ?? "").split("?")[0]!.split("#")[0]!);
   return ["", "_empty", "_no_route", "_no_home_route"].includes(r) ? "" : r;
 }
 

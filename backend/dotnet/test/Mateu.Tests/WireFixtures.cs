@@ -958,6 +958,29 @@ public class RefusedSignUpWizard : SignUpWizard
         to == 3 ? Message.Error("No seats left on that plan.") : null;
 }
 
+// What a step declares (Java's RulesWizard): rules, a veto, a button of its own and one of the page.
+[UI("conformance/wizard-rules"), Title("Rules")]
+public class RulesWizard : Wizard
+{
+    [Step(1)] public string? Kind { get; set; }
+    [Step(1), Required, Hidden("state.kind != 'x'")] public string? Reason { get; set; }
+    [Step(1), Disabled("state.kind == 'x'")] public string? Code { get; set; }
+    [Step(1)] public Button Check { get; set; } = new("Check it", "checkIt");
+    [Step(2)] public string? City { get; set; }
+    [Step(3)] public string? Reference { get; set; }
+
+    public override string? CompletionActionLabel => "Join";
+    public override string CompletionActionId => "join";
+    public override Message Complete() => new("done");
+    public override string? StepTitle(int step) => step switch { 1 => "First", 2 => "Where", _ => "Thanks" };
+    public override object? BeforeStepNavigate(int from, int to) => Kind == "stay" ? this : null;
+
+    public Message CheckIt() => Message.Success($"Checked {Kind}");
+
+    [Toolbar("Help")]
+    public Message Help() => Message.Success("Help is on the way");
+}
+
 // A plain listing whose bulk method has no [Label]: Java labels it with the bare method name.
 [UI("conformance/bulk-actions-unlabeled"), Title("Books")]
 public class UnlabeledBulkBooks : IListing<Book>

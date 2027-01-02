@@ -1,0 +1,134 @@
+{
+  "commands" : [ {
+    "data" : "Rules",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "children" : [ {
+            "metadata" : {
+              "container" : "h2",
+              "text" : "Rules",
+              "type" : "Text"
+            },
+            "style" : "margin: 0;",
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "max" : 2,
+              "text" : "Step 2 of 2 · Where",
+              "type" : "ProgressBar",
+              "value" : 2.0
+            },
+            "style" : "width: 100%;",
+            "type" : "ClientSide"
+          }, {
+            "children" : [ {
+              "cssClasses" : "mateu-section",
+              "metadata" : {
+                "content" : {
+                  "children" : [ {
+                    "children" : [ {
+                      "children" : [ {
+                        "children" : [ {
+                          "metadata" : {
+                            "colspan" : 1,
+                            "dataType" : "string",
+                            "fieldId" : "city",
+                            "label" : "City",
+                            "optionsColumns" : 1,
+                            "sliderMax" : 100,
+                            "stereotype" : "regular",
+                            "type" : "FormField"
+                          },
+                          "type" : "ClientSide"
+                        } ],
+                        "metadata" : {
+                          "type" : "FormRow"
+                        },
+                        "type" : "ClientSide"
+                      } ],
+                      "metadata" : {
+                        "autoResponsive" : true,
+                        "expandColumns" : true,
+                        "maxColumns" : 1,
+                        "type" : "FormLayout"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "VerticalLayout"
+                    },
+                    "style" : "width: 100%;",
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "type" : "Div"
+                  },
+                  "style" : "flex: 1; min-width: 0; width:100%;",
+                  "type" : "ClientSide"
+                },
+                "type" : "Card",
+                "variants" : [ "outlined" ]
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "type" : "Div"
+            },
+            "style" : "width: 100%; margin-top: 1rem;",
+            "type" : "ClientSide"
+          }, {
+            "children" : [ {
+              "metadata" : {
+                "actionId" : "back",
+                "color" : "normal",
+                "label" : "Back",
+                "type" : "Button"
+              },
+              "type" : "ClientSide"
+            }, {
+              "metadata" : {
+                "actionId" : "join",
+                "buttonStyle" : "primary",
+                "color" : "normal",
+                "label" : "Join",
+                "type" : "Button"
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "justification" : "END",
+              "spacing" : true,
+              "type" : "HorizontalLayout"
+            },
+            "style" : "margin-top: 1rem;",
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "type" : "VerticalLayout"
+          },
+          "style" : "width: 100%",
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "toolbar" : [ {
+            "actionId" : "help",
+            "label" : "Help",
+            "type" : "Button"
+          } ],
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "process",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

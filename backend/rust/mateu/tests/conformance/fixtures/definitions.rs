@@ -23,6 +23,11 @@ cases! {
     "wizard-accordion" => AccordionSignUpWizard,
     "wizard-accumulative" => AccumulativeSignUpWizard,
     "wizard-completion-error" => RefusedSignUpWizard,
+    "wizard-rules" => RulesWizard,
+    "wizard-rules-next" => RulesWizard,
+    "wizard-rules-veto" => RulesWizard,
+    "wizard-step-button" => RulesWizard,
+    "wizard-toolbar-run" => RulesWizard,
     "wizard-labels" => LabelledWizard,
     "dashboard" => DashboardPage,
     "editable-view" => ProfileView,
@@ -255,4 +260,45 @@ impl CollectionDetail for CatalogueTree {
     fn detail(&self, row: &Entry) -> Component {
         Text::new(row.title).into()
     }
+}
+
+/// What a step declares (Java's RulesWizard): rules, a veto, a button of its own and one of the page.
+#[ui("/conformance/wizard-rules", title = "Rules")]
+struct RulesWizard {
+    #[field(step = 1)]
+    kind: String,
+    #[field(required, hidden = "state.kind != 'x'", step = 1)]
+    reason: String,
+    #[field(disabled = "state.kind == 'x'", step = 1)]
+    code: String,
+    #[field(step = 1)]
+    check: Component,
+    #[field(step = 2)]
+    city: String,
+    #[field(step = 3)]
+    reference: String,
+}
+fresh!(RulesWizard { kind = "", reason = "", code = "", check = Button::new("Check it", "checkIt"), city = "", reference = "" });
+
+impl Wizard for RulesWizard {
+    fn step_title(&self, step: i64) -> Option<String> {
+        ["First", "Where", "Thanks"].get(step as usize - 1).map(|t| t.to_string())
+    }
+    fn before_step(&mut self, _from: i64, _to: i64) -> Option<Effect> {
+        (self.kind == "stay").then_some(Effect::Refresh)
+    }
+}
+
+#[actions]
+impl RulesWizard {
+    #[action]
+    fn check_it(&self) -> Message {
+        Message::success(format!("Checked {}", self.kind))
+    }
+    #[toolbar(label = "Help")]
+    fn help(&self) -> Message {
+        Message::success("Help is on the way")
+    }
+    #[wizard_completion("Join")]
+    fn join(&self) {}
 }

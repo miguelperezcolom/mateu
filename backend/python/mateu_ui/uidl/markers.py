@@ -550,8 +550,11 @@ class Hidden:
 
 @dataclass(frozen=True)
 class Disabled:
-    """Renders the field permanently disabled (visible but not editable). The Python analogue of
+    """Renders the field disabled (visible but not editable): always, or — given a ``value`` — while
+    that client-side expression holds, e.g. ``Disabled("state.kind == 'x'")``. The Python analogue of
     Java's ``@Disabled``."""
+
+    value: str = ""
 
 
 @dataclass(frozen=True)

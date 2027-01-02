@@ -36,7 +36,7 @@ from typing import (
     get_origin,
 )
 
-from mateu_ui.dtos import Action, AppMetadata, CustomFieldMetadata, ServerSideComponent, TextMetadata
+from mateu_ui.dtos import Action, AppMetadata, ButtonMetadata, CustomFieldMetadata, ServerSideComponent, TextMetadata
 from mateu_ui.dtos import CardMetadata, DivMetadata, FormLayoutMetadata, PageMetadata, VerticalLayoutMetadata
 from mateu_ui.dtos import (
     Button,
@@ -379,7 +379,7 @@ class FieldMapperMixin(MixinBase):
                     if editable else None
                 ),
                 editor_options=(
-                    (supplied or ([Option(value=m.name, label=enum_label(m)) for m in c.type]
+                    (supplied or ([Option(value=m.name, label=self.T(enum_label(m))) for m in c.type]
                                   if is_enum(c.type) else None))
                     if editable else None
                 ),
@@ -391,7 +391,7 @@ class FieldMapperMixin(MixinBase):
                 leading_path=self.leading_path_of(c),
                 # no fixed width → the column sizes to its content (Java's GridColumnMapper)
                 auto_width=True,
-                value_labels=value_labels_of(c.type),
+                value_labels=value_labels_of(c.type, self.T),
             )))
         # The per-row "Edit" button opens the row editor; inline editing replaces it.
         if not read_only and not inline:
@@ -581,7 +581,7 @@ class FieldMapperMixin(MixinBase):
             # Enum options: value = the member name, label = enum_label (Java's enumLabel rule).
             choices = t if is_enum(t) else element_enum(t)
             options = (
-                [Option(value=m.name, label=enum_label(m)) for m in choices] if choices is not None else []
+                [Option(value=m.name, label=self.T(enum_label(m))) for m in choices] if choices is not None else []
             )
         value = getattr(instance, f.name, None)
 
@@ -835,6 +835,10 @@ class FieldMapperMixin(MixinBase):
             return None
         label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
         content = self.map_component(value)
+        # a button a field holds is "normal"-coloured when it declares no colour, as Java's
+        meta = getattr(content, "metadata", None)
+        if isinstance(meta, ButtonMetadata) and not meta.color:
+            content = content.model_copy(update={"metadata": meta.model_copy(update={"color": "normal"})})
         return ClientSideComponent(
             metadata=CustomFieldMetadata(
                 label=label, content=content, colspan=f.marker(Colspan).value if f.has(Colspan) else 1
@@ -1347,7 +1351,14 @@ class FieldMapperMixin(MixinBase):
         if not callable(supplier):
             return []
         try:
-            raw = supplier(field_id) or []
+            raw = supplier(field_id)
+            if not raw:
+                # the name as the code declares it, when the screen calls it another way
+                source = next(
+                    (f.name for f in view_fields(type(instance)) if camel_case(f.name) == field_id), field_id
+                )
+                raw = supplier(source) if source != field_id else raw
+            raw = raw or []
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             _log.warning("_supplied_options failed, falling back (%s)", e)
             return []

@@ -321,7 +321,7 @@ impl Drawing<'_> {
     }
 
     /// The buttons of the header and of the foot, and what they start.
-    fn page_actions(&self, page: &dyn Model) -> (Vec<Value>, Vec<Value>, Offered) {
+    pub(crate) fn page_actions(&self, page: &dyn Model) -> (Vec<Value>, Vec<Value>, Offered) {
         let (meta, hooks) = (page.meta(), page.hooks());
         let mut actions = Offered::default();
         if hooks.toolbar().is_some() || hooks.buttons().is_some() {

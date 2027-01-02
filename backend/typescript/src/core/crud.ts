@@ -622,6 +622,12 @@ export class CrudMapper {
       titleButtons = [...bulkButtons, history];
       actions.push({ id: HISTORY_ACTION, validationRequired: false });
     }
+    // the listing's own @toolbar methods are its page's buttons, as Java's (a @listToolbarButton
+    // wears its @toolbar only as a look)
+    const own = methodsWith(cls, "toolbar").filter((m) => m.markers["listToolbarButton"] === undefined && this.mapper.authorized(m.markers["eyesOnly"] as AccessGate));
+    const ownButtons = own.map((m) => this.mapper.mapToolbarButton(m));
+    for (const b of ownButtons) actions.push({ id: b["actionId"], validationRequired: false });
+    titleButtons = [...titleButtons, ...ownButtons];
     // what the listing says over its rows: its own title, subtitle and banners (an island's
     // host draws its header itself)
     const titled = supplier<() => unknown>(instance, "title");
@@ -686,7 +692,7 @@ export class CrudMapper {
     if (hero) {
       const heroSection = client(meta("HeroSection", { title: this.mapper.optT(heroView.heroTitle?.()), subtitle: this.mapper.optT(heroView.heroSubtitle?.()), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
       page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, ...pageChildren] });
-    } else if (bridged) page = client(meta("Page", { title: titleOnPage ? dedupeTitle(title) : undefined, subtitle, banners: banners.length ? banners : undefined }), { children: pageChildren, style: FULL_WIDTH });
+    } else if (bridged) page = client(meta("Page", { title: titleOnPage ? dedupeTitle(title) : undefined, toolbar: ownButtons.length ? ownButtons : undefined, subtitle, banners: banners.length ? banners : undefined }), { children: pageChildren, style: FULL_WIDTH });
     else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons, subtitle, banners: banners.length ? banners : undefined }), { children: pageChildren });
     return stripUndefined({
       type: "ServerSide",

@@ -131,7 +131,7 @@ pub(crate) async fn for_type(exchange: Exchange<'_>, page: &'static TypeMeta) ->
     if !completes && !MOVES.contains(&id) {
         return Ok(Some(match exchange.run(&mut drawing, &mut made).await? {
             Outcome::Answer(answer) => answer,
-            Outcome::Effect(effect) => after(exchange, &drawing, &made, effect, step),
+            Outcome::Effect(effect) => over(exchange, &drawing, &made, effect, step),
         }));
     }
     if completes { complete(exchange, &drawing, made, step).await } else { travel(exchange, &drawing, made, step).await }.map(Some)
@@ -143,6 +143,29 @@ fn at(exchange: Exchange, drawing: &Drawing, made: &Made, step: i64) -> Incremen
     drawing.step = Some(step);
     let component = drawing.wizard(&*made.page, exchange.rq);
     drawing.fragment(&*made.page, component, exchange.rq)
+}
+
+/// What a method of the wizard answered, on the wizard: nothing redraws it with what the method left in it, and a
+/// message is said over it (Java's WizardActionDispatcher).
+fn over(exchange: Exchange, drawing: &Drawing, made: &Made, effect: Effect, step: i64) -> Increment {
+    if !is_only_messages(&effect) {
+        return after(exchange, drawing, made, effect, step);
+    }
+    let (again, rest) = effect.without_refresh();
+    let mut page = at(exchange, drawing, made, step);
+    // Only messages: the page did not change its name.
+    if !again && !matches!(rest, Effect::None) {
+        page.commands.clear();
+    }
+    page.and(exchange.answer(drawing, &*made.page, rest))
+}
+
+fn is_only_messages(effect: &Effect) -> bool {
+    match effect {
+        Effect::None | Effect::Refresh | Effect::Message(_) => true,
+        Effect::Many(effects) => effects.iter().all(is_only_messages),
+        _ => false,
+    }
 }
 
 /// What an effect does; the page drawn again is the page at its step.

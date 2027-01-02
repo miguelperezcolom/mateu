@@ -232,10 +232,20 @@ public sealed class TooltipAttribute(string value) : Attribute
     public string Value { get; } = value;
 }
 
-/// <summary>Renders the field permanently disabled (visible but not editable).
-/// (C# analogue of Java's @Disabled.)</summary>
+/// <summary>Renders the field disabled (visible but not editable): always, or — given a <c>value</c> —
+/// while that client-side expression over <c>state</c> holds. (C# analogue of Java's @Disabled.)</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
-public sealed class DisabledAttribute : Attribute;
+public sealed class DisabledAttribute : Attribute
+{
+    /// <summary>Always disabled.</summary>
+    public DisabledAttribute() { }
+
+    /// <summary>Disabled while <paramref name="value"/> holds.</summary>
+    public DisabledAttribute(string value) => Value = value;
+
+    /// <summary>Client-side expression over <c>state</c>; truthy → the field is disabled. Blank = always.</summary>
+    public string Value { get; } = "";
+}
 
 /// <summary>On a property of a grid's ROW type: the row's detail — what opens under the row, behind
 /// a button, instead of a column of its own. The grid carries the property's camelCase name as its

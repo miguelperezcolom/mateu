@@ -215,6 +215,8 @@ internal sealed partial class SyncHandler
             // a [ViewToolbarButton] of the record view page (Java's ActionOnViewActionHandler)
             { } viewAction when viewAction.StartsWith(ReflectionMapper.ActionOnViewPrefix) =>
                 ActionOnView(crud, crudType, element, id ?? RowId(rq, element), baseRoute, rq),
+            { } aid when OwnToolbarMethod(crudType, aid) is { } own =>
+                RunOwnToolbar(crudType, own, crud, rq, () => CrudSearch(crud, element, rq)),
             _ => throw ActionGuard.NoSuchAction($"{rq.ActionId}"),
         };
     }

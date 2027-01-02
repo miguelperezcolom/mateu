@@ -25,4 +25,12 @@ class HumanizerTest {
   void idsAreNotTouched() {
     assertThat(Humanizer.toCamelCase("Tasks v2")).isEqualTo("tasksV2");
   }
+
+  @org.junit.jupiter.api.Test
+  void anApostropheDoesNotSplitAWord() {
+    org.junit.jupiter.api.Assertions.assertEquals(
+        "Vehicle's driver", Humanizer.toUpperCaseFirst("Vehicle's driver"));
+    org.junit.jupiter.api.Assertions.assertEquals(
+        "Driver’s", Humanizer.toUpperCaseFirst("DRIVER’S"));
+  }
 }

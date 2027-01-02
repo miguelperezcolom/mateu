@@ -846,6 +846,8 @@ Mateu.Uidl.Dialog property System.String Width { get;init; }
 Mateu.Uidl.DirectoryMenu ctor()
 Mateu.Uidl.DirectoryMenu property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MenuOption> Menu { get;init; }
 Mateu.Uidl.DisabledAttribute ctor()
+Mateu.Uidl.DisabledAttribute ctor(System.String)
+Mateu.Uidl.DisabledAttribute property System.String Value { get; }
 Mateu.Uidl.DisabledUnlessAttribute ctor()
 Mateu.Uidl.Div ctor()
 Mateu.Uidl.Div property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Children { get;init; }

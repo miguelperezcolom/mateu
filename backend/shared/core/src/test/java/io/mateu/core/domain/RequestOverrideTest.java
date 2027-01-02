@@ -34,10 +34,10 @@ class RequestOverrideTest {
     var aside = RequestOverride.withRunActionRq(RequestOverride.apart(once), with("third"));
 
     assertThat(once.runActionRq().componentState()).containsEntry("a", "first");
-    assertThat(once.getString("p")).isEqualTo("first");
+    assertThat(once.getString("a")).isEqualTo("first");
     assertThat(twice.runActionRq().componentState()).containsEntry("a", "second");
-    assertThat(twice.getString("p")).isEqualTo("second");
-    assertThat(aside.getString("p")).isEqualTo("third");
+    assertThat(twice.getString("a")).isEqualTo("second");
+    assertThat(aside.getString("a")).isEqualTo("third");
     // what the adapter says itself stays the adapter's, however many layers over it
     assertThat(twice.getBaseUrl()).isEqualTo("adapter's");
   }

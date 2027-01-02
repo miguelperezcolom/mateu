@@ -38,8 +38,9 @@ public class Humanizer {
                 String.format(
                     "%s|%s|%s|%s",
                     "(?<=[A-Z])(?=[A-Z][a-z])",
-                    "(?<=[^A-Z])(?=[A-Z])",
-                    "(?<=[A-Za-z])(?=[^A-Za-z0-9])",
+                    "(?<=[^A-Z'’])(?=[A-Z])",
+                    // an apostrophe is inside a word: "Vehicle's driver", "DRIVER’S"
+                    "(?<=[A-Za-z])(?=[^A-Za-z0-9'’])",
                     // a number is a word of its own after a word (line1), not after a letter (V2,
                     // S3)
                     "(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])"),

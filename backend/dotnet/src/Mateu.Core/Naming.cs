@@ -38,7 +38,7 @@ internal static class Naming
         if (string.IsNullOrEmpty(s)) return s;
         s = s.Replace('.', ' ').Replace('_', ' ').Replace('-', ' ');
         s = System.Text.RegularExpressions.Regex.Replace(
-            s, "(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])", " ");
+            s, "(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z'’])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9'’])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])", " ");
         s = string.Join(' ', s.Split(' ').Select(w =>
             System.Text.RegularExpressions.Regex.IsMatch(w, "^[A-Z][0-9]+$") ? w : w.ToLowerInvariant()));
         s = System.Text.RegularExpressions.Regex.Replace(s, " +", " ");

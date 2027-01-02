@@ -653,6 +653,13 @@ internal sealed partial class ReflectionMapper
         return Client(new CardMetadataDto(div), null, []) with { CssClasses = "mateu-section" };
     }
 
+    /// <summary>The options of a field, asked by its name on the wire and, when that answers nothing, by the
+    /// property's own name (<c>nameof(Country)</c>).</summary>
+    private static IReadOnlyList<Option>? SuppliedOptions(IOptionsSupplier supplier, string property) =>
+        supplier.Options(Naming.CamelCase(property)) is { Count: > 0 } byWireName
+            ? byWireName
+            : supplier.Options(property);
+
     private ClientSideComponentDto MapField(PropertyInfo p, object instance, bool readOnly = false)
     {
         // inside a nested form the id carries the nested fields' prefix ("supplier-name")
@@ -702,12 +709,12 @@ internal sealed partial class ReflectionMapper
         // an IOptionsSupplier view wins (its options may carry Children → tree selects);
         // enums keep contributing their constants
         var options = instance is IOptionsSupplier supplier
-                      && supplier.Options(Naming.CamelCase(p.Name)) is { Count: > 0 } supplied
+                      && SuppliedOptions(supplier, p.Name) is { Count: > 0 } supplied
             ? supplied.Select(MapOption).ToList()
             : (t.IsEnum ? t : ElementEnum(t)) is { } choices
                 // value = the constant name; label = its [Label], else the name humanized
                 // (Java: FieldMetadataExtractor.enumLabel) — a List<Enum> offers its constants too
-                ? Enum.GetNames(choices).Select(n => new OptionDto(n, EnumLabel(choices, n))).ToList()
+                ? Enum.GetNames(choices).Select(n => new OptionDto(n, T(EnumLabel(choices, n)))).ToList()
                 : new List<OptionDto>();
         // A [PlainText] field — or any field of a [PlainText] class — renders as read-only text.
         var plainText = p.Find<PlainTextAttribute>() != null
@@ -1009,6 +1016,7 @@ internal sealed partial class ReflectionMapper
         null => null,
         DateOnly d => d.ToString("yyyy-MM-dd"),
         Enum e => e.ToString(),
+        System.Collections.IEnumerable constants when ElementEnum(value.GetType()) is not null => NamesOf(constants),
         _ => TemporalWire.Format(value),
     };
 
@@ -1016,6 +1024,10 @@ internal sealed partial class ReflectionMapper
     private static bool Streams(Type type) =>
         type == typeof(LongTaskRun)
         || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>));
+
+    /// <summary>A list or set of enum constants as the wire says them: by name, as its options do.</summary>
+    private static List<string?> NamesOf(System.Collections.IEnumerable constants) =>
+        constants.Cast<object?>().Select(c => c?.ToString()).ToList();
 
     /// <summary>
     /// Copies the method's [ActionOptions] onto the action heading to the client. The action id is
