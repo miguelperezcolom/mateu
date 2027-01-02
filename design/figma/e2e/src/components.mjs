@@ -126,6 +126,8 @@ export const DESIGNS = [
   c('Display/Image', { p: { src: '/images/artwork.svg', alt: 'A painting' }, expect: ['A painting'] }),
   c('Display/Markdown', { t: { Markdown: 'Read the **house rules**' }, expect: ['house rules'], drawnOnly: ['Markdown'] }),
   c('Display/Chart', { p: { data: 'Visitors: Monday=120, Tuesday=180, Friday=260' }, expect: ['Monday', 'Friday'] }),
+  c('Display/Code', { p: { fileName: 'rooms.yaml', lineNumbers: true }, t: { Code: 'capacity: 55' }, expect: ['rooms.yaml', 'capacity'], drawnOnly: ['Code'] }),
+  c('Display/Conversation', { p: { items: 'You | Where is the Klimt room | 10:02 | true; Guide | On the second floor | 10:03 | false', actionId: 'save', placeholder: 'Ask the guide' }, expect: ['Where is the Klimt room', 'On the second floor'] }),
   c('Display/Breadcrumbs', { t: { Current: 'Room nine' } }),
   c('Display/Anchor', { p: { url: 'https://example.com/', target: '_blank' }, t: { 'Link text': 'Visit the archive' } }),
   c('Display/Notification', { t: { Title: 'Saved', Text: 'Your booking is stored' } }),
