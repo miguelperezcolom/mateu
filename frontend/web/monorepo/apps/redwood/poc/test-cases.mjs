@@ -13,9 +13,10 @@ import { outboundActionOf } from './actionPlan.mjs'
 import { planningAtomOf, planningActionOf, kanbanMovePlanOf, kanbanKeyOf } from './reduceContexts.mjs'
 import { chromeText } from './i18n.mjs'
 import { redirectOfLoad } from './transport.mjs'
-import { fillMessageBox, setMessageBoxActionSink, uploadMultipart } from './conversation.mjs'
+import { fillMessageBox, setMessageBoxActionSink, uploadMultipart, installConversations, followToEnd } from './conversation.mjs'
+import { defineCodeView, highlightedCode } from './codeView.mjs'
 import { treeToggleFor, boxesToPress } from './tableKeys.mjs'
-import { makeDom, FakeEvent } from './test-harness-dom.mjs'
+import { makeDom, FakeEvent, waitFor } from './test-harness-dom.mjs'
 import { settleSplitFold } from './splitFold.mjs'
 import { runQuietly, busyActionOf, busyPresentation } from './busy.mjs'
 import { refusedByTheForm } from './core/reducer.mjs'
@@ -385,6 +386,109 @@ test('Shift on a row checkbox presses the ones in between that differ', () => {
   boxes[3].checked = false
   assert.deepEqual(boxesToPress(boxes, 0, 3).map((b) => b.i), [0, 2])
   assert.deepEqual(boxesToPress(boxes, -1, 3), [])
+})
+
+test('<mateu-code>: numbers, colours, copy, a line\'s action, and a difference with its unchanged run folded', async () => {
+  const { doc, win, el } = makeDom()
+  const copied = []
+  const timers = []
+  win.navigator.clipboard = { writeText: async (t) => copied.push(t) }
+  win.setTimeout = (fn) => timers.push(fn)
+  win.getComputedStyle = () => ({ color: 'rgb(230, 230, 230)' })
+  win.hljs = { getLanguage: (l) => l === 'js', highlight: (text) => ({ value: text.split('\n').map((l) => '<span class="hljs-title">' + l + '</span>').join('\n') }) }
+  defineCodeView(win)
+  defineCodeView(win)
+  const code = el('mateu-code', { spec: JSON.stringify({ code: 'a\nb', fileName: 'x.js', lineActionId: 'open', wrapLines: true }) })
+  const lines = []
+  code.addEventListener('codeLine', (e) => lines.push(e.detail))
+  doc.body.appendChild(code)
+  await waitFor(() => code.querySelector('.hljs-title'), 'the colours')
+  assert.ok(code.classList.contains('mateu-code-dark') && code.classList.contains('mateu-code-wrap'))
+  code.querySelectorAll('.mateu-code-number')[1].click()
+  assert.deepEqual(lines, [{ actionId: 'open', parameters: { _line: 2 } }])
+  code.querySelector('.mateu-code-copy').click()
+  await waitFor(() => timers.length, 'the copy')
+  assert.deepEqual(copied, ['a\nb'])
+  timers[0]()
+  const before = Array.from({ length: 12 }, (_, i) => 'line ' + i).join('\n')
+  code.setAttribute('spec', JSON.stringify({ code: before + '\nadded', before: 'gone\n' + before, language: 'none', lineNumbers: true }))
+  assert.equal(code.querySelectorAll('.mateu-code-added').length, 1)
+  assert.equal(code.querySelectorAll('.mateu-code-removed').length, 1)
+  code.querySelector('.mateu-code-fold').click()
+  assert.equal(code.querySelector('.mateu-code-fold'), null)
+  code.setAttribute('spec', 'not json')
+  assert.equal(await highlightedCode(win, 'a', undefined), undefined)
+})
+
+test('a conversation\'s box: files picked, pasted and dropped, one refused, one taken out, and all sent', async () => {
+  const { doc, el } = makeDom()
+  const original = globalThis.fetch
+  globalThis.fetch = async (url, init) => ({ ok: init.body.get('file').name !== 'bad.txt', text: async () => 'id-' + init.body.get('file').name })
+  try {
+    const sent = []
+    setMessageBoxActionSink((actionId, parameters) => sent.push([actionId, parameters]))
+    const slot = el('div', {})
+    doc.body.appendChild(slot)
+    slot.setAttribute('data-mateu-message-box', JSON.stringify({ boxId: 'b2', conversationId: 'c2', actionId: 'send', attachments: true }))
+    fillMessageBox(doc, slot)
+    const area = slot.querySelector('textarea')
+    const picker = slot.querySelector('input')
+    picker.click = () => { picker.files = [new File(['x'], 'a.txt'), new File(['x'], 'bad.txt')]; picker.dispatchEvent(new FakeEvent('change')) }
+    slot.querySelector('.mateu-box-attach').click()
+    await waitFor(() => slot.querySelectorAll('li').length === 1 && !slot.querySelector('[data-waiting]'), 'the upload')
+    assert.match(slot.querySelector('.mateu-box-status').textContent, /^bad\.txt: /)
+    area.dispatchEvent(new FakeEvent('paste', { clipboardData: { files: [] } }))
+    area.dispatchEvent(new FakeEvent('paste', { clipboardData: { files: [new File(['x'], 'b.txt')] } }))
+    const box = slot.querySelector('.mateu-box')
+    const dataTransfer = { types: ['Files'], files: [new File(['x'], 'c.txt')] }
+    box.dispatchEvent(new FakeEvent('dragover', { dataTransfer }))
+    assert.ok(box.hasAttribute('data-dropping'))
+    box.dispatchEvent(new FakeEvent('dragleave', { dataTransfer }))
+    box.dispatchEvent(new FakeEvent('drop', { dataTransfer }))
+    await waitFor(() => slot.querySelectorAll('li').length === 3 && !slot.querySelector('[data-waiting]'), 'the uploads')
+    slot.querySelector('li button').click()
+    area.value = 'here'
+    area.dispatchEvent(new FakeEvent('focus'))
+    area.dispatchEvent(new FakeEvent('input'))
+    area.dispatchEvent(new FakeEvent('blur'))
+    slot.querySelector('.mateu-box-go').click()
+    assert.deepEqual(sent, [['send', { message: 'here', files: [{ id: 'id-b.txt', name: 'b.txt' }, { id: 'id-c.txt', name: 'c.txt' }] }]])
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
+test('a conversation stays at its end until the person goes up, and offers the way back', () => {
+  const { doc, win, el } = makeDom()
+  const originals = [globalThis.MutationObserver, globalThis.window]
+  let observed
+  globalThis.MutationObserver = class { constructor(fn) { observed = fn } observe() {} }
+  globalThis.window = win
+  win.requestAnimationFrame = (fn) => fn()
+  try {
+    const talk = el('div', { class: 'mateu-conversation mateu-conv-c3 mateu-conversation-fill' })
+    Object.assign(talk, { scrollTop: 0, scrollHeight: 900, clientHeight: 300 })
+    const slot = el('div', { 'data-mateu-conversation-box': 'c3' })
+    doc.body.appendChild(el('div', {}, talk, slot))
+    installConversations(doc)
+    assert.equal(talk.scrollTop, 900)
+    assert.equal(talk.style.height, '712px')
+    talk.dispatchEvent(new FakeEvent('wheel', { bubbles: true }))
+    talk.scrollTop = 100
+    talk.dispatchEvent(new FakeEvent('scroll'))
+    const back = slot.querySelector('.mateu-box-latest')
+    assert.ok(back, 'the way back')
+    talk.scrollTop = 0
+    observed()
+    assert.equal(talk.scrollTop, 100, 'a redraw keeps the place')
+    back.click()
+    assert.equal(talk.scrollTop, 900)
+    assert.equal(slot.querySelector('.mateu-box-latest'), null)
+    followToEnd(doc, 'c3')
+    followToEnd(doc, '')
+  } finally {
+    ;[globalThis.MutationObserver, globalThis.window] = originals
+  }
 })
 
 let failed = 0

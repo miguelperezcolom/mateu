@@ -101,6 +101,10 @@ solo aparece si la app lo pide con `@App(askLabel, askIcon)`.
   `Map`, porque JET no tiene mapa de calles (`oj-thematic-map` pinta geografía GeoJSON, no
   teselas). Igual que JET, **no se vendoriza**: `poc/map.mjs` lo carga de cdnjs
   (`cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/`) la primera vez que una pantalla pinta un mapa.
+- **highlight.js 11.11.1** (BSD-3-Clause, © 2006 Ivan Sagalaev y colaboradores): los colores del
+  componente `Code` y de los bloques de código en Markdown. Como Leaflet, **no se incluye**:
+  `poc/codeView.mjs` lo carga desde cdnjs, con hash de integridad, la primera vez que hay código en
+  pantalla; sin él el código se lee igual, en un solo color.
 - **Teselas de OpenStreetMap** (`tile.openstreetmap.org`, datos © colaboradores de OpenStreetMap,
   ODbL): las mismas que usa el `<mateu-map>` del renderer web, y solo el VALOR POR DEFECTO. Su
   política de uso no admite tráfico intensivo de producción; un despliegue con carga real debe

@@ -136,8 +136,8 @@ quickstart: https://mateu.io/java-user-manual/start-here/quickstart/.
 
 ### With an AI assistant
 
-Every generated project and starter ships an `AGENTS.md`. The Mateu plugin adds nine skills for
-Java, C#, Python and YAML screens, scaffolding, running, federation and UX review.
+Every generated project and starter ships an `AGENTS.md`. The Mateu plugin adds eleven skills for
+Java, C#, Python, TypeScript, Rust and YAML screens, scaffolding, running, federation and UX review.
 
 **Claude Code:**
 

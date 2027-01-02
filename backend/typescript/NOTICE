@@ -39,6 +39,12 @@ One of them carries a condition:
   visible and is not removed, changed or overlapped. Mateu's BPMN component
   keeps it as bpmn-js renders it.
 
+The web renderers colour code (the Code component and code blocks in
+Markdown) with highlight.js (BSD 3-Clause License, Copyright (c) 2006 Ivan
+Sagalaev): bundled, and listed in THIRD-PARTY-LICENSES.txt, except in the
+Redwood renderer, which loads it at run time from cdnjs and redistributes
+nothing of it.
+
 The Salesforce renderer (the io.mateu:mateu-slds jar, preview) ships the
 Salesforce Lightning Design System package (@salesforce-ux/design-system): its
 code (CSS) under the BSD 3-Clause License, and its icons and images under

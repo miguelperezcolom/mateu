@@ -39,7 +39,7 @@ import { Button, Component, HorizontalLayout, Text } from "../../uidl/components
 import { supplier } from "../../uidl/suppliers.js";
 import type { PageBanner } from "../../uidl/messages.js";
 import { classMarker, metaOf } from "../../uidl/meta.js";
-import { camelCase, humanize, humanizeConstant } from "../naming.js";
+import { camelCase, humanize } from "../naming.js";
 import {
   enumLabel, enumMembers,
   FieldInfo,

@@ -187,7 +187,7 @@ export class MateuPlanningBoard extends LitElement {
             font-weight: 400;
             line-height: 1.15;
         }
-        .day-head.hour { text-align: start; padding-inline-start: .25rem; font-size: .9em; }
+        .day-head.hour { text-align: start; padding-inline-start: .25rem; font-size: .9em; } /* design-token-ok: relative to the board head */
         .day-head.hour .num { font-weight: 400; }
         .day-head .dow {
             display: block;

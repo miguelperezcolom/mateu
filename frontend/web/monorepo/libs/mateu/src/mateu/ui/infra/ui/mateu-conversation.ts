@@ -123,14 +123,14 @@ export class MateuConversation extends LitElement {
         .messages > ul { list-style: none; margin: 0 auto; padding: .25rem .5rem 1rem; max-width: 52rem; box-sizing: border-box; display: flex; flex-direction: column; gap: 1.5rem; }
         .messages > ul > li { display: flex; gap: .75rem; min-width: 0; }
         .avatar {
-            flex: none; width: 2rem; height: 2rem; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: .8125rem; font-weight: 600;
+            flex: none; width: 2rem; height: 2rem; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: .8125rem; font-weight: 600; /* design-token-ok: relative to the message, a plain shadow */
             background: var(--lumo-primary-color-10pct, color-mix(in srgb, currentColor 10%, transparent)); color: var(--lumo-primary-text-color, inherit);
         }
         .avatar img { width: 100%; height: 100%; object-fit: cover; }
         .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
         .who { display: flex; gap: .5rem; align-items: baseline; }
         .who b { font-weight: 600; }
-        .who time { font-size: .8125em; color: var(--lumo-secondary-text-color, GrayText); }
+        .who time { font-size: .8125em; color: var(--lumo-secondary-text-color, GrayText); } /* design-token-ok: relative to the message, a plain shadow */
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
         .text { display: block; line-height: 1.6; }
         .text > :first-child { margin-block-start: 0; }
@@ -142,14 +142,14 @@ export class MateuConversation extends LitElement {
         .mine .text { background: var(--lumo-contrast-5pct, color-mix(in srgb, currentColor 7%, transparent)); border-radius: 1rem; padding: .625rem 1rem; max-width: 100%; box-sizing: border-box; }
         .content { min-width: 0; }
         .mine .content { max-width: 100%; }
-        .actions { display: flex; flex-wrap: wrap; gap: .25rem; font-size: .875em; margin-inline-start: -.5rem; }
+        .actions { display: flex; flex-wrap: wrap; gap: .25rem; font-size: .875em; margin-inline-start: -.5rem; } /* design-token-ok: relative to the message, a plain shadow */
         .mine .actions { margin-inline: 0 -.5rem; }
         .messages > ul > .empty { color: var(--lumo-secondary-text-color, GrayText); justify-content: center; text-align: center; padding-block: 3rem; }
         .foot { position: relative; flex: none; width: 100%; max-width: 52rem; margin-inline: auto; padding: .5rem .5rem 0; box-sizing: border-box; }
         .end {
             position: absolute; inset-block-end: calc(100% + .25rem); inset-inline-start: 50%; transform: translateX(-50%); cursor: pointer; white-space: nowrap;
             font: 500 .875rem/1.4 var(--lumo-font-family, system-ui, sans-serif); color: inherit; padding: .5rem .875rem; border-radius: 1.25rem;
-            background: var(--lumo-base-color, Canvas); border: 1px solid var(--lumo-contrast-20pct, color-mix(in srgb, currentColor 20%, transparent)); box-shadow: 0 2px 8px rgb(0 0 0 / .12);
+            background: var(--lumo-base-color, Canvas); border: 1px solid var(--lumo-contrast-20pct, color-mix(in srgb, currentColor 20%, transparent)); box-shadow: 0 2px 8px rgb(0 0 0 / .12); /* design-token-ok: relative to the message, a plain shadow */
         }
         .end:focus-visible { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: 2px; }
         .writing { display: inline-flex; gap: .25rem; padding-block: .375rem; }

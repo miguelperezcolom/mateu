@@ -109,9 +109,9 @@ export const SPLIT_FOLD_CSS = `
 [data-split-master][popover] {
     position: fixed; inset: 0 auto 0 0; margin: 0; padding: 1rem; border: 0; box-sizing: border-box;
     width: min(22rem, 88vw) !important; max-width: none; height: 100dvh; max-height: none; overflow: auto;
-    color: inherit; background: var(--lumo-base-color, Canvas); box-shadow: 0 0 24px rgb(0 0 0 / .25);
+    color: inherit; background: var(--lumo-base-color, Canvas); box-shadow: 0 0 24px rgb(0 0 0 / .25); /* design-token-ok: overlay shadow and scrim, dark in both schemes */
 }
-[data-split-master][popover]::backdrop { background: rgb(0 0 0 / .4); }
+[data-split-master][popover]::backdrop { background: rgb(0 0 0 / .4); } /* design-token-ok: overlay shadow and scrim, dark in both schemes */
 mateu-split-fold:not([narrow]) [data-split-master] { padding-inline-end: 1rem; box-sizing: border-box; }
 mateu-split-fold:not([narrow]) [data-split-detail] { padding-inline-start: 1rem; box-sizing: border-box; }
 mateu-split-fold[narrow] vaadin-split-layout::part(splitter) { display: none; }

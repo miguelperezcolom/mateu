@@ -195,6 +195,7 @@ A chart (bar, line, pie and others) drawn from labelled datasets
 - `chartType: bar|line|scatter|polarArea|bubble|pie|doughnut|radar`
 - `chartData: unknown`
 - `chartOptions: unknown`
+- `actionId: string`
 
 ### Chat
 

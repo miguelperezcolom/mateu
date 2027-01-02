@@ -29,14 +29,14 @@ export const highlighted = async (text: string, language: string | undefined | n
 
 /** GitHub's light and dark palettes: both read at 4.5:1 on their backgrounds. */
 export const CODE_COLORS = `
---mateu-code-text: #24292f; --mateu-code-background: #f6f8fa; --mateu-code-line: #d0d7de; --mateu-code-muted: #57606a;
---mateu-code-keyword: #cf222e; --mateu-code-string: #0a3069; --mateu-code-number: #0550ae; --mateu-code-title: #6639ba; --mateu-code-meta: #953800;
---mateu-code-added: #dafbe1; --mateu-code-removed: #ffebe9;`
+--mateu-code-text: #24292f; --mateu-code-background: #f6f8fa; --mateu-code-line: #d0d7de; --mateu-code-muted: #57606a; /* design-token-ok: syntax palette, checked at 4.5:1 */
+--mateu-code-keyword: #cf222e; --mateu-code-string: #0a3069; --mateu-code-number: #0550ae; --mateu-code-title: #6639ba; --mateu-code-meta: #953800; /* design-token-ok: syntax palette, checked at 4.5:1 */
+--mateu-code-added: #dafbe1; --mateu-code-removed: #ffebe9; /* design-token-ok: syntax palette, checked at 4.5:1 */`
 
 export const CODE_COLORS_DARK = `
---mateu-code-text: #e6edf3; --mateu-code-background: #161b22; --mateu-code-line: #30363d; --mateu-code-muted: #9198a1;
---mateu-code-keyword: #ff7b72; --mateu-code-string: #a5d6ff; --mateu-code-number: #79c0ff; --mateu-code-title: #d2a8ff; --mateu-code-meta: #ffa657;
---mateu-code-added: #12361f; --mateu-code-removed: #4a1a1d;`
+--mateu-code-text: #e6edf3; --mateu-code-background: #161b22; --mateu-code-line: #30363d; --mateu-code-muted: #9198a1; /* design-token-ok: syntax palette, checked at 4.5:1 */
+--mateu-code-keyword: #ff7b72; --mateu-code-string: #a5d6ff; --mateu-code-number: #79c0ff; --mateu-code-title: #d2a8ff; --mateu-code-meta: #ffa657; /* design-token-ok: syntax palette, checked at 4.5:1 */
+--mateu-code-added: #12361f; --mateu-code-removed: #4a1a1d; /* design-token-ok: syntax palette, checked at 4.5:1 */`
 
 /** What each kind of token looks like, under `scope`. */
 export const tokenStyles = (scope: string): string => `

@@ -59,7 +59,7 @@ class ActionHandlerMixin(MixinBase):
             lambda: action_guard.advertised_ids(self.mapper, type_, instance, layout_override),
         )
         if fn is None and (rq.action_id or "").startswith(row_buttons.PREFIX):
-            fn = self._form_row_method(type_, rq.action_id[len(row_buttons.PREFIX):])
+            fn = self._form_row_method(type_, (rq.action_id or "")[len(row_buttons.PREFIX):])
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, instance, layout_override)

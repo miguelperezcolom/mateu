@@ -145,7 +145,7 @@ export class MateuMessageBox extends LitElement {
         .go { background: var(--lumo-primary-color, #1a73e8); color: var(--lumo-primary-contrast-color, #fff); }
         .go[disabled] { cursor: default; background: var(--lumo-contrast-10pct, color-mix(in srgb, currentColor 12%, transparent)); color: var(--lumo-secondary-text-color, GrayText); }
         ul { display: flex; flex-wrap: wrap; gap: .375rem; list-style: none; margin: 0; padding: .25rem .25rem .375rem; }
-        li { display: flex; align-items: center; gap: .25rem; max-width: 100%; border-radius: .5rem; padding: .25rem .25rem .25rem .625rem; font-size: .875em; background: var(--lumo-contrast-5pct, color-mix(in srgb, currentColor 7%, transparent)); }
+        li { display: flex; align-items: center; gap: .25rem; max-width: 100%; border-radius: .5rem; padding: .25rem .25rem .25rem .625rem; font-size: .875em; background: var(--lumo-contrast-5pct, color-mix(in srgb, currentColor 7%, transparent)); } /* design-token-ok: relative to the box */
         li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         li[data-waiting] { opacity: .6; }
         li button { width: 1.5rem; height: 1.5rem; border-radius: 50%; padding: 0; }

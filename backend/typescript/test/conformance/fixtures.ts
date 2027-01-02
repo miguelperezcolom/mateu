@@ -5,6 +5,7 @@ import {
   confirmOnNavigationIfDirty,
   multiline,
   banner,
+  Chart,
   date,
   disabled,
   enumOf,
@@ -41,9 +42,6 @@ import {
   Code,
   MessageInput,
   PlanningBoard,
-  fluent,
-  type ComponentProps,
-  type wire,
   MessageList,
   Kanban,
   menuItem,
@@ -2021,7 +2019,6 @@ class SidePanelPage {
 }
 
 // A planning board by hours: what is assigned to each vehicle, against the clock of a day.
-const Chart = fluent<ComponentProps & Partial<Omit<wire.ChartDto, "type">>>("Chart");
 
 @ui("/conformance/chart")
 @title("Chart")

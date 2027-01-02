@@ -31,10 +31,10 @@ function fixture(t) {
 
 const run = (script, args, cwd) => spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' })
 
-test('standalone package contains all nine skills, their resources and the license', (t) => {
+test('standalone package contains all eleven skills, their resources and the license', (t) => {
     const output = packageAntigravityPlugin(join(scratch(t), 'mateu'))
     const files = treeFiles(output)
-    assert.equal([...files.keys()].filter((path) => /^skills\/[^/]+\/SKILL.md$/.test(path)).length, 9)
+    assert.equal([...files.keys()].filter((path) => /^skills\/[^/]+\/SKILL.md$/.test(path)).length, 11)
     assert.deepEqual(JSON.parse(files.get('plugin.json')), {
         name: 'mateu',
         description: JSON.parse(readFileSync(join(repoRoot, 'ai/claude-plugin/mateu/.claude-plugin/plugin.json'))).description

@@ -500,7 +500,7 @@ class SyncHandler(
             except RecordNotFound as missing:
                 if rq.action_id not in (None, "", "__load__"):
                     raise
-                parent = rq.route.split("?")[0].strip("/").rpartition("/")[0]
+                parent = (rq.route or "").split("?")[0].strip("/").rpartition("/")[0]
                 page = not_found_page(missing, self.mapper.T, parent)
                 return self.fragment_response(page.title or "", self.mapper.map_component(page), rq)
         except Exception as error:  # noqa: BLE001 - only a held @step_up action is answered here

@@ -594,7 +594,7 @@ render), so this table — not the feature rows above — is the authority on wh
 
 <!-- redwood-coverage:start -->
 Generated from `frontend/web/monorepo/apps/redwood/poc/coverage.mjs` and checked in CI against the
-wire catalogue and the renderer's code (`node poc/parity-check.mjs`): 94 rendered, 11 layout
+wire catalogue and the renderer's code (`node poc/parity-check.mjs`): 95 rendered, 11 layout
 containers, 2 partial, 0 not rendered. A type the renderer does not know
 (one added to the wire later) shows a visible "Unsupported component" placeholder, like the web
 renderers, and its children still render.
@@ -620,6 +620,7 @@ renderers, and its children still render.
 | `Chart` | ✅ | oj-chart: bar, line, pie, doughnut, radar/polar area, scatter; several series |
 | `Chat` | ✅ | an inline conversation streamed from its sseUrl (poc/chat.mjs) in Spectra's oj-sp-chat-message-block + oj-sp-chat-input; the app-level assistant is the shell panel (same pieces) |
 | `Checklist` | ✅ | oj-checkboxset per item (sends {_item, _done}) + oj-progress-bar |
+| `Code` | ✅ | our own <mateu-code>: line numbers, Copy, difference, colours (highlight.js from cdnjs) |
 | `CommentThread` | ✅ | replies indented under their comment, oj-avatar per author |
 | `ComparisonCard` | ✅ | oj-panel: both values and the delta with its trend |
 | `ConfirmDialog` | ✅ | oj-dialog, open while its openedCondition holds; Confirm / Reject / Cancel send their actions |
@@ -660,7 +661,7 @@ renderers, and its children still render.
 | `MatrixGrid` | ✅ | oj-data-grid |
 | `MenuBar` | ✅ | oj-buttons, links and oj-menu-buttons for submenus |
 | `MessageInput` | ✅ | oj-input-text + Send oj-button; Enter or Send sends {message} |
-| `MessageList` | ✅ | oj-avatar + name, time and text per message |
+| `MessageList` | ✅ | oj-avatar + name, time and text per message; with an input, a conversation (sides, content, actions, attachments) |
 | `Meter` | ✅ | oj-progress-bar |
 | `MetricCard` | ✅ | an oj-sp-scoreboard card exactly as Spectra draws it (pure KPI: value, trend, timeframe, description — no icon), the whole card drills in |
 | `MicroFrontend` | ✅ | loaded from its baseUrl into a surface of its own and painted in place; its actions go back to it; with a chrome (embedded) it applies no window title/history/favicon, marks its requests (embeddedChrome) and keeps none (NONE), only the toolbar (COMPACT) or all (PAGE) of its page header |

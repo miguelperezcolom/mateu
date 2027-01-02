@@ -2662,7 +2662,10 @@
         "openActionId": "TEXT",
         "rangeSelectActionId": "TEXT",
         "resources": "TEXT",
-        "blocks": "TEXT"
+        "blocks": "TEXT",
+        "slotMinutes": "TEXT",
+        "dayStart": "TEXT",
+        "dayEnd": "TEXT"
       },
       "sketch": [
         {
@@ -2691,7 +2694,9 @@
               "resourceId",
               "start",
               "end",
-              "label"
+              "label",
+              "startTime",
+              "endTime"
             ]
           }
         }
@@ -3500,7 +3505,8 @@
         ]
       },
       "props": {
-        "data": "TEXT"
+        "data": "TEXT",
+        "actionId": "TEXT"
       },
       "sketch": [
         {
