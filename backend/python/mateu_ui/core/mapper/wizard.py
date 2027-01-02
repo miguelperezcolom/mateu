@@ -14,6 +14,7 @@ from mateu_ui.dtos import (
     ClientSideComponent,
     DivMetadata,
     HorizontalLayoutMetadata,
+    PageMetadata,
     ProgressBarMetadata,
     ProgressStepsMetadata,
     ServerSideComponent,
@@ -22,8 +23,13 @@ from mateu_ui.dtos import (
     VerticalLayoutMetadata,
 )
 from mateu_ui.uidl import Draftable, Label, Step
+from mateu_ui.uidl.components import Component
+from mateu_ui.uidl.suppliers import SubtitleSupplier
 
 from .. import form_columns_inference, held_values, labels_aside_inference, nested_forms
+from ..action_guard import resolve_action
+from ..titles import record_title
+from .decorations import triggered_action_ids
 from ..naming import (
     camel_case,
     humanize,
@@ -31,6 +37,7 @@ from ..naming import (
 from ..page_type_inference import page_type_of
 from ..reflection import methods_with
 from ..reflection import view_fields
+from ..reflection import class_flag
 from ..registry import type_name
 from ..validation import client_validations
 from ._base import MixinBase
@@ -138,6 +145,15 @@ def answer_text(value) -> str | None:
 
 
 class WizardMapperMixin(MixinBase):
+    def step_button_ids(self, instance, fields) -> list[str]:
+        """The actions of the buttons a step draws as its fields, of those the caller may see."""
+        ids: list[str] = []
+        for f in fields:
+            value = getattr(instance, f.name, None)
+            if isinstance(value, Component) and self._permitted(f):
+                ids.extend(self.collect_action_ids(value))
+        return list(dict.fromkeys(ids))
+
     def _wizard_extras(self, cls, instance, current: int, total: int) -> list:
         display = instance.display()
         out = []
@@ -275,7 +291,8 @@ class WizardMapperMixin(MixinBase):
             self.map_field(f, instance, read_only=result_step) for f, s in step_fields if s == current
         ]
 
-        title = getattr(cls, "__mateu_title__", humanize(cls.__name__))
+        # a TitleSupplier wins over @title, and the words go through the Translator (as on any page)
+        title = self.T(record_title(cls, instance))
         # The wizard's heading, progress, step form and buttons are laid out exactly as Java's
         # Wizard.component() (pinned by the conformance corpus, case "wizard").
         title_text = ClientSideComponent(
@@ -464,8 +481,28 @@ class WizardMapperMixin(MixinBase):
                 style="width: 100%",
             )
 
+        # the wizard's own page bars and header pieces, as any page's; its h2 already names it
+        toolbar, buttons, bar_actions, _ = self.page_bars(cls, instance)
+        header = PageMetadata(
+            toolbar=toolbar,
+            buttons=buttons,
+            subtitle=self._opt_t(
+                instance.subtitle() if isinstance(instance, SubtitleSupplier)
+                else class_flag(cls, "__mateu_subtitle__", None)
+            ),
+            banners=self.banners(cls, instance),
+            badges=self.badges(cls, instance),
+            kpis=self.kpis(cls, instance),
+        )
+        if (header.toolbar or header.buttons or header.subtitle is not None or header.banners
+                or header.badges or header.kpis):
+            layout = ClientSideComponent(metadata=header, children=[layout])
+
         initial: dict[str, Any] = {"__step": current}
         for f, _ in step_fields:
+            # a component a step draws (a button) is no state of it
+            if isinstance(getattr(instance, f.name, None), Component):
+                continue
             # a field hidden from the caller (EyesOnly / Audience) does not leak its value into the
             # wizard's state either — the rule a form's state follows (GA review 2, .NET D4, the
             # same gap here); a row cell or a nested value it may not read neither
@@ -487,8 +524,26 @@ class WizardMapperMixin(MixinBase):
                     self.readable(value, hint=f.type) if isinstance(value, (list, tuple, set, frozenset, dict))
                     or nested_forms.is_nested_form_type(type(value)) else _field_value(value)
                 )
+        # what the class declares: its triggers (and what they run), its bars' buttons, and the rules
+        # of the step on screen, whose fields are the wizard's
+        triggers, emits = self.events_of(cls)
+        declared = list(dict.fromkeys(
+            triggered_action_ids(cls)
+            + [t.action_id for t in triggers if isinstance(getattr(t, "action_id", None), str) and t.action_id]
+            + self.step_button_ids(instance, current_fields)
+        ))
+        known = {"next", "back", "skip", "saveDraft", "saveAndClose", *(a.id for a in bar_actions)}
+        extra_actions = [
+            with_action_options(Action(id=aid, validation_required=False), cls, aid)
+            for aid in declared
+            if aid not in known
+            and (aid in self.step_button_ids(instance, current_fields)
+                 or resolve_action(cls, aid, lambda: set(declared)) is not None)
+        ]
         return ServerSideComponent(
             id=_id(), server_side_type=type_name(cls), route=route, children=[layout],
+            emits=emits,
+            rules=self.map_rules(cls, instance, fields=current_fields),
             # a wizard is a component tree in Java: the tree envelope's default container style
             style="max-width:900px;margin: auto;",
             initial_data=initial,
@@ -522,8 +577,10 @@ class WizardMapperMixin(MixinBase):
                 *([] if result_step else [Action(id="back", validation_required=False)]),
                 *self.nested_lookup_actions(cls, instance, [f for f, s in step_fields if s == current]),
                 *self.field_actions(cls, [f for f, s in step_fields if s == current]),
+                *bar_actions,
+                *extra_actions,
             ],
-            triggers=[],
+            triggers=triggers,
             page_width=getattr(cls, "__mateu_page_width__", None),
             page_type=page_type_of(cls),
             # only the CURRENT step's constraints: the others are not on screen (Java's

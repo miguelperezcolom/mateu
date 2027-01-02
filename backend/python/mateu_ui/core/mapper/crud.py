@@ -202,7 +202,7 @@ class CrudMapperMixin(MixinBase):
                 editable=editable,
                 editor_type=self.editor_type_of(f) if editable else None,
                 editor_options=(
-                    [Option(value=m.name, label=enum_label(m)) for m in f.type]
+                    [Option(value=m.name, label=self.T(enum_label(m))) for m in f.type]
                     if editable and is_enum(f.type) else None
                 ),
                 data_type=listing_data_type(f.type),
@@ -211,7 +211,7 @@ class CrudMapperMixin(MixinBase):
                 caption_path=self.caption_path_of(f),
                 leading_path=self.leading_path_of(f),
                 tooltip_path=self.tooltip_path_of(f),
-                value_labels=value_labels_of(f.type),
+                value_labels=value_labels_of(f.type, self.T),
                 # the first column opens the record (Java: ListRouteResolver.withViewOnFirstColumn)
                 action_id="view" if not columns and opens_records else None,
             ), f), f), f.type, grouped=self.group_by_of(element) is not None)))
@@ -605,7 +605,7 @@ class CrudMapperMixin(MixinBase):
                 caption_path=self.caption_path_of(f),
                 leading_path=self.leading_path_of(f),
                 tooltip_path=self.tooltip_path_of(f),
-                value_labels=value_labels_of(f.type),
+                value_labels=value_labels_of(f.type, self.T),
                 # the first column of a Navigable/Editable listing opens the record
                 action_id="view" if rows_clickable and not columns else None,
             ), f), f), f.type, grouped=row_type is not None and self.group_by_of(row_type) is not None)))
@@ -672,6 +672,15 @@ class CrudMapperMixin(MixinBase):
             toolbar.append(history)
             bulk_buttons = list(bulk_buttons) + [history]
             actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
+        # the listing's own @toolbar methods are its page's buttons, as Java's (a bulk method wears
+        # its @toolbar only as a look)
+        own = [
+            (n, f) for n, f in methods_with(cls, "__mateu_toolbar__")
+            if not hasattr(f, action_guard.ROW_ACTION_MARKER)
+            and self.authorized(getattr(f, "__mateu_eyes_only__", None))
+        ]
+        own_buttons = [self.map_toolbar_button(n, f) for n, f in own]
+        actions.extend(Action(id=b.action_id, validation_required=False) for b in own_buttons)
         if issubclass(cls, Selector):
             # The rows of a selector dialog show a Select button (the frontend keys on the
             # "select" action column) and clicking dispatches action-on-row-select.
@@ -751,7 +760,7 @@ class CrudMapperMixin(MixinBase):
             # unless it declares a subtitle or banners
             page = self.client(
                 PageMetadata(title=routed_tabs.dedupe_title(title) if title_on_page else None,
-                             subtitle=subtitle, banners=banners),
+                             subtitle=subtitle, banners=banners, toolbar=own_buttons),
                 None, page_children,
             )
             page_style = FULL_WIDTH
@@ -761,7 +770,7 @@ class CrudMapperMixin(MixinBase):
                 # (Java's ReflectionPageMapper.listingPageToolbar)
                 PageMetadata(title=title, page_title=humanize(cls.__name__),
                              subtitle=subtitle, banners=banners,
-                             page_type=page_type_of(cls), toolbar=list(bulk_buttons)),
+                             page_type=page_type_of(cls), toolbar=list(bulk_buttons) + own_buttons),
                 None, page_children,
             )
             page_style = None
@@ -821,12 +830,12 @@ class CrudMapperMixin(MixinBase):
                 el: Any = enum_set_element_type(t)
                 out.append(FormFieldMetadata(
                     field_id=fid, data_type="string", label=label, stereotype="multiSelect",
-                    options=[Option(value=m.name, label=enum_label(m)) for m in el],
+                    options=[Option(value=m.name, label=self.T(enum_label(m))) for m in el],
                 ))
             elif is_enum(t):
                 out.append(FormFieldMetadata(
                     field_id=fid, data_type="string", label=label, stereotype="select",
-                    options=[Option(value=m.name, label=enum_label(m)) for m in t],
+                    options=[Option(value=m.name, label=self.T(enum_label(m))) for m in t],
                 ))
             else:
                 out.append(FormFieldMetadata(field_id=fid, data_type=self.infer_data_type(t, f), label=label))
@@ -853,7 +862,7 @@ class CrudMapperMixin(MixinBase):
             options: list[Option] = []
             if is_enum(t):
                 stereotype = "multiSelect"
-                options = [Option(value=m.name, label=enum_label(m)) for m in t]
+                options = [Option(value=m.name, label=self.T(enum_label(m))) for m in t]
             elif t in (date, datetime):
                 stereotype = "dateRange"
             elif t in (int, float, Decimal) and f.has(RangeFilter):
@@ -1077,7 +1086,7 @@ class CrudMapperMixin(MixinBase):
             return None
         return [self.map_component(content)]
 
-    def map_rules(self, cls, instance) -> list[RuleRecord]:
+    def map_rules(self, cls, instance, fields=None) -> list[RuleRecord]:
         """Client-side rules of a view (mirrors Java's RuleMapper.createRules): ``Disabled()``
         fields disable unconditionally, ``Hidden(expr)`` fields hide while the expression is
         truthy, and a :class:`RuleSupplier` contributes programmatic rules. The class-level
@@ -1090,13 +1099,15 @@ class CrudMapperMixin(MixinBase):
             )
             for r in (getattr(cls, "__dict__", {}).get("__mateu_rules__", ()) if isinstance(cls, type) else ())
         ]
-        fields = view_fields(cls)
+        fields = view_fields(cls) if fields is None else fields
         for f in fields:
             field_id = camel_case(f.name)
-            if f.has(Disabled) or not action_guard.left_enabled(self, f):
+            disabled = f.marker(Disabled)
+            if disabled is not None or not action_guard.left_enabled(self, f):
+                always = disabled is None or not disabled.value or not action_guard.left_enabled(self, f)
                 rules.append(RuleRecord(
                     filter="true", action="SetDataValue", field_name=field_id,
-                    field_attribute="disabled", expression="true",
+                    field_attribute="disabled", expression="true" if always else disabled.value,
                 ))
         if isinstance(instance, DisabledSupplier):
             # fields the form disables for this request (Java's DisabledSupplier → a disabled rule)

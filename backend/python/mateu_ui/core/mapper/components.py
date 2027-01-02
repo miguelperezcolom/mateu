@@ -186,6 +186,8 @@ class ComponentMapperMixin(MixinBase):
         i: Any
         if isinstance(c, ClientSideComponent):  # pre-composed (archetype wrappers)
             return c
+        if isinstance(c, str):  # a text written where a component goes (a Card's title) is that Text
+            return self.map_component(fluent.Text(text=c))
         if isinstance(c, fluent.ComponentRef):
             # A business component reference resolves HERE, so a backend-driven app never ships
             # it; an unknown name is a visible placeholder, never an error (Java's

@@ -629,7 +629,7 @@ class AppMapperMixin(MixinBase):
                 return_type = None
             if isinstance(return_type, type) and issubclass(return_type, Enum):
                 options = [
-                    Option(value=member.name, label=enum_label(member))
+                    Option(value=member.name, label=self.T(enum_label(member)))
                     for member in return_type
                 ]
             else:

@@ -10,6 +10,8 @@ from types import ModuleType
 
 from .naming import camel_case
 
+from .expression_names import check_expression_names
+
 _log = logging.getLogger("mateu.registry")
 
 
@@ -19,7 +21,8 @@ def type_name(cls: type) -> str:
 
 
 def normalize(route: str | None) -> str:
-    r = (route or "").strip("/")
+    # a query is not part of the route (``navigateTo("/page?x=1")``)
+    r = (route or "").split("?", 1)[0].split("#", 1)[0].strip("/")
     return "" if r in ("", "_empty", "_no_route", "_no_home_route") else r
 
 
@@ -47,6 +50,7 @@ def _flatten_sources(sources) -> list:
 class MateuRegistry:
     def __init__(self, *sources: ModuleType | type):
         self._by_route: dict[str, type] = {}
+        self._checked: set[type] = set()
         self._by_name: dict[str, type] = {}
         #: The mounts of the registered apps (an app's own @ui/@app route): a route that arrives
         #: WITH its mount (a notification / global-search hit, a deep link: "/shell/probe") resolves
@@ -137,6 +141,10 @@ class MateuRegistry:
             self._by_route[normalize(route)] = cls
             self._route_of[type_name(cls)] = normalize(route)
             self._by_name[type_name(cls)] = cls
+            # said once: an expression naming a field as the code does, not as the screen does
+            if cls not in self._checked:
+                self._checked.add(cls)
+                check_expression_names(cls)
         self._register_route_supplier(cls)
         self._register_feature_flags(cls)
 

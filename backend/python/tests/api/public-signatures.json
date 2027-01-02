@@ -1754,7 +1754,13 @@
    "class": []
   },
   "Disabled": {
-   "class": []
+   "class": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "DisabledSupplier": {
    "class": [],
