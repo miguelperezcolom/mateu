@@ -2,6 +2,7 @@ import { LitElement, html, type TemplateResult } from 'lit';
 import { ComponentRenderer } from '@infra/ui/renderers/ComponentRenderer'
 import { BasicComponentRenderer } from '@infra/ui/renderers/BasicComponentRenderer'
 import { resolvedComponent } from '@infra/ui/renderers/renderClientSideComponent'
+import { withInterpolatedTexts } from '@infra/ui/renderers/componentTexts'
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent"
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType.ts"
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts"
@@ -104,7 +105,7 @@ export class VaadinComponentRenderer extends BasicComponentRenderer implements C
         if (widget && component) {
             // What the client-side rules say of it (<id>.disabled, <id>.hidden, a section whose
             // fields are all hidden): the core renderer applies it, and these widgets bypass it.
-            const resolved = resolvedComponent(component, data)
+            const resolved = withInterpolatedTexts(resolvedComponent(component, data), state, data, appState, appData)
             return widget(container, resolved, baseUrl, state, data, appState, appData, labelAlreadyRendered)
         }
         return super.renderClientSideComponent(container, component, baseUrl, state, data, appState, appData, labelAlreadyRendered)
