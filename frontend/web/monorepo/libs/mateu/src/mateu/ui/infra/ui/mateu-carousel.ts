@@ -96,7 +96,7 @@ export class MateuCarousel extends LitElement {
         const atStart = !this.loop && this.selected <= 0
         const atEnd = !this.loop && this.selected >= this.total - 1
         return html`
-            <div class="frame" role="region" aria-roledescription="carousel" tabindex="0"
+            <div class="frame" role="region" aria-roledescription="carousel" aria-label="${chromeText('carouselName')}" tabindex="0"
                  @keydown="${this.onKey}"
                  @mouseenter="${() => { this.paused = true }}" @mouseleave="${() => { this.paused = false }}"
                  @focusin="${() => { this.paused = true }}" @focusout="${() => { this.paused = false }}">

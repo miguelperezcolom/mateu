@@ -51,6 +51,7 @@ import { renderProgressBar } from "@infra/ui/renderers/progressBarRenderer";
 import { renderPopover } from "@infra/ui/renderers/popoverRenderer";
 import { renderMap } from "@infra/ui/renderers/mapRenderer";
 import { renderImage } from "@infra/ui/renderers/imageRenderer";
+import { withInterpolatedTexts } from "@infra/ui/renderers/componentTexts";
 import { renderBreadcrumbs } from "@infra/ui/renderers/breadcrumbsRenderer";
 import { renderCarouselLayout } from "@infra/ui/renderers/carouselRenderer";
 import { renderDirectory } from "@infra/ui/renderers/directoryRenderer";
@@ -395,7 +396,7 @@ export const renderClientSideComponent = (container: LitElement, component: Clie
     }
 
     const type = component.metadata.type
-    const resolved = resolvedComponent(component, data)
+    const resolved = withInterpolatedTexts(resolvedComponent(component, data), state, data, appState, appData)
 
     const renderer = (RENDERERS as Partial<Record<string, (c: RenderContext) => TemplateResult>>)[type]
     if (renderer) {

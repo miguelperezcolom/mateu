@@ -82,7 +82,8 @@ import {getCatalogueAction} from "@infra/ui/actionCatalogue.ts";
 import {inAppRoute} from "@infra/ui/shellFlows.ts";
 import type UICommand from "@mateu/shared/apiClients/dtos/UICommand.ts";
 import {applySizing, SizableHost} from "@infra/ui/sizing.ts";
-import { confirmationAskedOf, confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
+import { opensOnFocus } from '@infra/ui/opensOnFocus.ts'
+import { confirmationAskedOf, confirmationDialogTexts, withResolvedTexts } from '@infra/ui/confirmationTexts.ts'
 import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
@@ -2057,7 +2058,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         // open), and so do its listeners.
         // The id asked for, not the declared one: a wildcard (`action-on-row-*`) names no action.
         const asked = confirmationAskedOf(action, actionId, this.component, this.state, parameters)
-        openConfirmDialog(confirmationDialogTexts({ ...action, id: actionId }, asked), () => callback(), this.connection.signal, onCancel)
+        // what it says of the page: `${state.cancelText}`, the fee of the booking on screen
+        const said = withResolvedTexts(action, (text) => interpolate(text, this.state, this.data,
+            { appState: this.appState ?? {}, appData: this.appData ?? {} }))
+        openConfirmDialog(confirmationDialogTexts({ ...said, id: actionId }, asked), () => callback(), this.connection.signal, onCancel)
     }
 
     /**
@@ -2507,7 +2511,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // a field in a hidden tab (at any depth) or a collapsed panel cannot take the
                 // focus: open everything on the way first, then focus once it shows
                 const focus = () => {
-                    control.focus?.()
+                    // a phone's date picker opens its calendar on focus(), over the message: show it
+                    if (!opensOnFocus(control)) control.focus?.()
                     control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
                 }
                 if (revealHiddenAncestors(control) > 0) {
@@ -2949,6 +2954,12 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
            them was held (and cut) to their box instead of the window */
         vaadin-tabsheet::part(content), vaadin-scroller, vaadin-split-layout, vaadin-form-layout {
             contain: none;
+        }
+        /* a button (or a row of them) written under a form's fields in the content — YAML, a
+           composed page — keeps the gap a form's own buttons keep, instead of touching the last field */
+        vaadin-form-layout + vaadin-button,
+        vaadin-form-layout + vaadin-horizontal-layout:has(> vaadin-button) {
+            margin-top: max(0.9rem, var(--lumo-space-l, 1.5rem));
         }
         vaadin-form-layout + :is(vaadin-tabsheet, mateu-adaptive-tabs) {
             margin-top: max(0.45rem, var(--lumo-space-m));

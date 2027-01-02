@@ -137,6 +137,12 @@ A landing page: `HeroSection` (`title`, `subtitle`, `centered`, `tone`, `content
 - `Button`: `label`, `buttonStyle` (`primary|secondary|tertiary|tertiaryInline|none`), `color`
   (`success|error|warning|contrast|normal`), `iconOnLeft`, `shortcut`, and EITHER
   `actionable: {type: RouteLink, route: …}` (navigate) OR `actionId: <id>` (run an action).
+- A button that depends on the page's data: `visibleWhen:` (falsy: not drawn), `enabledWhen:`
+  (falsy: disabled) and `disabledReason:` (its tooltip, `${…}` allowed). The expression reads
+  `state`, `data`, `appState`, `appData`, without `${}`:
+  `{type: Button, label: Cancel booking, actionId: cancel, visibleWhen: "!state.cancelled"}`.
+  In the content, in `buttons:` and in `toolbar:`. It is only what the screen offers: the API the
+  action calls decides what is allowed.
 - Page `actions:` entries: `id` + one of `restAction` (REST call run by the browser, or by the
   server when the source is `proxy: true`) or `steps` (client flow: `Navigate`, `RunAction`,
   `Emit`, `CloseOverlay`, `MarkClean`, `MarkDirty`). Options: `validationRequired`,
@@ -156,7 +162,13 @@ A landing page: `HeroSection` (`title`, `subtitle`, `centered`, `tone`, `content
 
 Any text takes `${…}`: `${state.name}`, `${data.total}`, `${appState.hotel}`, `${row.id}` (in
 `rowRoute`), `${i18n.orders.title}`, with `??`, `?.`, ternaries and `encodeURIComponent(…)`.
-Sandboxed: no other globals.
+Sandboxed: no other globals. That includes the props of a component (a `Map`'s `position`, an
+`EmptyState`'s `title`…) and `confirmationTexts` (`message: "${state.cancelText}. Cancel?"`).
+`Code` is shown as written.
+
+**Images and phones.** An `Image` keeps its own size unless told: `style: "width: 100%; max-height:
+420px; object-fit: cover"`. A `HorizontalLayout` does not wrap on a narrow screen unless it holds only
+buttons or says `wrap: true`.
 
 ## The catalogue (every `type:` the schema accepts)
 

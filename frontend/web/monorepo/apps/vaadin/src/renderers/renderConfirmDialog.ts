@@ -3,7 +3,7 @@ import ConfirmDialog from "@mateu/shared/apiClients/dtos/componentmetadata/Confi
 import { html, LitElement, nothing } from "lit";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
-import { interpolateAndEvaluate } from "@infra/ui/interpolation.ts";
+import { interpolateAndEvaluate, interpolateFields } from "@infra/ui/interpolation.ts";
 import { declineText } from "@infra/ui/confirmationTexts.ts";
 
 /**
@@ -26,7 +26,10 @@ const dispatchAction = (target: EventTarget | null, actionId: string | undefined
 }
 
 export const renderConfirmDialog = (container: LitElement, component: ClientSideComponent, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
-    const metadata = component.metadata as ConfirmDialog
+    // its texts may name the page's state; the wire object stays the one remembered as answered
+    const wire = component.metadata as ConfirmDialog
+    const metadata = interpolateFields(wire, ['header', 'confirmText', 'rejectText'], state, data,
+        { appState: appState ?? {}, appData: appData ?? {} })
     // no condition = open: a ConfirmDialog returned by an action is shown as soon as it arrives
     let opened = !metadata.openedCondition;
     if (metadata.openedCondition) {
@@ -38,7 +41,7 @@ export const renderConfirmDialog = (container: LitElement, component: ClientSide
         }
     }
     // answered: closed until the server sends this dialog again (a new metadata object)
-    if (dismissed.has(metadata)) opened = false
+    if (dismissed.has(wire)) opened = false
     return html`
         <vaadin-confirm-dialog
                 header="${metadata.header}"
@@ -48,9 +51,9 @@ export const renderConfirmDialog = (container: LitElement, component: ClientSide
                 reject-text="${metadata.rejectText}"
                 confirm-text="${metadata.confirmText}"
                 .opened="${opened}"
-                @confirm="${(e: Event) => dispatchAction(e.currentTarget, metadata.confirmActionId, metadata, container)}"
-                @reject="${(e: Event) => dispatchAction(e.currentTarget, metadata.rejectActionId, metadata, container)}"
-                @cancel="${(e: Event) => dispatchAction(e.currentTarget, metadata.cancelActionId, metadata, container)}"
+                @confirm="${(e: Event) => dispatchAction(e.currentTarget, metadata.confirmActionId, wire, container)}"
+                @reject="${(e: Event) => dispatchAction(e.currentTarget, metadata.rejectActionId, wire, container)}"
+                @cancel="${(e: Event) => dispatchAction(e.currentTarget, metadata.cancelActionId, wire, container)}"
                 style="${component.style}" class="${component.cssClasses}"
                 slot="${component.slot??nothing}"
         >

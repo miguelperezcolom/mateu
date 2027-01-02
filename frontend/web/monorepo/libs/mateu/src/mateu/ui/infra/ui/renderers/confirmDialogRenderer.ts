@@ -3,7 +3,7 @@ import ConfirmDialog from "@mateu/shared/apiClients/dtos/componentmetadata/Confi
 import { html, LitElement, nothing } from "lit";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
-import { interpolateAndEvaluate } from "@infra/ui/interpolation.ts";
+import { interpolateAndEvaluate, interpolateFields } from "@infra/ui/interpolation.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { declineText } from '@infra/ui/confirmationTexts.ts'
 
@@ -32,7 +32,10 @@ const SECONDARY = `${BTN} background:var(--lumo-contrast-5pct,rgba(0,0,0,.04)); 
 const PRIMARY = `${BTN} background:var(--lumo-primary-color,#3b5bdb); color:var(--lumo-primary-contrast-color,#fff); border:1px solid transparent;`
 
 export const renderConfirmDialog = (container: LitElement, component: ClientSideComponent, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
-    const metadata = component.metadata as ConfirmDialog
+    // its texts may name the page's state; the wire object stays the one remembered as answered
+    const wire = component.metadata as ConfirmDialog
+    const metadata = interpolateFields(wire, ['header', 'confirmText', 'rejectText'], state, data,
+        { appState: appState ?? {}, appData: appData ?? {} })
     // no condition = open: a ConfirmDialog returned by an action is shown as soon as it arrives
     let opened = !metadata.openedCondition;
     if (metadata.openedCondition) {
@@ -44,7 +47,7 @@ export const renderConfirmDialog = (container: LitElement, component: ClientSide
         }
     }
     // answered: closed until the server sends this dialog again (a new metadata object)
-    if (dismissed.has(metadata)) opened = false
+    if (dismissed.has(wire)) opened = false
     if (!opened) {
         return html``
     }
@@ -56,9 +59,9 @@ export const renderConfirmDialog = (container: LitElement, component: ClientSide
                 ${metadata.header ? html`<h3 style="margin:0 0 .75rem; font-size:1.15rem;">${metadata.header}</h3>` : nothing}
                 <div>${component.children?.map(child => renderComponent(container, child, baseUrl, state, data, appState, appData))}</div>
                 <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem;">
-                    ${metadata.canCancel ? html`<button style="${SECONDARY}" @click="${(e: Event) => dispatchAction(e.currentTarget, metadata.cancelActionId, metadata, container)}">${metadata.rejectText && !metadata.canReject ? metadata.rejectText : declineText([metadata.header, metadata.confirmText])}</button>` : nothing}
-                    ${metadata.canReject ? html`<button style="${SECONDARY}" @click="${(e: Event) => dispatchAction(e.currentTarget, metadata.rejectActionId, metadata, container)}">${metadata.rejectText || chromeText('no')}</button>` : nothing}
-                    <button style="${PRIMARY}" @click="${(e: Event) => dispatchAction(e.currentTarget, metadata.confirmActionId, metadata, container)}">${metadata.confirmText || chromeText('ok')}</button>
+                    ${metadata.canCancel ? html`<button style="${SECONDARY}" @click="${(e: Event) => dispatchAction(e.currentTarget, metadata.cancelActionId, wire, container)}">${metadata.rejectText && !metadata.canReject ? metadata.rejectText : declineText([metadata.header, metadata.confirmText])}</button>` : nothing}
+                    ${metadata.canReject ? html`<button style="${SECONDARY}" @click="${(e: Event) => dispatchAction(e.currentTarget, metadata.rejectActionId, wire, container)}">${metadata.rejectText || chromeText('no')}</button>` : nothing}
+                    <button style="${PRIMARY}" @click="${(e: Event) => dispatchAction(e.currentTarget, metadata.confirmActionId, wire, container)}">${metadata.confirmText || chromeText('ok')}</button>
                 </div>
             </div>
         </div>
