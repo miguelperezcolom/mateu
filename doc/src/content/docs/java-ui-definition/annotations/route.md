@@ -66,6 +66,11 @@ At runtime the request resolves as a route chain: the outermost level not yet on
 first and draws the child in its slot, so a reload or a deep link to the child lands inside its
 parent. See [a record master whose tabs are pages](/concepts/routes-and-mounts/#recipe-a-record-master-whose-tabs-are-pages).
 
+**A page with its own `@UI` is a mount of its own.** Opened by its address (a reload, a shared link) it comes
+alone, without the menu of the app that links to it, whether its address has a parameter (`@UI("/tasks/:id")`)
+or not. A page that must keep the app's menu around it is a route of the app: declare it in `routes.yaml`, or with
+a `RouteEntrySupplier`.
+
 **Tip — nest detail routes under the listing route.** Declaring the detail as `orders/:id`
 (instead of a sibling like `order/:id`) keeps the app shell's **navigation tab highlighted**
 while the user drills into a record: the active tab is derived from the current route by longest
