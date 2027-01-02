@@ -10,7 +10,8 @@ public abstract class Wizard
     public abstract Message Complete();
 
     /// <summary>What Finish answers: <see cref="Complete"/>'s message. Override to answer something else, as Java's
-    /// completion may: a route (a <see cref="Uri"/>), a view, a dialog.</summary>
+    /// completion may: a route (a <see cref="Uri"/>), a view, a dialog. With a <see cref="CompletionActionLabel"/> it is
+    /// asked only when overridden: a success or a message that is no error lands on the result step and is said there.</summary>
     public virtual object? Completion() => Complete();
 
     /// <summary>Runs when the user moves FORWARD from step <paramref name="from"/> to step

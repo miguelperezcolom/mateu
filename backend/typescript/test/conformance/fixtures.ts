@@ -956,6 +956,16 @@ class OverdueStays extends Listing(Book) {
 @splitCrud()
 class SplitBooks extends NavigableBooks {}
 
+@ui("/conformance/listing-own-actions")
+@title("Books")
+class OwnActionBooks extends NavigableBooks {
+  @kpi("On loan") onLoan = 2;
+  @toolbar()
+  stocktake() {
+    return Message.success("Counted");
+  }
+}
+
 @ui("/conformance/listing-navigable-header")
 @title("Books")
 class NavigableBooksWithHeader extends NavigableBooks {
@@ -1332,6 +1342,15 @@ class RefusedSignUpWizard extends SignUpWizard {
   @wizardCompletionAction("Sign up")
   override signUp(): unknown {
     return Message.error("No seats left on that plan.");
+  }
+}
+
+@ui("/conformance/wizard-completed")
+@title("Sign up")
+class CompletedSignUpWizard extends SignUpWizard {
+  @wizardCompletionAction("Sign up")
+  override signUp(): unknown {
+    return [Message.success("Welcome"), Message.warning("Confirm your email")];
   }
 }
 
@@ -2119,6 +2138,8 @@ const cases: Record<string, Function> = {
   "dense-header-bulk-bar-refused": DenseHeaderOrder,
   "listing-navigable": NavigableBooks,
   "listing-navigable-header": NavigableBooksWithHeader,
+  "listing-own-actions": OwnActionBooks,
+  "wizard-completed": CompletedSignUpWizard,
   "listing-columns": MeasurementsListing,
   "crud-grouped": SalesCrud,
   "action-effects": ActionEffectsPage,

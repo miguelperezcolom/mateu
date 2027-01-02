@@ -23,6 +23,7 @@ cases! {
     "wizard-accordion" => AccordionSignUpWizard,
     "wizard-accumulative" => AccumulativeSignUpWizard,
     "wizard-completion-error" => RefusedSignUpWizard,
+    "wizard-completed" => CompletedSignUpWizard,
     "wizard-rules" => RulesWizard,
     "wizard-rules-next" => RulesWizard,
     "wizard-rules-veto" => RulesWizard,
@@ -64,6 +65,14 @@ sign_up!(SignUpWizard, "/conformance/wizard",);
 sign_up!(AccordionSignUpWizard, "/conformance/wizard-accordion", wizard(layout = "accordion"));
 sign_up!(AccumulativeSignUpWizard, "/conformance/wizard-accumulative", wizard(layout = "accumulative"));
 sign_up!(RefusedSignUpWizard, "/conformance/wizard-completion-error",);
+sign_up!(CompletedSignUpWizard, "/conformance/wizard-completed",);
+#[actions]
+impl CompletedSignUpWizard {
+    #[wizard_completion("Sign up")]
+    fn sign_up(&self) -> Vec<Message> {
+        vec![Message::success("Welcome"), Message::warning("Confirm your email")]
+    }
+}
 
 #[actions]
 impl SignUpWizard {

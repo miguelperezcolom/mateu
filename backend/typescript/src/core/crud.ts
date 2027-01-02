@@ -17,7 +17,8 @@ import { defaultGridLayout, offeredGridLayouts } from "./gridLayouts.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { recordTitle, titledByData } from "./mapper/titles.js";
 import { answerLookup, isLookupSearch, nestedLookupActions } from "./lookups.js";
-import { fieldActionsOf, nestedFormActions, subtitleOf, withActionOptions } from "./mapper/view.js";
+import { collectActionIds, fieldActionsOf, hasMethod, isTreeSupplier, nestedFormActions, subtitleOf, withActionOptions } from "./mapper/view.js";
+import { ADVERTISED as ROW_ADVERTISED, offeringList, rowLists } from "./rowButtons.js";
 import { camelCase, humanize, humanizeConstant } from "./naming.js";
 import { enumMembers, methodMarkers, methodsWith, viewFields, type FieldInfo, type FieldType } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
@@ -137,6 +138,35 @@ const DRAWER_MARKER = "_drawer";
 const SAVE_AND_NEXT = "save-and-next";
 const CANCELS = ["cancel-new", "cancel-edit", "cancel-view"];
 const savedInDrawerTrigger = { type: "OnCustomEvent", eventName: SAVED_IN_DRAWER_EVENT, actionId: "search", source: "DOCUMENT" };
+
+/** What makes the list search again with its own filters. */
+const LISTING_CHANGED_EVENT = "mateu-crud:listing-changed";
+const listingChangedTrigger = { type: "OnCustomEvent", eventName: LISTING_CHANGED_EVENT, actionId: "search", source: "DOCUMENT" };
+/** The listings already told what of theirs is not drawn: once per class. */
+const warnedAbout = new WeakSet<Function>();
+
+/** Said once per class: what a page draws and a list with records does not. */
+function warnOfWhatIsNotDrawn(cls: Function, logger: { warn: (text: string) => void }): void {
+  if (warnedAbout.has(cls)) return;
+  warnedAbout.add(cls);
+  for (const m of methodsWith(cls, "button"))
+    if (!["toolbar", "listToolbarButton", "viewToolbarButton"].some((k) => m.markers[k] !== undefined))
+      logger.warn(`${cls.name}.${m.name} is a @button and a listing with capabilities draws none: use @toolbar, or @listToolbarButton when it works on the selected rows`);
+  for (const f of viewFields(cls))
+    if (f.has("headerBadge")) logger.warn(`${cls.name}.${f.name} is a @headerBadge and a listing with capabilities draws none: use @kpi, or implement SubtitleSupplier`);
+}
+
+/** `runAction("search")` with no target answered by one of its actions means the listing's search: run by the
+ *  component that sent the action, which is the page around the listing, the rows stayed as they were. */
+function searchingTheListing(answer: unknown): unknown {
+  const isSearch = (a: unknown): a is UICommand => {
+    if (!(a instanceof UICommand) || a.type !== "RunAction") return false;
+    const data = a.data as { actionId?: string; targetComponentId?: string } | undefined;
+    return data?.actionId === "search" && !data.targetComponentId;
+  };
+  const searching = (a: unknown) => (isSearch(a) ? new UICommand("DispatchEvent", { eventName: LISTING_CHANGED_EVENT }, a.targetComponentId) : a);
+  return Array.isArray(answer) && answer.some(isSearch) ? answer.map(searching) : searching(answer);
+}
 
 /** A listing's records are edited in a drawer when it edits them and has no page to view one (Java's
  *  CapabilityCrud.editInDrawer). `@editInDrawer` on any other listing would do nothing: said. */
@@ -349,7 +379,10 @@ export function summaryBandOf(rowType: Function, rows: unknown[], mayRead: MayRe
 }
 
 export class CrudMapper {
-  constructor(readonly mapper: Mapper) {}
+  constructor(
+    readonly mapper: Mapper,
+    private readonly logger: { warn: (text: string) => void } = console,
+  ) {}
 
   /** One listing column (ListingColumnBuilder + GridColumnMapper). */
   column(f: FieldInfo, actionId: string | undefined, grouped: boolean): ComponentDto {
@@ -488,12 +521,13 @@ export class CrudMapper {
           separatorBefore: look["separatorBefore"] || undefined,
           ...lookMembers(lookOf(m.markers)),
           rowsSelectedRequired: marker.rowsSelectedRequired || lookMembers(lookOf(m.markers))["rowsSelectedRequired"] || undefined,
+          shortcut: m.markers["shortcut"] as string | undefined,
         }),
       );
       actions.push(
         asksWhatItWrites(
           withActionOptions(
-            stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined }),
+            stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined, shortcut: m.markers["shortcut"] as string | undefined }),
             m.markers,
           ),
         ),
@@ -625,8 +659,24 @@ export class CrudMapper {
     // the listing's own @toolbar methods are its page's buttons, as Java's (a @listToolbarButton
     // wears its @toolbar only as a look)
     const own = methodsWith(cls, "toolbar").filter((m) => m.markers["listToolbarButton"] === undefined && this.mapper.authorized(m.markers["eyesOnly"] as AccessGate));
-    const ownButtons = own.map((m) => this.mapper.mapToolbarButton(m));
-    for (const b of ownButtons) actions.push({ id: b["actionId"], validationRequired: false });
+    let ownButtons: Json[] = own.map((m) => this.mapper.mapToolbarButton(m));
+    if (bridged) {
+      // a listing with capabilities runs them as it runs its list buttons; what it supplies wins over them
+      ownButtons = ownButtons.map((b) => ({ ...b, actionId: "action-on-row-" + String(b["actionId"]) }));
+      const supplied = supplier<() => Component[] | null>(instance, "toolbar");
+      // (a button naming a method of it runs it)
+      if (supplied) ownButtons = (supplied() ?? []).map((b) => this.mapper.formButton(b)).map((b) => (hasMethod(instance, String(b["actionId"])) ? { ...b, actionId: "action-on-row-" + String(b["actionId"]) } : b));
+    }
+    for (const b of ownButtons) actions.push(stripUndefined({ id: b["actionId"], validationRequired: false, shortcut: b["shortcut"] }) as Json);
+    if (bridged) {
+      // its @action methods, run by their own name (none bubbles: nothing above the list claims it here)
+      for (const m of methodsWith(cls, "action")) {
+        const id = camelCase(m.name);
+        if (["toolbar", "listToolbarButton", "viewToolbarButton", "groupAction"].some((k) => m.markers[k] !== undefined) || actions.some((a) => a["id"] === id)) continue;
+        actions.push(stripUndefined({ id, validationRequired: false, shortcut: m.markers["shortcut"] as string | undefined }) as Json);
+      }
+      warnOfWhatIsNotDrawn(cls, this.logger);
+    }
     titleButtons = [...titleButtons, ...ownButtons];
     // what the listing says over its rows: its own title, subtitle and banners (an island's
     // host draws its header itself)
@@ -635,12 +685,15 @@ export class CrudMapper {
     const island = hidesListingTitle();
     const subtitle = island ? undefined : this.mapper.optT(subtitleOf(cls, instance));
     const banners = island ? [] : this.mapper.banners(cls, instance);
+    const kpis = island ? [] : this.mapper.kpis(cls, instance);
     // a crud's title goes up with them (a subtitle reads under its title)
-    const titleOnPage = bridged && (!!subtitle?.trim() || banners.length > 0);
+    const titleOnPage = bridged && (!!subtitle?.trim() || banners.length > 0 || kpis.length > 0);
     const exportButtons = this.mapper.exporters.buttons(instance);
     // between the list's own buttons and New / Delete
     toolbar.splice(bulkButtons.length, 0, ...exportButtons);
     titleButtons = [...titleButtons, ...exportButtons];
+    // in the listing's own toolbar, after its list buttons, as Java draws them
+    if (bridged) toolbar.splice(bulkButtons.length, 0, ...ownButtons);
     for (const id of this.mapper.exporters.actions(instance)) actions.push({ id, validationRequired: false });
     refuseRestMarker(cls, "restData", "a form view");
     const restRows = classMarker<import("../uidl/restSources.js").RestListingSpec>(cls, "restListing");
@@ -692,8 +745,8 @@ export class CrudMapper {
     if (hero) {
       const heroSection = client(meta("HeroSection", { title: this.mapper.optT(heroView.heroTitle?.()), subtitle: this.mapper.optT(heroView.heroSubtitle?.()), image: heroView.heroImage?.(), centered: true }), { id: "hero" });
       page = client(meta("VerticalLayout", { spacing: true, horizontalAlignment: "STRETCH", fullWidth: true }), { children: [heroSection, ...pageChildren] });
-    } else if (bridged) page = client(meta("Page", { title: titleOnPage ? dedupeTitle(title) : undefined, toolbar: ownButtons.length ? ownButtons : undefined, subtitle, banners: banners.length ? banners : undefined }), { children: pageChildren, style: FULL_WIDTH });
-    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons, subtitle, banners: banners.length ? banners : undefined }), { children: pageChildren });
+    } else if (bridged) page = client(meta("Page", { title: titleOnPage ? dedupeTitle(title) : undefined, subtitle, banners: banners.length ? banners : undefined, kpis: kpis.length ? kpis : undefined }), { children: pageChildren, style: FULL_WIDTH });
+    else page = client(meta("Page", { title, pageTitle: humanize(cls.name), pageType: pageTypeOf(cls), toolbar: titleButtons, subtitle, banners: banners.length ? banners : undefined, kpis: kpis.length ? kpis : undefined }), { children: pageChildren });
     return stripUndefined({
       type: "ServerSide",
       id: newId(),
@@ -703,7 +756,7 @@ export class CrudMapper {
       initialData: {},
       actions,
       // the browser reads a @restListing's rows by itself: a search would put none in their place (Java's TriggerMapper)
-      triggers: [...(hero || smartSearch || restRows || instance.searchesOnOpening() === false ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...(listingDrawer(cls) ? [savedInDrawerTrigger] : []), ...this.mapper.eventsOf(cls).triggers],
+      triggers: [...(hero || smartSearch || restRows || instance.searchesOnOpening() === false ? [] : [{ type: "OnLoad", actionId: "search", times: 1 }]), ...(listingDrawer(cls) ? [savedInDrawerTrigger] : []), ...(bridged ? [listingChangedTrigger] : []), ...this.mapper.eventsOf(cls).triggers],
       pageWidth: classMarker<string>(cls, "pageWidth"),
       pageType: pageTypeOf(cls),
       style: bridged ? FULL_WIDTH : undefined,
@@ -720,7 +773,17 @@ export class CrudMapper {
     const built = (button: Json, name: string): Json => (own.isDisabled?.(name) ? { ...button, disabled: true } : button);
     const out = { toolbar: [] as Json[], buttons: [] as Json[], actions: [] as Json[] };
     const advertise = (id: string, markers: Record<string, unknown>) => out.actions.push(withActionOptions({ id, validationRequired: false }, markers as Json));
-    for (const x of offered("toolbar")) {
+    // what the record supplies wins over its @toolbar methods; a button naming a method of it runs it
+    const supplied = (entity as { toolbar?: () => Component[] }).toolbar;
+    if (typeof supplied === "function") {
+      for (const b of (supplied.call(entity) ?? []).map((c) => m.formButton(c))) {
+        const id = String(b["actionId"]);
+        const actionId = hasMethod(entity, id) ? "action-on-view-" + id : id;
+        out.toolbar.push({ ...b, actionId });
+        advertise(actionId, {});
+      }
+    }
+    for (const x of typeof supplied === "function" ? [] : offered("toolbar")) {
       const actionId = "action-on-view-" + camelCase(x.name);
       out.toolbar.push(built({ ...m.mapToolbarButton(x), actionId }, x.name));
       advertise(actionId, x.markers);
@@ -790,8 +853,16 @@ export class CrudMapper {
       // in a drawer the buttons are the bottom row (Java)
       // what the record declares for its page (banners() or @banner)
       const pageBanners = m.banners(element, entity);
+      // a record made of components is drawn as they are (its forms stay forms), and what they name runs on it
+      const tree = mode === "view" && opts.recordActions && isTreeSupplier(entity) ? entity.component() : undefined;
+      if (opts.recordActions) {
+        const said = new Set([...viewActions, ...fieldActionsOf(m, element)].map((a) => a["id"]));
+        if (rowLists(element).length) viewActions.push({ id: ROW_ADVERTISED, validationRequired: false });
+        for (const id of tree ? collectActionIds(tree) : [])
+          if (!said.has(id) && hasMethod(entity, id)) viewActions.push({ id, validationRequired: false });
+      }
       const page = client(meta("Page", { title, banners: pageBanners.length ? pageBanners : undefined, ...(opts.drawer ? { buttons: [...footer, ...toolbar] } : { toolbar, buttons: footer.length ? footer : undefined }), titleIsText: titledByData(element, entity) || undefined, toc }), {
-        children: m.formCards(element, entity, mode === "view"),
+        children: tree ? [m.mapComponent(tree as never)] : m.formCards(element, entity, mode === "view"),
         style: "max-width:900px;margin: auto;",
       });
       return stripUndefined({
@@ -931,7 +1002,7 @@ export class CrudHandler {
   readonly crudMapper: CrudMapper;
 
   constructor(readonly handler: SyncHandler) {
-    this.crudMapper = new CrudMapper(handler.mapper);
+    this.crudMapper = new CrudMapper(handler.mapper, handler.logger);
   }
 
   private get mapper(): Mapper {
@@ -1258,7 +1329,8 @@ export class CrudHandler {
     if (nothing) return nothing;
     // a list in a tab moves inside its tab
     if (isEmbeddedList(rq)) return insideIsland(this.mapper.uploads, crudType, baseRoute, rq, (r) => this.orNotFound(() => this.runCrud(crudType, element, baseRoute, r, options), baseRoute, r), [element]);
-    return this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq, options), baseRoute, rq);
+    const answer = await this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq, options), baseRoute, rq);
+    return this.closingTheConflict(answer, rq);
   }
 
   private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq, options?: (record: object) => Promise<Increment>): Promise<Increment> {
@@ -1280,7 +1352,9 @@ export class CrudHandler {
     const inDrawer = classMarker<boolean>(crudType, "editInDrawer") === true;
     // sent by the list or by the drawer's form; a routed /new or /:id/edit page of the same crud navigates as ever
     const fromDrawer = inDrawer && (mode === "list" || rq.componentState?.[DRAWER_MARKER] === true);
-    if (fromDrawer && (aid === "save" || aid === SAVE_AND_NEXT) && id === undefined) {
+    // the conflict dialog's Reload, pressed in a drawer
+    const reloading = fromDrawer && aid === "cancel-edit" && fromConflictDialog(rq);
+    if (fromDrawer && (aid === "save" || aid === SAVE_AND_NEXT || reloading) && id === undefined) {
       // the drawer's save names its record in the form's state: with none it must not become a new record
       id = this.rowId(rq);
       if (id === undefined) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
@@ -1342,6 +1416,11 @@ export class CrudHandler {
     else if (aid === "delete") aboutToRun(crudType, methodMarkers(crudType, "delete"), aid);
     if (persists) return this.crudSave(crud, element, id, rq, baseRoute, fromDrawer);
     if (fromDrawer) {
+      if (reloading && mayEdit) {
+        // the drawer shows the stored record
+        const reloaded = await this.drawer(crudType, element, await this.getOrNew(crud, element, id!), "edit", baseRoute, id, rq, crud);
+        return { ...reloaded, commands: [...((reloaded.commands ?? []) as Json[]), ...this.commandsFor(rq, UICommand.markAsClean())] };
+      }
       if (CANCELS.includes(aid)) return this.closeDrawer(rq);
       if (aid === "new") return this.drawer(crudType, element, notStored(newChild(element)), "new", baseRoute, undefined, rq, crud);
       // there is no view page in between: a row opens the edit drawer (a crud that does not edit shows its view page)
@@ -1527,7 +1606,17 @@ export class CrudHandler {
     // and a refused save (a missing field, a broken constraint) must persist NOTHING (.NET's CopyOf)
     const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
-    const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
+    const state = { ...withoutHiddenInputs(element, rq.componentState ?? {}, mode) };
+    // optimistic locking: what the browser posts as the @version only says whether the user saw the latest. The
+    // record is saved from the STORED one, and the crud moves it forward
+    const version = viewFields(element).find((f) => f.has("version"))?.name;
+    const was = version && stored ? (stored as Json)[version] : undefined;
+    if (version) {
+      const posted = state[version];
+      delete state[version];
+      const forced = String(rq.parameters?.["_forceOverwrite"]) === "true";
+      if (was !== undefined && was !== null && posted !== undefined && posted !== null && !forced && isPostedStale(was, posted)) return this.conflictDialog(rq);
+    }
     await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state, { record: true, saves: mode === "new" ? "new" : "edit" }));
     if (id !== undefined) (entity as Json)["id"] = id;
     else {
@@ -1541,11 +1630,16 @@ export class CrudHandler {
     const crudType = crud.constructor;
     const display = crud.display();
     const banner = fromDrawer && display.errorBanner !== "off";
-    const refused = (text: string, errors?: Json) =>
-      banner ? this.drawer(crudType, element, entity, mode, baseRoute, id, rq, crud, { message: text, errors }) : this.handler.error(text);
+    // drawn again, the form still says the version it was opened with
+    const opened = version ? (rq.componentState?.[version] ?? was) : undefined;
+    const refused = (text: string, errors?: Json) => {
+      if (version) (entity as Json)[version] = opened;
+      return banner ? this.drawer(crudType, element, entity, mode, baseRoute, id, rq, crud, { message: text, errors }) : this.handler.error(text);
+    };
     const wrong = this.refusedInput(element, entity, mode);
     if (wrong) return refused(wrong.text, wrong.errors);
     this.handler.underParent(crudType, entity, rq, id !== undefined);
+    if (version && typeof was === "number") (entity as Json)[version] = was + 1;
     try {
       await crud.save(entity);
     } catch (e) {
@@ -1637,7 +1731,11 @@ export class CrudHandler {
 
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     const answer = await this.listingAnswer(cls, baseRoute, rq);
-    // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes
+    return this.closingTheConflict(answer, rq);
+  }
+
+  /** A conflict-dialog button: whatever it answers, the dialog it was pressed in closes. */
+  private closingTheConflict(answer: Increment, rq: RunActionRq): Increment {
     return fromConflictDialog(rq) ? { ...answer, commands: [...this.commandsFor(rq, UICommand.closeModal()), ...((answer.commands ?? []) as Json[])] } : answer;
   }
 
@@ -1652,7 +1750,7 @@ export class CrudHandler {
   }
 
   /** Reload (discard my changes) or Overwrite (mine win): Java's OptimisticLock.conflictDialog. */
-  private conflictDialog(rq: RunActionRq): Promise<Increment> {
+  private conflictDialog(rq: RunActionRq, overwrite = rq.actionId ?? "save"): Promise<Increment> {
     const T = (text: string) => this.mapper.T(text);
     const reload = { [FROM_CONFLICT_DIALOG]: true };
     return this.handler.mapResult(
@@ -1666,7 +1764,7 @@ export class CrudHandler {
               style: "justify-content: flex-end; gap: 0.5rem;",
               content: [
                 new Button({ label: T("Reload"), actionId: "cancel-edit", parameters: reload }),
-                new Button({ label: T("Overwrite"), actionId: "save", buttonStyle: "primary", parameters: { ...reload, _forceOverwrite: true } }),
+                new Button({ label: T("Overwrite"), actionId: overwrite, buttonStyle: "primary", parameters: { ...reload, _forceOverwrite: true } }),
               ],
             }),
           ],
@@ -1704,19 +1802,42 @@ export class CrudHandler {
    *  `view` answers (never on what the request carries). Undefined: not one of the record's. */
   private async recordAction(view: Record<string, (...a: unknown[]) => unknown>, cls: Function, baseRoute: string, id: string, rq: RunActionRq): Promise<Increment | undefined> {
     const aid = rq.actionId!;
-    if (aid.startsWith("action-on-row-")) return undefined;
+    const onRow = aid.startsWith("action-on-row-");
     const onToolbar = aid.startsWith("action-on-view-");
-    const name = onToolbar ? aid.slice("action-on-view-".length) : aid;
+    const name = onRow ? aid.slice("action-on-row-".length) : onToolbar ? aid.slice("action-on-view-".length) : aid;
     let detail = drawnRecord(await view["view"]!(id)) as object | null;
     if (!detail) throw new RecordNotFound(id);
     const plainButton = (x: { name: string; markers: Record<string, unknown> }) =>
       camelCase(x.name) === name && x.markers["toolbar"] === undefined && !(x.markers["button"] as { forGrid?: string }).forGrid;
     const type = detail.constructor as Function;
-    const found = onToolbar
-      ? (methodsWith(type, "toolbar").find((x) => camelCase(x.name) === name) ??
-        // a @button of a record with no edit form is pressed on this page
-        (capabilities(cls).editable ? undefined : methodsWith(type, "button").find(plainButton)))
-      : methodsWith(type, "button").find(plainButton);
+    const named = (advertised: () => Set<string>) => {
+      const fn = this.handler.resolveAction(type, name, advertised);
+      return fn ? { name: fn.name, markers: methodMarkers(type, fn.name) ?? {}, fn } : undefined;
+    };
+    let found: { name: string; markers: Record<string, unknown>; fn: (...a: unknown[]) => unknown } | undefined;
+    // whether it is one of the page's own buttons, whose answer shows the record again
+    let button = false;
+    if (onRow) {
+      // a row button of a list the record holds, as the server builds it
+      if (!rowLists(type).length) return undefined;
+      const drawn = detail;
+      found = named(() => (offeringList(drawn, name) ? new Set([name]) : new Set()));
+    } else {
+      found = onToolbar
+        ? (methodsWith(type, "toolbar").find((x) => camelCase(x.name) === name) ??
+          // a @button of a record with no edit form is pressed on this page
+          (capabilities(cls).editable ? undefined : methodsWith(type, "button").find(plainButton)))
+        : methodsWith(type, "button").find(plainButton);
+      const supplied = (detail as { toolbar?: () => Component[] }).toolbar;
+      if (!found && onToolbar && typeof supplied === "function" && supplied.call(detail).some((c) => this.mapper.formButton(c)["actionId"] === name)) found = named(() => new Set([name]));
+      button = !!found;
+      // a row selected in one of its lists, a button of its components (only what is drawn names it: a
+      // method nothing on the page offers is not run)
+      if (!found && !onToolbar) {
+        const drawn = this.handler.advertisedIds(type, detail);
+        if (drawn.has(name)) found = named(() => drawn);
+      }
+    }
     if (!found) {
       if (onToolbar) throw new MateuForbiddenException(`no such action '${aid.slice(0, 120)}' on ${cls.name}`);
       return undefined;
@@ -1724,17 +1845,38 @@ export class CrudHandler {
     if ((detail as { isHidden?: (n: string) => boolean }).isHidden?.(found.name)) throw new MateuForbiddenException(`action '${aid}' denied`);
     this.handler.ensureMayInvoke(found.markers, aid);
     ensureEnabled(detail, found.markers, aid, rq);
-    aboutToRun(detail.constructor as Function, found.markers, aid, found.name);
-    const result = await found.fn.call(detail, this.handler.actionRequest(rq));
+    aboutToRun(type, found.markers, aid, found.name);
+    let args: unknown[] = [this.handler.actionRequest(rq)];
+    if (onRow) {
+      const row = new ((offeringList(detail, name) ?? rowLists(type)[0]!.rowType) as new () => object)();
+      const clicked = rq.parameters?.["_clickedRow"];
+      if (clicked && typeof clicked === "object") this.handler.bindState(row, clicked as Json, { record: true });
+      args = [row, ...args];
+    }
+    const result = searchingTheListing(await found.fn.call(detail, ...args));
     const items = Array.isArray(result) ? result : [result];
     const messages = items.filter((r) => r instanceof Message);
-    if (items.some((r) => r !== undefined && r !== null && r !== detail && !(r instanceof Message))) return this.handler.mapResult(result, rq);
+    // the record answered again (a fresh one of its class) is shown as this one is
+    const shown = items.find((r) => !!r && (r as object).constructor === type) as object | undefined;
+    if (items.some((r) => r !== undefined && r !== null && r !== shown && !(r instanceof Message))) return this.handler.mapResult(result, rq);
+    if (shown) detail = shown;
+    // a button of its content that only says something leaves the page as it is
+    else if (result !== undefined && !onRow && !button && !onToolbar) return this.handler.mapResult(result, rq);
     // it only has something to say: the record is shown again, reloaded
-    if (result !== undefined && !items.includes(detail)) detail = drawnRecord(await view["view"]!(id)) as object;
-    const page = this.recordPage(cls, detail, baseRoute, id, rq);
+    else if (result !== undefined) detail = drawnRecord(await view["view"]!(id)) as object;
+    const page = this.recordPage(cls, detail!, baseRoute, id, rq);
     if (!messages.length) return page;
     const told = await this.handler.mapResult(messages, rq);
     return { ...page, messages: [...((page.messages ?? []) as Json[]), ...((told.messages ?? []) as Json[])] };
+  }
+
+  /** An action of the listing itself: `nothing` is what is answered when it answers nothing. */
+  private ownAction(cls: Function, view: object, rq: RunActionRq, nothing: () => Promise<Increment>): Promise<Increment> {
+    return this.handler.runAction(cls, view, rq, {}, async (result) => {
+      if (result === undefined || result === null) return nothing();
+      const searching = searchingTheListing(result);
+      return searching === result ? undefined : this.handler.mapResult(searching, rq);
+    });
   }
 
   private async runListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
@@ -1750,7 +1892,23 @@ export class CrudHandler {
     const aid = rq.actionId ?? "";
     if (aid === "search") return this.listingSearch(view, rq);
     if (EXPORTS[aid]) return this.exportList(view, cls, lt.row, rq);
-    if (aid.startsWith("action-on-row-")) return this.actionOnRows(view, cls, lt.row, rq, aid.slice("action-on-row-".length), () => this.listingSearch(view, rq));
+    const bridgedList = caps.navigable || caps.editable || caps.creatable || caps.deletable;
+    // a @toolbar method, or a method a supplied button names, as a listing with capabilities sends it
+    const ownToolbar = (name: string) =>
+      bridgedList && ![...methodsWith(cls, "listToolbarButton"), ...methodsWith(cls, "groupAction")].some((x) => camelCase(x.name) === name) &&
+      (methodsWith(cls, "toolbar").some((x) => camelCase(x.name) === name) ||
+        !!(view as { toolbar?: () => Component[] }).toolbar?.().some((c) => this.mapper.formButton(c)["actionId"] === name));
+    if (aid.startsWith("action-on-row-")) {
+      const name = aid.slice("action-on-row-".length);
+      // a row button of a list the record holds, pressed on its page
+      const [on, record] = parseCrudRoute(baseRoute, rq.route);
+      if (caps.navigable && on === "view" && record !== undefined) {
+        const answer = await this.recordAction(view, cls, baseRoute, record, rq);
+        if (answer) return answer;
+      }
+      if (ownToolbar(name)) return this.ownAction(cls, view, { ...rq, actionId: name }, () => this.listingSearch(view, rq));
+      return this.actionOnRows(view, cls, lt.row, rq, name, () => this.listingSearch(view, rq));
+    }
     const bulk = methodsWith(cls, "listToolbarButton").find((m) => camelCase(m.name) === aid);
     if (bulk) return this.actionOnRows(view, cls, lt.row, rq, aid, () => this.listingSearch(view, rq));
     const base = trimTrailingSlashes(baseRoute);
@@ -1901,6 +2059,10 @@ export class CrudHandler {
       const bridged = caps.navigable || caps.editable || caps.creatable || caps.deletable;
       const route = bridged ? baseRoute : (rq.consumedRoute ?? "_empty");
       return this.handler.fragmentResponse(this.mapper.T(supplier<() => string>(view, "title")?.() ?? classMarker<string>(cls, "title") ?? humanize(cls.name)), this.crudMapper.mapListing(cls, route), rq);
+    }
+    if (bridgedList) {
+      const changed = new UICommand("DispatchEvent", { eventName: LISTING_CHANGED_EVENT }, this.handler.target(rq));
+      return this.ownAction(cls, view, rq, async () => increment({ commands: [changed] }));
     }
     return this.handler.runAction(cls, view, rq);
   }

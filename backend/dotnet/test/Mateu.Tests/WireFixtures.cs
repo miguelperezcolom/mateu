@@ -958,6 +958,23 @@ public class RefusedSignUpWizard : SignUpWizard
         to == 3 ? Message.Error("No seats left on that plan.") : null;
 }
 
+// A listing with capabilities that has a figure and a button of its own.
+[UI("conformance/listing-own-actions"), Title("Books")]
+public class OwnActionBooks : NavigableBooks
+{
+    [Kpi("On loan")] public int OnLoan { get; set; } = 2;
+
+    [Toolbar] public Message Stocktake() => Message.Success("Counted");
+}
+
+// A completion that says two things: done all the same.
+[UI("conformance/wizard-completed"), Title("Sign up")]
+public class CompletedSignUpWizard : SignUpWizard
+{
+    public override object? Completion() =>
+        new object[] { Message.Success("Welcome"), Message.Warning("Confirm your email") };
+}
+
 // What a step declares (Java's RulesWizard): rules, a veto, a button of its own and one of the page.
 [UI("conformance/wizard-rules"), Title("Rules")]
 public class RulesWizard : Wizard

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Mateu.Dtos;
 using Mateu.Uidl;
+using Microsoft.Extensions.Logging;
 
 namespace Mateu.Core;
 
@@ -534,6 +535,22 @@ internal sealed partial class ReflectionMapper
     /// filter bar when IFilterable, clickable rows when INavigable/IEditable, New when ICreatable,
     /// selection + Delete when IDeletable; a bare listing is just the table (mirrors Java's
     /// CapabilityCrud + CapabilityListingSyncTest contract).</summary>
+    /// <summary>Said once per class: what a page draws and a list with records does not.</summary>
+    private static void WarnOfWhatIsNotDrawn(Type type)
+    {
+        if (!CapabilityProfile.WarnedAbout.TryAdd(type, true)) return;
+        var log = MateuLogging.For("Mateu.Crud");
+        foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            if (m.Find<ButtonAttribute>() is not null && m.Find<ToolbarAttribute>() is null
+                && m.Find<ListToolbarButtonAttribute>() is null && m.Find<ViewToolbarButtonAttribute>() is null)
+                log.LogWarning("{Type}.{Method} is a [Button] and a listing with capabilities draws none: use [Toolbar],"
+                               + " or [ListToolbarButton] when it works on the selected rows", type.FullName, m.Name);
+        foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            if (p.Find<HeaderBadgeAttribute>() is not null)
+                log.LogWarning("{Type}.{Property} is a [HeaderBadge] and a listing with capabilities draws none: use [Kpi],"
+                               + " or implement ISubtitleSupplier", type.FullName, p.Name);
+    }
+
     internal ServerSideComponentDto MapCapabilityListing(CapabilityProfile profile, string route)
     {
         var viewType = profile.ListingType;
@@ -617,23 +634,51 @@ internal sealed partial class ReflectionMapper
         // (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         // the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
         var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "");
+        // what a listing with capabilities declares is sent up to it
         toolbar.InsertRange(0, bulkButtons);
         actions.InsertRange(1, bulkActions);
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
         // listing's toolbar and, on a plain listing, beside the title
         var pageToolbar = bulkButtons.ToList();
-        // the listing's own [Toolbar] methods (Java's @Toolbar): page buttons, run by their name
+        // the listing's own [Toolbar] methods (Java's @Toolbar): page buttons, run by their name. With
+        // capabilities they follow its list buttons in the listing's toolbar, as Java draws them
+        var ownAt = bulkButtons.Count;
         foreach (var m in viewType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                      .InDeclarationOrder()
                      .Where(m => m.Find<ToolbarAttribute>() is not null && m.Find<ListToolbarButtonAttribute>() is null
-                                 && Offers(m, instance))
+                                 && Offers(m, instance) && !(bridged && instance is IToolbarSupplier))
                      .OrderBy(m => m.Find<ToolbarAttribute>()!.Order))
         {
             var button = MapToolbarButton(m);
-            toolbar.Add(button);
+            // a listing with capabilities runs it as it runs its list buttons
+            if (bridged) button = button with { ActionId = "action-on-row-" + button.ActionId };
+            toolbar.Insert(bridged ? ownAt++ : toolbar.Count, button);
             pageToolbar.Add(button);
             if (actions.All(a => a.Id != button.ActionId))
-                actions.Add(new ActionDto(button.ActionId, ValidationRequired: false));
+                actions.Add(new ActionDto(button.ActionId, ValidationRequired: false)
+                    { Shortcut = button.Shortcut });
+        }
+        if (bridged)
+        {
+            if (instance is IToolbarSupplier supplied)
+                // what it supplies wins over its [Toolbar] methods; a button naming a method of it runs it
+                foreach (var button in (supplied.Toolbar() ?? []).Select(ComponentMapper.FormButton)
+                             .Select(b => SuppliedRecordMethod(instance, b.ActionId) is not null
+                                 ? b with { ActionId = "action-on-row-" + b.ActionId } : b))
+                {
+                    toolbar.Insert(ownAt++, button);
+                    pageToolbar.Add(button);
+                    if (actions.All(a => a.Id != button.ActionId))
+                        actions.Add(new ActionDto(button.ActionId, ValidationRequired: false));
+                }
+            foreach (var m in viewType.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder())
+            {
+                var name = Naming.CamelCase(m.Name);
+                if (SyncHandler.OwnActionMethod(viewType, name) == m && actions.All(a => a.Id != name))
+                    actions.Add(new ActionDto(name, ValidationRequired: false)
+                        { Shortcut = m.Find<ShortcutAttribute>()?.Keys });
+            }
+            WarnOfWhatIsNotDrawn(viewType);
         }
         // IUploadEnabled: Import (Java's PageListingBuilder), ahead of History
         if (UploadImport.AddTo(viewType, toolbar, actions, toolbar.Count, T) is { } upload) pageToolbar.Add(upload);
@@ -643,6 +688,9 @@ internal sealed partial class ReflectionMapper
             pageToolbar.Add(history);
             actions.Add(new ActionDto(IAuditable.HistoryAction, ValidationRequired: false));
         }
+        var listingTriggers = ListingTriggers(viewType, true);
+        // an action of its own that changed the rows searches them again
+        if (bridged) listingTriggers.Add(new CustomTriggerDto(SyncHandler.ListingChangedEvent, "search") { Source = "DOCUMENT" });
         List<FormFieldMetadataDto> listingFilters = profile.FiltersType is { } filtersType ? MapListingFilters(filtersType) : [];
         var gridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(instance, []) as string ?? "auto";
         var gridLayouts = GridLayoutsOf(viewType, instance);
@@ -683,7 +731,7 @@ internal sealed partial class ReflectionMapper
         return new ServerSideComponentDto(
             Guid.NewGuid().ToString(), viewType.FullName!, bridged ? route : "_empty", [page],
             new Dictionary<string, object?>(), actions,
-            ListingTriggers(viewType, true), null, null, null)
+            listingTriggers, null, null, null)
         {
             Style = bridged ? CrudFullWidthStyle : null,
             PageWidth = PageWidthOf(viewType, instance),
@@ -711,7 +759,10 @@ internal sealed partial class ReflectionMapper
                 Badges = recordButtons ? Badges(formType, entity) : [],
                 Kpis = recordButtons ? Kpis(formType, entity) : [],
             }, null,
-            FormCards(formType, entity, readOnly));
+            // a record made of components shows them
+            recordButtons && entity is IComponentTreeSupplier tree
+                ? [ComponentMapper.Map(tree.Component())]
+                : FormCards(formType, entity, readOnly));
         // a record's view is a detail page, laid out as a crud's (Java's EditableView)
         if (recordButtons) page = page with { Style = "max-width:900px;margin: auto;" };
         // The entity's field values ride in initialData / the fragment state (Java parity), so a
@@ -722,7 +773,12 @@ internal sealed partial class ReflectionMapper
             // the toolbar's actions, advertised (answered in place — see MapEntityForm): the web
             // client only SENDS what the component advertises
             [.. NestedLookupActions(formType, entity), .. FieldActions(formType), .. toolbar.Select(b => new ActionDto(b.ActionId,
-                ValidationRequired: b.ActionId is "create" or "save")), .. own.Actions],
+                ValidationRequired: b.ActionId is "create" or "save")), .. own.Actions,
+             .. recordButtons && RowButtons.AnyIn(formType) ? [new ActionDto(RowButtons.Prefix + "*", ValidationRequired: false)] : (ActionDto[])[],
+             .. recordButtons && entity is IComponentTreeSupplier made
+                 ? ActionGuard.TreeActionIds(made.Component()).Where(a => ActionGuard.HandlesTreeAction(formType, a)
+                       && own.Actions.All(x => x.Id != a)).Distinct().Select(a => new ActionDto(a, ValidationRequired: false))
+                 : []],
             [], null, null, null)
         {
             Rules = MapRules(formType, entity),

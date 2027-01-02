@@ -64,6 +64,7 @@ and check in your store whose data it is. https://mateu.io/deploy/who-secures-wh
 - `Page::opened` runs before every action too: guard what the user can change with `is_load()`.
 - Views are per request: keep data in a store (`static` with a lock, or a database).
 - `Editable` list: `#[field(version)]` on the editor stops one user overwriting another (reload/overwrite dialog); `save` gets the stored version and must increment it.
+- `Crud`: `#[field(version)]` on the record is compared and incremented by the framework; `save` only stores it.
 
 ## References (read on demand)
 

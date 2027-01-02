@@ -207,14 +207,35 @@ async fn complete(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made,
         return Ok(after(exchange, drawing, &made, veto, step));
     }
     let outcome = exchange.run_own(&mut made, action).await?;
-    Ok(match outcome {
-        Effect::Message(message) if message.is_error() => after(exchange, drawing, &made, Effect::Message(message), step),
-        Effect::None | Effect::Refresh | Effect::Message(_) => {
-            let result = at(exchange, drawing, &made, steps.total);
-            result.and(exchange.answer(drawing, &*made.page, outcome.without_refresh().1))
+    // Done: nothing, or a message that is no error or the wizard itself with nothing else to look at first (an error, a
+    // dialog, a page). Commands go along with it (Java's WizardActionDispatcher). Anything else is the answer, and the
+    // wizard stays on its step.
+    if !matches!(outcome, Effect::None) && !is_completed(&outcome) {
+        return Ok(after(exchange, drawing, &made, outcome, step));
+    }
+    let mut result = at(exchange, drawing, &made, steps.total);
+    let said = outcome.without_refresh().1;
+    // Something is said with it: the page did not change its name (Java's wire).
+    if !matches!(said, Effect::None) {
+        result.commands.clear();
+    }
+    Ok(result.and(exchange.answer(drawing, &*made.page, said)))
+}
+
+/// Whether what the completion answered says that it is done.
+fn is_completed(answer: &Effect) -> bool {
+    fn scan(answer: &Effect, done: &mut bool) -> bool {
+        match answer {
+            Effect::Refresh => *done = true,
+            Effect::Message(message) if !message.is_error() => *done = true,
+            Effect::Command(_) | Effect::None => {}
+            Effect::Many(all) => return all.iter().all(|a| scan(a, done)),
+            _ => return false,
         }
-        other => after(exchange, drawing, &made, other, step),
-    })
+        true
+    }
+    let mut done = false;
+    scan(answer, &mut done) && done
 }
 
 /// Keeps what there is, and leaves if that is what was asked.

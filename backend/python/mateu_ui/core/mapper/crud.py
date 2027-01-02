@@ -5,6 +5,7 @@ from __future__ import annotations
 from ...uidl.row_actions import ColumnAction, ColumnActionGroup
 from .. import action_enablement, held_values
 
+import logging
 from typing import Any
 
 from datetime import (
@@ -81,7 +82,10 @@ from ..reflection import (
     view_fields,
 )
 from ..registry import type_name
-from .. import action_guard
+from .. import action_guard, row_buttons
+from mateu_ui.uidl.suppliers import ToolbarSupplier
+from mateu_ui.dtos import CustomTrigger
+from mateu_ui.uidl import HeaderBadge
 from ..validation import client_validations
 from mateu_ui.uidl.export import ExportColumn
 
@@ -560,6 +564,7 @@ class CrudMapperMixin(MixinBase):
                 color=appearance.button_color if appearance.button_color != "none" else None,
                 size=appearance.button_size if appearance.button_size != "none" else None,
                 separator_before=appearance.separator_before,
+                shortcut=getattr(fn, "__mateu_shortcut__", None),
                 **{"rows_selected_required": marker.rows_selected_required,
                    **action_enablement.wire_members(fn)},
             ))
@@ -568,6 +573,7 @@ class CrudMapperMixin(MixinBase):
                 validation_required=False,
                 confirmation_required=marker.confirmation_required,
                 rows_selected_required=marker.rows_selected_required,
+                shortcut=getattr(fn, "__mateu_shortcut__", None),
             ), cls, camel_case(name)))
             actions.append(action)
         return buttons, actions
@@ -624,7 +630,9 @@ class CrudMapperMixin(MixinBase):
             )
             banners = self.banners(cls, instance)
         # a crud's title goes up with them (a subtitle reads under its title)
-        title_on_page = bridged and bool((subtitle and subtitle.strip()) or banners)
+        island = instance is None or subresources.hides_title(routed_tabs.request_route())
+        kpis = [] if island else self.kpis(cls, instance)
+        title_on_page = bridged and bool((subtitle and subtitle.strip()) or banners or kpis)
         actions = [Action(id="search", validation_required=False)]
         if not bridged and not issubclass(cls, Selector):
             actions.append(Action(id="action-on-row-*", validation_required=False))
@@ -680,7 +688,29 @@ class CrudMapperMixin(MixinBase):
             and self.authorized(getattr(f, "__mateu_eyes_only__", None))
         ]
         own_buttons = [self.map_toolbar_button(n, f) for n, f in own]
-        actions.extend(Action(id=b.action_id, validation_required=False) for b in own_buttons)
+        if bridged:
+            # a listing with capabilities runs them as it runs its list buttons
+            own_buttons = [b.model_copy(update={"action_id": "action-on-row-" + b.action_id}) for b in own_buttons]
+            if isinstance(instance, ToolbarSupplier):
+                # what it supplies wins over its @toolbar methods; a button naming a method of it runs it
+                own_buttons = [
+                    b.model_copy(update={"action_id": "action-on-row-" + b.action_id})
+                    if action_guard.user_method(cls, b.action_id) is not None else b
+                    for b in (self._form_button(b) for b in (instance.toolbar() or []))
+                ]
+        # (none bubbles: unlike Java, no component sits above the list to claim it)
+        actions.extend(Action(id=b.action_id, validation_required=False, shortcut=b.shortcut)
+                       for b in own_buttons)
+        if bridged:
+            for name, fn in methods_with(cls, "__mateu_action__"):
+                if hasattr(fn, "__mateu_toolbar__") or hasattr(fn, action_guard.ROW_ACTION_MARKER):
+                    continue
+                if all(a.id != camel_case(name) for a in actions):
+                    actions.append(Action(id=camel_case(name), validation_required=False,
+                                          shortcut=getattr(fn, "__mateu_shortcut__", None)))
+            _warn_of_what_is_not_drawn(cls)
+            # in the listing's own toolbar, after its list buttons, as Java draws them
+            toolbar[len(bulk_buttons):len(bulk_buttons)] = own_buttons
         if issubclass(cls, Selector):
             # The rows of a selector dialog show a Select button (the frontend keys on the
             # "select" action column) and clicking dispatches action-on-row-select.
@@ -760,7 +790,7 @@ class CrudMapperMixin(MixinBase):
             # unless it declares a subtitle or banners
             page = self.client(
                 PageMetadata(title=routed_tabs.dedupe_title(title) if title_on_page else None,
-                             subtitle=subtitle, banners=banners, toolbar=own_buttons),
+                             subtitle=subtitle, banners=banners, kpis=kpis),
                 None, page_children,
             )
             page_style = FULL_WIDTH
@@ -769,7 +799,7 @@ class CrudMapperMixin(MixinBase):
                 # the page header shows the title and the listing's bulk buttons on one line
                 # (Java's ReflectionPageMapper.listingPageToolbar)
                 PageMetadata(title=title, page_title=humanize(cls.__name__),
-                             subtitle=subtitle, banners=banners,
+                             subtitle=subtitle, banners=banners, kpis=kpis,
                              page_type=page_type_of(cls), toolbar=list(bulk_buttons) + own_buttons),
                 None, page_children,
             )
@@ -788,7 +818,8 @@ class CrudMapperMixin(MixinBase):
                 [] if smart_search or hero is not None or self._rest_listing(cls) is not None
                 or not _asks(cls, "searches_on_opening", True)
                 else [Trigger(type="OnLoad", action_id="search", times=1)]
-            ) + self.events_of(cls)[0],
+            ) + ([CustomTrigger(event=LISTING_CHANGED_EVENT, action_id="search", source="DOCUMENT")]
+                 if bridged else []) + self.events_of(cls)[0],
             page_width=getattr(cls, "__mateu_page_width__", None),
             page_type=page_type_of(cls),
             style=FULL_WIDTH if bridged else None,
@@ -910,6 +941,18 @@ class CrudMapperMixin(MixinBase):
                 save_and_next, cancel_label, record_actions,
             )
 
+    def _record_own_actions(self, element, entity, said) -> list[Action]:
+        """What a record's page sends besides its buttons: its rows' buttons, and the actions its components name."""
+        taken = {a.id for a in said} | {a.id for a in self.field_actions(element)}
+        out = []
+        if row_buttons.row_lists(element):
+            out.append(Action(id=row_buttons.ADVERTISED, validation_required=False))
+        if isinstance(entity, ComponentTreeSupplier):
+            ids = sorted(action_guard.advertised_ids(self, element, entity, None) - taken)
+            out += [Action(id=i, validation_required=False) for i in ids
+                    if action_guard.user_method(element, i) is not None]
+        return out
+
     def record_buttons(self, element, entity, can_edit: bool = False) -> tuple[list, list, list]:
         """The ``@toolbar`` and ``@button`` methods of the record a Navigable listing shows, as Java's
         ViewToolbarBuilder and the page's button row draw them: (toolbar, buttons, actions)."""
@@ -936,6 +979,14 @@ class CrudMapperMixin(MixinBase):
             toolbar.append(built(self.map_toolbar_button(name, fn).model_copy(update={"action_id": action_id}), name))
             actions.append(with_action_options(
                 Action(id=action_id, validation_required=False), cls, camel_case(name)))
+        if isinstance(entity, ToolbarSupplier):
+            # what the record supplies wins over its @toolbar methods; a button naming a method of it runs it
+            toolbar = []
+            for b in (self._form_button(b) for b in (entity.toolbar() or [])):
+                if action_guard.resolve_action(cls, b.action_id, lambda: {b.action_id}) is not None:
+                    b = b.model_copy(update={"action_id": "action-on-view-" + b.action_id})
+                toolbar.append(b)
+            actions = [Action(id=b.action_id, validation_required=False) for b in toolbar]
         for name, fn in methods_with(cls, "__mateu_button__"):
             if hasattr(fn, "__mateu_toolbar__") or getattr(fn, "__mateu_for_grid__", None) or not offered(name, fn):
                 continue
@@ -1049,6 +1100,7 @@ class CrudMapperMixin(MixinBase):
             # SENDS what the component advertises — unadvertised, Save/Edit/Cancel did nothing.
             # Saving validates the form on the client first.
             actions=[
+                *(self._record_own_actions(element, entity, view_actions) if record_actions else []),
                 # the entity's nested data objects' actions (nested-form-action-<field>-<method>)
                 # lead, as Java's ActionMapper advertises them on the entity's record form
                 *self.nested_form_actions(element, entity),
@@ -1077,9 +1129,9 @@ class CrudMapperMixin(MixinBase):
         :class:`DetailContentSupplier` record returns, on the VIEW page only — the edit and create
         forms of the same class keep their forms. An archetype / ComponentTreeSupplier is composed
         in place (no island of its own), so its buttons reach the crud; ``None`` = the form."""
-        if mode != "view" or not isinstance(entity, DetailContentSupplier):
+        if mode != "view" or not isinstance(entity, (DetailContentSupplier, ComponentTreeSupplier)):
             return None
-        content = entity.detail_content()
+        content = entity.detail_content() if isinstance(entity, DetailContentSupplier) else entity
         if isinstance(content, ComponentTreeSupplier):
             content = self.component_tree(content)
         if content is None:
@@ -1423,6 +1475,30 @@ def declared_toc(*classes) -> bool | None:
         if value is not None:
             return value
     return None
+
+
+#: what makes the list search again with its own filters
+LISTING_CHANGED_EVENT = "mateu-crud:listing-changed"
+
+#: the listings already told what of theirs is not drawn: once per class
+WARNED_ABOUT: set[type] = set()
+
+
+def _warn_of_what_is_not_drawn(cls) -> None:
+    """Said once per class: what a page draws and a list with records does not."""
+    if cls in WARNED_ABOUT:
+        return
+    WARNED_ABOUT.add(cls)
+    log = logging.getLogger("mateu.sync")
+    for name, fn in methods_with(cls, "__mateu_button__"):
+        if not any(hasattr(fn, m) for m in ("__mateu_toolbar__", "__mateu_list_toolbar_button__",
+                                            "__mateu_view_toolbar_button__")):
+            log.warning("%s.%s is a @button and a listing with capabilities draws none: use @toolbar, or "
+                        "@list_toolbar_button when it works on the selected rows", cls.__name__, name)
+    for f in view_fields(cls):
+        if f.has(HeaderBadge):
+            log.warning("%s.%s is a HeaderBadge and a listing with capabilities draws none: use @kpi, or "
+                        "implement SubtitleSupplier", cls.__name__, f.name)
 
 
 def _bulk_bar(target) -> bool:

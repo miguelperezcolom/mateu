@@ -325,6 +325,12 @@ def advertised_ids(mapper, type_, instance, layout_override=None) -> set[str]:
     from .mapper.decorations import triggered_action_ids
 
     ids.update(triggered_action_ids(type_))
+    # the buttons a listing supplies for its toolbar may name its methods
+    from mateu_ui.uidl import Listing
+    from mateu_ui.uidl.suppliers import ToolbarSupplier
+
+    if isinstance(instance, Listing) and isinstance(instance, ToolbarSupplier):
+        ids.update(getattr(b, "action_id", "") for b in (instance.toolbar() or []))
     # Section(add_action / edit_action / view_more_action) affordance buttons
     from .mapper.layout import section_affordance_ids
 

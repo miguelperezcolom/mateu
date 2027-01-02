@@ -81,24 +81,30 @@ class WizardHandlerMixin(MixinBase):
                 return self._long_task(outcome, rq, then=lambda: self.fragment_response(
                     self.record_title(type_, wizard), self.mapper.map_wizard(type_, wizard, route, total), rq
                 ))
-            if outcome is not None and not (
-                isinstance(outcome, Message) and outcome.variant != MessageVariant.ERROR
-            ):
-                # The completion did not complete: an error Message — or any other answer but a
-                # success/info Message — is the response, and the wizard stays on its step (Java's
-                # WizardActionDispatcher: only null or a non-error Message lands on the result step).
-                if outcome is wizard:
-                    return self._answer_over(type_, wizard, outcome, route, step, rq)
+            # Done: nothing, or a message that is no error or the wizard itself with nothing else to look at
+            # first (an error, a dialog, a page). Commands and routes go along with it (Java's
+            # WizardActionDispatcher). Anything else is the answer, and the wizard stays on its step.
+            said = [] if outcome is None else (
+                list(outcome) if isinstance(outcome, (list, tuple)) else [outcome])
+
+            def succeeded(a) -> bool:
+                return a is wizard or (isinstance(a, Message) and a.variant != MessageVariant.ERROR)
+
+            if said and not (any(succeeded(a) for a in said)
+                             and all(succeeded(a) or isinstance(a, UICommand) for a in said)):
                 return self.map_result(outcome, rq)
             response = self.fragment_response(
                 self.record_title(type_, wizard), self.mapper.map_wizard(type_, wizard, route, total), rq
             )
-            if outcome is not None:
-                extra = self.map_result(outcome, rq)
+            rest = [a for a in said if a is not wizard]
+            if rest:
+                extra = self.map_result(rest, rq)
+                # something is said with it: the page did not change its name (Java's wire)
+                kept = [c for c in response.commands if c.type != "SetWindowTitle"]
                 response = response.model_copy(
                     update={
                         "messages": list(response.messages) + list(extra.messages),
-                        "commands": list(response.commands) + list(extra.commands),
+                        "commands": kept + list(extra.commands),
                     }
                 )
             return response

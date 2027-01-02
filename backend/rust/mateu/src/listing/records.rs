@@ -192,19 +192,19 @@ impl<'a> Served<'a> {
         let creating = form.id.is_none();
         // Who asks may store it: a repeat has the first answer, and not that the record is already there.
         self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
-        // The version of an Editable's editor: what the browser posts only says whether the user saw the latest. The
-        // application is handed the stored one, and moves it itself. (A Crud compares in its own `save`.)
-        let version = match (facets.crud, facets.editable, &form.id) {
-            (None, Some(edit), Some(_)) => edit.record().fields.iter().find(|f| f.version).map(|f| f.id),
+        // The version: what the browser posts only says whether the user saw the latest. The record is saved from the
+        // stored one. A `Crud` moves it forward here; an `Editable`'s `save` moves it itself.
+        let was = match &form.id {
+            Some(id) => self.find(list, id, true).await?,
+            None => None,
+        };
+        let version = match (&was, facets.crud.is_some() || facets.editable.is_some()) {
+            (Some(was), true) => was.meta().fields.iter().find(|f| f.version).map(|f| f.id),
             _ => None,
         };
         let mut unversioned = posted.clone();
         version.map(|v| unversioned.remove(v));
         let (mut record, unread) = self.on_screen(list, form, &unversioned).await?;
-        let was = match &form.id {
-            Some(id) => self.find(list, id, true).await?,
-            None => None,
-        };
         let opened_as = version.and_then(|v| was.as_ref()?.field_values(&[v]).pop().map(|(_, stored)| (v, stored)));
         if let Some((v, now)) = &opened_as
             && let Some(then) = posted.get(*v).filter(|then| !then.is_null())
@@ -251,6 +251,13 @@ impl<'a> Served<'a> {
             if let Some(field) = record.field_mut(&name) {
                 field.assign(&value);
             }
+        }
+        if facets.crud.is_some()
+            && let Some((v, now)) = &opened_as
+            && let Some(now) = now.as_i64()
+            && let Some(field) = record.field_mut(v)
+        {
+            field.assign(&json!(now + 1));
         }
         let mut next = self.base.clone();
         match (facets.crud, facets.editable, facets.creatable) {
@@ -374,14 +381,28 @@ impl<'a> Served<'a> {
         let mut footer = vec![];
         if viewing && self.meta.is_of_a_navigable_list(list) {
             let mut own = vec![];
-            for (action, mut button) in drawing.page_buttons(record, true) {
+            let mut toolbar_supplied = vec![];
+            // What the record supplies wins over its #[toolbar] methods; a button naming a method of it runs it.
+            let supplied = record.hooks().toolbar();
+            for button in supplied.iter().flatten() {
+                let mut button = Value::from(drawing.supplied_button(button));
+                let named = button["actionId"].as_str().unwrap_or_default().to_string();
+                let action = meta.actions.iter().find(|a| a.id == named);
+                let id = if action.is_some() { format!("{ON_RECORD}{named}") } else { named };
+                button["actionId"] = id.clone().into();
+                actions.push(wire_action(&id, action, false).into());
+                toolbar_supplied.push(button);
+            }
+            let methods = if supplied.is_some() { vec![] } else { drawing.page_buttons(record, true) };
+            for (action, mut button) in methods {
                 let id = format!("{ON_RECORD}{}", action.id);
                 button["actionId"] = id.clone().into();
                 actions.push(wire_action(&id, Some(action), false).into());
                 own.push((action, button));
             }
             // After the list's own, before the way back.
-            let own = drawing.grouped(own, true);
+            let mut own = drawing.grouped(own, true);
+            own.extend(toolbar_supplied);
             let at = toolbar.iter().position(|b| b["actionId"] == "cancel-view" || b["actionId"] == "edit").unwrap_or(toolbar.len());
             toolbar.splice(at..at, own);
             // With no edit form this page is the only one a button has: it runs on the record.
@@ -402,7 +423,13 @@ impl<'a> Served<'a> {
             "banners": (!banners.is_empty()).then_some(banners),
             "title": title, "toolbar": toolbar, "buttons": (!footer.is_empty()).then_some(footer), "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
         });
-        let page = Node::new("Page", props).children(drawing.form_cards(record, viewing)).style(FORM).done();
+        // A record made of components is drawn as they are (its forms stay forms), and what they name runs on it.
+        let tree = record.hooks().component().filter(|_| viewing && self.meta.is_of_a_navigable_list(list));
+        let children = match &tree {
+            Some(tree) => vec![drawing.map_component(tree)],
+            None => drawing.form_cards(record, viewing),
+        };
+        let page = Node::new("Page", props).children(children).style(FORM).done();
         let mut initial = drawing.state_of(record);
         if let Some(seal) = drawing.sealed(record).filter(|_| !viewing) {
             initial.insert(SEAL.into(), seal.into());

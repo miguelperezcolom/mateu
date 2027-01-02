@@ -698,6 +698,8 @@ and it says what else it does by implementing `Navigable` (a row opens its detai
 For two people editing the same record, give the `Editable`'s editor a `#[field(version)]`: a save over a newer
 record than `edit(id)` now answers opens the reload/overwrite dialog, and `save` gets the stored version and
 must move it forward (or let its store do it).
+On the record of a `Crud` the framework does both: it compares on save and moves the version forward before
+your `save(record)`, which stores what it is given and must not add to it.
 
 ```rust
 use mateu::prelude::*;

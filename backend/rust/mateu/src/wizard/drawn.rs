@@ -33,7 +33,8 @@ impl Steps {
     }
     /// The last one with something to fill in: after it, a completion shows its result.
     fn last(&self) -> i64 {
-        if self.completion.is_some() { self.total - 1 } else { self.total }
+        // The only step of a wizard is no result: nothing was done before it.
+        if self.completion.is_some() && self.total > 1 { self.total - 1 } else { self.total }
     }
     pub fn applies(&self, wizard: &dyn Wizard, step: i64) -> bool {
         step > self.last() || wizard.step_applies(step)

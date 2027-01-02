@@ -482,6 +482,10 @@ pub struct UiCommand {
 }
 
 impl UiCommand {
+    /// `run_action("search", …)` with no target.
+    pub(crate) fn is_search(&self) -> bool {
+        self.kind == "RunAction" && self.data["actionId"] == "search" && self.data["targetComponentId"].is_null()
+    }
     pub fn navigate_to(route: impl Into<String>) -> Self {
         Self { kind: "NavigateTo", data: route.into().into() }
     }

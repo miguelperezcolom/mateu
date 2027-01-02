@@ -239,6 +239,31 @@ impl Navigable for NavigableBooks {
     }
 }
 
+#[ui("/conformance/listing-own-actions", title = "Books")]
+struct OwnActionBooks {
+    #[field(kpi = "On loan")]
+    on_loan: i64,
+}
+impl Default for OwnActionBooks {
+    fn default() -> Self {
+        Self { on_loan: 2 }
+    }
+}
+listing_over!(OwnActionBooks, Book, NoFilters, all books());
+impl Navigable for OwnActionBooks {
+    type Detail = Book;
+    async fn view(&self, _: &str) -> Result<Option<Book>, ActionError> {
+        Ok(books().into_iter().next())
+    }
+}
+#[actions]
+impl OwnActionBooks {
+    #[toolbar]
+    fn stocktake(&self) -> Message {
+        Message::success("Counted")
+    }
+}
+
 #[model]
 struct OverdueStay {
     id: String,
@@ -942,6 +967,7 @@ cases! {
     "bulk-actions-unlabeled" => UnlabeledBulkBooks,
     "listing-navigable" => NavigableBooks,
     "listing-navigable-header" => NavigableBooksWithHeader,
+    "listing-own-actions" => OwnActionBooks,
     "listing-columns" => MeasurementsListing,
     "crud-grouped" => SalesCrud,
     "crud-hidden-in" => EmployeesCrud,

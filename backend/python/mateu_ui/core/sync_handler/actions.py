@@ -42,7 +42,7 @@ from ._common import RunActionRq
 
 
 class ActionHandlerMixin(MixinBase):
-    def run_action(self, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
+    def run_action(self, type_, instance, rq: RunActionRq, layout_override=None, rewrite=None) -> UIIncrement:
         """Runs a view action. The action id comes from the wire, so it only reaches a method
         DECLARED as an action (see :mod:`mateu_ui.core.action_guard`) and only when the caller
         passes its access gates; anything else answers 403."""
@@ -77,6 +77,10 @@ class ActionHandlerMixin(MixinBase):
         result = awaited(method(*self._build_arguments(method, rq)))
         if inspect.isgenerator(result) or inspect.isasyncgen(result):
             return self._streamed(result, type_, instance, rq, layout_override)
+        if rewrite is not None:
+            answered = rewrite(result)
+            if answered is not None:
+                return answered
         return self._answer(result, type_, instance, rq, layout_override)
 
     def _answer(self, result, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
