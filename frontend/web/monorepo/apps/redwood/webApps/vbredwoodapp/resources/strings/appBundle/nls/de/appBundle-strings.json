@@ -197,6 +197,7 @@
   "kanbanMoveUp": "Nach oben",
   "kanbanMoveDown": "Nach unten",
   "kanbanMoveFailed": "Die Karte konnte nicht verschoben werden; sie ist wieder an ihrem Platz",
+  "kanbanMoved": "{card} nach {column} verschoben, Position {position}",
   "matrixSelection": "Auswahl",
   "matrixSelected": "{count} ausgewählt",
   "matrixClearSelection": "Auswahl aufheben",

@@ -232,7 +232,10 @@ export function kanbanMovePlanOf(ctx, key, move) {
   const from = columns.find((c) => c.id === move.fromColumnId)
   const card = from && (from.cards || []).find((c) => c.id === move.cardId)
   if (!card) return null
+  const to = columns.find((c) => c.id === move.toColumnId)
   return {
+    // what to tell a screen reader once the server takes the move
+    said: { card: card.title || card.id, column: (to && to.title) || move.toColumnId, position: (move.toIndex || 0) + 1 },
     actionId: md.moveActionId,
     parameters: kanbanMoveParametersOf(card, move, md.orderField, kanbanMovedColumns(columns, move)),
     reloadActionId: md.rowsSource ? KANBAN_ACTION + key : '',

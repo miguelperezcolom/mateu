@@ -4,11 +4,10 @@ import { repeat } from 'lit/directives/repeat.js'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import type MessageListItem from '@mateu/shared/apiClients/dtos/componentmetadata/MessageListItem'
 import type MessageInput from '@mateu/shared/apiClients/dtos/componentmetadata/MessageInput'
+import { followingStart, scrolledTo, type Following } from './conversationModel.ts'
 import './mateu-message-box'
 import './mateu-markdown'
 
-/** How far from the end still counts as being at the end. */
-const NEAR = 64
 /** What is kept under the conversation, when it fills the page. */
 const BELOW = 16
 
@@ -32,8 +31,7 @@ export class MateuConversation extends LitElement {
     @query('.messages') private list?: HTMLElement
 
     private sizes?: ResizeObserver
-    private last = 0
-    private height = 0
+    private seen: Following = followingStart
     private movedAt = 0
 
     connectedCallback() {
@@ -73,21 +71,13 @@ export class MateuConversation extends LitElement {
         const list = this.list
         if (!list) return
         list.scrollTop = list.scrollHeight
-        this.last = list.scrollTop
-        this.height = list.scrollHeight
+        this.seen = { top: list.scrollTop, height: list.scrollHeight, away: false }
         this.away = false
     }
 
     private onScroll = () => {
-        const list = this.list!
-        const gap = list.scrollHeight - list.scrollTop - list.clientHeight
-        // Only a person going UP leaves the end. What grows below it does not, nor does a message that got
-        // shorter for a moment (the browser goes up with it) before its components were drawn.
-        const person = list.scrollHeight === this.height || Date.now() - this.movedAt < 300
-        if (gap <= NEAR) this.away = false
-        else if (list.scrollTop < this.last && person) this.away = true
-        this.last = list.scrollTop
-        this.height = list.scrollHeight
+        this.seen = scrolledTo(this.seen, this.list!, Date.now() - this.movedAt < 300)
+        this.away = this.seen.away
     }
 
     private moved = () => { this.movedAt = Date.now() }

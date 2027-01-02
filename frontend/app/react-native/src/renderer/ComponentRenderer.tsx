@@ -1,3 +1,5 @@
+import { filledMarkdown, isConversation, isMessageBox } from '../shared/mateuLib';
+import { ConversationRenderer, MessageBox } from './ConversationRenderer';
 import React from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from './BackendImage';
@@ -463,7 +465,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
       return <PlanningBoardRenderer metadata={metadata as unknown as PlanningBoard} />;
 
     case 'Markdown':
-      return <RichText value={(metadata['markdown'] as string) ?? ''} kind="markdown" />;
+      return <RichText value={filledMarkdown((metadata['markdown'] as string) ?? '', textCtx) ?? ''} kind="markdown" />;
     case 'Image': {
       // src/alt may be templates over the page state (a YAML record page shows `${state.image}`)
       const src = interpolate((metadata['src'] as string) ?? '', { state });
@@ -548,9 +550,12 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
     case 'Chat':
       return <ChatRenderer metadata={metadata} />;
     case 'MessageList':
-      return <MessageListRenderer metadata={metadata} />;
+      // a plain list of messages keeps its look; one that is a conversation gets the conversation
+      return isConversation(metadata)
+        ? <ConversationRenderer component={component as Record<string, unknown>} metadata={metadata} state={(state ?? {}) as Record<string, unknown>} data={data} />
+        : <MessageListRenderer metadata={metadata} />;
     case 'MessageInput':
-      return <MessageInputRenderer metadata={metadata} />;
+      return isMessageBox(metadata) ? <MessageBox metadata={metadata} /> : <MessageInputRenderer metadata={metadata} />;
     case 'NotFound':
       return <NotFoundRenderer metadata={metadata} />;
     case 'Drawer':

@@ -3,6 +3,7 @@ import { customElement, property, query, state } from 'lit/decorators.js'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { notify } from '@application/Notifier.ts'
 import { underPublicBase } from '@infra/http/publicBase.ts'
+import { sendsOnKey } from './conversationModel.ts'
 
 interface Attached { name: string, id?: string }
 
@@ -60,8 +61,7 @@ export class MateuMessageBox extends LitElement {
     }
 
     private onKey = (e: KeyboardEvent) => {
-        // an Enter that accepts a word of an input method is not a send
-        if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return
+        if (!sendsOnKey(e)) return
         e.preventDefault()
         this.send()
     }

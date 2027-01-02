@@ -516,7 +516,7 @@ export class MateuViewController {
         () => this.session.api.initialLoad(route, this.session.appState)));
       this.currentRoute = route ?? '';
       this.freshScreen = true;
-      this.applyIncrement(increment as Json);
+      this.applyLoad(increment as Json);
       if (!fromSnapshot) recordTiming('first screen', Date.now() - this.loadStarted, 'network');
       if (snapshotKey) void this.session.snapshots!.put(snapshotKey, increment);
     } catch (e) {
@@ -551,7 +551,7 @@ export class MateuViewController {
         () => this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState, seed, this.embeddedChrome)));
       enter();
       this.freshScreen = true;
-      this.applyIncrement(increment as Json);
+      this.applyLoad(increment as Json);
       if (this.view.loading) this.publish({ ...this.view, loading: false });
       if (snapshotKey) void this.session.snapshots!.put(snapshotKey, increment);
     } catch (e) {
@@ -561,6 +561,19 @@ export class MateuViewController {
   }
 
   private applyingSnapshot = false;
+  /** While the screen in the address bar applies the answer to its own load: going elsewhere from here
+   *  is a redirect, which leaves no step in the history (an embedded view's page is a step to come back to). */
+  private redirecting = false;
+
+  /** The answer to this view's own load. */
+  private applyLoad(increment: Json): void {
+    this.redirecting = !this.windowless;
+    try {
+      this.applyIncrement(increment);
+    } finally {
+      this.redirecting = false;
+    }
+  }
 
   /** Paints a snapshot: no OnLoad trigger, no polling — the fresh answer that follows does that. */
   private applySnapshot(snapshot: Json): void {
@@ -1948,8 +1961,9 @@ export class MateuViewController {
         if (!href) break;
         const navTarget = { label: '', route: href, consumedRoute: '', serverSideType: '' }; // a route is no title: the screen shows its own
         if (this.stackNavigator) {
-          // a screen already on the stack is gone back to; a saved form gives its place to the record
-          this.stackNavigator(navTarget, isFormRoute(this.currentRoute) && !isFormRoute(href));
+          // a screen already on the stack is gone back to; a saved form gives its place to the record,
+          // and a load that only redirects gives its place to where it sends
+          this.stackNavigator(navTarget, this.redirecting || (isFormRoute(this.currentRoute) && !isFormRoute(href)));
         } else if (this.detailOpener) {
           this.detailOpener(navTarget);
         } else {

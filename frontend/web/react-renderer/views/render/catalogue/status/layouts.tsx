@@ -96,12 +96,17 @@ function BoardRow({ items, state, data }: { items: unknown[]; state: Dict; data?
   )
 }
 
+/** Narrower than this there is no room for the two panes of a split layout. */
+const NARROW_SPLIT = 720
+
 /** Two panes side by side (or one over the other) with a splitter: dragged, or moved with the arrow keys. */
 export function SplitLayout({ component, metadata: m, state, data }: CatalogueProps) {
   const vertical = str(m['orientation']) === 'vertical'
   const kids = childrenOf(component)
   const box = useRef<HTMLDivElement>(null)
   const [pct, setPct] = useState(50)
+  // the declared master width holds until the splitter is moved
+  const [dragged, setDragged] = useState(false)
   const clamp = (n: number) => Math.max(10, Math.min(90, n))
   const onPointerDown = (e: React.PointerEvent) => {
     e.preventDefault()
@@ -120,13 +125,43 @@ export function SplitLayout({ component, metadata: m, state, data }: CataloguePr
     if (e.key === 'Home') { e.preventDefault(); setPct(10) }
     if (e.key === 'End') { e.preventDefault(); setPct(90) }
   }
+  // a named side panel folds behind a button where there is no room for both panes (mateu-split-fold.ts)
+  const label = vertical ? '' : str(m['masterLabel'])
+  const width = vertical ? '' : str(m['masterWidth'])
+  const [fold, setFold] = useState<HTMLDivElement | null>(null)
+  const [narrow, setNarrow] = useState(false)
+  const [open, setOpen] = useState(false)
+  const master = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!fold || typeof ResizeObserver === 'undefined') return
+    // a hidden tab measures 0: that says nothing about the room there is
+    const sizes = new ResizeObserver((entries) => { const w = entries[entries.length - 1].contentRect.width; if (w > 0) setNarrow(w < NARROW_SPLIT) })
+    sizes.observe(fold)
+    return () => sizes.disconnect()
+  }, [fold])
+  // something chosen in the folded panel closes it; a press that only unfolds or fills in does not
+  const chosen = (e: React.MouseEvent) => {
+    if (!narrow) return
+    const pressed = (e.target as HTMLElement).closest('button, ui5-button, a, [role="button"], [role="option"], [role="treeitem"], [role="row"], [role="menuitem"]')
+    if (pressed && !pressed.hasAttribute('aria-expanded') && !pressed.hasAttribute('aria-haspopup')) master.current?.hidePopover?.()
+  }
+  const masterFlex = width && !dragged ? `0 0 ${width}` : `0 0 ${pct}%`
   return (
-    <div ref={box} className={`mateu-st-split-layout mateu-st-splitter-host${vertical ? ' mateu-st-vertical' : ''}${str(m['variant']) === 'minimal' ? ' mateu-st-minimal' : ''}`} style={styleOf(component, BOX_STYLE)}>
-      <div className="mateu-st-pane" style={{ flex: `0 0 ${pct}%` }}>{kids[0] ? <ComponentRenderer component={kids[0]} state={state} data={data} /> : null}</div>
+    <div ref={setFold} className="mateu-st-split-fold" style={styleOf(component, BOX_STYLE)}>
+    {narrow && label && (
+      <button type="button" className="mateu-st-split-open" aria-haspopup="dialog" aria-expanded={open} onClick={() => master.current?.togglePopover?.()}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" /></svg>
+        {label}
+      </button>
+    )}
+    <div ref={box} className={`mateu-st-split-layout mateu-st-splitter-host${vertical ? ' mateu-st-vertical' : ''}${str(m['variant']) === 'minimal' ? ' mateu-st-minimal' : ''}${narrow && label ? ' is-folded' : ''}`}>
+      <div ref={master} className={`mateu-st-pane${label ? ' mateu-st-master' : ''}`} style={narrow && label ? undefined : { flex: masterFlex }}
+        {...(narrow && label ? { popover: 'auto' as const, role: 'dialog', 'aria-label': label, onToggle: (e: React.SyntheticEvent) => setOpen((e.nativeEvent as ToggleEvent).newState === 'open'), onClick: chosen } : {})}>{kids[0] ? <ComponentRenderer component={kids[0]} state={state} data={data} /> : null}</div>
       <div className="mateu-st-splitter" role="separator" tabIndex={0} aria-orientation={vertical ? 'horizontal' : 'vertical'}
         aria-valuemin={10} aria-valuemax={90} aria-valuenow={Math.round(pct)} aria-label={tx('resizePanes')}
-        onPointerDown={onPointerDown} onKeyDown={onKeyDown} />
+        onPointerDown={(e) => { setDragged(true); onPointerDown(e) }} onKeyDown={(e) => { setDragged(true); onKeyDown(e) }} />
       <div className="mateu-st-pane">{kids[1] ? <ComponentRenderer component={kids[1]} state={state} data={data} /> : null}</div>
+    </div>
     </div>
   )
 }

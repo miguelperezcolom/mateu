@@ -7,6 +7,7 @@ import { connectivity } from '@rn/core/connectivity'
 import { FieldShell, ReadOnlyShell, UnlabelledField } from './fields/shell'
 import { ColorField, LinkValue, RangeInputs, Slider, Stars, useMoneyInput } from './fields/basic'
 import { ListBox, Lookup, MultiSelect, TokenList, TreeSelect, type TreeOption } from './fields/choices'
+import { FilesField } from './fields/FilesField'
 import { FileUpload, ImageValue, PhotoCapture, Signature, UploadableImage } from './fields/media'
 import { MarkupEditor, RichValue } from './fields/markup'
 import { GridField, gridColumnsOf } from './fields/grid'
@@ -359,6 +360,12 @@ const multilingual: Rule = ({ stereotype, m, fieldId, raw, label, editable, requ
     onChange={commit} onLanguage={onLanguage} a11y={a11y} />)
 }
 
+// a `file` field (List<File>): every file goes to /upload as multipart/form-data
+const files: Rule = ({ dataType, raw, editable, commit, controller, shell }) => {
+  if (dataType !== 'file') return NOT_MINE
+  return shell((a11y) => <FilesField value={raw} editable={editable} api={controller.session.api} onChange={commit} a11y={a11y} />)
+}
+
 // pictures, files and the capture fields
 const media: Rule = ({ stereotype, m, text, raw, label, editable, commit, ref, controller, shell }) => {
   switch (stereotype) {
@@ -569,7 +576,7 @@ const money: Rule = (c) => {
 }
 
 const RULES: Rule[] = [
-  multilingual, propertyCell, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
+  multilingual, propertyCell, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, files, media, markup, ownWidgets,
   // a design system's own controls (fields/native.tsx: none in the shared views; a renderer's override adds them)
   fieldButton, customValues, choice, lookup, treeSelect, readOnlyValue, multiValued, ...NATIVE_RULES, singleChoice, textarea, money,
 ]

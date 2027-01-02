@@ -10,6 +10,7 @@ import { initialOrgPath, orgAncestors, orgChildren, orgDisplay, orgInitials, org
 import {
   CUSTOM, initialPicks, mergeParameters, mergeSummary, pickLabel, summaryText, valueText, visibleFields, type MergePicks, type RecordMergeMeta,
 } from '@rn/renderer/recordMerge'
+import { announce } from '@infra/a11y/announcer.ts'
 import { useController } from '@mr/render/ViewHost'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
 import type { CatalogueProps } from '../types'
@@ -65,8 +66,13 @@ export function Kanban({ component, metadata: m }: CatalogueProps) {
     const after = moveCard(shown, move)
     setOptimistic(after)
     const ok = await controller.runAction(moveActionId, moveParameters(card, move, m['orderField'] as string | undefined, after))
-    if (!ok) setOptimistic(undefined)
-    else if (rowsSource) setReload((r) => r + 1)
+    if (!ok) return setOptimistic(undefined)
+    // said only once the server took the move
+    announce(tx('kanbanMoved', {
+      card: card.title ?? card.id, column: after.find((c) => c.id === move.toColumnId)?.title ?? move.toColumnId,
+      position: move.toIndex + 1,
+    }))
+    if (rowsSource) setReload((r) => r + 1)
   }
   const open = (card: BoardCard) => {
     const route = cardRouteOf(m['cardRoute'] as string | undefined, card)

@@ -693,6 +693,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     mateuBase,
     mateuAssetBase,
     urlOfRoute,
+    redirectNavigationOf,
     pushListingUrl,
     isSelectionPush,
     currentRouteOf,

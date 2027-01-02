@@ -1,3 +1,4 @@
+import { FilesField } from './FilesField';
 import React, { useEffect, useState } from 'react';
 import { inputPurposeProps } from '../a11y/inputPurpose';
 import { FieldFocusRegistrar } from '../ui/fieldFocus';
@@ -378,6 +379,11 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
     if (stereotype === 'fileUpload') {
       const config = uploadConfigOf((metadata as { attributes?: unknown }).attributes);
       return <FileUploadField value={rawValue} config={config} editable={editable} api={controller.session.api} onChange={(v) => commit(fieldId, v)} />;
+    }
+
+    // a `file` field (List<File>): every file goes to /upload as multipart/form-data
+    if (dataType === 'file') {
+      return <FilesField value={rawValue} editable={editable} api={controller.session.api} onChange={(v) => commit(fieldId, v)} />;
     }
 
     // Stars rating

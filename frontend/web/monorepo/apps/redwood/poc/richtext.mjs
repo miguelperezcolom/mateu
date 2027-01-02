@@ -6,6 +6,8 @@ import { chromeText } from './i18n.mjs'
 // scheme): no scripts, styles, handlers or iframes. Editing a richText is Spectra's own editor
 // (oj-sp-input-rich-text-2) inside mateu-rich-text-field, which falls back to a small one of its own.
 
+import { mateuBundleResolver } from './vendor/bundleResolver.mjs'
+
 const ALLOWED = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'code', 'pre', 'blockquote',
   'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'span', 'div', 'hr', 'table', 'thead',
   'tbody', 'tr', 'th', 'td', 'sub', 'sup'])
@@ -91,7 +93,8 @@ export function sanitizeHtml(html, options = {}) {
   let depth = 0
   const re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>|[^<]+|</g
   let m
-  const src = String(html == null ? '' : html)
+  // what only looks like a tag (`List<String>`) is text, and is shown
+  const src = mateuBundleResolver.unknownTagsAsText(String(html == null ? '' : html))
   while ((m = re.exec(src))) {
     const token = m[0]
     if (token.startsWith('<!--')) continue

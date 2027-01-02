@@ -25,6 +25,10 @@ export interface PlanningMoveInput {
   windowFromIso: string;
   /** Number of day columns in the window. */
   dayCount: number;
+  /** What a block moved to these columns says (planningAxis: days, or local date and time by hours);
+   *  without them the columns are days counted from `windowFromIso`. */
+  startAt?: (column: number) => string;
+  endAt?: (column: number) => string;
 }
 
 export interface PlanningMove {
@@ -48,7 +52,8 @@ export const computePlanningMove = (i: PlanningMoveInput): PlanningMove | null =
   const dayShift = i.dayWidthPx > 0 ? Math.round(i.deltaXpx / i.dayWidthPx) : 0;
   const laneShift = i.laneHeightPx > 0 ? Math.round(i.deltaYpx / i.laneHeightPx) : 0;
   const maxStart = Math.max(0, i.dayCount - Math.max(1, i.durationDays));
-  const targetStartIdx = clamp(i.originStartIdx + dayShift, 0, maxStart);
+  // (a block dragged straight down keeps its columns, even one that runs past the window)
+  const targetStartIdx = dayShift === 0 ? i.originStartIdx : clamp(i.originStartIdx + dayShift, 0, maxStart);
   const targetResourceIndex = clamp(
     i.originResourceIndex + laneShift,
     0,
@@ -56,8 +61,8 @@ export const computePlanningMove = (i: PlanningMoveInput): PlanningMove | null =
   );
   // Dropped where it started → no move.
   if (targetStartIdx === i.originStartIdx && targetResourceIndex === i.originResourceIndex) return null;
-  const start = addDaysIso(i.windowFromIso, targetStartIdx);
-  const end = addDaysIso(start, Math.max(1, i.durationDays) - 1);
+  const start = i.startAt ? i.startAt(targetStartIdx) : addDaysIso(i.windowFromIso, targetStartIdx);
+  const end = i.endAt ? i.endAt(targetStartIdx + i.durationDays - 1) : addDaysIso(start, Math.max(1, i.durationDays) - 1);
   return { _blockId: i.blockId, _resourceId: i.resourceIds[targetResourceIndex], _start: start, _end: end };
 };
 

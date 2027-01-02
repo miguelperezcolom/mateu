@@ -1,3 +1,10 @@
+import { unknownTagsAsText } from '../shared/mateuLib.ts';
+
+/** What only looks like a tag (`List<String>`) is text, and is shown: the web's rule, applied to whole
+ *  tags only, so that the halves of a spliced one are still stripped. */
+const looksLikeTagsAsText = (html: string): string =>
+  html.replace(/<[A-Za-z][\w.@-]*(?:[ ,?[\]]+[\w.]+)*[?[\]]*>/g, (tag) => (unknownTagsAsText(tag) === tag ? tag : `&lt;${tag.slice(1, -1)}&gt;`));
+
 /** Removes every tag, repeating until nothing changes: a single pass over `<scr<b>ipt>` leaves
  *  `<script>` behind (removing one tag can splice two halves into a new one). A stray `<` left
  *  after that is dropped too — a literal one arrives encoded as `&lt;`, decoded below. */
@@ -37,7 +44,7 @@ export function htmlToMarkdown(html: string): string {
 
 export const stripHtml = (html: string): string =>
   stripTags(
-    html
+    looksLikeTagsAsText(html)
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
       .replace(/<li[^>]*>/gi, '• '),

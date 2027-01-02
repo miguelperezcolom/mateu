@@ -36,6 +36,10 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   expected }]`: the dialog worded from it, in six languages. Run by `confirmationTexts.conformance.test.ts`
   (libs/mateu), `poc/test-conformance.mjs` (Redwood), `actionConfirmation.conformance.test.ts` (React
   Native, also Primer, UI5 and SLDS) and `ActionConfirmationConformanceTest.kt` (IntelliJ).
+- `stream-fragments.json`, `redirect-of-load.json` — libs/mateu `callbackTokenGuard.ts` and `redirectOfLoad.ts`
+  (the renderers with their own transport apply every fragment of a stream, and keep no history step for a load
+  that redirects: their own tests). `tags-as-text.json` — data put into markup (`tagsAsText.ts`; Redwood
+  `richtext.mjs`). `markdown-values.json` — the page's values in Markdown (`markdownFill.ts`; Redwood too).
 - `custom-values.json` — a combobox with `allowCustomValue`: what a typed and confirmed text makes of
   the value (single and multi; an option's label picks the option). `fixed-rows.json` — what an editable
   list with `rowsNotCreatable` / `rowsNotDeletable` offers. `focus-command.json` — where the `Focus`

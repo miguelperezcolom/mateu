@@ -1,0 +1,14 @@
+{
+  "comment": "The page's values in a Markdown text: ${state.x}, ${data.x}, ${appState.x}, ${appData.x} outside code. What names nothing stays as written.",
+  "scopes": { "state": { "answer": "three rooms", "n": 0, "empty": null, "a": { "b": "deep" } }, "data": { "total": 7 }, "appState": { "hotel": "Mirador" } },
+  "cases": [
+    { "text": "There are ${state.answer}.", "expected": "There are three rooms." },
+    { "text": "${state.n} of ${data.total} in ${appState.hotel}", "expected": "0 of 7 in Mirador" },
+    { "text": "${state.a.b}|${state.empty}|", "expected": "deep||" },
+    { "text": "`${state.answer}` is ${state.answer}", "expected": "`${state.answer}` is three rooms" },
+    { "text": "```\n${state.answer}\n```\n${data.total}", "expected": "```\n${state.answer}\n```\n7" },
+    { "text": "```\n${state.answer}", "expected": "```\n${state.answer}" },
+    { "text": "${state.missing} ${other.x}", "expected": "${state.missing} ${other.x}" },
+    { "text": "plain", "expected": "plain" }
+  ]
+}

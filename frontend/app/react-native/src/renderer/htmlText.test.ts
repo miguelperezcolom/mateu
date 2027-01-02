@@ -19,3 +19,8 @@ test('HTML as the Markdown that draws its structure; no tag survives', () => {
   assert.equal(htmlToMarkdown('<blockquote>Quiet</blockquote>'), '> Quiet');
   assert.equal(htmlToMarkdown('<scr<b>ipt>alert(1)</script>x'), 'alert(1)x');
 });
+
+test('what only looks like a tag in a text is shown', () => {
+  assert.equal(stripHtml('<p>a List<String> here</p>'), 'a List<String> here');
+  assert.equal(htmlToMarkdown('<b>Map<K></b>'), '**Map<K>**');
+});

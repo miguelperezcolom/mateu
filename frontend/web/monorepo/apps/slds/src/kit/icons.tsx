@@ -51,6 +51,7 @@ export const utility = (name: string): Icon => {
   return C
 }
 
+export const SquareFillIcon = utility('stop')
 export const AlertIcon = utility('warning')
 export const AlertFillIcon = utility('warning')
 export const AppsIcon = utility('apps')

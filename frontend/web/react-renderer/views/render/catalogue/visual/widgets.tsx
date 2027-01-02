@@ -7,6 +7,7 @@ import { openBranchesOf } from '@rn/core/treeRows'
 import { addOnTotal, fmtAmount, toggleAddOn } from '@rn/renderer/displayModels'
 import { initialPaymentMethod } from '@rn/renderer/displayFigures'
 import { parseBpmn, type Diagram } from '@rn/renderer/diagrams'
+import { treeKey } from './treeKey'
 import { useController } from '@mr/render/ViewHost'
 import { ComponentRenderer } from '../../ComponentRenderer'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
@@ -103,8 +104,25 @@ export function Grid({ component, state, data, metadata: m }: CatalogueProps) {
         <tbody>
           {rows.length === 0 && <tr><td colSpan={Math.max(1, columns.length)} className="mv-muted">{tx('noData')}</td></tr>}
           {rows.map(({ row, depth, key, hasChildren }) => (
-            <tr key={key}>
+            <tr key={key} aria-level={tree ? depth + 1 : undefined} aria-expanded={tree && hasChildren ? expanded.has(key) : undefined}>
               {columns.map((c, ci) => {
+                const keys = tree && ci === 0 ? {
+                  tabIndex: 0,
+                  onKeyDown: (e: React.KeyboardEvent<HTMLTableCellElement>) => {
+                    // a control inside the cell has the focus: the key is its own
+                    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+                    const does = treeKey(e.key, { hasChildren, open: expanded.has(key), offers: !!c.actionId, rtl: getComputedStyle(e.currentTarget).direction === 'rtl' })
+                    if (!does) return
+                    e.preventDefault()
+                    if (does === 'run') press()
+                    else if (does === 'open' || does === 'close') toggle(key)
+                    else {
+                      const line = e.currentTarget.parentElement
+                      const next = does === 'up' ? line?.previousElementSibling : line?.nextElementSibling
+                      next?.querySelector<HTMLElement>('td[tabindex]')?.focus()
+                    }
+                  },
+                } : {}
                 const text = gridCellText(row[c.id], c)
                 const indent = tree && ci === 0 ? depth * 16 : 0
                 const style: React.CSSProperties = { textAlign: right(c.align) ? 'right' : 'left', paddingLeft: indent ? `calc(var(--base-size-12) + ${indent}px)` : undefined }
@@ -113,7 +131,7 @@ export function Grid({ component, state, data, metadata: m }: CatalogueProps) {
                   const open = expanded.has(key)
                   const Caret = open ? ChevronDownIcon : ChevronRightIcon
                   return (
-                    <td key={c.id} style={style}>
+                    <td key={c.id} style={style} {...keys}>
                       {c.actionId ? (
                         // the text runs the column's action, so the caret opens on its own
                         <>
@@ -128,7 +146,7 @@ export function Grid({ component, state, data, metadata: m }: CatalogueProps) {
                   )
                 }
                 return (
-                  <td key={c.id} style={style}>
+                  <td key={c.id} style={style} {...keys}>
                     {c.actionId ? <Link as="button" onClick={press}>{text}</Link> : text}
                   </td>
                 )

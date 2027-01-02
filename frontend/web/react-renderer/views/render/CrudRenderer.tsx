@@ -8,6 +8,7 @@ import { groupRowCellText, type AggregatableColumn, type GroupRow } from '@rn/co
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
 import { columnDefsOf, emptyMessageOf, firstRowAction, pagingOf, type ColDef } from '@rn/renderer/crudListing'
 import { publishDragSelection } from '@infra/ui/dragAndDrop.ts'
+import { useShiftChecks } from '@mr/listing/useShiftChecks'
 import { useController } from '@mr/render/ViewHost'
 import { ComponentRenderer } from './ComponentRenderer'
 import { ROW_ACTION_TYPES, rowKeyOf, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
@@ -130,6 +131,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   const columnPrefs = useColumnPrefs(scope, m.defs)
   const defs = columnPrefs.visible
   const selection = useSelection(m, controller, metadata)
+  const shiftChecks = useShiftChecks()
   const paging = pagingOf(listing.live)
   const bodyRef = useRef<HTMLDivElement>(null)
   const back = useReturn(m, controller, scope, paging.rows as Row[], bodyRef)
@@ -201,12 +203,14 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
           // keep the same distance from the toolbar above them
           <div ref={bodyRef} className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }}>
             {summaryBand && !summaryAtBottom(metadata) && summaryBand}
+            <div style={{ display: 'contents' }} {...shiftChecks}>
             <ListingBody key={selection.epoch}
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
               openRow={openRow} opensRow={opensRow} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
               clearConditions={listing.clearConditions}
             />
+            </div>
             {summaryBand && summaryAtBottom(metadata) && summaryBand}
           </div>
         )}

@@ -2236,10 +2236,10 @@ export function islandContentOf(ctx, opts = {}) {
     if (t === 'Markdown') {
       // Markdown WITH formatting (headings, lists, quotes, code, bold, links…): sanitized HTML
       // that installRichText dumps into its container (VB does not stamp HTML from a binding)
-      // NOT interpolated: a Markdown's text is prose (a description, a code listing) where `${…}`
-      // is content, like the web renderer's mateu-markdown — interpolating it blanked the
-      // expressions out of every Explorer description and showed source code that is not the file
-      const html = richHtmlOf('markdown', String(m.markdown || m.text || ''))
+      // NOT interpolated as a Text is: a Markdown's text is prose (a description, a code listing)
+      // where `${…}` is content. As in the web renderers, only `${state.x}` / `${data.x}` that name a
+      // value and are outside code take it (markdownFill.ts)
+      const html = richHtmlOf('markdown', mateuBundleResolver.filledMarkdown(String(m.markdown || m.text || ''), actionScope))
       if (html) atom({ isRichText: true, label: '', html }, container)
       return
     }

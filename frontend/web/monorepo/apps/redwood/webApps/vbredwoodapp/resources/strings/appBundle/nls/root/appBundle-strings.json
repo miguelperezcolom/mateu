@@ -197,6 +197,7 @@
   "kanbanMoveUp": "Move up",
   "kanbanMoveDown": "Move down",
   "kanbanMoveFailed": "The card could not be moved; it is back where it was",
+  "kanbanMoved": "{card} moved to {column}, position {position}",
   "matrixSelection": "Selection",
   "matrixSelected": "{count} selected",
   "matrixClearSelection": "Clear selection",

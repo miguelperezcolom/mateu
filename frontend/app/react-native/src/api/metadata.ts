@@ -618,6 +618,10 @@ export interface PlanningBoard {
   blocks?: PlanningBlock[];
   from?: string;
   to?: string;
-  moveActionId?: string; // drag-to-move — not supported on native (read-only board)
+  /** By hours: the minutes of a column, and the hours of a day shown (planningAxis). */
+  slotMinutes?: number;
+  dayStart?: string;
+  dayEnd?: string;
+  moveActionId?: string; // drag-to-move
   selectActionId?: string;
 }

@@ -116,3 +116,22 @@ export { isSectionEmptied } from '../../../../web/monorepo/libs/mateu/src/mateu/
 export { nextRowsPage } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/infiniteRows.ts';
 export { appContextDefaultsOf } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/appContextDefaults.ts';
 export { withUnit } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/unitFormat.ts';
+// what the cases added in Vaadin (3.13): the conversation's rules, what only looks like a tag, the
+// page's values in a Markdown text and the columns of a planning board
+export {
+  followingStart,
+  isConversation,
+  isMessageBox,
+  saysHeight,
+  scrolledTo,
+  shownMessages,
+  type Following,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/conversationModel.ts';
+export { unknownTagsAsText } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/tagsAsText.ts';
+export { filledMarkdown } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/markdownFill.ts';
+export {
+  planningAxis,
+  stacked,
+  type PlanningAxis,
+  type PlanningWindow,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/planningAxis.ts';

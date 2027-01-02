@@ -197,6 +197,7 @@
   "kanbanMoveUp": "Subir",
   "kanbanMoveDown": "Descer",
   "kanbanMoveFailed": "Não foi possível mover o cartão; ele voltou ao lugar",
+  "kanbanMoved": "{card} movido para {column}, posição {position}",
   "matrixSelection": "Seleção",
   "matrixSelected": "{count} selecionadas",
   "matrixClearSelection": "Limpar seleção",

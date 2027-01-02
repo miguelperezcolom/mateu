@@ -187,9 +187,9 @@ define([
         reg = remote
           ? await bridge.loadRouteInto(callBase, $application.variables.mateuRegistry, target.full, '', extra)
           : await bridge.loadMenuRouteInto(callBase, $application.variables.mateuRegistry, target.full, '', extra);
-        // the load reduces inside the transport: here its DOM effects are applied and the
-        // client rules' context is set (without this, a freshly opened screen did not have them)
+        // the load reduces inside the transport: its DOM effects and client rules' context are set here
         bridge.applyDomEffects(null, reg);
+        const to = bridge.redirectNavigationOf(reg, detail); if (to) return this.navigate(context, { event: to, force: true, fromUrl: true }, startsLoading); // a redirect: no step of its own
       } catch (e) {
         // superseded by another navigation while loading: nothing to retry or to paint
         if (bridge.isStaleResponse(e)) return;
