@@ -90,7 +90,7 @@ internal sealed partial class SyncHandler
         return rq.ActionId switch
         {
             // the detail's own buttons, on its record page
-            _ when mode == "view" && id is not null && profile.CanView && RecordMethod(profile.DetailType, rq.ActionId, profile.CanEdit) is not null =>
+            _ when mode == "view" && id is not null && profile.CanView && IsRecordAction(profile, rq.ActionId) =>
                 RunRecordAction(profile, listing, id, $"{baseRoute}/{id}", rq),
             // [SplitCrud]: the record opens beside the list
             "view" when splits && profile.CanView && CapabilityRowId(rq, profile) is { } besideId =>
@@ -421,7 +421,12 @@ internal sealed partial class SyncHandler
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
         ActionGuard.EnsureMayInvoke(profile.ListingType, method, rq.ActionId!, listing, rq);
         var result = method.Invoke(listing, BuildBulkArguments(method, rq));
-        return result is null ? CapabilitySearch(profile, listing, rq) : MapResult(result, rq);
+        if (result is null) return CapabilitySearch(profile, listing, rq);
+        // only messages: the rows changed all the same, so they are searched again and told (as a crud's)
+        if (!MessagesOnly(result)) return MapResult(result, rq);
+        var said = MapResult(result, rq);
+        var found = CapabilitySearch(profile, listing, rq);
+        return found with { Messages = [.. found.Messages, .. said.Messages] };
     }
 
     /// <summary>The record id of a row action, from the action parameters or the component state

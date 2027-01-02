@@ -37,7 +37,8 @@ internal sealed partial class SyncHandler
         // back into it, no second completion — even if the wire names back/next anyway.
         var w = (Wizard)wizard;
         var resultStep = w.CompletionActionLabel is not null;
-        var completed = resultStep && step >= total;
+        var finished = string.Equals(StateString(GetState(rq.ComponentState, "__completed")), "true", StringComparison.OrdinalIgnoreCase);
+        var completed = (resultStep && step >= total) || finished;
         // A Draftable wizard opened afresh (no position in the state yet) resumes on the step the
         // user left (the Redwood guided-process resumeStepId) — never on a result step.
         if (string.IsNullOrEmpty(rq.ActionId) && !rq.ComponentState.ContainsKey("__step")
@@ -70,7 +71,7 @@ internal sealed partial class SyncHandler
                 break;
             case "next" when !resultStep && WizardBranching.Next(w, step, total) is null:
                 if (w.BeforeStepNavigate(step, completionTarget) is { } finishVeto) return Vetoed(type, w, finishVeto, route, step, total, rq);
-                return MapResult(w.Complete());
+                return Completed(type, w, route, step, rq);
             case "next":
                 // the completing step moves on to the result step
                 var next = WizardBranching.Next(w, step, total) ?? total;
@@ -93,7 +94,7 @@ internal sealed partial class SyncHandler
             case "complete" when w.CompletionAvailableFromStep is { } from && step >= from && step < total:
                 if (w.BeforeStepNavigate(step, completionTarget) is { } completeVeto)
                     return Vetoed(type, w, completeVeto, route, step, total, rq);
-                if (!resultStep) return MapResult(w.Complete());
+                if (!resultStep) return Completed(type, w, route, step, rq);
                 if (w.StreamedCompletion() is { } earlyRun) return StreamCompletion(earlyRun, type, w, route, total, rq);
                 w.OnNext(step, total);
                 step = total;
@@ -119,7 +120,18 @@ internal sealed partial class SyncHandler
                 ActionGuard.EnsureMayInvoke(type, method, actionId!, w, rq);
                 return WizardAnswer(type, w, method.Invoke(w, BuildArguments(method, rq)), route, step, total, rq);
         }
-        return FragmentResponse(_mapper.WizardTitleOf(type, w), _mapper.MapWizard(type, wizard, route, step), rq);
+        return FragmentResponse(_mapper.WizardTitleOf(type, w), _mapper.MapWizard(type, wizard, route, step, finished), rq);
+    }
+
+    /// <summary>A classic Finish (no result step): once it has only something good to say, the step stays on the
+    /// screen with no buttons, so it cannot be completed again. Anything else is the completion's own answer.</summary>
+    private UIIncrementDto Completed(Type type, Wizard w, string route, int step, RunActionRqDto rq)
+    {
+        var result = w.Completion();
+        var said = result is null ? [] : result is IEnumerable<object> many ? many.ToList() : [result];
+        if (!said.All(s => s is Message { Variant: not MessageVariant.Error })) return MapResult(result, rq);
+        var page = FragmentResponse(_mapper.WizardTitleOf(type, w), _mapper.MapWizard(type, w, route, step, finished: true), rq);
+        return page with { Messages = [.. page.Messages, .. MapResult(result, rq).Messages] };
     }
 
     private static MethodInfo? WizardMethod(Type type, Wizard wizard, string? actionId, int step)

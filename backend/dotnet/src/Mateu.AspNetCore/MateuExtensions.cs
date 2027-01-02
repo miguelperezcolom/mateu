@@ -262,6 +262,11 @@ public static partial class MateuExtensions
         // behind a TLS-terminating or Host-rewriting reverse proxy — an origin built from the
         // request the app SAW made the shell load its home from an address the browser can't reach.
         app.MapPost(prefix + "/mateu/v3/sync/{**route}", SyncEndpoint).JsonBodiesOnly();
+        var clientLog = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("mateu.client");
+        app.MapPost(prefix + "/mateu/v3/client-log", async (HttpContext ctx) =>
+        {
+            ctx.Response.StatusCode = await ClientErrorLog.Handle(ctx, clientLog);
+        });
         MapBff(app, signIn);
 
         async Task SyncEndpoint(HttpContext ctx, SyncHandler handler)

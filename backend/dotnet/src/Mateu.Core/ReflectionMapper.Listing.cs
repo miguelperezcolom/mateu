@@ -182,7 +182,7 @@ internal sealed partial class ReflectionMapper
         // A self-referential children list makes rows hierarchical (GridLayout "tree"); it rides
         // inside the row dicts, never as a column.
         var columns = FrozenAtTheirEdges(EditableProperties(row)
-            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)))
+            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenColumn(p)))
             .Select(p => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
                 p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name))
@@ -394,7 +394,7 @@ internal sealed partial class ReflectionMapper
         // edit never takes from the client (EditableInARow); each committed cell dispatches the
         // crud's update-row action (Java parity).
         var inlineEditing = viewType.Find<InlineEditingAttribute>() != null;
-        var columns = FrozenAtTheirEdges(WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenInList(p)), element, rowsClickable))
+        var columns = FrozenAtTheirEdges(WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenColumn(p)), element, rowsClickable))
             .Select((p, index) =>
             {
                 var editable = inlineEditing && EditableInARow(p, element);
@@ -552,10 +552,11 @@ internal sealed partial class ReflectionMapper
         var subtitle = island ? null : instance is ISubtitleSupplier subtitled
             ? OptT(subtitled.Subtitle()) : OptT(viewType.Find<SubtitleAttribute>()?.Value);
         var banners = island ? [] : Banners(viewType, instance!);
+        var kpis = island ? [] : Kpis(viewType, instance!);
         // a crud's title goes up with them (a subtitle reads under its title)
-        var titleOnPage = bridged && (!string.IsNullOrWhiteSpace(subtitle) || banners.Count > 0);
+        var titleOnPage = bridged && (!string.IsNullOrWhiteSpace(subtitle) || banners.Count > 0 || kpis.Count > 0);
         var columns = FrozenAtTheirEdges(WithoutTechnicalId(
-                EditableProperties(profile.RowType).Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)),
+                EditableProperties(profile.RowType).Where(p => GridRowType(p) is null && Visible(p) && !HiddenColumn(p)),
                 profile.RowType, rowsClickable))
             .Select((p, index) => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
@@ -672,12 +673,12 @@ internal sealed partial class ReflectionMapper
         var compact = viewType.Find<CompactAttribute>() != null;
         var page = bridged
             ? Client(new PageMetadataDto(titleOnPage ? RoutedTabs.DedupeTitle(title) : null, null, subtitle, [], [])
-                { Banners = banners }, null, [crud])
+                { Banners = banners, Kpis = kpis }, null, [crud])
                 with { Style = compact ? CompactStyle : CrudFullWidthStyle }
             // the page header shows the title and the listing's bulk buttons on one line (Java's
             // ReflectionPageMapper.listingPageToolbar)
             : Client(new PageMetadataDto(title, T(Naming.Humanize(viewType.Name)), null, pageToolbar, [])
-                { PageType = PageTypeOf(viewType), Subtitle = subtitle, Banners = banners }, null, [crud])
+                { PageType = PageTypeOf(viewType), Subtitle = subtitle, Banners = banners, Kpis = kpis }, null, [crud])
                 with { Style = compact ? CompactStyle : null };
         return new ServerSideComponentDto(
             Guid.NewGuid().ToString(), viewType.FullName!, bridged ? route : "_empty", [page],
@@ -706,6 +707,9 @@ internal sealed partial class ReflectionMapper
                 TitleIsText = TitledByData(formType, entity) ? true : null,
                 // what the record declares for its page (IBannerSupplier, [Banner])
                 Banners = Banners(formType, entity),
+                // its [HeaderBadge] and [Kpi] members are no fields of the form: the header draws them
+                Badges = recordButtons ? Badges(formType, entity) : [],
+                Kpis = recordButtons ? Kpis(formType, entity) : [],
             }, null,
             FormCards(formType, entity, readOnly));
         // a record's view is a detail page, laid out as a crud's (Java's EditableView)
@@ -1162,6 +1166,9 @@ internal sealed partial class ReflectionMapper
 
     /// <summary>The coarse data type of a grid-field column (Java: ColumnTypeMapper — booleans keep
     /// their checkbox, everything else is shown as text).</summary>
+    /// <summary>[HiddenInList], or [Hidden] with or without a condition: no column (Java's ListingColumnBuilder).</summary>
+    private static bool HiddenColumn(PropertyInfo p) => HiddenInList(p) || p.Find<HiddenAttribute>() is not null;
+
     private static string? ListingDataType(PropertyInfo c)
     {
         var t = Nullable.GetUnderlyingType(c.PropertyType) ?? c.PropertyType;
@@ -1181,6 +1188,8 @@ internal sealed partial class ReflectionMapper
         if (t == typeof(DateOnly)) return "date";
         if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) return "dateTime";
         if (t == typeof(TimeOnly)) return "time";
+        // a [Status] cell travels as a chip: a "string" column wrote it as [object Object]
+        if (c.Find<StatusAttribute>() is not null) return "status";
         // a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
         if (t == typeof(Bar)) return "bar";
         return ListingDataType(c) ?? "string";
