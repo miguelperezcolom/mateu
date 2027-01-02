@@ -518,6 +518,7 @@ const en = {
     processErrors: '{count} errors',
     singleKeyShortcuts: 'Single-key shortcuts (such as ?). Ctrl+/ always opens this list',
     carouselPause: 'Pause the slides',
+    carouselName: 'Slides',
     carouselPlay: 'Play the slides',
     appContextChanging: '{label}: {value}. Reloading the app…',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
@@ -1012,6 +1013,7 @@ const es: Catalogue = {
     processErrors: '{count} errores',
     singleKeyShortcuts: 'Atajos de una sola tecla (como ?). Ctrl+/ siempre abre esta lista',
     carouselPause: 'Pausar las diapositivas',
+    carouselName: 'Diapositivas',
     carouselPlay: 'Reproducir las diapositivas',
     appContextChanging: '{label}: {value}. Recargando la aplicación…',
     // an SSE answer a proxy (a CDN) answered with an error page instead of the stream (SSEService)
@@ -1482,6 +1484,7 @@ const fr: Catalogue = {
     processErrors: '{count} erreurs',
     singleKeyShortcuts: 'Raccourcis à une seule touche (comme ?). Ctrl+/ ouvre toujours cette liste',
     carouselPause: 'Mettre les diapositives en pause',
+    carouselName: 'Diapositives',
     carouselPlay: 'Lire les diapositives',
     appContextChanging: "{label} : {value}. Rechargement de l'application…",
     // large file uploads (2026-11)
@@ -1977,6 +1980,7 @@ const de: Catalogue = {
     processErrors: '{count} Fehler',
     singleKeyShortcuts: 'Tastenkürzel mit einer Taste (wie ?). Strg+/ öffnet diese Liste immer',
     carouselPause: 'Folien anhalten',
+    carouselName: 'Folien',
     carouselPlay: 'Folien abspielen',
     appContextChanging: '{label}: {value}. Die Anwendung wird neu geladen…',
     // large file uploads (2026-11)
@@ -2472,6 +2476,7 @@ const pt: Catalogue = {
     processErrors: '{count} erros',
     singleKeyShortcuts: 'Atalhos de uma só tecla (como ?). Ctrl+/ sempre abre esta lista',
     carouselPause: 'Pausar os slides',
+    carouselName: 'Slides',
     carouselPlay: 'Reproduzir os slides',
     appContextChanging: '{label}: {value}. Recarregando o aplicativo…',
     // large file uploads (2026-11)
@@ -2967,6 +2972,7 @@ const it: Catalogue = {
     processErrors: '{count} errori',
     singleKeyShortcuts: 'Scorciatoie a un solo tasto (come ?). Ctrl+/ apre sempre questo elenco',
     carouselPause: 'Metti in pausa le diapositive',
+    carouselName: 'Diapositive',
     carouselPlay: 'Riproduci le diapositive',
     appContextChanging: "{label}: {value}. Ricaricamento dell'applicazione…",
     // large file uploads (2026-11)
