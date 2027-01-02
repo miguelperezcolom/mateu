@@ -5345,6 +5345,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const MATRIX_INTEGER = /^-?\d+$/
   // `12,5` is 12.5; exactly three digits after the comma may be thousands: not guessed
+  /** A number as a cell shows it (libs drawnNumber): from 10,000 on, with the locale's thousands
+   *  marks. What is typed, sent and held stays the bare number. */
+  const matrixDrawnNumber = (value, editor, locale) => {
+    if ((!editor || (editor.type !== 'integer' && editor.type !== 'number')) || !/^-?[1-9]\d{4,14}(\.\d{1,6})?$/.test(value)) return value
+    const decimals = (value.split('.')[1] || '').length
+    try {
+      return new Intl.NumberFormat(locale || undefined, { useGrouping: true, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Number(value))
+    } catch (e) { return value }
+  }
+
   const MATRIX_DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
   const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 
@@ -7787,6 +7797,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           iconClass: icon.iconClass, iconText: icon.iconText,
         }
         cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+        cell.d = editable ? matrixDrawnNumber(cell.v, editor, uiLocale()) : cell.v
         Object.assign(cell, matrixCellLookOf(cell, toneRules))
         out['c' + i] = cell
       })
@@ -12596,8 +12607,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // a RELATIVE path is served by the backend (like an Element's module), not by the VB app
         // …with the component's own style (filtered like a Text's: presentation only) and cssClasses —
         // without them a `max-width: 220px` portrait was drawn as wide as its column
-        if (m.src) {
-          atom({ isImage: true, src: elementModuleUrl(interp(m.src)), alt: interp(m.alt || ''),
+        const source = String((m.src && interp(m.src)) || '').trim()
+        if (source) {
+          atom({ isImage: true, src: elementModuleUrl(source), alt: interp(m.alt || ''),
             style: styleObjectOf(node.style || m.style), cls: String(node.cssClasses || m.cssClasses || '').trim() }, container)
         }
         return
@@ -15037,6 +15049,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a tree has no order of its own to change; a collection is in the dataset's order
       if (tree || collection) def.sortable = 'disabled'
       const align = alignOf(c)
+      // a number typed in its cell lines up with its header too
+      if (align && def.template === 'cellEditNumber') {
+        def.className = 'oj-helper-text-align-' + align + ' mateu-cell-' + align
+        def.headerClassName = 'oj-helper-text-align-' + align
+      }
       if (align && (!def.template || def.template === 'cellToned')) {
         def.className = 'oj-helper-text-align-' + align
         def.headerClassName = 'oj-helper-text-align-' + align
@@ -35899,7 +35916,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!span) return
     span.setAttribute('aria-label', cell.label)
     const text = span.querySelector('.mateu-matrix-text')
-    if (text) text.textContent = cell.v
+    if (text) text.textContent = cell.d
     swapMatrixClasses(matrixGridCellOf(span), cell.cls)
   }
 
@@ -35908,6 +35925,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     cell.changed = !!(row && Object.prototype.hasOwnProperty.call(row, cell.columnId))
     cell.v = cell.changed ? String(row[cell.columnId]) : cell.original
     cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+    cell.d = cell.editable ? matrixDrawnNumber(cell.v, { type: cell.editorType }, uiLocale()) : cell.v
     Object.assign(cell, matrixCellLookOf(cell, rt.spec.toneRules))
   }
 
