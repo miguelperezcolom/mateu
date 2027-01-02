@@ -99,10 +99,12 @@ class WizardHandlerMixin(MixinBase):
             rest = [a for a in said if a is not wizard]
             if rest:
                 extra = self.map_result(rest, rq)
+                # something is said with it: the page did not change its name (Java's wire)
+                kept = [c for c in response.commands if c.type != "SetWindowTitle"]
                 response = response.model_copy(
                     update={
                         "messages": list(response.messages) + list(extra.messages),
-                        "commands": list(response.commands) + list(extra.commands),
+                        "commands": kept + list(extra.commands),
                     }
                 )
             return response
