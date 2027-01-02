@@ -4,6 +4,7 @@ import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.Version;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -124,6 +125,55 @@ public final class OptimisticLock {
       return comparable.compareTo(incoming) > 0;
     }
     return !stored.equals(incoming);
+  }
+
+  /**
+   * The check of an editor the application saves itself ({@code Editable}): refuses the save when
+   * the editor {@code stored} answers now is newer than the one the form was opened with. The
+   * request it answers no longer names the version, so the application is handed the stored one
+   * (also on an overwrite the user confirmed): a store that compares versions itself goes on
+   * working. Moving it forward is the application's, as the rest of the save is.
+   */
+  @SuppressWarnings("unchecked")
+  public static HttpRequest checkedEditor(Object stored, HttpRequest httpRequest) {
+    var field = stored == null ? Optional.<Field>empty() : versionField(stored.getClass());
+    var posted = field.isEmpty() ? null : CrudFormState.of(httpRequest).get(field.get().getName());
+    if (posted == null) {
+      return httpRequest;
+    }
+    var name = field.get().getName();
+    var current = io.mateu.core.infra.declarative.FormViewModel.toMap(stored).get(name);
+    if (current != null && !forceOverwrite(httpRequest) && isPostedStale(current, posted)) {
+      throw new StaleEditException();
+    }
+    var rq = httpRequest.runActionRq();
+    var inForm =
+        rq.parameters() != null && rq.parameters().get("initiatorState") instanceof Map<?, ?>;
+    var state =
+        new java.util.LinkedHashMap<String, Object>(
+            inForm
+                ? (Map<String, Object>) rq.parameters().get("initiatorState")
+                : (Map<String, Object>) rq.componentState());
+    state.remove(name);
+    if (!inForm) {
+      return io.mateu.core.domain.RequestOverride.withRunActionRq(
+          httpRequest, io.mateu.core.domain.RequestOverride.copy(rq, state, null));
+    }
+    var parameters = new java.util.LinkedHashMap<String, Object>(rq.parameters());
+    parameters.put("initiatorState", state);
+    return io.mateu.core.domain.RequestOverride.withRunActionRq(
+        httpRequest, io.mateu.core.domain.RequestOverride.copy(rq, null, parameters));
+  }
+
+  /** A number may come back as text; any other version is the one that was sent, or it is not. */
+  private static boolean isPostedStale(Object current, Object posted) {
+    try {
+      return new java.math.BigDecimal(current.toString())
+              .compareTo(new java.math.BigDecimal(posted.toString()))
+          > 0;
+    } catch (NumberFormatException notNumbers) {
+      return !current.toString().equals(posted.toString());
+    }
   }
 
   /**

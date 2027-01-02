@@ -13,6 +13,10 @@ import java.lang.annotation.Target;
  * reload to see the other user's changes, or overwrite them explicitly. The field travels in the
  * form state but is never editable (annotate it {@code @Hidden} to keep it off the form entirely).
  * Works out of the box on {@code AutoCrud} editors, creation forms and inline row editing.
+ *
+ * <p>On the editor of an {@code Editable} listing the save is the application's: the framework
+ * compares the version with the one {@code edit(id)} answers and opens the same dialog, and {@code
+ * save} must move it forward (or let its store do it).
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD, ElementType.ANNOTATION_TYPE})

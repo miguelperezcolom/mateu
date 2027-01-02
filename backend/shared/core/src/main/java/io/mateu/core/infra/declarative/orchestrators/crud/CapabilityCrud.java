@@ -16,6 +16,10 @@ import io.mateu.uidl.interfaces.Navigable;
 import io.mateu.uidl.interfaces.RouteHandler;
 import io.mateu.uidl.interfaces.Searchable;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Bridges a plain routed {@link Listing} that declares interaction capabilities ({@link Navigable},
@@ -27,8 +31,11 @@ import java.util.List;
  * AdaptedComponentTree}/{@code InferredDashboard}: the wire advertises the LISTING's class as
  * serverSideType, so round-trips re-create the listing and re-bridge it here.
  */
+@Slf4j
 @SuppressWarnings({"unchecked", "rawtypes"})
 public class CapabilityCrud extends Crud<Object, Object, Object, Object, Object, Object> {
+
+  private static final Set<Class<?>> VERSIONS_LOOKED_AT = ConcurrentHashMap.newKeySet();
 
   // transient: the bridged listing is the BEHAVIOUR behind this crud, not a nested form of it — a
   // non-transient field made the action collector advertise its actions again under a
@@ -110,13 +117,46 @@ public class CapabilityCrud extends Crud<Object, Object, Object, Object, Object,
       throw new io.mateu.uidl.UserFacingException(
           "This record no longer exists. Reload the list to see the current records.");
     }
-    return ClientWritableFields.runWithWritableState(
-        httpRequest,
-        editorClass,
-        baseline,
-        idField,
-        false,
-        rq -> ((Editable<Object, Object>) target).save(rq));
+    // somebody saved it since the form was opened: the conflict dialog, as in an AutoCrud
+    var checked = OptimisticLock.checkedEditor(baseline, httpRequest);
+    var saved =
+        ClientWritableFields.runWithWritableState(
+            checked,
+            editorClass,
+            baseline,
+            idField,
+            false,
+            rq -> ((Editable<Object, Object>) target).save(rq));
+    warnOfAVersionThatStays(editorClass, baseline, id, httpRequest);
+    return saved;
+  }
+
+  /**
+   * Said once per editor: a {@code @Version} its own save does not move forward guards nothing, and
+   * nobody would know until a change is lost.
+   */
+  private void warnOfAVersionThatStays(
+      Class<?> editorClass, Object before, Object id, HttpRequest httpRequest) {
+    var version = OptimisticLock.versionField(editorClass);
+    if (version.isEmpty() || !VERSIONS_LOOKED_AT.add(editorClass)) {
+      return;
+    }
+    try {
+      var was = version.get().get(before);
+      var after = editBaseline(id, httpRequest);
+      // the same object, edited in place, says nothing of what it was
+      if (after != null && after != before && Objects.equals(was, version.get().get(after))) {
+        log.warn(
+            "{} saved a {} and its @Version '{}' is still {}: move it forward in save(), or two"
+                + " people editing the same record overwrite each other",
+            target.getClass().getName(),
+            editorClass.getSimpleName(),
+            version.get().getName(),
+            was);
+      }
+    } catch (Exception notNow) {
+      log.debug("The version of {} could not be looked at", editorClass.getName(), notNow);
+    }
   }
 
   private Object editBaseline(Object id, HttpRequest httpRequest) {

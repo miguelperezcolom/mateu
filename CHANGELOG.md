@@ -51,6 +51,11 @@ and closing what was missing or wrong on the way.
 
 ### Fixed
 
+- **Two people editing the same record** (Java): a `@Version` in the editor of an `Editable` listing was not looked at, and
+  the second save replaced the first. It opens the conflict dialog now, as in an `AutoCrud`. The save is your own, so it
+  has to move the version forward; Mateu says so in the log when it stays as it was.
+- (Java) What Mateu takes out of a request before your code sees it (a field the user may not write, the size of a page) was
+  read again by `getComponentState` and the like when two such limits applied at once.
 - **Charts** (Vaadin, Primer, UI5 and SLDS) have a look of their own: colours that can be told apart with any colour
   blindness, in light and in dark (`--mateu-chart-1`…`-8` change them), thin lines, the page's letter, and no legend when
   there is one series. A chart as wide as the page is no longer as high as the screen: 20rem at most, unless you say a height.
