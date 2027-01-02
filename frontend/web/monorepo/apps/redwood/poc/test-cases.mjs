@@ -14,6 +14,7 @@ import { redirectOfLoad } from './transport.mjs'
 import { fillMessageBox, setMessageBoxActionSink, uploadMultipart } from './conversation.mjs'
 import { makeDom, FakeEvent } from './test-harness-dom.mjs'
 import { settleSplitFold } from './splitFold.mjs'
+import { runQuietly, busyActionOf, busyPresentation } from './busy.mjs'
 import { refusedByTheForm } from './core/reducer.mjs'
 import { installChartActions, setChartActionSink } from './displayDom.mjs'
 
@@ -305,6 +306,12 @@ test('a message naming fields goes to the form: marks, and the notice lists them
   assert.deepEqual(said.fields, { missing: ['email'], messages: { email: 'Already used' }, inOverlay: false })
   assert.equal(refusedByTheForm({ text: 'x', title: 'Not saved', fieldErrors: { name: 'Too common' } }, reg).text, 'Not saved — x — Name: Too common')
   assert.equal(refusedByTheForm({ text: 'x', fieldErrors: { other: 'y' } }, reg), null)
+})
+
+test('an action a control of the renderer runs quietly holds nothing', () => {
+  assert.equal(busyActionOf({ contexts: {} }, 'picked'), null)
+  runQuietly('picked')
+  assert.equal(busyPresentation({ action: busyActionOf({ contexts: {} }, 'picked'), pressed: false }).veil, 'hidden')
 })
 
 let failed = 0

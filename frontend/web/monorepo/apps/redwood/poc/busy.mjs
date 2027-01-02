@@ -31,6 +31,11 @@ export function busyPresentation(asked) {
   return { busy: true, text: label ? (busyLabel || label) : null, announce: busyLabel, veil: 'hidden' }
 }
 
+/** Actions a control of the renderer's own runs in the background (a matrix's selection, a
+ *  conversation's send and stop): no veil — held, the second press of a double click was lost. */
+const quietActions = new Set()
+export function runQuietly(actionId) { if (actionId) quietActions.add(String(actionId)) }
+
 /** The action DTO an id names in any of the registry's contexts (host, islands, drawers), or null. */
 export function busyActionOf(registry, actionId) {
   if (!actionId || !registry || !registry.contexts) return null
@@ -38,6 +43,7 @@ export function busyActionOf(registry, actionId) {
   // imported: a11y.mjs imports this file, and pulling the core in from there reorders the modules'
   // evaluation (tasks.mjs was read before it was initialized)
   const id = String(actionId)
+  if (quietActions.has(id)) return { id, background: true }
   const all = Object.values(registry.contexts).flatMap((ctx) => (ctx && ctx.tree && ctx.tree.actions) || [])
   return all.find((a) => a && a.id === id)
     || all.find((a) => a && typeof a.id === 'string' && a.id.endsWith('*') && id.startsWith(a.id.slice(0, -1)))

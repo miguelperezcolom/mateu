@@ -11,6 +11,7 @@ import { resolveUploadTarget, currentUploadAssetBase } from './fileUploads.mjs'
 import { authHeadersOf } from './resilience.mjs'
 import { storedTokenMayGoTo } from './hostHeaders.mjs'
 import { surfaceAtomOf } from './surfaces.mjs'
+import { runQuietly } from './busy.mjs'
 
 let messageBoxSink = null
 export function setMessageBoxActionSink(fn) { messageBoxSink = typeof fn === 'function' ? fn : null }
@@ -98,7 +99,11 @@ export function fillMessageBox(doc, el) {
     area.style.height = 'auto'
     if (area.scrollHeight) area.style.height = area.scrollHeight + 'px'
   }
-  const run = (actionId, parameters) => { if (messageBoxSink) messageBoxSink(actionId, parameters, surfaceAtomOf(el)) }
+  const run = (actionId, parameters) => {
+    // an answer is read, and stopped, while it is written: no veil over the page
+    runQuietly(actionId)
+    if (messageBoxSink) messageBoxSink(actionId, parameters, surfaceAtomOf(el))
+  }
   const paintFiles = () => {
     chips.textContent = ''
     for (const file of state.files) {

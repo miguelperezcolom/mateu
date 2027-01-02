@@ -26511,6 +26511,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { busy: true, text: label ? (busyLabel || label) : null, announce: busyLabel, veil: 'hidden' }
   }
 
+  /** Actions a control of the renderer's own runs in the background (a matrix's selection, a
+   *  conversation's send and stop): no veil — held, the second press of a double click was lost. */
+  const quietActions = new Set()
+  function runQuietly(actionId) { if (actionId) quietActions.add(String(actionId)) }
+
   /** The action DTO an id names in any of the registry's contexts (host, islands, drawers), or null. */
   function busyActionOf(registry, actionId) {
     if (!actionId || !registry || !registry.contexts) return null
@@ -26518,6 +26523,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // imported: a11y.mjs imports this file, and pulling the core in from there reorders the modules'
     // evaluation (tasks.mjs was read before it was initialized)
     const id = String(actionId)
+    if (quietActions.has(id)) return { id, background: true }
     const all = Object.values(registry.contexts).flatMap((ctx) => (ctx && ctx.tree && ctx.tree.actions) || [])
     return all.find((a) => a && a.id === id)
       || all.find((a) => a && typeof a.id === 'string' && a.id.endsWith('*') && id.startsWith(a.id.slice(0, -1)))
@@ -35605,6 +35611,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   let matrixSink = null
   /** Who runs the action (the shell reuses the Elements' sink). */
   function setMatrixActionSink(fn) { matrixSink = typeof fn === 'function' ? fn : null }
@@ -35771,6 +35778,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!announce) return
     if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
     if (rt.spec.selectionActionId && matrixSink) {
+      // it does not hold the page: a double click opens the cell
+      runQuietly(rt.spec.selectionActionId)
       matrixSink(rt.spec.selectionActionId, { _selection: entries }, surfaceAtomOf(grid))
     }
   }
@@ -48758,6 +48767,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   let messageBoxSink = null
   function setMessageBoxActionSink(fn) { messageBoxSink = typeof fn === 'function' ? fn : null }
 
@@ -48844,7 +48854,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       area.style.height = 'auto'
       if (area.scrollHeight) area.style.height = area.scrollHeight + 'px'
     }
-    const run = (actionId, parameters) => { if (messageBoxSink) messageBoxSink(actionId, parameters, surfaceAtomOf(el)) }
+    const run = (actionId, parameters) => {
+      // an answer is read, and stopped, while it is written: no veil over the page
+      runQuietly(actionId)
+      if (messageBoxSink) messageBoxSink(actionId, parameters, surfaceAtomOf(el))
+    }
     const paintFiles = () => {
       chips.textContent = ''
       for (const file of state.files) {
