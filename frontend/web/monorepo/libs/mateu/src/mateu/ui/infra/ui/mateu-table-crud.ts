@@ -70,6 +70,7 @@ import { ChromeTextKey, chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts
 import { showsPreSearch } from '@infra/ui/listingPreSearch.ts'
 import { defaultPageSize, effectivePageSize, pageSizeOptions, pageSizeUrlParam } from '@infra/ui/listingControls.ts'
 import { conditionKeysOf, hasConditions, type ConditionFilter } from '@infra/ui/listingConditions.ts'
+import { isPieceOfPage } from '@infra/ui/pagePiece.ts'
 import { listingEmptyMessage } from '@infra/ui/listingEmptyMessage.ts'
 import { sharesThePageWithAnotherListing } from '@infra/ui/listingUrlScope.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
@@ -649,7 +650,12 @@ export class MateuTableCrud extends LitElement {
     /** Whether this listing takes the height of its rows (at most the window's) instead of filling it. */
     growsWithRows(): boolean {
         this._growsWithRows ??= isInsideEmbeddedIsland(this)
-        return this._growsWithRows
+        return this._growsWithRows || this.isPiece()
+    }
+
+    /** Between other things of its page, and of a size to be drawn whole (pagePiece.ts). */
+    private isPiece(): boolean {
+        return this.fitsRows() && isPieceOfPage(this)
     }
 
     private _growsWithRows?: boolean
@@ -674,7 +680,7 @@ export class MateuTableCrud extends LitElement {
             + ' overflow: hidden; padding: var(--mateu-section-padding, 0); display: flex; flex-direction: column;'
         return this.fillHeightPx != undefined
             ? `${base} ${this.fitsRows() ? 'max-height' : 'height'}: ${this.fillHeightPx}px;`
-            : `${base} max-height: calc(100dvh - 12rem);`
+            : this.isPiece() ? base : `${base} max-height: calc(100dvh - 12rem);`
     }
 
     connectedCallback() {
@@ -2515,7 +2521,7 @@ export class MateuTableCrud extends LitElement {
                         <div style="flex: 1 1 0; min-width: min(16rem, 100% - 3rem);">
                             ${this.renderTrail(trailCrumbs)}
                             ${metadata?.title ? html`
-                                <h2 style="margin: 0; font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem)); font-weight: 600; color: var(--lumo-header-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.evalLabel(metadata.title)}</h2>
+                                <h2 style="margin: 0; font-size: var(--mateu-page-title-size, var(--lumo-font-size-xl, 1.375rem)); font-weight: 600; color: var(--lumo-header-text-color); overflow-wrap: anywhere;">${this.evalLabel(metadata.title)}</h2>
                             ` : nothing}
                             ${metadata?.subtitle ? html`
                                 <span style="display: block; color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); margin-top: var(--lumo-space-xs);">${this.evalLabel(metadata.subtitle)}</span>
