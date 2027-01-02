@@ -31,7 +31,8 @@ class RecordNotFound(UserFacingException, LookupError):
     def __init__(self, record_id: object, message: str | None = None):
         super().__init__(message or "This record no longer exists. Reload the list to see the current records.")
         self.record_id = record_id
-        self.message = message
+        #: None when not given: the not-found page then says "Not found: <id>".
+        self.message = message  # type: ignore[assignment]
 
 
 #: The earlier name of :class:`UserFacingException`, kept as an alias.
@@ -152,7 +153,7 @@ class Message:
         """A field of the form is wrong, and only the server can tell ("that email is already
         used"): the field says it in its place until it is edited or the form is sent again.
         ``invalid("email", "Already used")``, or several at once as a dict."""
-        errors = {field: text} if isinstance(field, str) else dict(field)
+        errors = {field: text or ""} if isinstance(field, str) else dict(field)
         return cls("\n".join(errors.values()), variant=MessageVariant.ERROR, duration=0,
                    position=None, field_errors=errors)
 

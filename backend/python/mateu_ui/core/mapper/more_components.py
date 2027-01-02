@@ -267,7 +267,8 @@ def _page(component: str, page) -> tuple[list, int]:
     """The rows and total of a ``page=``: a :class:`PageResult`, or a dict with its two members."""
     if isinstance(page, dict) and "content" in page:
         rows = list(page["content"] or [])
-        return rows, page.get("total_elements", page.get("totalElements", len(rows)))
+        total = page.get("total_elements", page.get("totalElements"))
+        return rows, len(rows) if total is None else total
     if not hasattr(page, "total_elements"):
         raise TypeError(
             f"{component}(page=…) takes PageResult(content=[rows], total_elements=n) "

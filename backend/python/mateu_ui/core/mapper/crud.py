@@ -1017,7 +1017,8 @@ class CrudMapperMixin(MixinBase):
         # another": that belongs to the create flow — the toast confirming a create offers it), and
         # an EDIT form saves through "save" ("create" is the creation form's).
         view_actions: list[Action] = []
-        record_toolbar, record_footer = [], []
+        record_toolbar: list = []
+        record_footer: list = []
         if mode == "view":
             # @view_toolbar_button methods of the crud first, as Java's ViewToolbarBuilder draws
             # them (action-on-view-<method>, run on the record shown)
