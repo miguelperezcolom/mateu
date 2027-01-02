@@ -61,6 +61,15 @@ describe('a listing without rows', () => {
         expect(clearButton(root)).not.toBeNull()
     })
 
+    // declared on the listing (YAML `emptyStateMessage:`), not sent with the rows: a rowsSource has none
+    for (const layout of ['list', 'cards', 'masterDetail', 'tree']) {
+        it(`${layout}: says the message the listing declares, with the page's values`, async () => {
+            const { root } = await mount({ city: 'Palma' }, { gridLayout: layout, emptyStateMessage: 'No rooms in ${state.city}' })
+            expect(root.textContent).toContain('No rooms in Palma')
+            expect(root.textContent).not.toContain('Nothing here yet.')
+        })
+    }
+
     it('clearing drops the text and every filter, ranges included, and searches from the first page', async () => {
         const { el, events, root } = await mount({ searchText: 'zzz', status: 'OPEN', day_from: '2026-01-01', page: 2, note: 'kept' }, { gridLayout: 'list' })
         clearButton(root)!.click()

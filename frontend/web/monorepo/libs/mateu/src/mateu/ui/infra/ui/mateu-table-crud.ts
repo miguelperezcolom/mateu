@@ -1941,6 +1941,9 @@ export class MateuTableCrud extends LitElement {
         const emptyMsg = this.awaitingFirstSearch
             ? chromeText('searchToStart')
             : listingEmptyMessage(this.data, this.state, this.id, this.component?.id)
+                // else the one the listing declares (rows fetched by the client carry none)
+                ?? (interpolate((metadata as { emptyStateMessage?: string } | undefined)?.emptyStateMessage,
+                    this.state, this.data) || undefined)
         const clearConditions = this.clearConditions
         const emptyBlock = () => clearConditions ? noMatchesTemplate(emptyMsg, clearConditions) : emptyStateTemplate(emptyMsg)
 
