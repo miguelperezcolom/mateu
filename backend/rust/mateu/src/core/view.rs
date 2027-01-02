@@ -118,6 +118,49 @@ fn types_inside(page: &'static TypeMeta, out: &mut Vec<&'static TypeMeta>) {
     }
 }
 
+/// Whether something in a drawn tree names the page (Java's SelfNamingTree).
+fn names_the_page(node: &Value, depth: usize) -> bool {
+    let meta = &node["metadata"];
+    let said = |key: &str| meta[key].as_str().is_some_and(|s| !s.trim().is_empty());
+    let own = match meta["type"].as_str() {
+        Some("HeroSection" | "EntityHeader") => true,
+        Some("Page" | "Form" | "Crud") => said("title"),
+        Some("Text") => {
+            node["id"].as_str().is_some_and(|id| id.ends_with("title")) || (matches!(meta["container"].as_str(), Some("h1" | "h2")) && said("text"))
+        }
+        _ => false,
+    };
+    // an island (a server-side component inside the tree) names only itself
+    node["type"] != "ServerSide" && depth <= 6 && (own || node["children"].as_array().into_iter().flatten().any(|c| names_the_page(c, depth + 1)))
+}
+
+fn opens_with_hero(node: &Value, depth: usize) -> bool {
+    depth < 6 && !node.is_null() && (node["metadata"]["type"] == "HeroSection" || opens_with_hero(&node["children"][0], depth + 1))
+}
+
+/// The page around a tree drawn by hand (Java's `withPageBars`): its bars and the header pieces the page declares, or
+/// the title nothing else would draw. None when there is neither: the tree goes as it is.
+fn composed_page(head: Value, tree: &[Value], titled: bool) -> Option<serde_json::Map<String, Value>> {
+    let some = |v: &Value| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty());
+    let hero = tree.first().is_some_and(|node| opens_with_hero(node, 0));
+    let names_itself = tree.iter().any(|node| names_the_page(node, 0));
+    let mut kept = serde_json::Map::new();
+    for key in ["toolbar", "buttons", "subtitle", "overline", "timestamp", "peerNav", "switcher", "badges", "kpis", "banners"] {
+        if some(&head[key]) && !(hero && matches!(key, "subtitle" | "overline")) {
+            kept.insert(key.into(), head[key].clone());
+        }
+    }
+    let title = (!names_itself && some(&head["title"])).then(|| head["title"].clone());
+    if kept.is_empty() && !(titled && title.is_some()) {
+        return None;
+    }
+    if let Some(title) = title {
+        kept.insert("title".into(), title);
+        kept.insert("titleIsText".into(), head["titleIsText"].clone());
+    }
+    Some(metadata("Page", Value::Object(kept)))
+}
+
 fn components(page: &dyn Model) -> impl Iterator<Item = Option<&Component>> {
     page.meta().fields.iter().map(|f| page.field(f.id).and_then(|v| v.component()))
 }
@@ -249,28 +292,36 @@ impl Drawing<'_> {
         }
         let page_type = authored.and_then(|a| a.page_type.as_deref()).unwrap_or_else(|| page_type(page));
         let page_width = meta.page_width.clone().or_else(|| hooks.page_width());
+        let crumbs = || {
+            let breadcrumbs = hooks.breadcrumbs().unwrap_or_else(|| meta.breadcrumbs.clone());
+            breadcrumbs.iter().map(|(text, link)| json!({"text": text, "link": link})).collect::<Vec<_>>()
+        };
+        let head_of = || {
+            json!({
+                "title": (!self.island && !self.already_says(&title)).then_some(&title), "pageTitle": self.t(&tab_title(page)),
+                "subtitle": self.opt_t(hooks.subtitle().or(meta.subtitle.clone()).as_deref()), "toolbar": toolbar, "buttons": buttons,
+                "toc": on(meta.toc), "banners": self.banners(page), "badges": self.badges(page), "kpis": self.key_figures(page), "fabs": fabs,
+                "pageType": page_type, "pageWidth": page_width, "favicon": meta.favicon, "timestamp": self.timestamp(page),
+                "overline": self.opt_t(hooks.overline().or(meta.overline.clone()).as_deref()),
+                "titlePlaceholder": self.opt_t(hooks.title_placeholder().or(meta.title_placeholder.clone()).as_deref()),
+                "titleIsText": on(titled_by_data(page)), "noBreadcrumbs": on(meta.no_breadcrumbs), "breadcrumbs": crumbs(),
+                "avatar": self.avatar(page), "header": self.blocks(page, hooks.header(), |f| f.page_header),
+                "footer": self.blocks(page, hooks.footer(), |f| f.page_footer), "peerNav": hooks.peers(),
+            })
+        };
         let (children, style) = if authored.is_some() {
             (children, None)
         } else if tree.is_some() {
             let own = if hooks.component().is_some() { hooks.component_style() } else { meta.style.clone() };
-            (children, own)
+            // its page bars and declared header pieces wrap the tree in a page; so does a title nothing else
+            // would draw (the browser writes it for a dashboard, a collection and a detail page)
+            let titled = page_type == "form" && !self.island && (meta.title.is_some() || hooks.title().is_some());
+            match composed_page(head_of(), &children, titled) {
+                Some(head) => (vec![Node::around(head).children(children).done()], own),
+                None => (children, own),
+            }
         } else {
-            let breadcrumbs = hooks.breadcrumbs().unwrap_or_else(|| meta.breadcrumbs.clone());
-            let breadcrumbs: Vec<_> = breadcrumbs.iter().map(|(text, link)| json!({"text": text, "link": link})).collect();
-            let head = metadata(
-                "Page",
-                json!({
-                    "title": (!self.island && !self.already_says(&title)).then_some(&title), "pageTitle": self.t(&tab_title(page)),
-                    "subtitle": self.opt_t(hooks.subtitle().or(meta.subtitle.clone()).as_deref()), "toolbar": toolbar, "buttons": buttons,
-                    "toc": on(meta.toc), "banners": self.banners(page), "badges": self.badges(page), "kpis": self.key_figures(page), "fabs": fabs,
-                    "pageType": page_type, "pageWidth": page_width, "favicon": meta.favicon, "timestamp": self.timestamp(page),
-                    "overline": self.opt_t(hooks.overline().or(meta.overline.clone()).as_deref()),
-                    "titlePlaceholder": self.opt_t(hooks.title_placeholder().or(meta.title_placeholder.clone()).as_deref()),
-                    "titleIsText": on(titled_by_data(page)), "noBreadcrumbs": on(meta.no_breadcrumbs), "breadcrumbs": breadcrumbs,
-                    "avatar": self.avatar(page), "header": self.blocks(page, hooks.header(), |f| f.page_header),
-                    "footer": self.blocks(page, hooks.footer(), |f| f.page_footer), "peerNav": hooks.peers(),
-                }),
-            );
+            let head = metadata("Page", head_of());
             let style = if meta.compact { Some(format!("{COMPACT}{}", meta.style.as_deref().unwrap_or_default())) } else { meta.style.clone() };
             let head = Node::around(head).children(children).set("style", style).set("cssClasses", meta.css_classes.clone());
             (vec![head.done()], None)

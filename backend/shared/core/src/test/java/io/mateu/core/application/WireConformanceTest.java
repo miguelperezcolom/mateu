@@ -3038,6 +3038,16 @@ class WireConformanceTest {
     }
   }
 
+  /** A tree that declares nothing but its title: the title is not dropped. */
+  @UI("/conformance/tree-title")
+  @Title("Stock room")
+  public static class TreeTitlePage implements ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return new io.mateu.uidl.data.Text("note", "Counted on Monday.");
+    }
+  }
+
   /** Code as it is written, and the difference between two versions of it. */
   @UI("/conformance/code")
   @Title("Code")
@@ -4220,6 +4230,7 @@ class WireConformanceTest {
           "bulk-bar-listing",
           "code",
           "conversation",
+          "tree-title",
           "side-panel",
           "planning-hours",
           "chart",
@@ -4472,6 +4483,7 @@ class WireConformanceTest {
             DenseHeaderOrder.class,
             BulkBarBooks.class,
             CodePage.class,
+            TreeTitlePage.class,
             ConversationPage.class,
             SidePanelPage.class,
             PlanningHoursPage.class,

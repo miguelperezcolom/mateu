@@ -492,7 +492,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             // switcher) wrap the tree in a page that carries them — titled like the view unless
             // the tree names itself; a view declaring none renders exactly as before. (Mirrors
             // Java's ComponentTreeSupplierMapper.withPageBars.)
-            if (ComposedPageHeader.Of(pageMeta, content) is { } wrapper)
+            // a plain tree draws no heading of its own: a declared title needs the page (the
+            // browser writes it itself for a dashboard, a collection and a detail page)
+            var titled = pageMeta.PageType == "form" && !inline
+                && (instance is ITitleSupplier || type.Find<TitleAttribute>() is not null);
+            if (ComposedPageHeader.Of(pageMeta, content, titled) is { } wrapper)
                 children = [new ClientSideComponentDto(wrapper, null, content, null, null, null)];
             // An explicit [Size] on the view sizes its whole surface (coherence-plan #8): a
             // full-canvas screen that fills the viewport and scrolls internally. Overrides inference.

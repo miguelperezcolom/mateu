@@ -11,24 +11,31 @@
       } ],
       "children" : [ {
         "children" : [ {
+          "children" : [ {
+            "metadata" : {
+              "fullWidth" : true,
+              "text" : "This part isn't available in this version of the app yet.",
+              "theme" : "info",
+              "type" : "Notice"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "fullWidth" : true,
+              "text" : "This part isn't available in this version of the app yet.",
+              "theme" : "info",
+              "type" : "Notice"
+            },
+            "type" : "ClientSide"
+          } ],
           "metadata" : {
-            "fullWidth" : true,
-            "text" : "This part isn't available in this version of the app yet.",
-            "theme" : "info",
-            "type" : "Notice"
-          },
-          "type" : "ClientSide"
-        }, {
-          "metadata" : {
-            "fullWidth" : true,
-            "text" : "This part isn't available in this version of the app yet.",
-            "theme" : "info",
-            "type" : "Notice"
+            "type" : "VerticalLayout"
           },
           "type" : "ClientSide"
         } ],
         "metadata" : {
-          "type" : "VerticalLayout"
+          "title" : "Operations",
+          "type" : "Page"
         },
         "type" : "ClientSide"
       } ],

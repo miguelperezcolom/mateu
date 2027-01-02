@@ -207,6 +207,17 @@ drawn!(FluentCrudlOptionsPage => Listing::new("orders")
     .drag_type("order")
     .rows_selection_enabled(true));
 
+/// A tree that declares nothing but its title: the title is not dropped.
+#[ui("/conformance/tree-title", title = "Stock room")]
+#[derive(Default)]
+struct TreeTitlePage {}
+
+impl Page for TreeTitlePage {
+    fn component(&self) -> Option<Component> {
+        Some(Text::new("Counted on Monday.").id("note").into())
+    }
+}
+
 #[ui("/conformance/code", title = "Code")]
 struct CodePage {
     file: Component,
@@ -374,6 +385,7 @@ cases! {
     "planning-hours" => PlanningHoursPage,
     "conversation" => ConversationPage,
     "code" => CodePage,
+    "tree-title" => TreeTitlePage,
     "kanban-column-limit" => LimitedBoard,
     "notice" => NoticePage,
     "field-hints" => FieldHintsPage,
