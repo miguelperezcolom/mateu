@@ -217,7 +217,8 @@ public class WireConformanceTests
          "record-edit-in-place", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
-         "wizard-labels", "crud-generated-new", "crud-generated-edit"];
+         "wizard-labels", "crud-generated-new", "crud-generated-edit",
+         "listing-own-actions", "wizard-completed"];
 
     /// <summary>Cases whose page advertises several bare action methods side by side — the
     /// CollectionDetail archetype's search / view / selectCollectionItem / filterCollection. Java
@@ -337,6 +338,8 @@ public class WireConformanceTests
         { "listing-filters", typeof(FilteredBooks) },
         { "listing-navigable", typeof(Wire.NavigableBooks) },
         { "listing-navigable-header", typeof(Wire.NavigableBooksWithHeader) },
+        { "listing-own-actions", typeof(Wire.OwnActionBooks) },
+        { "wizard-completed", typeof(Wire.CompletedSignUpWizard) },
         { "crud-grouped", typeof(SalesCrud) },
         { "listing-columns", typeof(MeasurementsListing) },
         { "peer-nav", typeof(PeerNavPage) },

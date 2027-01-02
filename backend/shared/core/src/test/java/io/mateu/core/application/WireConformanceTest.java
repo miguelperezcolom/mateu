@@ -3268,6 +3268,39 @@ class WireConformanceTest {
     }
   }
 
+  /** A result step that says it is read only (the ports draw every result step so). */
+  public static class ReadOnlyDoneStep
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    @io.mateu.uidl.annotations.ReadOnly public String reference;
+  }
+
+  /** A listing with capabilities that has a figure and a button of its own. */
+  @UI("/conformance/listing-own-actions")
+  @Title("Books")
+  public static class OwnActionBooks extends NavigableBooks {
+    @io.mateu.uidl.annotations.KPI public int onLoan = 2;
+
+    @io.mateu.uidl.annotations.Toolbar
+    public Message stocktake() {
+      return Message.success("Counted");
+    }
+  }
+
+  /** A wizard whose completion says two things: it is done all the same. */
+  @UI("/conformance/wizard-completed")
+  @Title("Sign up")
+  public static class CompletedSignUpWizard
+      extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public AccountStep account;
+    public PlanStep plan;
+    public ReadOnlyDoneStep done;
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    public List<Message> signUp() {
+      return List.of(Message.success("Welcome"), Message.warning("Confirm your email"));
+    }
+  }
+
   /** An action that sends the user to a field. */
   @UI("/conformance/focus-command")
   @Title("Till")
@@ -4026,6 +4059,7 @@ class WireConformanceTest {
           java.util.Map.entry(
               "audit-history-search", ParityConformanceFixtures.AuditedPrices.class),
           java.util.Map.entry("wizard-completion-error", RefusedSignUpWizard.class),
+          java.util.Map.entry("wizard-completed", CompletedSignUpWizard.class),
           java.util.Map.entry("routed-tabs-master", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-master-on-tab", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-hidden-tab", RtCustomerMaster.class),
@@ -4252,6 +4286,8 @@ class WireConformanceTest {
           "audit-history-search",
           "bulk-actions-unlabeled",
           "wizard-completion-error",
+          "wizard-completed",
+          "listing-own-actions",
           "wizard-rules",
           "wizard-rules-next",
           "wizard-rules-veto",
@@ -4474,6 +4510,8 @@ class WireConformanceTest {
             BulkBooks.class,
             UnlabeledBulkBooks.class,
             RefusedSignUpWizard.class,
+            CompletedSignUpWizard.class,
+            OwnActionBooks.class,
             InlineFormRules.class,
             PurchaseOrdersCrud.class,
             ParityConformanceFixtures.PageDecorationsPage.class,
@@ -4728,6 +4766,7 @@ class WireConformanceTest {
           "crud-grouped", SalesCrud.class,
           "listing-navigable", NavigableBooks.class,
           "listing-navigable-header", NavigableBooksWithHeader.class,
+          "listing-own-actions", OwnActionBooks.class,
           "crud-hidden-in", EmployeesCrud.class,
           "bulk-actions", BulkProductsCrud.class);
 
@@ -4749,6 +4788,7 @@ class WireConformanceTest {
           "wizard-rules-veto",
           "wizard-step-button",
           "wizard-toolbar-run",
+          "wizard-completed",
           "crud-generated-new",
           "crud-generated-edit",
           "crud-new",
