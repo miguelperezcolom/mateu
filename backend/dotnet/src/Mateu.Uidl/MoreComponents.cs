@@ -314,6 +314,8 @@ public sealed record Grid : ComponentBase
     public IReadOnlyList<object>? Rows { get; init; }
     public long? TotalElements { get; init; }
     public bool Tree { get; init; }
+    /// <summary>A tree whose branches start open.</summary>
+    public bool Expanded { get; init; }
     public int Size { get; init; }
     public bool WrapCellContent { get; init; }
     public bool Compact { get; init; }

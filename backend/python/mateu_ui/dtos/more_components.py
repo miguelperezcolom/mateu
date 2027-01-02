@@ -198,6 +198,7 @@ class GridMetadata(Wire):
     row_stripes: bool = False
     vaadin_grid_cell_background: str | None = None
     vaadin_grid_cell_padding: str | None = None
+    expanded: bool | None = None
 
 
 class VirtualListMetadata(Wire):

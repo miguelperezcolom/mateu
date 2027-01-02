@@ -318,7 +318,7 @@ components! {
         data_type: String, stereotype: String, width: String, align: String, sortable: bool, frozen: bool,
     }
     GridGroupColumn(label: String, columns: Vec<Component>) {}
-    Grid(content: Vec<Component>) { page: Value, row_stripes: bool, compact: bool, no_border: bool, wrap_cell_content: bool, }
+    Grid(content: Vec<Component>) { page: Value, tree: bool, expanded: bool, row_stripes: bool, compact: bool, no_border: bool, wrap_cell_content: bool, }
     VirtualList(items: Vec<Component>) { total_elements: i64, }
     Chat(sse_url: String) { upload_url: String, }
     /// A conversation. With an `input` it is a whole conversation panel: it takes the height left on the page, the

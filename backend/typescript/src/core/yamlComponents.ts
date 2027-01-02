@@ -287,7 +287,7 @@ export function mapSpecialYaml(n: Json, map: MapNode): ComponentDto | undefined 
     case "Grid":
       return client(
         meta(type, {
-          ...pick(["tree", "size", "wrapCellContent", "compact", "noBorder", "noRowBorder", "columnBorders", "rowStripes", "vaadinGridCellBackground", "vaadinGridCellPadding"]),
+          ...pick(["tree", "expanded", "size", "wrapCellContent", "compact", "noBorder", "noRowBorder", "columnBorders", "rowStripes", "vaadinGridCellBackground", "vaadinGridCellPadding"]),
           content: list(n["content"]).filter(isComponentNode).map(map),
           page: dataPage(n["page"], (x) => x),
         }),

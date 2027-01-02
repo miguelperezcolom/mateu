@@ -608,6 +608,7 @@ impl Drawing<'_> {
             "Grid" => {
                 let looks = [
                     "tree",
+                    "expanded",
                     "size",
                     "wrapCellContent",
                     "compact",

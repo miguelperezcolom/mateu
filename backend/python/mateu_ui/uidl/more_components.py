@@ -299,6 +299,8 @@ class Grid(Component):
     content: tuple[Component, ...] = ()
     page: Any = None
     tree: bool = False
+    #: A tree whose branches start open.
+    expanded: bool = False
     size: int = 0
     wrap_cell_content: bool = False
     compact: bool = False

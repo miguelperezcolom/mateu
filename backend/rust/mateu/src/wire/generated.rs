@@ -1206,6 +1206,7 @@ wire_object! { GridDto "Grid" {
     column_borders "columnBorders": bool,
     compact "compact": bool,
     content "content": Vec<ComponentDto>,
+    expanded "expanded": bool,
     no_border "noBorder": bool,
     no_row_border "noRowBorder": bool,
     page "page": Box<DataPageDto>,

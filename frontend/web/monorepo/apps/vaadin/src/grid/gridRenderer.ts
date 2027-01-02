@@ -10,6 +10,8 @@ import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColu
 import { columnBodyRenderer } from "@vaadin/grid/lit";
 import { columnRenderer, renderColumnOrGroup } from "./renderColumn.ts";
 import { treeKeys } from "./treeKeys.ts";
+import { keyTreeRows, openNewBranches, TREE_KEY, type ExpandableGrid } from "./treeExpansion.ts";
+import { ref } from "lit/directives/ref.js";
 import { gridThemeOf } from "./gridTheme.ts";
 import { isAppCompact } from "@infra/ui/density.ts";
 import type { GridItemModel } from "@vaadin/grid/src/vaadin-grid";
@@ -17,9 +19,11 @@ import type { GridColumn as VaadinGridColumn } from "@vaadin/grid/vaadin-grid-co
 
 type TreeRow = Record<string, unknown> & { children?: unknown[] }
 
-/** The key a tree's rows are told apart by: with it an answer that brings the rows again keeps the open ones open. */
-const treeRowIdPath = (rows: unknown): string | undefined =>
-    Array.isArray(rows) && rows.length > 0 && rows.every(row => row?.id !== undefined && row?.id !== null) ? 'id' : undefined
+/** Rows with an `id` each are told apart by it; the others by the key keyTreeRows gives them. */
+const treeRowIdPath = (rows: Record<string, unknown>[]): string | undefined => {
+    if (!rows.length) return undefined
+    return rows.every(row => row.id !== undefined && row.id !== null) ? 'id' : TREE_KEY
+}
 
 /** Opens or closes a row of a tree from the caret drawn by hand (a tree column whose text is an action). */
 const toggleTreeRow = (e: CustomEvent<{ value: boolean }>, item: unknown) => {
@@ -46,6 +50,7 @@ export const renderGrid = (
 
 
     if (metadata.tree) {
+        const treeRows = keyTreeRows(metadata.page?.content)
         const dataProvider = async (
             params: GridDataProviderParams<any>,
             callback: GridDataProviderCallback<any>
@@ -70,7 +75,10 @@ export const renderGrid = (
         return html`
         <vaadin-grid style="${component.style}" class="${component.cssClasses}"
                      theme="${theme}"
-                     .itemIdPath="${treeRowIdPath(metadata.page?.content)}"
+                     .itemIdPath="${treeRowIdPath(treeRows)}"
+                     ${ref(grid => {
+                         if (grid && metadata.expanded) openNewBranches(grid as ExpandableGrid, treeRows)
+                     })}
                      .itemHasChildrenPath="${'children'}" .dataProvider="${dataProvider}"
                      .size="${metadata.page?.content?.length ?? 0}"
                      slot="${component.slot??nothing}"

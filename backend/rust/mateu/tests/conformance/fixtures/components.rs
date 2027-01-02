@@ -123,7 +123,9 @@ drawn!(MoreComponentsPage => VerticalLayout::new(parts![
     ])
     .id("grid")
     .page(json!({"content": [{"name": "Ada", "adults": 2, "children": 1}], "totalElements": 1}))
-    .row_stripes(true),
+    .row_stripes(true)
+    .tree(true)
+    .expanded(true),
     Chat::new("/chat/sse"),
     MessageList::new(vec![wire::MessageListItemDto::new().text("Hello").user_name("Ada")]).id("messages"),
     MessageInput::new("send").id("input"),

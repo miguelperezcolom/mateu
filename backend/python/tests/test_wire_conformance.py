@@ -717,6 +717,8 @@ class MoreComponentsPage(ComponentTreeSupplier):
                 ),
                 page=PageResult(content=[{"name": "Ada", "adults": 2, "children": 1}], total_elements=1),
                 row_stripes=True,
+                tree=True,
+                expanded=True,
             ),
             fl.Chat(sse_url="/chat/sse"),
             fl.MessageList(id="messages", items=(fl.MessageListItem(text="Hello", user_name="Ada"),)),

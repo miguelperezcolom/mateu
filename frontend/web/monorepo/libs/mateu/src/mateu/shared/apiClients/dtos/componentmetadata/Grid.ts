@@ -7,6 +7,8 @@ export default interface Grid extends ComponentMetadata {
     content: ClientSideComponent[]
     page: Page
     tree: boolean
+    /** A tree whose branches start open. */
+    expanded?: boolean
     // look flags (Lumo grid variants in the Vaadin renderer)
     wrapCellContent?: boolean
     compact?: boolean

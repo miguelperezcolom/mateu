@@ -1066,6 +1066,7 @@ export interface GridDto {
   columnBorders?: boolean;
   compact?: boolean;
   content?: Array<ComponentDto>;
+  expanded?: boolean;
   noBorder?: boolean;
   noRowBorder?: boolean;
   page?: DataPageDto;

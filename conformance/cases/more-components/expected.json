@@ -251,6 +251,7 @@
                 },
                 "type" : "ClientSide"
               } ],
+              "expanded" : true,
               "page" : {
                 "content" : [ {
                   "adults" : 2,
@@ -260,6 +261,7 @@
                 "totalElements" : 1
               },
               "rowStripes" : true,
+              "tree" : true,
               "type" : "Grid"
             },
             "type" : "ClientSide"

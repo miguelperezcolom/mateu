@@ -1881,7 +1881,7 @@ public class MoreComponentsPage : IComponentTreeSupplier
                     },
                 ],
                 Rows = [new Dictionary<string, object> { ["name"] = "Ada", ["adults"] = 2, ["children"] = 1 }],
-                RowStripes = true,
+                Tree = true, Expanded = true, RowStripes = true,
             },
             new Chat("/chat/sse"),
             new MessageList { Id = "messages", Items = [new MessageListItem("Hello", "Ada")] },

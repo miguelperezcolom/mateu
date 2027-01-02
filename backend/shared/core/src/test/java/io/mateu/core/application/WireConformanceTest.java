@@ -2237,6 +2237,8 @@ class WireConformanceTest {
                       1,
                       List.of(java.util.Map.of("name", "Ada", "adults", 2, "children", 1))))
               .rowStripes(true)
+              .tree(true)
+              .expanded(true)
               .build(),
           new io.mateu.uidl.data.Chat("/chat/sse", null, null, null),
           new io.mateu.uidl.data.MessageList(
