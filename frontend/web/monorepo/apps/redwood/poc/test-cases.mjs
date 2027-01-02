@@ -314,6 +314,12 @@ test('an action a control of the renderer runs quietly holds nothing', () => {
   assert.equal(busyPresentation({ action: busyActionOf({ contexts: {} }, 'picked'), pressed: false }).veil, 'hidden')
 })
 
+test('a file field is the capture field over /upload, its stored files kept whole', () => {
+  const value = [{ id: 'f1', name: 'a.pdf' }]
+  const [docs] = fieldsOf(formOf([field({ fieldId: 'docs', label: 'Docs', dataType: 'file' })], { docs: value }))
+  assert.deepEqual([docs.isCapture, docs.captureMode, JSON.parse(docs.value)], [true, 'files', value])
+})
+
 let failed = 0
 for (const [name, fn] of pending) {
   try { await fn(); console.log('ok - ' + name) } catch (e) { failed++; console.error("FAIL - " + name, e.stack) }

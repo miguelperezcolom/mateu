@@ -6595,6 +6595,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const n = raw != null && typeof raw === 'object' && !Array.isArray(raw) ? raw.value : raw
         value = n == null || n === '' || Number.isNaN(Number(n)) ? null : Number(n)
       }
+      // the page's `:value` is an attribute: a `file` field's list travels as JSON
+      else if (widget.captureMode === 'files') value = JSON.stringify(Array.isArray(raw) ? raw : [])
       // a label is a template like a section title (`Price per night (${state.currency})`)
       const label = typeof widget.label === 'string' && widget.label.includes('${')
         ? interpolate(widget.label, s, { data: data || {} }) : widget.label
@@ -18385,6 +18387,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const raw = f.dataType === 'array' ? state[f.fieldId] : plainValueOf(state[f.fieldId])
       const widget = fieldWidgetOf(f, ctx.data, { lookups: true, value: raw })
       const error = errors && errors[f.fieldId]
+      if (widget.captureMode === 'files') {
+        // the page's `:value` is an attribute: the list travels as JSON
+        out.push({ ...widget, value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!f.readOnly })
+        continue
+      }
       if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) {
         out.push({
           ...widget,
@@ -18636,6 +18643,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
     // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
     // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+    if (md.dataType === 'file') {
+      const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
+      // the page's `:value` is an attribute: the list travels as JSON
+      return { ...fieldWidgetOf(md, data, { value: raw }), fieldId, label: fieldLabelOf(md), required: !!md.required, isText: false,
+        value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!md.readOnly, placeholder: '', messagesCustom: [],
+        colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null }
+    }
     if (md.stereotype === 'plainText' || md.propertyCell) {
       const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
       const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
@@ -19001,6 +19015,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         converter: converterOf({ type: 'number', options: { style: 'currency', currency, minimumFractionDigits: 2 } }),
       }
     }
+    // a `file` field (List<File>): every file goes to /upload as multipart/form-data
+    if (f.dataType === 'file') return { isCapture: true, captureMode: 'files', accept: f.accept || '', upload: '' }
     // the accept list travels in the field's generic attributes ({key, value} pairs)
     if (CAPTURE_MODES[st]) {
       const declared = ((f.attributes || []).find && (f.attributes || []).find((a) => a && a.key === 'accept')) || {}
@@ -19090,6 +19106,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       || (md.stereotype === 'richText' && !md.readOnly)
       || ((md.stereotype === 'markdown' || md.stereotype === 'html') && !md.readOnly)
       || CAPTURE_MODES[md.stereotype]
+      || md.dataType === 'file'
       || (md.dataType === 'array' && md.allowCustomValue && md.stereotype === 'combobox')
       || (md.dataType === 'array' && ((md.options || []).length || hasOptionsSource(md))
         && (MULTI_SELECT_STEREOTYPES[md.stereotype] || CHECKBOX_SET_STEREOTYPES[md.stereotype])))
@@ -29800,6 +29817,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // CAPTURE fields of a form (file, image, signature, camera) for which JET/Redwood has no
   // component: there is no signature pad or camera in oj-*/oj-sp-*, and oj-file-picker only delivers
   // File. Mateu's value is a data URI that travels in the state — or, for a file field whose app
@@ -29938,12 +29956,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
       connectedCallback() { this.render() }
       disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
-      attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
+      attributeChangedCallback(name) {
+        // a value the page sets again replaces the list held here
+        if (name === 'value' && !this.busy && this.getAttribute('value') != null) this.list = null
+        if (this.isConnected && !this.busy) this.render()
+      }
       // a `multiple` file field holds a list: kept as a property (an attribute would flatten it)
       get value() { return this.list ? this.list.slice() : (this.getAttribute('value') || '') }
       set value(v) {
         if (Array.isArray(v)) {
-          this.list = fileValuesOf(v)
+          // a `file` field's entries are {id, name}; an upload field's are references
+          this.list = v.every((x) => x && typeof x === 'object') ? v.slice() : fileValuesOf(v)
           this.removeAttribute('value')
           if (this.isConnected && !this.busy) this.render()
           return
@@ -30083,6 +30106,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         input.click()
       }
 
+      /** A `file` field: its stored files, and the ones picked, sent to /upload one by one. */
+      renderFiles(readonly) {
+        if (!this.list) {
+          try { this.list = JSON.parse(this.getAttribute('value') || '[]') } catch (e) { this.list = [] }
+          if (!Array.isArray(this.list)) this.list = []
+        }
+        const files = this.list.filter((f) => f && typeof f === 'object' && 'id' in f)
+        const box = doc.createElement('div')
+        box.className = 'mateu-capture-box'
+        for (const file of files) {
+          const row = doc.createElement('div')
+          row.className = 'mateu-capture-file'
+          const span = doc.createElement('span')
+          span.className = 'oj-typography-body-md'
+          span.textContent = file.name
+          row.appendChild(span)
+          if (!readonly) {
+            const remove = button(t.remove, 'borderless', () => this.emit((this.list || []).filter((f) => f !== file)))
+            remove.setAttribute('aria-label', t.remove + ' ' + file.name)
+            row.appendChild(remove)
+          }
+          box.appendChild(row)
+        }
+        if (this.error) {
+          const error = doc.createElement('div')
+          error.className = 'mateu-box-status'
+          error.setAttribute('role', 'alert')
+          error.textContent = this.error
+          box.appendChild(error)
+        }
+        if (readonly && !files.length) box.appendChild(doc.createTextNode('—'))
+        this.appendChild(box)
+        if (readonly) return
+        const pick = button(t.upload, 'outlined', () => {
+          const input = doc.createElement('input')
+          input.type = 'file'
+          input.multiple = true
+          input.accept = this.getAttribute('accept') || ''
+          input.addEventListener('change', () => this.sendFiles(Array.from(input.files || [])))
+          input.click()
+        })
+        if (this.sending) { pick.setAttribute('disabled', ''); pick.setAttribute('aria-busy', 'true') }
+        this.appendChild(pick)
+      }
+
+      async sendFiles(picked) {
+        this.sending = true
+        this.error = ''
+        this.render()
+        for (const file of picked) {
+          const id = await uploadMultipart(file)
+          if (id === undefined) this.error = file.name + ': ' + chromeText('uploadFailed')
+          else this.emit([...(this.list || []), { id, name: file.name }])
+        }
+        this.sending = false
+        this.render()
+      }
+
       render() {
         const mode = this.getAttribute('mode') || 'file'
         const readonly = this.hasAttribute('readonly') && this.getAttribute('readonly') !== 'false'
@@ -30090,6 +30171,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         this.stopCamera()
         this.textContent = ''
         this.classList.add('mateu-capture-field')
+        if (mode === 'files') { this.renderFiles(readonly); return }
         const box = doc.createElement('div')
         box.className = 'mateu-capture-box'
         const actions = doc.createElement('div')
