@@ -55,8 +55,8 @@ fn words(name: &str, separators: &[char]) -> Vec<char> {
             let before = text[i - 1];
             let next_lower = text.get(i + 1).is_some_and(char::is_ascii_lowercase);
             let boundary = (before.is_ascii_uppercase() && c.is_ascii_uppercase() && next_lower)
-                || (!before.is_ascii_uppercase() && c.is_ascii_uppercase())
-                || (before.is_ascii_alphabetic() && !c.is_ascii_alphanumeric())
+                || (!before.is_ascii_uppercase() && !matches!(before, '\'' | '’') && c.is_ascii_uppercase())
+                || (before.is_ascii_alphabetic() && !c.is_ascii_alphanumeric() && !matches!(c, '\'' | '’'))
                 || number_starts_a_word(&text, i);
             if boundary && out.last() != Some(&' ') {
                 out.push(' ');
@@ -141,5 +141,57 @@ mod tests {
         assert_eq!(label_id("Go home.now"), "goHomeNow");
         assert_eq!(action_id("split_line"), "splitLine");
         assert_eq!(action_id("splitLine"), "splitLine");
+    }
+}
+
+/// `birthDate` → `birth_date`: how the code most likely names a field the screen calls `birthDate`.
+pub fn source_name(id: &str) -> String {
+    let mut out = String::new();
+    for c in id.chars() {
+        if c.is_uppercase() {
+            out.push('_');
+        }
+        out.extend(c.to_lowercase());
+    }
+    out
+}
+
+/// Whether the expression says `state.<name>` (or `state['<name>']`).
+pub fn names_in_state(expression: &str, name: &str) -> bool {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    expression.match_indices("state").any(|(at, _)| {
+        let rest = &expression[at + "state".len()..];
+        let dotted = rest.strip_prefix("?.").or_else(|| rest.strip_prefix('.'));
+        let quoted = rest.strip_prefix("['").or_else(|| rest.strip_prefix("[\""));
+        !expression[..at].chars().next_back().is_some_and(word)
+            && dotted.or(quoted).and_then(|r| r.strip_prefix(name)).is_some_and(|after| !after.chars().next().is_some_and(word))
+    })
+}
+
+/// The fields an expression of the type names as the code does, not as the screen does: (written, shown, expression).
+pub fn misnamed(page: &crate::meta::TypeMeta) -> Vec<(String, &'static str, &str)> {
+    let fields = page.fields.iter().flat_map(|f| [f.hidden.as_deref(), f.disabled.as_deref()]);
+    let rules = page.rule.iter().flat_map(|r| [r.expression.as_deref(), Some(r.filter.as_str())]);
+    let validations = page.validation.iter().map(|v| Some(v.condition.as_str()));
+    let triggers = page.trigger.iter().map(|t| t.condition.as_deref());
+    let expressions: Vec<&str> = fields.chain(rules).chain(validations).chain(triggers).flatten().collect();
+    let renamed = page.fields.iter().map(|f| (source_name(f.id), f.id)).filter(|(written, shown)| written != shown);
+    renamed
+        .filter_map(|(written, shown)| {
+            let expression = expressions.iter().find(|e| names_in_state(e, &written))?;
+            Some((written, shown, *expression))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod apostrophes {
+    use super::*;
+
+    #[test]
+    fn an_apostrophe_does_not_split_a_word() {
+        assert_eq!(humanize_constant("Vehicle's driver"), "Vehicle's driver");
+        assert_eq!(humanize_constant("DRIVER’S"), "Driver’s");
+        assert_eq!(humanize("vehicle's"), "Vehicle's");
     }
 }

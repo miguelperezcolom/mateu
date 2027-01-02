@@ -218,6 +218,10 @@ impl Served<'_> {
         let filters = own_filters.map_or_else(|| self.row_filters(&drawing, row), |f| self.own_filters(&drawing, f));
         let opens = abilities.view || abilities.edit;
         let (bulk, bulk_actions) = self.bulk(&drawing, if records { BULK } else { "" });
+        // The list's own `#[toolbar]` methods are its page's buttons, as Java's (a bulk one wears its toolbar only as a
+        // look).
+        let own = drawing.page_buttons(list, true).into_iter().filter(|(a, _)| a.list_toolbar_button.is_none());
+        let (own_actions, own_buttons): (Vec<_>, Vec<_>) = own.map(|(a, b)| (a.id, b)).unzip();
         let history = facets.audited.map(|a| json!({"type": "Button", "label": drawing.t(&a.history_label()), "actionId": HISTORY}));
         let exports = self.export_buttons(list);
         let mut toolbar: Vec<_> = bulk.iter().chain(&exports).cloned().collect();
@@ -274,12 +278,13 @@ impl Served<'_> {
             }
             None if records => {
                 let shown = (title_on_page && !self.hides(&title)).then_some(&title);
-                let props = json!({"title": shown, "subtitle": subtitle, "banners": banners});
+                let buttons = (!own_buttons.is_empty()).then_some(own_buttons);
+                let props = json!({"title": shown, "subtitle": subtitle, "banners": banners, "toolbar": buttons});
                 let page = Node::new("Page", props).children(vec![grid]);
                 if compact.is_some() { page.done() } else { page.style(FULL_WIDTH).done() }
             }
             None => {
-                let buttons: Vec<_> = bulk.into_iter().chain(exports).chain(history.clone()).collect();
+                let buttons: Vec<_> = bulk.into_iter().chain(exports).chain(history.clone()).chain(own_buttons).collect();
                 let shown = (!self.hides(&title)).then_some(&title);
                 let props = json!({
                     "title": shown, "pageTitle": drawing.t(&humanize(meta.name)), "pageType": page_type, "toolbar": buttons,
@@ -301,7 +306,7 @@ impl Served<'_> {
         triggers.extend(drawing.triggers(meta));
         obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": meta.name, "route": self.shown_at(records), "children": [page], "initialData": {},
-            "actions": self.list_actions(&drawing, list, abilities, bulk_actions), "triggers": triggers, "pageWidth": meta.page_width,
+            "actions": with_own(self.list_actions(&drawing, list, abilities, bulk_actions), own_actions), "triggers": triggers, "pageWidth": meta.page_width,
             "pageType": meta.page_template.as_deref().unwrap_or(page_type), "style": records.then_some(FULL_WIDTH),
         }))
         .into()
@@ -372,4 +377,13 @@ fn layouts(look: &ListLook, otherwise: &str) -> (String, Option<Vec<String>>) {
     let declared = look.grid_layout.clone().filter(|l| !l.trim().is_empty());
     let offered = offered_layouts(declared.as_deref().unwrap_or(otherwise), &look.grid_layouts);
     (declared.or_else(|| offered.as_ref()?.first().cloned()).unwrap_or_else(|| otherwise.into()), offered)
+}
+
+fn with_own(mut actions: Vec<Value>, own: Vec<&str>) -> Vec<Value> {
+    for id in own {
+        if !actions.iter().any(|a| a["id"] == id) {
+            actions.push(json!({"id": id, "validationRequired": false}));
+        }
+    }
+    actions
 }

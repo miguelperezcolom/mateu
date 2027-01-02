@@ -335,6 +335,13 @@ impl MateuBuilder {
                 ));
             });
         }
+        // A field's name changes on the wire (`birth_date` is `birthDate`), and an expression that names it as the
+        // code does silently never holds: said once, at the start, with the name it should have.
+        for page in registry.types() {
+            for (written, shown, expression) in naming::misnamed(page) {
+                log(&format!("{}: an expression names state.{written}, which the screen does not have; write state.{shown}: {expression}", page.name));
+            }
+        }
         let set = |name: &str| env(name).filter(|v| !v.trim().is_empty());
         let expo =
             self.expo_push.unwrap_or_else(|| set("MATEU_PUSH_EXPO_ENABLED").is_some_and(|v| matches!(v.trim().to_lowercase().as_str(), "true" | "1" | "yes")));
