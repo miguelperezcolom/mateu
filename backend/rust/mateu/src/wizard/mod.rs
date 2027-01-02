@@ -213,8 +213,13 @@ async fn complete(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made,
     if !matches!(outcome, Effect::None) && !is_completed(&outcome) {
         return Ok(after(exchange, drawing, &made, outcome, step));
     }
-    let result = at(exchange, drawing, &made, steps.total);
-    Ok(result.and(exchange.answer(drawing, &*made.page, outcome.without_refresh().1)))
+    let mut result = at(exchange, drawing, &made, steps.total);
+    let said = outcome.without_refresh().1;
+    // Something is said with it: the page did not change its name (Java's wire).
+    if !matches!(said, Effect::None) {
+        result.commands.clear();
+    }
+    Ok(result.and(exchange.answer(drawing, &*made.page, said)))
 }
 
 /// Whether what the completion answered says that it is done.
