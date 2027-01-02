@@ -496,7 +496,8 @@ const CORE: Record<string, Draw> = {
   Image: image,
   // `${state.x}` outside code takes the page's values (markdownFill.ts); a reading measure
   Markdown: ({ component, m, ctx }) => <div style={markdownStyle(styleOf(component))}><Markdown source={filledMarkdown(String(m['markdown'] ?? m['text'] ?? ''), ctx as never) ?? ''} /></div>,
-  Code: ({ component, m }) => <CodeView metadata={m} style={styleOf(component)} />,
+  Code: ({ component, m, state, data }) => <CodeView metadata={m} style={styleOf(component)}
+    content={(note) => <ComponentRenderer component={note} state={state} data={data} />} />,
   BulletedList: ({ component, m }) => <ul className="mateu-bullets" style={styleOf(component)}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
   // no type, only children: a root the core composed (a component-tree archetype's page)
   '': ({ component, kids }) => <Stack direction="vertical" gap="normal" style={styleOf(component)}>{kids()}</Stack>,
