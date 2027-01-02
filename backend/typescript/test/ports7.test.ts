@@ -5,7 +5,7 @@ import { MateuRegistry } from "../src/core/registry.js";
 import { humanize, humanizeConstant } from "../src/core/naming.js";
 import { Mapper } from "../src/core/mapper/mapper.js";
 import {
-  Card, enumOf, Listing, ListingData, listOf, Message, step, title, toolbar, trigger, UICommand, action, ui, Wizard, wizardCompletionAction,
+  Card, enumOf, Listing, ListingData, listOf, Message, step, toolbar, trigger, UICommand, action, ui, Wizard, wizardCompletionAction,
 } from "../src/index.js";
 
 const Vehicle = { SEDAN: "Sedan (3)", VAN: "Van (8)" };

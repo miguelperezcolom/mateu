@@ -77,7 +77,7 @@ const readEscape = (src: string, i: number): [string, number] => {
             }
             return [String.fromCharCode(parseInt(src.substr(i + 1, 4), 16)), i + 5]
         case '\r': return ['', src[i + 1] === '\n' ? i + 2 : i + 1]
-        case '\n': case ' ': case ' ': return ['', i + 1]
+        case '\n': case '\u2028': case '\u2029': return ['', i + 1]
         default: return [c, i + 1]
     }
 }

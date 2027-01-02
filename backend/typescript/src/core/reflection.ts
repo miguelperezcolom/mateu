@@ -72,8 +72,8 @@ export function enumName(e: EnumLike, value: unknown): string | undefined {
  *  spelling of the member (`{DEP: "dep"}`): it says more than the name, as words. */
 export function isEnumText(name: string, value: string | number): value is string {
   if (typeof value !== "string" || value === name) return false;
-  if (/[^\p{L}\p{N}_.\-]/u.test(value)) return true;
-  const plain = (s: string) => s.replace(/[_.\-]/g, "").toLowerCase();
+  if (/[^\p{L}\p{N}_.-]/u.test(value)) return true;
+  const plain = (s: string) => s.replace(/[_.-]/g, "").toLowerCase();
   return plain(value) !== plain(name) && /^\p{Lu}.*\p{Ll}/u.test(value);
 }
 
