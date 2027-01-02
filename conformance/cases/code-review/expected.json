@@ -1,0 +1,82 @@
+{
+  "commands" : [ {
+    "data" : "Code review",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "note"
+      }, {
+        "id" : "add"
+      } ],
+      "children" : [ {
+        "metadata" : {
+          "before" : "rooms: 120\nbar: true\n",
+          "code" : "rooms: 125\nbar: true\nspa: true\n",
+          "lineActionId" : "note",
+          "notes" : [ {
+            "content" : {
+              "metadata" : {
+                "comments" : [ {
+                  "author" : "Ana",
+                  "text" : "Since when?"
+                } ],
+                "type" : "CommentThread"
+              },
+              "type" : "ClientSide"
+            },
+            "endLine" : 3,
+            "line" : 2,
+            "side" : "after"
+          }, {
+            "content" : {
+              "children" : [ {
+                "metadata" : {
+                  "colspan" : 1,
+                  "dataType" : "string",
+                  "fieldId" : "comment",
+                  "label" : "Comment",
+                  "stereotype" : "textarea",
+                  "type" : "FormField"
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "actionId" : "add",
+                  "color" : "normal",
+                  "label" : "Add",
+                  "type" : "Button"
+                },
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "VerticalLayout"
+              },
+              "type" : "ClientSide"
+            },
+            "line" : 1,
+            "side" : "before"
+          }, {
+            "line" : 1
+          } ],
+          "sideBySide" : true,
+          "type" : "Code"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "comment" : "Why?"
+      },
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "comment" : "Why?"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

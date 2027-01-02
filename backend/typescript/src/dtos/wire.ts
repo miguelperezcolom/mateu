@@ -488,7 +488,16 @@ export interface CodeDto {
   language?: string;
   lineActionId?: string;
   lineNumbers?: boolean;
+  notes?: Array<CodeNoteDto>;
+  sideBySide?: boolean;
   wrapLines?: boolean;
+}
+
+export interface CodeNoteDto {
+  content?: ComponentDto;
+  endLine?: number;
+  line?: number;
+  side?: string;
 }
 
 export interface CommentDto {

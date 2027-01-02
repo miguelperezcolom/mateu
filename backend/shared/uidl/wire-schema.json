@@ -1391,11 +1391,37 @@
         "lineNumbers" : {
           "type" : "boolean"
         },
+        "notes" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CodeNoteDto"
+          }
+        },
+        "sideBySide" : {
+          "type" : "boolean"
+        },
         "wrapLines" : {
           "type" : "boolean"
         }
       },
       "required" : [ "type" ]
+    },
+    "CodeNoteDto" : {
+      "type" : "object",
+      "properties" : {
+        "content" : {
+          "$ref" : "#/$defs/ComponentDto"
+        },
+        "endLine" : {
+          "type" : "integer"
+        },
+        "line" : {
+          "type" : "integer"
+        },
+        "side" : {
+          "type" : "string"
+        }
+      }
     },
     "CommentDto" : {
       "type" : "object",
