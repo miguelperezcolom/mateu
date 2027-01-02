@@ -73,7 +73,7 @@ export const renderFormLayout = (container: LitElement, component: ClientSideCom
 
     return html`
                <vaadin-form-layout 
-                       .responsiveSteps="${metadata.responsiveSteps || nothing}"  
+                       .responsiveSteps="${metadata.responsiveSteps || stepsUpTo(metadata) || nothing}"
                        style="${style || nothing}" 
                        class="${component.cssClasses}"
                        max-columns="${metadata.maxColumns && metadata.maxColumns > 0?metadata.maxColumns:nothing}"
@@ -87,6 +87,18 @@ export const renderFormLayout = (container: LitElement, component: ClientSideCom
                    ${component.children?.map(child => renderFormComponent(metadata, container, child, baseUrl, state, data, appState, appData))}
                </vaadin-form-layout>
             `
+}
+
+/**
+ * The responsive steps of a form that declares its `maxColumns` and is not auto-responsive:
+ * vaadin-form-layout reads `max-columns` only when it is, and drew two columns whatever was said.
+ * One column per 20em of the component's own width beyond the first, like its default (2 at 40em
+ * there too). 100 on the wire = none declared.
+ */
+const stepsUpTo = (form: FormLayout): { minWidth: string | number, columns: number }[] | undefined => {
+    const max = form.maxColumns
+    if (form.autoResponsive || !max || max <= 0 || max >= 100) return undefined
+    return Array.from({ length: Math.min(max, 6) }, (_, i) => ({ minWidth: i ? `${(i + 1) * 20}em` : 0, columns: i + 1 }))
 }
 
 export const renderFormComponent = (form: FormLayout, container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData): TemplateResult => {
