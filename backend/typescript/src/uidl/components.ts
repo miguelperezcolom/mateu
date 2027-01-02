@@ -121,10 +121,22 @@ export interface StatusItem {
 }
 export const StatusList = fluent<ComponentProps & { items?: StatusItem[] }>("StatusList");
 
+/** Something about some lines of a `Code`, drawn under the last one of them: `content` is any component (a
+ * discussion, a form with its buttons), whose fields and actions are the page's. No `endLine` (or 0) is `line`
+ * itself; `side` says whose numbers they are in a difference. Without `content` the lines are only marked. */
+export interface CodeNote {
+  line: number;
+  endLine?: number;
+  side?: "before" | "after";
+  content?: Component;
+}
+
 /** A piece of code as it is written: monospaced, in colour, with a Copy button; a `${…}` in it is code. With
  *  `before` it shows what changed from that text to `code`; with `lineActionId` each line's number runs that action
- *  with `_line` (and, in a difference, `_side`). `firstLine` numbers the first line (0 reads as 1). Experimental. */
-export const Code = fluent<ComponentProps & { code?: string; language?: string; fileName?: string; before?: string; lineNumbers?: boolean; firstLine?: number; wrapLines?: boolean; lineActionId?: string }>("Code");
+ *  with `_line` and `_endLine`, the same line; with Shift, the range from the last line picked (and, in a
+ *  difference, `_side`). `firstLine` numbers the first line (0 reads as 1). `sideBySide` puts the two texts of a
+ *  difference in two columns when there is room; `notes` are drawn under their lines. Experimental. */
+export const Code = fluent<ComponentProps & { code?: string; language?: string; fileName?: string; before?: string; lineNumbers?: boolean; firstLine?: number; wrapLines?: boolean; lineActionId?: string; sideBySide?: boolean; notes?: CodeNote[] }>("Code");
 
 export interface KanbanCard {
   id?: string;

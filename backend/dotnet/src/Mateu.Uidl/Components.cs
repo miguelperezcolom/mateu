@@ -1379,8 +1379,8 @@ public sealed record Separator : ComponentBase;
 
 /// <summary>A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button; a
 /// <c>${…}</c> in it is code. With <see cref="Before"/> it shows what changed from that text to <see cref="CodeText"/>.
-/// With a <see cref="LineActionId"/> each line's number runs that action with <c>_line</c> (and, in a difference,
-/// <c>_side</c>). (Mirrors io.mateu.uidl.data.Code; the text is <c>code</c> in YAML.) Experimental.</summary>
+/// With a <see cref="LineActionId"/> each line's number runs that action with <c>_line</c> and <c>_endLine</c>, the
+/// same line; with Shift, the range from the last line picked (and, in a difference, <c>_side</c>). (Mirrors io.mateu.uidl.data.Code; the text is <c>code</c> in YAML.) Experimental.</summary>
 public sealed record Code : ComponentBase
 {
     // a C# member cannot share its record's name: the `code` key is CodeText
@@ -1395,6 +1395,23 @@ public sealed record Code : ComponentBase
     public int FirstLine { get; init; }
     public bool WrapLines { get; init; }
     public string? LineActionId { get; init; }
+    /// <summary>The two texts of a difference in two columns, when the component is wide enough for them.</summary>
+    public bool SideBySide { get; init; }
+    /// <summary>What is drawn under some lines.</summary>
+    public IReadOnlyList<CodeNote> Notes { get; init; } = [];
+}
+
+/// <summary>Something about some lines of a <see cref="Code"/>, drawn under the last one of them:
+/// <see cref="Content"/> is any component (a discussion, a form with its buttons), whose fields and actions are the
+/// page's; without it the lines are only marked. (Mirrors io.mateu.uidl.data.CodeNote.)</summary>
+public sealed record CodeNote
+{
+    public int Line { get; init; }
+    /// <summary>The last line, 0: <see cref="Line"/> itself.</summary>
+    public int EndLine { get; init; }
+    /// <summary>In a difference, whose numbers they are: "before" or "after".</summary>
+    public string? Side { get; init; }
+    public IComponent? Content { get; init; }
 }
 
 /// <summary>Formatted text written in Markdown.</summary>

@@ -55,6 +55,12 @@ impl Component {
         })
     }
 
+    /// Its id, for one made from a wire type.
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
     /// Its CSS style, for one made from a wire type: `Component::from(chart).style("height: 320px")`.
     pub fn style(mut self, style: impl Into<String>) -> Self {
         self.style = Some(style.into());
@@ -250,7 +256,7 @@ components! {
     }
     FormField(field_id: String) {
         label: String, data_type: String, stereotype: String, required: bool, read_only: bool, placeholder: String, description: String,
-        autofocus: bool, step: f64, slider_min: i64, slider_max: i64, options: Vec<wire::OptionDto>, colspan: i64, initial_value: Value,
+        autofocus: bool, step: f64, slider_min: i64, slider_max: i64, options: Vec<wire::OptionDto>, colspan: i64, initial_value: Value, options_columns: i64,
         options_source: Value,
     }
     /// With `bind`, the state path of a nested form that its fields edit; the drawer then brings Cancel and Apply.
@@ -329,9 +335,12 @@ components! {
     MessageInput(action_id: String) { placeholder: String, attachments: bool, busy: bool, stop_action_id: String, text: String, }
     /// A piece of code as it is written: monospaced, in colour, with a Copy button; a `${…}` in it is code. With
     /// `before` it shows what changed from that text to `code`; with a `line_action_id` each line's number runs that
-    /// action with `_line` (and, in a difference, `_side`). `first_line` numbers the first line (0 reads as 1).
+    /// action with `_line` and `_endLine`, the same line; with Shift, the range from the last line picked (and, in a
+    /// difference, `_side`). `first_line` numbers the first line (0 reads as 1). `side_by_side` puts the two texts of
+    /// a difference in two columns when there is room; `notes` are drawn under their lines.
     Code(code: String) {
         language: String, file_name: String, before: String, line_numbers: bool, first_line: i64, wrap_lines: bool, line_action_id: String,
+        side_by_side: bool, notes: Notes,
     }
     NotFound(title: String) { message: String, back_route: String, back_label: String, }
     CookieConsent(message: String) {
@@ -530,6 +539,54 @@ impl From<Vec<wire::MessageListItemDto>> for Messages {
     }
 }
 impl IntoProp for Messages {
+    fn prop(self) -> Prop {
+        Prop::Groups(self.0)
+    }
+}
+
+/// Something about some lines of a [`Code`], drawn under the last one of them: its `content` is any component (a
+/// discussion, a form with its buttons), whose fields and actions are the page's. Without it the lines are only
+/// marked.
+#[derive(Debug, Clone)]
+pub struct CodeNote(Vec<(String, Prop)>);
+
+impl CodeNote {
+    pub fn new(line: i64) -> Self {
+        Self(vec![("line".into(), line.prop())])
+    }
+    fn with(mut self, name: &str, prop: Option<Prop>) -> Self {
+        self.0.retain(|(n, _)| n != name);
+        self.0.extend(prop.map(|p| (name.into(), p)));
+        self
+    }
+    /// The last line it is about, when it is more than one.
+    pub fn end_line(self, end_line: i64) -> Self {
+        let line = self.0.first().and_then(|(_, p)| match p {
+            Prop::Json(value) => value.as_i64(),
+            _ => None,
+        });
+        self.with("endLine", (end_line > 0 && Some(end_line) != line).then(|| end_line.prop()))
+    }
+    /// In a difference, whose numbers they are: `before` or `after`.
+    pub fn side(self, side: impl Into<String>) -> Self {
+        let side = side.into();
+        self.with("side", (!side.is_empty()).then(|| side.prop()))
+    }
+    pub fn content(self, content: impl Into<Component>) -> Self {
+        self.with("content", Some(content.into().prop()))
+    }
+}
+
+/// The notes of a [`Code`].
+#[derive(Debug, Clone, Default)]
+pub struct Notes(Vec<Vec<(String, Prop)>>);
+
+impl From<Vec<CodeNote>> for Notes {
+    fn from(notes: Vec<CodeNote>) -> Self {
+        Self(notes.into_iter().map(|n| n.0).collect())
+    }
+}
+impl IntoProp for Notes {
     fn prop(self) -> Prop {
         Prop::Groups(self.0)
     }

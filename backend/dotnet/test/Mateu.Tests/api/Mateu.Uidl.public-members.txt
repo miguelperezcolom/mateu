@@ -570,13 +570,20 @@ Mateu.Uidl.CloseOverlay ctor(System.String = null)
 Mateu.Uidl.CloseOverlay property System.String Event { get;init; }
 Mateu.Uidl.Code ctor()
 Mateu.Uidl.Code property System.Boolean LineNumbers { get;init; }
+Mateu.Uidl.Code property System.Boolean SideBySide { get;init; }
 Mateu.Uidl.Code property System.Boolean WrapLines { get;init; }
+Mateu.Uidl.Code property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CodeNote> Notes { get;init; }
 Mateu.Uidl.Code property System.Int32 FirstLine { get;init; }
 Mateu.Uidl.Code property System.String Before { get;init; }
 Mateu.Uidl.Code property System.String CodeText { get;init; }
 Mateu.Uidl.Code property System.String FileName { get;init; }
 Mateu.Uidl.Code property System.String Language { get;init; }
 Mateu.Uidl.Code property System.String LineActionId { get;init; }
+Mateu.Uidl.CodeNote ctor()
+Mateu.Uidl.CodeNote property Mateu.Uidl.IComponent Content { get;init; }
+Mateu.Uidl.CodeNote property System.Int32 EndLine { get;init; }
+Mateu.Uidl.CodeNote property System.Int32 Line { get;init; }
+Mateu.Uidl.CodeNote property System.String Side { get;init; }
 Mateu.Uidl.CollectionDetail<TRow> abstract method Mateu.Uidl.IComponent Detail(TRow)
 Mateu.Uidl.CollectionDetail<TRow> abstract method System.Collections.Generic.IEnumerable<TRow> Rows(System.String)
 Mateu.Uidl.CollectionDetail<TRow> abstract method System.String IdOf(TRow)

@@ -261,6 +261,13 @@ internal static class ComponentMapper
             FirstLine = code.FirstLine > 1 ? code.FirstLine : null,
             WrapLines = code.WrapLines,
             LineActionId = code.LineActionId,
+            SideBySide = code.SideBySide,
+            Notes = code.Notes.Count == 0 ? null : code.Notes.Select(n => new CodeNoteDto(n.Line)
+            {
+                EndLine = n.EndLine > 0 && n.EndLine != n.Line ? n.EndLine : null,
+                Side = n.Side,
+                Content = n.Content is null ? null : Map(n.Content),
+            }).ToList(),
         }),
         Image img => Dto(img, new ImageMetadataDto(img.Src) { Alt = img.Alt }),
         Badge bd => Dto(bd, new BadgeMetadataDto(bd.Text)

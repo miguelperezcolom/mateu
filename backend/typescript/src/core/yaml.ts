@@ -1081,6 +1081,11 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
       const input = box ? { metadata: { type: "MessageInput", ...messageInputMembers(box) } } : undefined;
       return client({ type: "MessageList", ...messageListMembers({ items, input, emptyText: n["emptyText"] }) } as never, envelope);
     }
+    case "Code": {
+      // its notes are not components, but what they hold is
+      const notes = ((n["notes"] as Json[] | undefined) ?? []).map((note) => ({ ...note, content: isComponentNode(note["content"]) ? mapYamlNode(mapper, note["content"] as never) : undefined }));
+      return client(meta("Code", codeMembers({ ...props, notes })), envelope);
+    }
     case "MessageInput":
       return client(md("MessageInput", messageInputMembers(props)), envelope);
     case "FormField":
@@ -1098,8 +1103,6 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
         }),
         envelope,
       );
-    case "Code":
-      return client(md("Code", codeMembers(props)), envelope);
     case "Text":
       return client(md("Text", { ...props, text: props["text"] === undefined || props["text"] === null ? props["text"] : String(props["text"]), container: props["container"] ?? "div" }), envelope);
     case "__Button":

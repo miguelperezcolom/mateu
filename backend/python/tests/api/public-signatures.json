@@ -10368,6 +10368,16 @@
      true
     ],
     [
+     "side_by_side",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "notes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
      "id",
      "POSITIONAL_OR_KEYWORD",
      true
@@ -10379,6 +10389,30 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "CodeNote": {
+   "class": [
+    [
+     "line",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "end_line",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "side",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "content",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

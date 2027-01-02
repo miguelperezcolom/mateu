@@ -221,6 +221,8 @@ A piece of code as it is written: monospaced, in colour, with a Copy button; a `
 - `firstLine: number`
 - `wrapLines: boolean`
 - `lineActionId: string`
+- `sideBySide: boolean`
+- `notes: CodeNote[]`
 
 ### CommentThread
 
@@ -1079,6 +1081,15 @@ An event of a Calendar: `date` (and `endDate`) as ISO dates (`2026-12-01`) or Da
 - `endTime: string`
 - `color: string`
 - `actionId: string`
+
+### CodeNote
+
+Something about some lines of a `Code`, drawn under the last one of them: `content` is any component (a discussion, a form with its buttons), whose fields and actions are the page's
+
+- `line: number`
+- `endLine: number`
+- `side: "before" | "after"`
+- `content: Component`
 
 ### FoldoutNavigation
 

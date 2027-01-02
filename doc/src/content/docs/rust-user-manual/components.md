@@ -158,6 +158,8 @@ A piece of code as it is written: monospaced, in colour, with a Copy button; a `
 - `first_line: i64`
 - `wrap_lines: bool`
 - `line_action_id: String`
+- `side_by_side: bool`
+- `notes: Notes`
 
 ### ConfirmDialog
 
@@ -344,6 +346,7 @@ One field of a fluent form: an id (the key of the component state it is bound to
 - `options: Vec<wire::OptionDto>`
 - `colspan: i64`
 - `initial_value: Value`
+- `options_columns: i64`
 - `options_source: Value`
 
 ### FormItem
@@ -1109,6 +1112,15 @@ What a button group holds: buttons, sections with a heading, separators
 
 - `section(label, items)`
 
+### CodeNote
+
+Something about some lines of a [`Code`], drawn under the last one of them: its `content` is any component (a discussion, a form with its buttons), whose fields and actions are the page's
+
+- `new(line)`
+- `end_line(end_line)`
+- `side(side)`
+- `content(content)`
+
 ### FoldoutPanel
 
 A panel of a `FoldoutLayout`
@@ -1139,6 +1151,10 @@ A message of a `MessageList`; its text is Markdown
 ### Messages
 
 The messages of a `MessageList`
+
+### Notes
+
+The notes of a [`Code`]
 
 ### PlanningBlock
 

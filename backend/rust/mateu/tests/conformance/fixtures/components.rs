@@ -236,6 +236,45 @@ impl CodePage {
     }
 }
 
+#[ui("/conformance/code-review", title = "Code review")]
+struct CodeReviewPage {
+    comment: String,
+}
+
+impl Default for CodeReviewPage {
+    fn default() -> Self {
+        Self { comment: "Why?".into() }
+    }
+}
+
+impl Page for CodeReviewPage {
+    fn component(&self) -> Option<Component> {
+        let comment = wire::CommentDto::new().author("Ana").text("Since when?");
+        let thread = Component::from(wire::CommentThreadDto::new().comments(vec![comment])).id("thread");
+        let draft = VerticalLayout::new(parts![
+            // (0: Java's builder says no column count nor slider bound)
+            FormField::new("comment").label("Comment").data_type("string").stereotype("textarea").options_columns(0).slider_max(0),
+            Button::new("Add", "add")
+        ])
+        .id("draft");
+        let notes = vec![
+            CodeNote::new(2).end_line(3).side("after").content(thread),
+            CodeNote::new(1).end_line(1).side("before").content(draft),
+            CodeNote::new(1),
+        ];
+        let code = Code::new("rooms: 125\nbar: true\nspa: true\n").id("change").before("rooms: 120\nbar: true\n");
+        Some(code.side_by_side(true).line_action_id("note").notes(notes).into())
+    }
+}
+
+#[actions]
+impl CodeReviewPage {
+    #[action]
+    fn note(&self) {}
+    #[action]
+    fn add(&self) {}
+}
+
 #[ui("/conformance/conversation", title = "Conversation")]
 struct ConversationPage {
     talk: Component,
@@ -373,6 +412,7 @@ cases! {
     "side-panel" => SidePanelPage,
     "planning-hours" => PlanningHoursPage,
     "conversation" => ConversationPage,
+    "code-review" => CodeReviewPage,
     "code" => CodePage,
     "kanban-column-limit" => LimitedBoard,
     "notice" => NoticePage,

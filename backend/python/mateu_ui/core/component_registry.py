@@ -375,7 +375,7 @@ def as_read_only(tree: Any, _depth: int = 0) -> Any:
         return tree
     if isinstance(tree, (list, tuple)):
         return type(tree)([as_read_only(v, _depth + 1) for v in tree])
-    if not isinstance(tree, fluent.Component) or not dataclasses.is_dataclass(tree):
+    if not isinstance(tree, (fluent.Component, fluent.CodeNote)) or not dataclasses.is_dataclass(tree):
         return tree
     changed = {
         f.name: as_read_only(v, _depth + 1)

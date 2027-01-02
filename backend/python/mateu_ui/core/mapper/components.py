@@ -135,6 +135,7 @@ from mateu_ui.dtos import (
     SeparatorMetadata,
     MarkdownMetadata,
     CodeMetadata,
+    CodeNoteRecord,
     ImageMetadata,
     BadgeMetadata,
     AvatarMetadata,
@@ -1107,6 +1108,14 @@ class ComponentMapperMixin(MixinBase):
                 code=c.code or "", language=c.language, file_name=c.file_name, before=c.before,
                 line_numbers=c.line_numbers, first_line=c.first_line if c.first_line > 1 else None,
                 wrap_lines=c.wrap_lines, line_action_id=c.line_action_id,
+                side_by_side=c.side_by_side,
+                notes=[
+                    CodeNoteRecord(
+                        line=n.line, end_line=n.end_line if n.end_line > 0 and n.end_line != n.line else None,
+                        side=n.side, content=self.map_component(n.content) if n.content is not None else None,
+                    )
+                    for n in c.notes
+                ] or None,
             ), c)
         if isinstance(c, fluent.Markdown):
             return self._fluent_client(MarkdownMetadata(markdown=c.markdown), c)

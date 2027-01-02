@@ -424,6 +424,13 @@ internal static class YamlComponentBuilder
                 Before = Str(map, "before"), LineNumbers = Bool(map, "lineNumbers"), WrapLines = Bool(map, "wrapLines"),
                 FirstLine = int.TryParse(Str(map, "firstLine"), out var first) ? first : 0,
                 LineActionId = Str(map, "lineActionId"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                SideBySide = Bool(map, "sideBySide"),
+                Notes = Maps(map, "notes").Select(n => new CodeNote
+                {
+                    Line = int.TryParse(Str(n, "line"), out var line) ? line : 0,
+                    EndLine = int.TryParse(Str(n, "endLine"), out var end) ? end : 0,
+                    Side = Str(n, "side"), Content = Slot(n, "content", partials, chain),
+                }).ToList(),
             },
             "MessageList" => new MessageList
             {

@@ -91,6 +91,7 @@ Mateu.Uidl.ChecklistItem
 Mateu.Uidl.Chip
 Mateu.Uidl.CloseOverlay
 Mateu.Uidl.Code
+Mateu.Uidl.CodeNote
 Mateu.Uidl.CollectionDetailPage
 Mateu.Uidl.CollectionDetail`1
 Mateu.Uidl.ColorScheme

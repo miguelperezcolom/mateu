@@ -55,6 +55,7 @@ import {
   treeSelect,
   Notice,
   FormField,
+  CommentThread,
   autoSave,
   bool,
   trigger,
@@ -1979,6 +1980,47 @@ class LimitedBoard {
   board = new Kanban({ id: "board", columns: [{ id: "doing", title: "Doing", limit: 1, cards: [] }, { id: "done", title: "Done", cards: [] }] });
 }
 
+// A change under review: side by side, with a discussion and a form under the lines they are of.
+@ui("/conformance/code-review")
+@title("Code review")
+class CodeReviewPage implements ComponentTreeSupplier {
+  comment = "Why?";
+
+  component() {
+    return new Code({
+      id: "change",
+      before: "rooms: 120\nbar: true\n",
+      code: "rooms: 125\nbar: true\nspa: true\n",
+      sideBySide: true,
+      lineActionId: "note",
+      notes: [
+        { line: 2, endLine: 3, side: "after", content: new CommentThread({ id: "thread", comments: [{ author: "Ana", text: "Since when?" }] }) },
+        {
+          line: 1,
+          endLine: 1,
+          side: "before",
+          content: new VerticalLayout({
+            id: "draft",
+            content: [
+              // (0: Java's builder says no column count nor slider bound)
+              new FormField({ fieldId: "comment", label: "Comment", dataType: "string", stereotype: "textarea", optionsColumns: 0, sliderMax: 0 } as never),
+              new Button({ label: "Add", actionId: "add" }),
+            ],
+          }),
+        },
+        { line: 1 },
+      ],
+    });
+  }
+
+  @action() note() {
+    return this;
+  }
+  @action() add() {
+    return this;
+  }
+}
+
 // A conversation: whose each message is, what it holds, and the box to write the next one.
 @ui("/conformance/conversation")
 @title("Conversation")
@@ -2070,6 +2112,7 @@ const cases: Record<string, Function> = {
   chart: ChartPage,
   "field-errors": FieldErrorsPage,
   conversation: ConversationPage,
+  "code-review": CodeReviewPage,
   code: CodePage,
   "app-context-default": ContextDefaultApp,
   "kanban-column-limit": LimitedBoard,

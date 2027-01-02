@@ -42,8 +42,18 @@ export type ComponentMetadataDto = Json;
 /** A metadata object of `type`, with that type's non-zero defaults under the given members. */
 /** A `Code`'s members: each optional one only when it says something; an empty `before` (a new file) does. */
 export function codeMembers(props: Record<string, unknown>): Record<string, unknown> {
-  const said = (k: string, v: unknown) => (k === "firstLine" ? Number(v) > 1 : k === "code" || (v !== null && v !== false));
-  return { code: "", ...Object.fromEntries(Object.entries(props).filter(([k, v]) => v !== undefined && said(k, v))) };
+  const said = (k: string, v: unknown) =>
+    k === "firstLine" ? Number(v) > 1 : k === "notes" ? Array.isArray(v) && v.length > 0 : k === "code" || (v !== null && v !== false);
+  const out: Json = { code: "", ...Object.fromEntries(Object.entries(props).filter(([k, v]) => v !== undefined && said(k, v))) };
+  // a note says its last line only when it is another one, and its side and content only when it has them
+  if (out["notes"]) {
+    out["notes"] = (out["notes"] as Json[]).map((n) => {
+      const line = Number(n["line"] ?? 0);
+      const end = Number(n["endLine"] ?? 0);
+      return stripUndefined({ line, endLine: end > 0 && end !== line ? end : undefined, side: n["side"] || undefined, content: n["content"] || undefined });
+    });
+  }
+  return out;
 }
 
 export function meta(type: string, props: Json = {}): ComponentMetadataDto {
