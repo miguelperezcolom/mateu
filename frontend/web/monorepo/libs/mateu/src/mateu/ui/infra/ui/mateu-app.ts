@@ -1686,7 +1686,7 @@ export class MateuApp extends ComponentElement {
         /* what does not fit is a swipe away: a chevron at the edge says there is more (tabsOverflow.ts) */
         .mateu-tabs[data-more-start]::before, .mateu-tabs[data-more-end]::after {
             flex: none; position: sticky; z-index: 1; width: 2.25rem; display: flex; align-items: center; pointer-events: none;
-            font-size: 1.5rem; line-height: 1; color: var(--lumo-secondary-text-color, #667);
+            font-size: var(--lumo-font-size-xl, 1.5rem); line-height: 1; color: var(--lumo-secondary-text-color, #667);
         }
         .mateu-tabs[data-more-start]::before { content: '‹'; inset-inline-start: 0; margin-inline-end: -2.35rem; justify-content: flex-start; padding-inline-start: .25rem; box-sizing: border-box; background: linear-gradient(to left, transparent, var(--lumo-base-color, #fff) 60%); }
         .mateu-tabs[data-more-end]::after { content: '›'; inset-inline-end: 0; margin-inline-start: -2.35rem; justify-content: flex-end; padding-inline-end: .25rem; box-sizing: border-box; background: linear-gradient(to right, transparent, var(--lumo-base-color, #fff) 60%); }

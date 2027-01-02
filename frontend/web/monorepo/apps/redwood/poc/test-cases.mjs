@@ -15,7 +15,7 @@ import { chromeText } from './i18n.mjs'
 import { redirectOfLoad } from './transport.mjs'
 import { fillMessageBox, setMessageBoxActionSink, uploadMultipart, installConversations, followToEnd } from './conversation.mjs'
 import { defineCodeView, highlightedCode } from './codeView.mjs'
-import { treeToggleFor, boxesToPress } from './tableKeys.mjs'
+import { treeToggleFor, boxesToPress, installTableKeys } from './tableKeys.mjs'
 import { makeDom, FakeEvent, waitFor } from './test-harness-dom.mjs'
 import { settleSplitFold } from './splitFold.mjs'
 import { runQuietly, busyActionOf, busyPresentation } from './busy.mjs'
@@ -520,6 +520,38 @@ test('a conversation stays at its end until the person goes up, and offers the w
   } finally {
     ;[globalThis.MutationObserver, globalThis.window] = originals
   }
+})
+
+test('a tree listing and its checkboxes, as the page hears them: Right opens, a focused control keeps its key, Shift checks the range', async () => {
+  const heard = {}, clicks = []
+  const doc = { documentElement: { dir: 'ltr' }, addEventListener: (type, f) => { (heard[type] ??= []).push(f) } }
+  installTableKeys(doc)
+  installTableKeys(doc)
+  assert.equal(heard.keydown.length, 1, 'installed once')
+  const table = { currentRow: { rowIndex: 1 }, closest: (q) => (q === 'oj-table' ? table : null) }
+  const rows = [0, 1, 2, 3].map((i) => {
+    const box = { type: 'checkbox', checked: false, closest: (q) => (q === 'oj-table' ? table : q === 'tbody' ? {} : null), click() { clicks.push(i); this.checked = !this.checked } }
+    const toggle = { querySelector: () => null, click: () => clicks.push('open ' + i) }
+    return { box, querySelector: (q) => (q.startsWith('input') ? box : q.includes('right') ? { closest: () => toggle } : null) }
+  })
+  table.querySelectorAll = () => rows
+  const press = (over) => { const e = { key: 'ArrowRight', target: table, preventDefault() { this.defaultPrevented = true }, stopPropagation() {}, ...over }; heard.keydown[0](e); return !!e.defaultPrevented }
+  assert.equal(press({}), true)
+  assert.deepEqual(clicks, ['open 1'])
+  assert.equal(press({ key: 'ArrowLeft' }), false, 'nothing open to close')
+  assert.equal(press({ key: 'ArrowDown' }), false)
+  assert.equal(press({ shiftKey: true }), false)
+  assert.equal(press({ target: { closest: () => null } }), false, 'outside a table')
+  assert.equal(press({ target: { closest: (q) => (q === 'oj-table' ? table : q.startsWith('input') ? {} : null) } }), false, 'a field of the row has the focus')
+  clicks.length = 0
+  const pick = async (i, shiftKey) => { rows[i].box.checked = !rows[i].box.checked; heard.click[0]({ target: rows[i].box, shiftKey }); await new Promise((r) => setTimeout(r, 1)) }
+  await pick(0, false)
+  assert.deepEqual(clicks, [], 'a plain click is only its row')
+  await pick(3, true)
+  assert.deepEqual(clicks, [1, 2])
+  assert.deepEqual(rows.map((r) => r.box.checked), [true, true, true, true])
+  heard.click[0]({ target: { type: 'button' } })
+  assert.deepEqual(clicks, [1, 2])
 })
 
 let failed = 0

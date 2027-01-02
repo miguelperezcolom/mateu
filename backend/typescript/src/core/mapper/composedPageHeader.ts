@@ -30,6 +30,8 @@ function names(node: Node | undefined, depth = 0): boolean {
 
 const some = (value: unknown): boolean => (Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null);
 
+const OWN_TO_THE_PAGE = new Set(["pageTitle", "pageType", "pageWidth", "toc", "favicon", "fabs", "breadcrumbs", "noBreadcrumbs", "avatar", "header", "footer"]);
+
 export function composedPageHeader(page: Meta, tree: ComponentDto[], titled: boolean): Meta | undefined {
   const nodes = tree as unknown as Node[];
   const hero = opensWithHero(nodes[0]);
@@ -38,7 +40,7 @@ export function composedPageHeader(page: Meta, tree: ComponentDto[], titled: boo
   const namesItself = nodes.some((node) => names(node));
   const declared = [page.toolbar, page.buttons, subtitle, overline, page.timestamp, page.peerNav, page.switcher, page.badges, page.kpis, page.banners].some(some);
   if (!declared && !(titled && page.title && !namesItself)) return undefined;
-  const { pageTitle, pageType, pageWidth, toc, favicon, fabs, breadcrumbs, noBreadcrumbs, avatar, header, footer, ...carried } = page;
+  const carried = Object.fromEntries(Object.entries(page).filter(([key]) => !OWN_TO_THE_PAGE.has(key)));
   const title = namesItself ? undefined : page.title;
   return { ...carried, title, subtitle, overline, titleIsText: title ? page.titleIsText : undefined };
 }

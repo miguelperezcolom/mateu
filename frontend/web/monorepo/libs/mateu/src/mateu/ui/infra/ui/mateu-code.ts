@@ -340,8 +340,8 @@ export class MateuCode extends LitElement {
         .lines:not(.two) .note { position: sticky; inset-inline-start: 0; width: var(--mateu-code-width, 100%); }
         .m { flex: none; position: relative; width: 1rem; color: var(--mateu-code-text); user-select: none; }
         .m[data-m]::before { content: ''; position: absolute; left: .375rem; width: .375rem; inset-block: 0; box-sizing: border-box; border: 0 solid; border-left-width: 2px; }
-        .m[data-m=start]::before { top: .8em; border-top-width: 2px; border-top-left-radius: 3px; }
-        .m[data-m=end]::before { bottom: auto; height: .8em; border-bottom-width: 2px; border-bottom-left-radius: 3px; }
+        .m[data-m=start]::before { top: .8em; border-top-width: 2px; border-top-left-radius: .1875em; }
+        .m[data-m=end]::before { bottom: auto; height: .8em; border-bottom-width: 2px; border-bottom-left-radius: .1875em; }
         .m[data-m=one]::before { top: .55em; bottom: auto; width: .5em; height: .5em; border-width: .25em; border-radius: 50%; background: currentColor; }
         .n {
             flex: none; box-sizing: border-box; min-width: 3.25rem; padding: 0 .75rem 0 .5rem; text-align: right;
