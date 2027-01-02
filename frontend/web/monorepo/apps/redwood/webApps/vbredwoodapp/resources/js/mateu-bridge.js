@@ -20158,6 +20158,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       byHours: true,
       slotMinutes: Number(m.slotMinutes),
       rows,
+      // blocks at the same time go one under another: their row is that much taller
+      ganttStyle: { height: ganttHeightOf(rows.reduce((n, r) => n + lanesOf(r.tasks), 0)) },
       rowsProvider: dataProviderFactory ? dataProviderFactory(rows) : null,
       referenceObjects: [],
       start,
@@ -20172,6 +20174,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       toolsModel: '',
     }
   }
+
+  /** As tall as its rows (a fixed 34rem left a large empty area under a short plan). */
+  const ganttHeightOf = (lanes, laneHeight = 48) => Math.max(192, 104 + lanes * laneHeight) + 'px'
+
+  /** How many blocks of a row run at the same time, at most (at least the row itself). */
+  function lanesOf(tasks) {
+    const ends = []
+    for (const t of [...(tasks || [])].sort((a, b) => (a.start < b.start ? -1 : 1))) {
+      const free = ends.findIndex((end) => end <= t.start)
+      if (free < 0) ends.push(t.end)
+      else ends[free] = t.end
+    }
+    return Math.max(1, ends.length)
+  }
+
+  /** The width of the column of row names where the screen is narrow: left to itself oj-gantt keeps
+   *  some 60px there, and «Van 1» and «Van 2» both read «Va…». */
+  const rowAxisWidthOf = (rows) => (globalThis.matchMedia?.('(max-width: 599px)').matches
+    ? Math.min(200, Math.max(88, 34 + 9 * Math.max(0, ...rows.map((r) => String(r.label || '').length)))) + 'px'
+    : null)
 
   function planningAtomOf(m, id) {
     if (Number(m.slotMinutes) > 0) return hourlyPlanningAtomOf(m, id)
@@ -20231,8 +20253,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // weekends shaded under the blocks while the axis shows days; today over them
       referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
         { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
-      // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
-      ganttStyle: { height: Math.max(192, 104 + rows.length * (dense ? 25 : 48)) + 'px' },
+      ganttStyle: { height: ganttHeightOf(rows.length, dense ? 25 : 48) },
+      rowAxisWidth: rowAxisWidthOf(rows),
       taskHeight: dense ? 17 : undefined,
       planningId: id || 'planning',
       attributeColumns: columns,
