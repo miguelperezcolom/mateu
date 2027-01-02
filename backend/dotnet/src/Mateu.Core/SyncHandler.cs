@@ -162,6 +162,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = StoreInbox(WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl)), Principal?.Invoke());
+        // an action id written as the method's own name travels in camelCase (ActionNames)
+        ActionNames.In(increment, registry.Resolve(rq.ServerSideType, rq.Route), name => registry.TypeByName(name));
         return AimedAtTheInitiator(EmbeddedWindowCommands.Strip(pending.Value
             ? ResolveMicroFrontendsAsync(increment, CancellationToken.None).GetAwaiter().GetResult()
             : increment, rq), rq.InitiatorComponentId);

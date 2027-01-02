@@ -16,7 +16,7 @@ public sealed class ScanValuesAsTextTests
     {
         ["walks a definition, a component or an application's own catalogue, not a record"] =
         [
-            "ActionEnablement.cs:FindButton", "ActionGuard.cs:Walk", "Catalogues.cs:DerivedFrom", "Catalogues.cs:WalkTree",
+            "ActionEnablement.cs:FindButton", "ActionGuard.cs:Walk", "ActionNames.cs:Walk", "Catalogues.cs:DerivedFrom", "Catalogues.cs:WalkTree",
             "LayoutDeltaApplier.cs:RewriteMembers", "MicroFrontendTree.cs:Collect", "MicroFrontendTree.cs:Rewrite",
             "SyncHandler.Breadcrumbs.cs:InMetadata", "SyncHandler.Contract.cs:WalkMetadata", "SyncHandler.RestSources.cs:",
             "SyncHandler.cs:DefinitionWindowTitle", "YamlDeclaredActions.cs:CollectSources", "YamlDeclaredActions.cs:Collect",

@@ -1320,6 +1320,8 @@ following its model.
 
 ## Things that are not obvious
 
+- **A component's action id** (`line_action_id`, a fluent `Button`'s `action_id`) is the method's name in
+  camelCase (`pickLine`); the method's own name (`pick_line`) is accepted too.
 - **A click on a row of a fluent `Grid`** (`GridColumn(action_id="open")`): the action's `parameters`
   are the whole row (`parameters["name"]`), not `_item` as in a `StatusList`.
 - **The app shell (menu bar) follows the route.** A `@ui` page is drawn inside the shell when its
