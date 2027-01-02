@@ -27,7 +27,6 @@ export function renderDateRangeField(host: MateuField, _fieldId: string, value: 
                 }}"
                 value="${drValue}"
                 .helperText="${host.helperText()}"
-                ?autofocus="${host.field.wantsFocus}"
                 ?required="${host.field.required || nothing}"
                 data-colspan="${host.field.colspan}"
         ></vcf-date-range-picker>`
@@ -43,7 +42,6 @@ export function renderDateField(host: MateuField, _fieldId: string, value: Field
                     @value-changed="${host.valueChanged}"
                     value="${value}"
                     .helperText="${host.helperText()}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     data-colspan="${host.field.colspan}"
         ></vaadin-date-picker>`
@@ -58,7 +56,6 @@ export function renderDateTimeField(host: MateuField, _fieldId: string, value: F
                     @value-changed="${host.valueChanged}"
                     value="${value}"
                     .helperText="${host.helperText()}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     data-colspan="${host.field.colspan}"
         ></vaadin-date-time-picker>`
@@ -73,7 +70,6 @@ export function renderTimeField(host: MateuField, _fieldId: string, value: Field
                     @value-changed="${host.valueChanged}"
                     value="${value}"
                     .helperText="${host.helperText()}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     data-colspan="${host.field.colspan}"
         ></vaadin-time-picker>`

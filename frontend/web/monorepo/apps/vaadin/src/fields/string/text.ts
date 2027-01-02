@@ -17,7 +17,6 @@ export function renderRichTextField(host: MateuField, value: FieldValue, label: 
                 .value="${value}"
                 .label="${label}"
                 @value-changed="${host.valueChanged}"
-                ?autofocus="${host.field.wantsFocus}"
         ></mateu-rich-text-editor>
         </vaadin-custom-field>`
 }
@@ -34,7 +33,6 @@ export function renderTextareaField(host: MateuField, value: FieldValue, label: 
                 .value="${value}"
                 .helperText="${host.helperText()}"
                 @value-changed="${host.valueChanged}"
-                ?autofocus="${host.field.wantsFocus}"
                 required="${host.field.required || nothing}"
                 data-colspan="${host.field.colspan}"
                 rows="4"
@@ -53,7 +51,6 @@ export function renderEmailField(host: MateuField, value: FieldValue, label: Fie
                 @value-changed="${host.valueChanged}"
                 value="${value}"
                 .helperText="${host.helperText()}"
-                ?autofocus="${host.field.wantsFocus}"
                 required="${host.field.required || nothing}"
                 data-colspan="${host.field.colspan}"
         ></vaadin-email-field>
@@ -71,7 +68,6 @@ export function renderPasswordField(host: MateuField, value: FieldValue, label: 
                 @value-changed="${host.valueChanged}"
                 value="${value}"
                 .helperText="${host.helperText()}"
-                ?autofocus="${host.field.wantsFocus}"
                 required="${host.field.required || nothing}"
                 data-colspan="${host.field.colspan}"
         ></vaadin-password-field>
@@ -90,7 +86,6 @@ return html`
             @value-changed="${host.valueChanged}"
             value="${value}"
             .helperText="${host.helperText()}"
-            ?autofocus="${host.field.wantsFocus}"
             ?required="${host.field.required || nothing}"
             ?disabled="${host.field.disabled}"
             data-colspan="${host.field.colspan}"

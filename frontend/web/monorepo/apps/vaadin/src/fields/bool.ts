@@ -37,7 +37,6 @@ export function renderBoolField(host: MateuField, _fieldId: string, value: Field
                     @change="${host.checked}"
                     value="${value}"
                     ?checked=${value}
-                    ?autofocus="${host.field.wantsFocus}"
             ></vaadin-checkbox>
         `
 }

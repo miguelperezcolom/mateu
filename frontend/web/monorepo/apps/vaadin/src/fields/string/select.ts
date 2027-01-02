@@ -143,7 +143,6 @@ export function renderSelectField(host: MateuField, value: FieldValue, label: Fi
                 .helperText="${host.helperText()}"
                 @value-changed="${selectValueChanged(host, options)}"
                 .value="${asSelectValue(realValue)}"
-                ?autofocus="${host.field.wantsFocus}"
                 required="${host.field.required || nothing}"
                 data-colspan="${host.field.colspan}"
         ></vaadin-select>
