@@ -1422,8 +1422,8 @@ export class MateuApp extends ComponentElement {
             .mateu-left-header:has(mateu-header-values) .mateu-palette-button { margin-inline-start: auto; }
             .mateu-left-header mateu-header-values { order: 9; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; --mateu-header-value-wrap: nowrap; --mateu-header-value-shrink: 0; }
             .mateu-app-header .mateu-app-brand:has(img) .mateu-app-title { display: none; }
-            /* with no logo the title is all that says it: it stays, cut short if it is long */
-            .mateu-app-header .mateu-app-title { max-width: 38vw; }
+            /* with no logo the title is all that says it: it stays, cut short only where the line ends */
+            .mateu-app-header .mateu-app-title { min-width: 0; margin-inline-end: var(--lumo-space-s, .5rem) !important; }
             /* the title is gone: the tab strip starts the row, its first tab's TEXT at the gutter
                (a tab pads itself 1rem) */
             .mateu-app-header--tabs { padding-inline: 1rem; }

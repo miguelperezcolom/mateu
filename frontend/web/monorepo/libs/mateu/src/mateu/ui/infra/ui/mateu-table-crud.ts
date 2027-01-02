@@ -2261,9 +2261,9 @@ export class MateuTableCrud extends LitElement {
                         >
                             ${imageCols.length ? cardImage(item[imageCols[0].id], titleCol ? String(item[titleCol.id] ?? '') : '') : nothing}
                             ${titleCol ? html`<div class="crud-card-title">${rowCellText(item, titleCol) ?? ''}</div>` : nothing}
-                            <div style="display: flex; flex-direction: column; gap: var(--lumo-space-xs); padding: var(--lumo-space-s) 0;">
+                            <div class="crud-card-pairs" style="display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: var(--lumo-space-xs) var(--lumo-space-s); padding: var(--lumo-space-s) 0; font-size: var(--lumo-font-size-s);">
                                 ${dataCols.map(col => html`
-                                    <div style="display: flex; gap: var(--lumo-space-s); font-size: var(--lumo-font-size-s);">
+                                    <div style="display: contents;">
                                         <span style="color: var(--lumo-secondary-text-color); min-width: 80px;">${col.label}</span>
                                         <span>${formatListValue(col, item)}</span>
                                     </div>
