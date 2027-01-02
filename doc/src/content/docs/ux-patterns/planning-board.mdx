@@ -76,6 +76,8 @@ Callable<Component> plan = () -> PlanningBoard.builder()
 - The actions below are told local dates and times: `_start: "2027-01-04T08:40"`. Read them with `LocalDateTime.parse`.
 - A change that is not allowed is refused by answering a message and nothing else: the block stays where it was.
 - With `to` too, the board has several days side by side, each with its hours.
+- On Redwood a board by hours has no selection of a range and no buttons to move a block without dragging.
+  On the phone app a board can be dragged but not resized or range-selected.
 
 ## The action contracts
 
