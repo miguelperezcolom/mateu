@@ -3392,6 +3392,9 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell { border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-number { width: 1.5rem; line-height: var(--oj-text-field-height, 2.75rem); border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-th.mateu-num, .mateu-rows-in-place-cell.mateu-num { text-align: end; }
+/* a typed number ends where its header does (an input does not inherit the cell's alignment) */
+.mateu-rows-in-place-cell.mateu-num input, .mateu-cell-end input { text-align: end; }
+.mateu-rows-stacked .mateu-rows-in-place-cell.mateu-num input { text-align: start; }
 /* a value that is not edited reads on the editors' line */
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell:has(.mateu-rows-in-place-value) { vertical-align: middle; }
 .mateu-rows-stacked .mateu-rows-in-place-cell.mateu-num { text-align: start; }

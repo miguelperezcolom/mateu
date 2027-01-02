@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { HOST_ID, islandContentOf, nestedListingAtomOf, setUiValue, toggleNestedSelection, withNestedSelection, nestedListingKeyOf, subresourceLayoutOf } from './reduceContexts.mjs'
 import { kanbanAtomOf, meterAtomOf, appendListingRows, withCheckedCards } from './reduceContexts.mjs'
+import { listingBaseOf } from './core/listing.mjs'
 import { markdownToHtml, sanitizeHtml } from './richtext.mjs'
 import { outboundActionOf } from './actionPlan.mjs'
 import { planningAtomOf, planningActionOf, kanbanMovePlanOf, kanbanKeyOf } from './reduceContexts.mjs'
@@ -325,6 +326,17 @@ test('an image whose source is empty is not drawn', () => {
   assert.equal(images(''), 0)
   assert.equal(images('${state.photo}', { photo: '' }), 0)
   assert.equal(images('/a.png'), 1)
+})
+
+test('a number typed in a cell of a listing lines up with its header', () => {
+  const column = (id, dataType, editorType) => node({ type: 'GridColumn', id, label: id, dataType, editable: true, editorType })
+  const ctx = hostOf([node({ type: 'Crud', columns: [column('units', 'integer', 'integer'), column('note', 'string', 'text')] }, { id: 'crud' })],
+    {}, { crud: { page: { content: [{ id: 1, units: 5, note: 'a' }] } } })
+  const columns = listingBaseOf(ctx).columns
+  assert.equal(columns[0].template, 'cellEditNumber')
+  assert.match(columns[0].className, /mateu-cell-end/)
+  assert.equal(columns[0].headerClassName, 'oj-helper-text-align-end')
+  assert.doesNotMatch(columns[1].className || "", /mateu-cell-end/)
 })
 
 let failed = 0
