@@ -4,6 +4,10 @@ group: layout
 title: Split & master-detail
 covers: [component:SplitLayout, component:MasterDetailLayout]
 description: |
+  **A side panel with a name** — a list of conversations, of folders, of files — says it with `masterLabel`, and the
+  width it starts with with `masterWidth`. Where there is room for both, both are shown; on a narrow screen the panel
+  folds behind a button with that name. Try it by narrowing the window.
+
   All five languages build the SplitLayout through its component API because none has a dedicated annotation.
 examples:
   - title: In Java — with components
@@ -13,6 +17,9 @@ examples:
   - title: "In Java"
     tab: "Java · layouts"
     java: io.mateu.explorer.examples.components.split.FluentSplit
+  - title: A side panel with a name, which folds on a phone
+    tab: A side panel that folds
+    java: io.mateu.explorer.examples.components.split.NamedSidePanel
 code:
   - {label: "C#", path: src/main/ports/components/split-and-master-detail/GallerySplit.cs}
   - {label: "TypeScript", path: src/main/ports/components/split-and-master-detail/gallery-split.ts}
