@@ -51,16 +51,18 @@ and closing what was missing or wrong on the way.
 
 ### Fixed
 
+- **Two people editing the same record in a `Crud`** (TypeScript, Rust): with a version on the record, a save over a newer one opens
+  the reload/overwrite dialog, as it already did in Java, C# and Python.
 - **Two people editing the same record**, in the five languages: a `@Version` in the editor of an `Editable` listing was not looked at, and
   the second save replaced the first. It opens the conflict dialog now, as in an `AutoCrud`. The save is your own, so it
   has to move the version forward; Mateu says so in the log when it stays as it was.
 - (Java) `getComponentState` and the like answer the state of the request your code was handed, also when Mateu prepared
   it in two steps.
-- (Java) **A listing class with capabilities** (`Navigable`, `Editable`…) draws and runs its `@Toolbar`, `@Action` and `@KPI`;
+- **A listing class with capabilities** (`Navigable`, `Editable`…) draws and runs its `@Toolbar`, `@Action` and `@KPI`;
   `UICommand.runAction("search")` refreshes its rows; `@SplitCrud` is inherited.
-- (Java) **The page of a record** draws a `ComponentTreeSupplier` and the buttons of a `ToolbarSupplier`, and keeps its header
+- **The page of a record** draws a `ComponentTreeSupplier` and the buttons of a `ToolbarSupplier`, and keeps its header
   and its buttons after its own actions.
-- (Java) A completed wizard shows its result and does not run again.
+- A completed wizard shows its result and does not run again.
 - (Java) The list of shortcuts (`?`) names a listing's actions as their buttons do.
 - React renderers and Redwood: a record of a `@SplitCrud` has a way back to its list, and in Redwood so does any record
   opened from a listing's row. A `div` `Text` is drawn as sanitized HTML, as on Vaadin.
