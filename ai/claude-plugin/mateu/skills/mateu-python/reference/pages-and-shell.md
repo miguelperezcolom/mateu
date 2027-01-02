@@ -114,3 +114,25 @@ Components live in `mateu_ui.uidl.components` (snake_case keyword arguments): `T
 `FormField`, `MetricCard`, `Scoreboard`, `DashboardPanel`, `ResponsiveGrid`, `HeroSection`,
 `EmptyState`, `Skeleton`, `Gantt`, `Map`, `Drawer`, `Dialog`, `MicroFrontend`, `ComponentRef`…
 An `action_id` on a component reaches the view method with that camelCased name.
+
+## Wizard hooks, refusals and drafts
+
+- `step_applies(n)`: a step that does not apply is passed over, both ways.
+- `before_step_navigate(current, target)` runs before every move. `None` lets it happen. To refuse, answer
+  `Message.error("No seats left")`: the screen stays as the user has it. Answer `self` to draw the wizard again with
+  what you changed in it.
+- A `Draftable` wizard (`save_draft()`, `close_draft()`, `resume_step()`) adds **Save** and **Save and close** to every
+  step and opens again where the user left it. A draft is not validated.
+- `@toolbar` / `@button` methods of the wizard and a `Button` field of a step run on the step as it is. The rules on a step's fields (hidden, disabled, required) apply as in any form, and a required field that is hidden does not stop the step.
+- A refusal, here or in any action, is a `Message` with the error variant, not an exception.
+
+## Routes with parameters, and who is asking
+
+`@ui("/orders/:orderId")` fills the field called `order_id` from the address. A query (`?page=2`) is not part of the route.
+
+Inside a view, `current_request()` (from `mateu_ui.core`) is the request in flight: `principal` is the identity your
+framework authenticated, or `None`.
+
+Names travel in camelCase, so an expression says `state.birthDate`, not `state.birth_date`; one that names a field as
+the source does is logged once, with the name it should have. `options(field)` is asked with the wire name and, if that
+answers nothing, with the source name.

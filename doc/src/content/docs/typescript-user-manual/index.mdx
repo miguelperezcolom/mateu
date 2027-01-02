@@ -202,6 +202,24 @@ the view itself names); any other action id answers 403.
 - `new Kanban({ columns: [{ id: "doing", limit: 5 }] })`: `limit` says how many cards the column should hold.
 - `new Code({ code, before, lineActionId })` shows code, or the difference between two versions, with an action on a line.
 
+## Wizards: hooks, refusals and drafts
+
+- `stepApplies(step)`: a step that does not apply is passed over, both ways.
+- `beforeStepNavigate(from, to)` runs before every move. Nothing lets it happen. To refuse, answer
+  `Message.error("No seats left")`: the screen stays as the user has it. Answer `this` to draw the wizard again with
+  what you changed in it.
+- A `Draftable` wizard (`saveDraft()`, `closeDraft()`, `resumeStep()`) adds **Save** and **Save and close** to every
+  step and opens again where the user left it. A draft is not validated.
+- `@toolbar` / `@button` methods of the wizard and a `Button` field of a step run on the step as it is. The rules on a step's fields (hidden, disabled, required) apply as in any form, and a required field that is hidden does not stop the step.
+- A refusal, here or in any action, is a `Message` with the error variant, not an exception.
+
+## Routes with parameters, and who is asking
+
+`@ui("/orders/:orderId")` fills the field called `orderId` from the address. A query (`?page=2`) is not part of the route.
+
+Inside a view, `currentRequest().identity` is the identity your authentication established (the `identity` option), or
+`null`.
+
 ## CRUD and listings
 
 `class X extends Crud(Entity)` with `fetch`, `get`, `save`, `delete` gives the listing (search,
