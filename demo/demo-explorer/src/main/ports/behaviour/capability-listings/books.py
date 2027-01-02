@@ -1,7 +1,7 @@
 # The Python twin (mateu-ui): the same capability model — Listing[Book] alone is a grid, and each
 # mixin adds one thing (search box, filter bar, clickable rows + detail, New, Delete).
 from mateu_ui.uidl import (
-    Creatable, Deletable, Filterable, Listing, Navigable, NumberRange, Searchable, split_crud, title, ui,
+    Creatable, Deletable, Filterable, Listing, Navigable, NumberRange, Searchable, title, ui,
 )
 
 
@@ -53,19 +53,3 @@ class Books(Listing[Book], Searchable, Filterable[BookFilters], Navigable[Book, 
 
     def delete_all_by_id(self, selected_ids, http=None):
         BOOKS[:] = [b for b in BOOKS if b.id not in selected_ids]
-
-
-@ui("split-books")
-@title("Books, split")
-@split_crud
-class SplitBooks(Books):
-    """The same books with the record beside the list."""
-
-
-@ui("endless-books")
-@title("Books, without a pager")
-class EndlessBooks(Books):
-    """The same books without a pager: the next rows arrive as the user nears the last one."""
-
-    def infinite_scrolling(self) -> bool:
-        return True

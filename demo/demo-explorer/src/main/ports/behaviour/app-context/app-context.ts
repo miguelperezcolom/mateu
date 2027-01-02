@@ -13,7 +13,7 @@ export class BookingsToday {
 @ui("/app-context")
 @app("App context demo")
 export class AppContextDemoApp {
-  @appContext("Year", FiscalYear, "FY2026")
+  @appContext("Year", FiscalYear)
   fiscalYear() { return FiscalYear.FY2025; }
 
   @appContext("Hotel")

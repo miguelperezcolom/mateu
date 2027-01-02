@@ -9,9 +9,7 @@ description: |
   `_blockId`, `_resourceId`, `_start` and `_end`; with `selectActionId` a click runs it with
   `_blockId`.
 
-  With `slotMinutes` it goes by hours: guides, vehicles or rooms against the clock of a day.
-
-  Try: drag a booking to another gallery in the interactive Java example, then click it; give a tour to a guide.
+  Try: drag a booking to another gallery in the interactive Java example, then click it.
 
   All five languages build the PlanningBoard through its component API because none has a dedicated annotation, and TypeScript defines it with `fluent`.
 examples:
@@ -22,9 +20,6 @@ examples:
   - title: In Java — blocks that move
     tab: "Java · interactive"
     java: io.mateu.explorer.examples.components.planningboard.GalleryPlanning
-  - title: In Java — by hours
-    tab: "Java · by hours"
-    java: io.mateu.explorer.examples.components.planningboard.TourPlan
 code:
   - {label: "C#", path: src/main/ports/components/planning-board/RoomPlan.cs}
   - {label: "TypeScript", path: src/main/ports/components/planning-board/room-plan.ts}

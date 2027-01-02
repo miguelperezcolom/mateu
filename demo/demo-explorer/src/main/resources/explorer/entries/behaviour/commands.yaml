@@ -20,9 +20,6 @@ description: |
 examples:
   - title: Commands
     java: io.mateu.explorer.examples.behaviour.commands.CommandsPanel
-  - title: Send the user to a field
-    description: "`UICommand.focus(\"room\")` moves to that field, opening the tab it is in."
-    java: io.mateu.explorer.examples.behaviour.commands.FocusPanel
 code:
   - {label: "TypeScript", path: src/main/ports/behaviour/commands/commands.ts}
   - {label: "Rust", path: src/main/ports/behaviour/commands/commands.rs}

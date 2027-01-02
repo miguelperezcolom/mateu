@@ -1,5 +1,5 @@
 // Filter books by author and page count before viewing, creating or deleting records.
-import { Listing, type SearchRequest, splitCrud, title, ui } from "@mateu-io/server";
+import { Listing, type SearchRequest, title, ui } from "@mateu-io/server";
 
 class Book {
   id = "";
@@ -37,20 +37,5 @@ export class Books extends Listing(Book, { searchable: true, filters: BookFilter
   }
   deleteAllById(ids: string[]) {
     rows.splice(0, rows.length, ...rows.filter(l => !ids.includes(l.id)));
-  }
-}
-
-// The same books with the record beside the list.
-@ui("split-books")
-@title("Books, split")
-@splitCrud()
-export class SplitBooks extends Books {}
-
-// The same books without a pager: the next rows arrive as the user nears the last one.
-@ui("endless-books")
-@title("Books, without a pager")
-export class EndlessBooks extends Books {
-  override infiniteScrolling() {
-    return true;
   }
 }

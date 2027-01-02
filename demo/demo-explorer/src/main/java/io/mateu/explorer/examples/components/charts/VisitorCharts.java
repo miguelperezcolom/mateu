@@ -1,16 +1,15 @@
 package io.mateu.explorer.examples.components.charts;
 
-import io.mateu.uidl.annotations.Action;
 import io.mateu.uidl.data.Chart;
 import io.mateu.uidl.data.ChartData;
 import io.mateu.uidl.data.ChartDataset;
+import io.mateu.uidl.data.ChartOptions;
 import io.mateu.uidl.data.ChartType;
 import io.mateu.uidl.data.Funnel;
 import io.mateu.uidl.data.FunnelStage;
 import io.mateu.uidl.data.HeatCell;
 import io.mateu.uidl.data.Heatmap;
 import io.mateu.uidl.data.HorizontalLayout;
-import io.mateu.uidl.data.Message;
 import io.mateu.uidl.data.TrendChart;
 import io.mateu.uidl.data.VerticalLayout;
 import io.mateu.uidl.fluent.Component;
@@ -23,13 +22,6 @@ import java.util.List;
 /** The same four visualisations in Java, built from data computed on the server. */
 public class VisitorCharts implements ComponentTreeSupplier {
 
-  /** A bar was pressed: the chart says which one. */
-  @Action
-  public Message museum(HttpRequest httpRequest) {
-    var bar = httpRequest.runActionRq().parameters();
-    return Message.success(bar.get("_label") + ": " + bar.get("_value") + " thousand");
-  }
-
   @Override
   public Component component(HttpRequest httpRequest) {
     return VerticalLayout.builder()
@@ -40,7 +32,7 @@ public class VisitorCharts implements ComponentTreeSupplier {
                 Chart.builder()
                     .chartType(ChartType.bar)
                     .style("height: 240px;")
-                    .actionId("museum")
+                    .chartOptions(ChartOptions.builder().maintainAspectRatio(false).build())
                     .chartData(
                         ChartData.builder()
                             .labels(List.of("The Met", "SMK", "Cleveland", "Rijksmuseum"))

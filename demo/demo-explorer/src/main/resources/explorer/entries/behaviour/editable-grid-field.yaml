@@ -17,9 +17,6 @@ description: |
 examples:
   - title: Quote lines
     java: io.mateu.explorer.examples.behaviour.editablegridfield.QuoteForm
-  - title: Rows that are all there are
-    description: "`@NotCreatable` and `@NotDeletable` on the list: no +, no delete; the cells are still edited."
-    java: io.mateu.explorer.examples.behaviour.editablegridfield.FixedRows
 code:
   - {label: "C#", path: src/main/ports/behaviour/editable-grid-field/QuoteForm.cs}
   - {label: "TypeScript", path: src/main/ports/behaviour/editable-grid-field/editable-grid-field.ts}

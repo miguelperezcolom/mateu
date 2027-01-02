@@ -1,7 +1,7 @@
 # The Python twin (mateu-ui): Annotated markers drive the same client + server checks.
 from typing import Annotated
 
-from mateu_ui.uidl import Max, Message, Min, Pattern, Required, button, title, ui
+from mateu_ui.uidl import Max, Message, Min, Pattern, Required, UserFacingException, button, title, ui
 
 
 @ui("sign-up")
@@ -14,5 +14,5 @@ class SignUpForm:
     @button()
     def sign_up(self) -> Message:
         if self.user_name == "admin":
-            return Message.invalid("userName", "That user name is taken")
+            raise UserFacingException("Pick another one.", title="That user name is taken")
         return Message(f"Welcome, {self.user_name}!")

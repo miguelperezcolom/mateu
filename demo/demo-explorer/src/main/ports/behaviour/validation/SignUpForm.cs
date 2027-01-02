@@ -19,7 +19,7 @@ public class SignUpForm
     public Message SignUp()
     {
         if (UserName == "admin")
-            return Message.Invalid("userName", "That user name is taken");
+            throw new UserFacingException("That user name is taken", "Pick another one.");
         return new Message($"Welcome, {UserName}!");
     }
 }

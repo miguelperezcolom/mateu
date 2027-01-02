@@ -24,8 +24,7 @@ import io.mateu.uidl.annotations.UI;
 @App
 public class AppContextDemoApp {
 
-  // the year taken until the user picks another: the selector never starts empty
-  @AppContext(label = "Year", defaultValue = "FY2026")
+  @AppContext(label = "Year")
   FiscalYear fiscalYear;
 
   @AppContext(label = "Hotel")

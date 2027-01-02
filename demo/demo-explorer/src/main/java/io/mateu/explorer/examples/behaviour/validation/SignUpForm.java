@@ -1,5 +1,6 @@
 package io.mateu.explorer.examples.behaviour.validation;
 
+import io.mateu.uidl.UserFacingException;
 import io.mateu.uidl.annotations.Action;
 import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.Help;
@@ -23,8 +24,8 @@ import jakarta.validation.constraints.Pattern;
  *       validation errors" — the browser is never trusted.
  * </ul>
  *
- * <p>A rule only the server knows (here: a taken user name) is answered with {@link
- * Message#invalid}: the field it names says it in its place, until it is edited.
+ * <p>A rule only the server knows (here: a taken user name) is a {@link UserFacingException}: its
+ * message is shown as written.
  */
 @Title("Sign up")
 public class SignUpForm {
@@ -45,7 +46,7 @@ public class SignUpForm {
   @Button
   Message signUp() {
     if ("admin".equals(userName)) {
-      return Message.invalid("userName", "That user name is taken");
+      throw new UserFacingException("That user name is taken", "Pick another one.");
     }
     return Message.success("Welcome, " + userName + "!");
   }

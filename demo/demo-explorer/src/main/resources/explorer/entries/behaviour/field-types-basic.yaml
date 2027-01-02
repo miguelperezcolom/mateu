@@ -16,9 +16,6 @@ description: |
 examples:
   - title: All of them
     java: io.mateu.explorer.examples.behaviour.fieldtypesbasic.EveryBasicField
-  - title: A combobox that takes what is typed
-    description: "With `@AllowCustomValue` a value that is not among the options is kept."
-    java: io.mateu.explorer.examples.behaviour.fieldtypesbasic.TypedValue
 code:
   - {label: "C#", path: src/main/ports/behaviour/field-types-basic/EveryBasicField.cs}
   - {label: "TypeScript", path: src/main/ports/behaviour/field-types-basic/every-basic-field.ts}

@@ -10,7 +10,7 @@ description: |
   in Python — and enforced **twice**: in the browser while you type and on submit (the field is marked,
   focus moves to the first rejected field), and again on the server before a `validationRequired`
   action runs, so a client that skips the browser checks is refused. A rule only the server knows is
-  answered with `Message.invalid("userName", "…")`, and the field says it in its place until it is edited.
+  a `UserFacingException`, shown as written.
 
   Try: press **Sign up** with the form empty; then fill it in with the user name `admin`.
 

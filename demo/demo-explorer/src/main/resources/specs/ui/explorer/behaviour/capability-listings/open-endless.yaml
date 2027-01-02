@@ -1,7 +1,0 @@
-# An endless listing needs a height of its own to know how far you scrolled: this button takes you
-# to the page where it runs.
-content:
-  - type: Button
-    label: "Open “Books, endless” ↗"
-    buttonStyle: primary
-    actionable: {type: RouteLink, route: x/behaviour/capability-listings-endless}

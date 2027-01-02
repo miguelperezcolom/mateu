@@ -9,7 +9,4 @@ class GallerySplit(ComponentTreeSupplier):
         return SplitLayout(
             master=Text(text="Gallery 1"),
             detail=Text(text="Sunflowers"),
-            # the name folds the panel behind a button on a phone
-            master_label="Galleries",
-            master_width="16rem",
         )
