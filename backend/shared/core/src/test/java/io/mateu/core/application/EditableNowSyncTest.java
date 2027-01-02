@@ -43,7 +43,7 @@ class EditableNowSyncTest {
   static final ObjectMapper JSON = io.mateu.core.infra.WireMapper.shared();
   static final Path CONFORMANCE = Path.of("../../../conformance/lists-in-tabs/editable-now.json");
   static final JsonNode SPEC = read(CONFORMANCE);
-  static final int PORT = 18744;
+  static final int PORT = 19631;
   static final String URL = "http://127.0.0.1:" + PORT + "/now/${state.bookingId}";
   static final String SECTION_URL = "http://127.0.0.1:" + PORT + "/now/${state.section.ref}";
   static final List<String> ASKED = new CopyOnWriteArrayList<>();
