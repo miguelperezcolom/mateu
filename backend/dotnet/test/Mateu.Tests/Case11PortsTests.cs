@@ -64,6 +64,18 @@ public class C11Inbox : C11MailBox
     [Kpi("Unread")] public int Unread() => 3;
 }
 
+[UI("/c11-supplying")]
+public class C11Supplying : IListing<C11Mail>, INavigable<C11Mail, string>, IToolbarSupplier
+{
+    public ListingData<C11Mail> Search(SearchRequest request) => ListingData.From(new List<C11Mail>());
+
+    public C11Mail View(string id) => new() { Id = id };
+
+    public IReadOnlyList<Button> Toolbar() => [new Button("Sync", "sync")];
+
+    public Message Sync() => new("synced");
+}
+
 public enum C11Step { New, Done }
 
 public class C11Task
@@ -203,7 +215,7 @@ public class Case11PortsTests
     }
 
     [Fact]
-    public void Toolbar_methods_are_buttons_and_both_kinds_of_actions_are_advertised_bubbling()
+    public void Toolbar_methods_are_buttons_and_both_kinds_of_actions_are_claimed_by_the_list()
     {
         var list = Inbox("/c11-inbox", "");
         Assert.Contains("\"label\":\"Compose\",\"actionId\":\"action-on-row-compose\"", list);
@@ -211,7 +223,7 @@ public class Case11PortsTests
             Assert.Contains($"\"id\":\"{id}\"", list);
         var actions = Send(typeof(C11Inbox), "/c11-inbox", "/c11-inbox", "").Fragments
             .Select(f => f.Component).OfType<ServerSideComponentDto>().Single().Actions;
-        Assert.All(actions.Where(a => a.Id is "undoLast" or "action-on-row-compose"), a => Assert.True(a.Bubble));
+        Assert.All(actions.Where(a => a.Id is "undoLast" or "action-on-row-compose"), a => Assert.False(a.Bubble)); // nothing above the list claims it here
         Assert.Contains("composing", Inbox("/c11-inbox", "action-on-row-compose"));
         Assert.Contains("\"shortcut\":\"c\"", list);
         Assert.Contains("\"shortcut\":\"e\"", list);
@@ -234,6 +246,15 @@ public class Case11PortsTests
     [Fact]
     public void Running_the_search_from_an_action_refreshes_the_list() =>
         Assert.Contains("mateu-crud:listing-changed", Inbox("/c11-inbox", "again"));
+
+    [Fact]
+    public void A_supplied_button_naming_a_method_of_the_listing_runs_it()
+    {
+        Assert.Contains("\"actionId\":\"action-on-row-sync\"",
+            Text(Send(typeof(C11Supplying), "/c11-supplying", "/c11-supplying", "")));
+        Assert.Contains("synced",
+            Text(Send(typeof(C11Supplying), "/c11-supplying", "/c11-supplying", "action-on-row-sync")));
+    }
 
     [Fact]
     public void The_record_a_toolbar_button_answers_is_shown_with_its_new_values()

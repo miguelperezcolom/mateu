@@ -33,8 +33,7 @@ internal sealed partial class SyncHandler
         if (actionId.StartsWith(RowButtons.Prefix, StringComparison.Ordinal)) return RowButtons.AnyIn(detail);
         return ReflectionMapper.FieldActions(detail).Any(a => a.Id == actionId)
                && ActionGuard.HandlesTreeAction(detail, actionId)
-               || ((typeof(IComponentTreeSupplier).IsAssignableFrom(detail)
-                    || detail.GetMethods().Any(m => m.Find<ActionAttribute>() != null && Naming.CamelCase(m.Name) == actionId))
+               || (typeof(IComponentTreeSupplier).IsAssignableFrom(detail)
                    && ActionGuard.HandlesTreeAction(detail, actionId));
     }
 

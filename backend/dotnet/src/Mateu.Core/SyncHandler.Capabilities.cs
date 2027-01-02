@@ -157,6 +157,9 @@ internal sealed partial class SyncHandler
                          && ActionGuard.ResolveRowAction(profile.ListingType, aid["action-on-row-".Length..]) is null
                          && OwnToolbarMethod(profile.ListingType, aid["action-on-row-".Length..]) is { } toolbarMethod =>
                 RunOwnToolbar(profile.ListingType, toolbarMethod, listing, rq, () => CapabilitySearch(profile, listing, rq)),
+            { } aid when bridged && aid.StartsWith("action-on-row-")
+                         && ReflectionMapper.SuppliedRecordMethod(listing, aid["action-on-row-".Length..]) is { } named =>
+                RunOwnAction(profile.ListingType, named, listing, rq),
             { } aid when aid.StartsWith("action-on-row-") =>
                 CapabilityActionOnRows(profile, listing, rq, aid["action-on-row-".Length..]),
             // a plain listing dispatches its bulk methods by their own name (Java's Listing.actions)

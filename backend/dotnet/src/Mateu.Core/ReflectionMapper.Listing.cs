@@ -635,44 +635,48 @@ internal sealed partial class ReflectionMapper
         // the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
         var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "");
         // what a listing with capabilities declares is sent up to it
-        if (bridged) bulkActions = bulkActions.Select(a => a with { Bubble = true }).ToList();
         toolbar.InsertRange(0, bulkButtons);
         actions.InsertRange(1, bulkActions);
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
         // listing's toolbar and, on a plain listing, beside the title
         var pageToolbar = bulkButtons.ToList();
-        // the listing's own [Toolbar] methods (Java's @Toolbar): page buttons, run by their name
+        // the listing's own [Toolbar] methods (Java's @Toolbar): page buttons, run by their name. With
+        // capabilities they follow its list buttons in the listing's toolbar, as Java draws them
+        var ownAt = bulkButtons.Count;
         foreach (var m in viewType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                      .InDeclarationOrder()
                      .Where(m => m.Find<ToolbarAttribute>() is not null && m.Find<ListToolbarButtonAttribute>() is null
-                                 && Offers(m, instance))
+                                 && Offers(m, instance) && !(bridged && instance is IToolbarSupplier))
                      .OrderBy(m => m.Find<ToolbarAttribute>()!.Order))
         {
             var button = MapToolbarButton(m);
             // a listing with capabilities runs it as it runs its list buttons
             if (bridged) button = button with { ActionId = "action-on-row-" + button.ActionId };
-            toolbar.Add(button);
+            toolbar.Insert(bridged ? ownAt++ : toolbar.Count, button);
             pageToolbar.Add(button);
             if (actions.All(a => a.Id != button.ActionId))
                 actions.Add(new ActionDto(button.ActionId, ValidationRequired: false)
-                    { Bubble = bridged, Shortcut = button.Shortcut });
+                    { Shortcut = button.Shortcut });
         }
         if (bridged)
         {
             if (instance is IToolbarSupplier supplied)
-                foreach (var button in (supplied.Toolbar() ?? []).Select(ComponentMapper.FormButton))
+                // what it supplies wins over its [Toolbar] methods; a button naming a method of it runs it
+                foreach (var button in (supplied.Toolbar() ?? []).Select(ComponentMapper.FormButton)
+                             .Select(b => SuppliedRecordMethod(instance, b.ActionId) is not null
+                                 ? b with { ActionId = "action-on-row-" + b.ActionId } : b))
                 {
-                    toolbar.Add(button);
+                    toolbar.Insert(ownAt++, button);
                     pageToolbar.Add(button);
                     if (actions.All(a => a.Id != button.ActionId))
-                        actions.Add(new ActionDto(button.ActionId, ValidationRequired: false) { Bubble = true });
+                        actions.Add(new ActionDto(button.ActionId, ValidationRequired: false));
                 }
             foreach (var m in viewType.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder())
             {
                 var name = Naming.CamelCase(m.Name);
                 if (SyncHandler.OwnActionMethod(viewType, name) == m && actions.All(a => a.Id != name))
                     actions.Add(new ActionDto(name, ValidationRequired: false)
-                        { Bubble = true, Shortcut = m.Find<ShortcutAttribute>()?.Keys });
+                        { Shortcut = m.Find<ShortcutAttribute>()?.Keys });
             }
             WarnOfWhatIsNotDrawn(viewType);
         }
