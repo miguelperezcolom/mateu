@@ -67,6 +67,8 @@ and check in your store whose data it is. https://mateu.io/deploy/who-secures-wh
 
 ## References (read on demand)
 
+- [components.md](reference/components.md) — every component and supplier: names, types, defaults,
+  closed lists (generated from the sources). Search it before guessing a keyword.
 - [views-and-actions.md](reference/views-and-actions.md) — fields, actions and what they answer, app
   context, query and route, `opened`, components.
 - [crud-and-listings.md](reference/crud-and-listings.md) — `Crud`, `List`, record pages.

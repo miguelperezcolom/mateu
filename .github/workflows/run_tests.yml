@@ -309,6 +309,9 @@ jobs:
 
       - name: The docs' component list is the component catalogue (uidl-catalog.json)
         run: node scripts/gen-supported-components.mjs --check
+
+      - name: The component references of Python, C#, TypeScript and Rust match their sources
+        run: python3 doc/scripts/gen-language-references.py --check
       # File.deleteRecursively() follows symlinks: on the macOS dmg stage (a link to /Applications) it
       # deleted the developer's /Applications. The build uses deleteTree and the plugin (the desktop
       # updater's staging) a walk that never follows links; no deleteRecursively() may return to either.

@@ -136,3 +136,13 @@ framework authenticated, or `None`.
 Names travel in camelCase, so an expression says `state.birthDate`, not `state.birth_date`; one that names a field as
 the source does is logged once, with the name it should have. `options(field)` is asked with the wire name and, if that
 answers nothing, with the source name.
+
+## Things that are not obvious
+
+- **A click on a row of a fluent `Grid`** (`GridColumn(action_id="open")`): the action's `parameters`
+  are the whole row (`parameters["name"]`), not `_item` as in a `StatusList`.
+- **The app shell (menu bar) follows the route.** A `@ui` page is drawn inside the shell when its
+  route is, or hangs under, a menu entry's route: with an entry `issues`, name the page
+  `issues/new`; `new-issue` opens without any menu.
+- **A `Listing`'s search text is in the address** (`?searchText=`), so a link can open a list already
+  filtered: `issues?searchText=billing`.
