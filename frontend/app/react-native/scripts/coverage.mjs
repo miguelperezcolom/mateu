@@ -125,6 +125,7 @@ export const RN_COVERAGE = {
   // ── messaging ──
   Chat: { status: 'full', note: 'opens the assistant panel (same contract as the app chat FAB)' },
   MessageList: { status: 'full' },
+  Code: { status: 'partial', note: 'lines, marks, two versions, Copy; without colours' },
   MessageInput: { status: 'full' },
   // ── diagrams / editors ──
   Bpmn: { status: 'full', note: 'diagram from the BPMN DI section (react-native-svg); read only, like the web\'s viewer' },

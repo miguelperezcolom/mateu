@@ -728,7 +728,7 @@ in [React Native: phone layouts](#react-native-phone-layouts).
 Generated from `frontend/app/react-native/scripts/coverage.mjs` and checked in CI against the
 wire catalogue and the renderer's switch (`node scripts/parity-check.mjs`): every wire type has a
 native renderer — 92 rendered, 11 layout containers, 6 parts of another component,
-5 with a documented mobile adaptation. None is dropped.
+6 with a documented mobile adaptation. None is dropped.
 
 | Component | React Native | How |
 |---|---|---|
@@ -835,6 +835,7 @@ native renderer — 92 rendered, 11 layout containers, 6 parts of another compon
 | `HorizontalLayout` | ✅ container |  |
 | `Scroller` | ✅ container |  |
 | `VerticalLayout` | ✅ container |  |
+| `Code` | 🟡 | lines, marks, two versions, Copy; without colours |
 | `ContextMenu` | 🟡 | long-press (no right-click on touch) opens an action sheet |
 | `Element` | 🟡 | HTML tags map to native text / image / rule, on.click runs its action; custom elements (web components) show their text content |
 | `Icon` | 🟡 | emoji / glyphs and common icon names; other design-system icons show a dot |
