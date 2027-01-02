@@ -2377,7 +2377,11 @@ body:has(.mateu-chromeless) .mateu-fabs { bottom: 108px; }
 .mateu-header-value-label { opacity: 0.8; }
 /* a phone's header has room for the value alone (its label stays for screen readers and as a tooltip) */
 @media (max-width: 599px) {
-  .mateu-header-value { position: relative; }
+  .mateu-header-value { position: relative; flex-wrap: wrap; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .mateu-header-value strong { min-width: 0; line-height: 1.2; }
+  /* values that do not fit take more lines: they never make the header wider than the phone */
+  .mateu-header-values { flex-wrap: wrap; white-space: normal; min-width: 0; flex: 0 1 auto; gap: 0 var(--oj-core-spacing-2x); }
+  oj-sp-global-header div:has(#mateuHeaderValues) { min-width: 0; flex-shrink: 1; }
   .mateu-header-value-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .mateu-header-value-changed { animation: mateu-hv-flash 1.5s ease-out; }

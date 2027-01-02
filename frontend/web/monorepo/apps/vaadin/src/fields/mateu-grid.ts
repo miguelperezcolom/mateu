@@ -611,6 +611,7 @@ export class MateuGrid extends MetadataDrivenElement {
             detail: { actionId: this.id + '_remove' },
             bubbles: true, composed: true
         }))}"><vaadin-icon icon="vaadin:minus" slot="prefix"></vaadin-icon>${chromeText('removeRow')}</vaadin-button>`}
+                        ${!this.rowsMovable ? nothing : html`
                         <vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
                             detail: { actionId: this.id + '_move-up' },
                             bubbles: true, composed: true
@@ -618,7 +619,7 @@ export class MateuGrid extends MetadataDrivenElement {
                         <vaadin-button theme="tertiary icon" title="${chromeText('moveDown')}" aria-label="${chromeText('moveDown')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
                             detail: { actionId: this.id + '_move-down' },
                             bubbles: true, composed: true
-                        }))}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>
+                        }))}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>`}
                     </vaadin-horizontal-layout>
                 `}
         </vaadin-vertical-layout>`;
@@ -626,8 +627,13 @@ export class MateuGrid extends MetadataDrivenElement {
 
     private renderRowsToolbar(): TemplateResult {
         return html`${this.field?.rowsNotCreatable?nothing:html`<vaadin-button theme="tertiary" @click="${() => this.addRow()}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>`}
-            <vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('up')}"><vaadin-icon icon="vaadin:arrow-up"></vaadin-icon></vaadin-button>
-            <vaadin-button theme="tertiary icon" title="${chromeText('moveDown')}" aria-label="${chromeText('moveDown')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('down')}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>`
+            ${!this.rowsMovable ? nothing : html`<vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('up')}"><vaadin-icon icon="vaadin:arrow-up"></vaadin-icon></vaadin-button>
+            <vaadin-button theme="tertiary icon" title="${chromeText('moveDown')}" aria-label="${chromeText('moveDown')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('down')}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>`}`
+    }
+
+    /** Fixed rows (none added, none removed) have no order to change: no arrows. */
+    private get rowsMovable(): boolean {
+        return !(this.field?.rowsNotCreatable && this.field?.rowsNotDeletable)
     }
 
     /**

@@ -320,6 +320,13 @@ test('a file field is the capture field over /upload, its stored files kept whol
   assert.deepEqual([docs.isCapture, docs.captureMode, JSON.parse(docs.value)], [true, 'files', value])
 })
 
+test('an image whose source is empty is not drawn', () => {
+  const images = (src, state = {}) => atomsOf(hostOf([node({ type: 'Image', src })], state)).filter((a) => a.isImage).length
+  assert.equal(images(''), 0)
+  assert.equal(images('${state.photo}', { photo: '' }), 0)
+  assert.equal(images('/a.png'), 1)
+})
+
 let failed = 0
 for (const [name, fn] of pending) {
   try { await fn(); console.log('ok - ' + name) } catch (e) { failed++; console.error("FAIL - " + name, e.stack) }

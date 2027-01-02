@@ -2457,8 +2457,9 @@ export function islandContentOf(ctx, opts = {}) {
       // a RELATIVE path is served by the backend (like an Element's module), not by the VB app
       // …with the component's own style (filtered like a Text's: presentation only) and cssClasses —
       // without them a `max-width: 220px` portrait was drawn as wide as its column
-      if (m.src) {
-        atom({ isImage: true, src: elementModuleUrl(interp(m.src)), alt: interp(m.alt || ''),
+      const source = String((m.src && interp(m.src)) || '').trim()
+      if (source) {
+        atom({ isImage: true, src: elementModuleUrl(source), alt: interp(m.alt || ''),
           style: styleObjectOf(node.style || m.style), cls: String(node.cssClasses || m.cssClasses || '').trim() }, container)
       }
       return
