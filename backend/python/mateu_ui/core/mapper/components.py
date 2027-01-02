@@ -1150,6 +1150,7 @@ class ComponentMapperMixin(MixinBase):
                         ],
                     ),
                     chart_options=c.chart_options,
+                    action_id=c.action_id,
                 ),
                 c,
             )

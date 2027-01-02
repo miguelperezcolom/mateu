@@ -113,6 +113,8 @@ class ChartMetadata(Wire):
     chart_type: str | None = None
     chart_data: ChartDataRecord | None = None
     chart_options: dict | None = None
+    #: The action that runs when a point, a bar or a slice is pressed.
+    action_id: str | None = None
 
 
 class BpmnMetadata(Wire):

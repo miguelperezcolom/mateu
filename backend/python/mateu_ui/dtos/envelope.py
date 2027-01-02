@@ -139,6 +139,8 @@ class Message(Wire):
     actions: "list[MessageActionDto]" = Field(default_factory=list)
     #: A message with the same key replaces the one on screen (and the inbox entry).
     key: str | None = None
+    #: The fields of the form that are wrong (field → message): a renderer says each in its place.
+    field_errors: dict[str, str] | None = None
 
     @model_validator(mode="after")
     def _errors_stay(self) -> "Message":
@@ -160,9 +162,9 @@ class Message(Wire):
 
     @model_serializer(mode="wrap")
     def _omit_absent(self, handler):
-        # like Java's NON-default members: an empty action list / no key is not on the wire
+        # like Java's NON-default members: an empty action list / no key / no field errors is not on the wire
         data = handler(self)
-        for key in ("key",):
+        for key in ("key", "field_errors", "fieldErrors"):
             if key in data and data[key] is None:
                 del data[key]
         if "actions" in data and not data["actions"]:

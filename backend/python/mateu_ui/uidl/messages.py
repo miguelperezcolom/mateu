@@ -127,6 +127,7 @@ class Message:
         actions: list[MessageAction] | None = None,
         key: str | None = None,
         position: str | None = "middle",
+        field_errors: dict[str, str] | None = None,
     ):
         self.text = text
         #: Where the renderer shows it — only a hint (Java's NotificationPosition: middle,
@@ -143,6 +144,24 @@ class Message:
         self.persistence = persistence
         self.actions = list(actions or [])
         self.key = key
+        #: The fields of the form that are wrong (field → message), in order; see :meth:`invalid`.
+        self.field_errors = dict(field_errors or {})
+
+    @classmethod
+    def invalid(cls, field: str | dict[str, str], text: str | None = None) -> "Message":
+        """A field of the form is wrong, and only the server can tell ("that email is already
+        used"): the field says it in its place until it is edited or the form is sent again.
+        ``invalid("email", "Already used")``, or several at once as a dict."""
+        errors = {field: text} if isinstance(field, str) else dict(field)
+        return cls("\n".join(errors.values()), variant=MessageVariant.ERROR, duration=0,
+                   position=None, field_errors=errors)
+
+    def with_field_error(self, field: str, text: str) -> "Message":
+        """The same message, naming one more field that is wrong."""
+        errors = {**self.field_errors, field: text}
+        # the text is the list of the fields' messages unless somebody wrote another
+        listed = "\n".join(self.field_errors.values()) == self.text
+        return self._copy(field_errors=errors, text="\n".join(errors.values()) if listed else self.text)
 
     def _copy(self, **changes) -> "Message":
         values: dict[str, Any] = dict(
@@ -150,6 +169,7 @@ class Message:
             undo_label=self.undo_label, undo_action_id=self.undo_action_id,
             undo_parameters=self.undo_parameters, persistence=self.persistence,
             actions=list(self.actions), key=self.key, position=self.position,
+            field_errors=dict(self.field_errors),
         )
         values.update(changes)
         return Message(**values)
@@ -182,6 +202,7 @@ class Message:
             persistence=self.persistence.value if self.persistence is not None else None,
             actions=[a.to_wire() for a in self.actions],
             key=self.key,
+            field_errors=self.field_errors or None,
         )
 
     @staticmethod

@@ -4021,6 +4021,11 @@
      "position",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "field_errors",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -4036,6 +4041,18 @@
       "text",
       "POSITIONAL_OR_KEYWORD",
       false
+     ]
+    ],
+    "invalid": [
+     [
+      "field",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ],
     "success": [
@@ -4073,6 +4090,18 @@
     "with_action": [
      [
       "action",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "with_field_error": [
+     [
+      "field",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "text",
       "POSITIONAL_OR_KEYWORD",
       false
      ]
@@ -10161,6 +10190,11 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
