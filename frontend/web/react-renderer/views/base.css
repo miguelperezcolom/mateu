@@ -155,3 +155,10 @@ mateu-unsupported {
 .mateu-tile-grid > * { min-width: 0; }
 /* a field a rule hid leaves no gap in the form */
 .mateu-fluid-grid > div:empty { display: none; }
+
+/* a record of a @SplitCrud: the way back to its list */
+.mateu-split-back {
+  align-self: flex-start; justify-self: start; display: inline-flex; align-items: center; gap: .5rem;
+  min-height: 2.75rem; padding: 0 .75rem; cursor: pointer; font: inherit; font-weight: 500;
+  color: inherit; background: transparent; border: 0; border-radius: 6px;
+}

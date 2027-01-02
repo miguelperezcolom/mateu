@@ -1743,6 +1743,7 @@ export class MateuViewController {
           // sends it on its first load and on every reload of the mediator's own routes
           this.mediatorSeed = serverSideState(component, state);
           this.mediatorConsumed = homeConsumed ?? '';
+          if (str(firstMeta['layout']) === 'SPLIT' && homeConsumed) this.session.splitLists.set(homeConsumed, { serverSideType: homeSst, seen: false });
           // a deep link to one of its records (`/sideways/s03`): the mediator answers with the inner
           // route in its state, and its home is that route under its own (the web's chooseRoute)
           const inner = innerRouteOf(this.mediatorSeed, homeRoute, homeConsumed);

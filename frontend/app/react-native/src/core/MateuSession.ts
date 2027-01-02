@@ -90,6 +90,9 @@ export class MateuSession {
   /** Where this app's credentials may go: its own backend + the islands it names (an island
    *  shares its host's scope). */
   readonly credentials: CredentialScope;
+  /** The `@SplitCrud` lists met, by route: their class, and whether the list itself was on screen (a
+   *  renderer that shows one pane at a time draws a way back from a record to it). */
+  readonly splitLists = new Map<string, { serverSideType: string; seen: boolean }>();
   /** The @AppContext field names of the app (filled by its context selectors): kept from an
    *  untrusted island's app state. */
   readonly appContextKeys: Set<string>;

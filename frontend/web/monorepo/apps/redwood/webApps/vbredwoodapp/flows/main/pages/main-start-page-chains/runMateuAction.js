@@ -227,6 +227,9 @@ define([
       // INTERNAL route to reload (`/list`) and the `PushStateToHistory` is the URL, relative
       // to the mediator (`''` for the listing). Using the first as the URL leaves addresses that
       // do not exist — /booking/bookings/list instead of /booking/bookings.
+      // what is on screen once a row's record is followed: the header (its way back to the list, the
+      // trail) is the record's, not the listing's the action was sent from
+      let shownRoute = route;
       const followRoute = async (previousState, answered) => {
         const urlPush = reg.effects ? reg.effects.urlPush : undefined;
         const flipRoute = bridge.routeFlipOf(previousState, reg.contexts[bridge.HOST_ID], answered, route);
@@ -244,6 +247,7 @@ define([
           // what is on screen from here on: Back is compared with it (else the listing's URL looked
           // like the screen already there, and nothing loaded)
           window.__mateuLoadedFull = urlRoute;
+          shownRoute = urlRoute;
           try {
             window.history.pushState(
               null, '', bridge.urlOfRoute(urlRoute));
@@ -445,7 +449,7 @@ define([
       vars.mateuToc = bridge.tocOf(hostAfter, reg);
       // inside a master (P1) the header carries the MASTER's title (the record) and the
       // tab's own label moves to the subtitle (withinAppLevels)
-      const summary = bridge.withinAppLevels(bridge.summarizeHost(reg, route), reg.appLevels);
+      const summary = bridge.withinAppLevels(bridge.summarizeHost(reg, shownRoute), reg.appLevels);
       vars.mateuHostTitle = summary.title;
       vars.mateuHostText = summary.text;
       vars.mateuFormMetadata = summary.formMetadata;
