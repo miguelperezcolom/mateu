@@ -1258,7 +1258,8 @@ export class CrudHandler {
     if (nothing) return nothing;
     // a list in a tab moves inside its tab
     if (isEmbeddedList(rq)) return insideIsland(this.mapper.uploads, crudType, baseRoute, rq, (r) => this.orNotFound(() => this.runCrud(crudType, element, baseRoute, r, options), baseRoute, r), [element]);
-    return this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq, options), baseRoute, rq);
+    const answer = await this.orNotFound(() => this.runCrud(crudType, element, baseRoute, rq, options), baseRoute, rq);
+    return this.closingTheConflict(answer, rq);
   }
 
   private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq, options?: (record: object) => Promise<Increment>): Promise<Increment> {
@@ -1280,7 +1281,9 @@ export class CrudHandler {
     const inDrawer = classMarker<boolean>(crudType, "editInDrawer") === true;
     // sent by the list or by the drawer's form; a routed /new or /:id/edit page of the same crud navigates as ever
     const fromDrawer = inDrawer && (mode === "list" || rq.componentState?.[DRAWER_MARKER] === true);
-    if (fromDrawer && (aid === "save" || aid === SAVE_AND_NEXT) && id === undefined) {
+    // the conflict dialog's Reload, pressed in a drawer
+    const reloading = fromDrawer && aid === "cancel-edit" && fromConflictDialog(rq);
+    if (fromDrawer && (aid === "save" || aid === SAVE_AND_NEXT || reloading) && id === undefined) {
       // the drawer's save names its record in the form's state: with none it must not become a new record
       id = this.rowId(rq);
       if (id === undefined) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
@@ -1342,6 +1345,11 @@ export class CrudHandler {
     else if (aid === "delete") aboutToRun(crudType, methodMarkers(crudType, "delete"), aid);
     if (persists) return this.crudSave(crud, element, id, rq, baseRoute, fromDrawer);
     if (fromDrawer) {
+      if (reloading && mayEdit) {
+        // the drawer shows the stored record
+        const reloaded = await this.drawer(crudType, element, await this.getOrNew(crud, element, id!), "edit", baseRoute, id, rq, crud);
+        return { ...reloaded, commands: [...((reloaded.commands ?? []) as Json[]), ...this.commandsFor(rq, UICommand.markAsClean())] };
+      }
       if (CANCELS.includes(aid)) return this.closeDrawer(rq);
       if (aid === "new") return this.drawer(crudType, element, notStored(newChild(element)), "new", baseRoute, undefined, rq, crud);
       // there is no view page in between: a row opens the edit drawer (a crud that does not edit shows its view page)
@@ -1527,7 +1535,17 @@ export class CrudHandler {
     // and a refused save (a missing field, a broken constraint) must persist NOTHING (.NET's CopyOf)
     const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
-    const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
+    const state = { ...withoutHiddenInputs(element, rq.componentState ?? {}, mode) };
+    // optimistic locking: what the browser posts as the @version only says whether the user saw the latest. The
+    // record is saved from the STORED one, and the crud moves it forward
+    const version = viewFields(element).find((f) => f.has("version"))?.name;
+    const was = version && stored ? (stored as Json)[version] : undefined;
+    if (version) {
+      const posted = state[version];
+      delete state[version];
+      const forced = String(rq.parameters?.["_forceOverwrite"]) === "true";
+      if (was !== undefined && was !== null && posted !== undefined && posted !== null && !forced && isPostedStale(was, posted)) return this.conflictDialog(rq);
+    }
     await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state, { record: true, saves: mode === "new" ? "new" : "edit" }));
     if (id !== undefined) (entity as Json)["id"] = id;
     else {
@@ -1541,11 +1559,16 @@ export class CrudHandler {
     const crudType = crud.constructor;
     const display = crud.display();
     const banner = fromDrawer && display.errorBanner !== "off";
-    const refused = (text: string, errors?: Json) =>
-      banner ? this.drawer(crudType, element, entity, mode, baseRoute, id, rq, crud, { message: text, errors }) : this.handler.error(text);
+    // drawn again, the form still says the version it was opened with
+    const opened = version ? (rq.componentState?.[version] ?? was) : undefined;
+    const refused = (text: string, errors?: Json) => {
+      if (version) (entity as Json)[version] = opened;
+      return banner ? this.drawer(crudType, element, entity, mode, baseRoute, id, rq, crud, { message: text, errors }) : this.handler.error(text);
+    };
     const wrong = this.refusedInput(element, entity, mode);
     if (wrong) return refused(wrong.text, wrong.errors);
     this.handler.underParent(crudType, entity, rq, id !== undefined);
+    if (version && typeof was === "number") (entity as Json)[version] = was + 1;
     try {
       await crud.save(entity);
     } catch (e) {
@@ -1637,7 +1660,11 @@ export class CrudHandler {
 
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     const answer = await this.listingAnswer(cls, baseRoute, rq);
-    // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes
+    return this.closingTheConflict(answer, rq);
+  }
+
+  /** A conflict-dialog button: whatever it answers, the dialog it was pressed in closes. */
+  private closingTheConflict(answer: Increment, rq: RunActionRq): Increment {
     return fromConflictDialog(rq) ? { ...answer, commands: [...this.commandsFor(rq, UICommand.closeModal()), ...((answer.commands ?? []) as Json[])] } : answer;
   }
 
@@ -1652,7 +1679,7 @@ export class CrudHandler {
   }
 
   /** Reload (discard my changes) or Overwrite (mine win): Java's OptimisticLock.conflictDialog. */
-  private conflictDialog(rq: RunActionRq): Promise<Increment> {
+  private conflictDialog(rq: RunActionRq, overwrite = rq.actionId ?? "save"): Promise<Increment> {
     const T = (text: string) => this.mapper.T(text);
     const reload = { [FROM_CONFLICT_DIALOG]: true };
     return this.handler.mapResult(
@@ -1666,7 +1693,7 @@ export class CrudHandler {
               style: "justify-content: flex-end; gap: 0.5rem;",
               content: [
                 new Button({ label: T("Reload"), actionId: "cancel-edit", parameters: reload }),
-                new Button({ label: T("Overwrite"), actionId: "save", buttonStyle: "primary", parameters: { ...reload, _forceOverwrite: true } }),
+                new Button({ label: T("Overwrite"), actionId: overwrite, buttonStyle: "primary", parameters: { ...reload, _forceOverwrite: true } }),
               ],
             }),
           ],
