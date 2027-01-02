@@ -347,6 +347,16 @@ test('a number of 10,000 or more in an editable cell has its thousands marks; th
   assert.equal(matrixDrawnNumber('12500', { type: 'text' }, 'en-US'), '12500')
 })
 
+test('a div Text is HTML, cleaned; any other container is plain text', () => {
+  const atoms = (container, text) => atomsOf(hostOf([node({ type: 'Text', container, text })]))
+  const [rich] = atoms('div', '<p onclick="x()">Hi</p><script>bad()</script>')
+  assert.ok(rich.isRichText)
+  assert.equal(rich.html, '<p>Hi</p>')
+  assert.equal(atoms(undefined, '<b>x</b>')[0].html, '<b>x</b>')
+  assert.equal(atoms('p', '<b>x</b>')[0].text, '<b>x</b>')
+  assert.equal(atoms('div', 'a < b')[0].text, 'a < b')
+})
+
 let failed = 0
 for (const [name, fn] of pending) {
   try { await fn(); console.log('ok - ' + name) } catch (e) { failed++; console.error("FAIL - " + name, e.stack) }

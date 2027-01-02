@@ -8,6 +8,7 @@ import { readTileOrder, orderedTileIndices, tileKeyOf, tileScopeOf } from '../pr
 import { elementModuleUrl, elementAttributeValue } from '../elements.mjs'
 import { findPageLevel, findPageLevelType, collectTexts, isSectionNode, sectionHeadOf, sectionAffordancesOf, withoutSectionAffordances } from './tree.mjs'
 import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, linkCloudAtomOf, avatarOf, chartAtomOf, dragMimeOf, gridColClasses, gridTrackWeights, isRichAtom, mapAtomOf, matrixAtomOf, metricOf, panelColClass, scoreboardAtomOf, richHtmlOf } from './atoms.mjs'
+import { sanitizeHtml } from '../richtext.mjs'
 import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
@@ -2132,6 +2133,14 @@ export function islandContentOf(ctx, opts = {}) {
             // its LEVEL sets the size (h1 largest … h6), a declared size wins over the level
             ...withTextVariants(m, styledTextOf((HEADING_SIZE_CLASSES[m.size] || HEADING_CLASSES[m.container]) + (notFirst ? ' oj-sm-margin-10x-top' : ''), node.style || m.style)),
           }, container)
+        } else if (mateuBundleResolver.isHtmlText(m.container, text)) {
+          // a `div` Text is HTML (cleaned by the allowlist, images and presentation styles kept);
+          // any other container is plain text
+          const variants = m.variants || []
+          let html = sanitizeHtml(text, { presentation: true })
+          if (variants.includes('b')) html = '<b>' + html + '</b>'
+          if (variants.includes('i')) html = '<i>' + html + '</i>'
+          if (html) atom({ isRichText: true, label: '', html }, container)
         } else {
           atom({ isText: true, text, ...withTextVariants(m, styledTextOf(TEXT_CLASSES[m.size] || 'oj-typography-body-md', node.style || m.style)) }, container)
         }

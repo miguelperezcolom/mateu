@@ -162,3 +162,10 @@ mateu-unsupported {
   min-height: 2.75rem; padding: 0 .75rem; cursor: pointer; font: inherit; font-weight: 500;
   color: inherit; background: transparent; border: 0; border-radius: 6px;
 }
+
+/* a `div` Text is HTML: its blocks and images stay inside their box */
+.mateu-html-text { min-width: 0; }
+.mateu-html-text > :first-child { margin-top: 0; }
+.mateu-html-text > :last-child { margin-bottom: 0; }
+.mateu-html-text img { max-width: 100%; height: auto; }
+.mateu-html-text pre { white-space: pre-wrap; }
