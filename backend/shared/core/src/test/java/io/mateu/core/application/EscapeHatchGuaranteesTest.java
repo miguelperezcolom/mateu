@@ -103,14 +103,13 @@ class EscapeHatchGuaranteesTest {
   }
 
   @Test
-  void aBareTreeDoesNotKeepTheCanonicalHeader() {
-    // MEASURED, not assumed: returning a raw layout gives you exactly that — no page metadata, so
-    // no title, badges, KPIs or peer nav. Worth pinning, because it is the surprise.
-    var pages = new ArrayList<PageDto>();
-    for (var fragment : mateu.sync("/escaped").fragments()) {
-      FieldKindsSyncTest.walk(fragment.component(), PageDto.class, pages);
-    }
-    assertThat(pages).as("a bare escaped tree carries no page metadata").isEmpty();
+  void aBareTreeKeepsItsDeclaredTitleAndNothingMore() {
+    // A raw layout draws no heading of its own, so a declared @Title gets a page that does (3.13).
+    // Nothing else of the header is invented for it.
+    var page = pageOf("/escaped");
+    assertThat(page.title()).isEqualTo("Escaped screen");
+    assertThat(page.badges()).isEmpty();
+    assertThat(page.kpis()).isEmpty();
   }
 
   @Test
