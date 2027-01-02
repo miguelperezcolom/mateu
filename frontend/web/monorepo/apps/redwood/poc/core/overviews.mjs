@@ -864,7 +864,9 @@ export function templatedGuidedProcessOf(ctx) {
     subtitle: interpolate(String(md.subtitle || ''), state),
     // Spectra's step objects: { id, title } (the atoms ride along for our own stamp)
     steps,
-    primaryAction: primary ? { label: interpolate(String(primary.label || ''), state) } : null,
+    // never null: oj-sp reads its label as it is built, and the whole page stayed blank (a process
+    // whose last step has its own button declares no primary in the toolbar)
+    primaryAction: primary ? { label: interpolate(String(primary.label || ''), state) } : { label: '', display: 'off' },
     primaryId: primary ? (primary.actionId || '') : '',
     primaryRoute: primary ? (primary.route || '') : '',
     cancelId: cancel ? (cancel.actionId || '') : '',

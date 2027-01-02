@@ -1186,7 +1186,12 @@ export function confirmationOf(ctx, actionId, lang, state, parameters) {
       { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(own, bulkField) }) : null
     return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
   }
-  return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+  // `${state.x}` / `${data.x}` in what the question says, as on the web
+  const scope = { data: ctx.data || {}, ...heldAppScope() }
+  const one = (v) => (typeof v === 'string' && v.includes('${') ? interpolate(v, st, scope) : v)
+  const texts = action.confirmationTexts
+  return confirmationTextsOf({ ...action, id: actionId, modalTitle: one(action.modalTitle),
+    confirmationTexts: texts && Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, one(v)])) }, asked, lang)
 }
 
 /** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */

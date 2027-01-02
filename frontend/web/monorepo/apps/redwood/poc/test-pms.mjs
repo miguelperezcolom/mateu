@@ -3681,6 +3681,28 @@ test('a page that DECLARES the Guided process template → oj-sp-guided-process 
   assert.deepEqual([gp.primaryId, gp.cancelId, gp.cancelRoute], ['create', 'cancel-new', 'starships'])
 })
 
+test('a guided process with no primary button in its toolbar still gives the template an action object', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'Form', title: 'Booking', template: { type: 'GuidedProcessPage' } }, children: [
+    { type: 'ClientSide', id: 'guided-process', metadata: { type: 'TabLayout' }, children: [
+      { type: 'ClientSide', metadata: { type: 'Tab', label: 'Extras' }, children: [] },
+    ] },
+  ] }
+  const gp = templatedGuidedProcessOf({ state: {}, data: {}, tree })
+  assert.deepEqual(gp.primaryAction, { label: '', display: 'off' })
+})
+
+test('a loose yes / no field of a guided step is drawn', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'Form', template: { type: 'GuidedProcessPage' } }, children: [
+    { type: 'ClientSide', id: 'guided-process', metadata: { type: 'TabLayout' }, children: [
+      { type: 'ClientSide', metadata: { type: 'Tab', label: 'Extras' }, children: [
+        { type: 'ClientSide', id: 'transfer', metadata: { type: 'FormField', fieldId: 'transfer', dataType: 'bool', label: 'Airport transfer' }, children: [] },
+      ] },
+    ] },
+  ] }
+  const items = templatedGuidedProcessOf({ state: {}, data: {}, tree }).steps[0].items
+  assert.equal(items.find((a) => a.isFormLayout).fields[0].fieldId, 'transfer')
+})
+
 test('a YAML DataManagementPage → oj-sp-data-management-page: its docked panels by their title rows (no ✕ action to toggle them)', () => {
   const golden = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)),
     '../../../libs/mateu/src/mateu/ui/infra/expander/__fixtures__/data-management-page.golden.json'), 'utf-8'))
@@ -4317,4 +4339,22 @@ test('MatrixGrid selection actions: a group is one menu, each entry carries its 
   assert.equal(asked.confirmText, 'Close')
   assert.equal(bbConfirmation({ tree, state: {} }, 'season', 'en', {}, { season: 'high', _selection: selection }), null)
   assert.equal(bbConfirmation({ tree, state: {} }, 'season', 'en', {}, { season: 'low', _selection: selection }).message, 'Low for 3?')
+})
+
+import { confirmationOf as askOf } from './core/rowEditor.mjs'
+
+test('confirmationTexts say the values of the page', () => {
+  const ctx = { state: { fee: '40 EUR', name: 'LB-1' }, data: {}, tree: { type: 'ServerSide', children: [], actions: [{ id: 'cancelBooking', confirmationRequired: true,
+    confirmationTexts: { title: 'Cancel ${state.name}', message: 'It costs ${state.fee}.', confirmationText: 'Pay ${state.fee}', denialText: 'Keep ${state.name}' } }] } }
+  const said = askOf(ctx, 'cancelBooking', 'en', ctx.state)
+  assert.deepEqual([said.title, said.message, said.confirmText], ['Cancel LB-1', 'It costs 40 EUR.', 'Pay 40 EUR'])
+})
+
+test('the props of a component drawn from its metadata say the values of the page', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: [
+    { type: 'ClientSide', metadata: { type: 'Timeline', items: [{ title: 'at ${state.where}', description: '${data.n} nights' }] } }] }
+  const out = JSON.stringify(islandContentOf({ state: { where: 'Dunas' }, data: { n: 3 }, tree }))
+  assert.match(out, /at Dunas/)
+  assert.match(out, /3 nights/)
+  assert.doesNotMatch(out, /\$\{/)
 })

@@ -286,6 +286,9 @@ export function isExternalRoute(route) {
   return /^[a-z][a-z0-9+.-]*:/i.test(r) || r.startsWith('//')
 }
 
+/** The types whose every text is drawn as it comes: nothing here interpolates them. */
+const DRAWN_AS_THEY_COME = new Set(['Map', 'AddOnPicker', 'FileList', 'MessageList', 'Meter', 'PaymentPicker', 'ResourceGrid', 'TrendChart'])
+
 export function interpolate(text, state, scope = {}) {
   // `${i18n.clave}` is resolved by the server (or the bundle) before it gets here; if it still
   // arrives, there is no catalogue behind it: the KEY is shown, never the raw expression.
@@ -735,6 +738,10 @@ export function islandContentOf(ctx, opts = {}) {
   // reducer from every answer: Return AppState / AppData) — not only `${state.x}`
   const scope = { data: ctx.data || {}, appState: appScope.appState || {}, appData: appScope.appData || {} }
   const interp = (t) => interpolate(t, state, scope)
+  const componentTextOf = (template, type) => {
+    const out = interp(template)
+    return DRAWN_AS_THEY_COME.has(type) || !out.includes('${') ? out : out.replace(/\\/g, '\\\\').replace(/\$\{/g, '\\${')
+  }
   const badgeOf = (b) => ({
     label: b.label,
     badgeClass: BADGE_CLASSES[b.color] || 'oj-badge oj-badge-neutral oj-badge-subtle',
@@ -1297,7 +1304,10 @@ export function islandContentOf(ctx, opts = {}) {
     const j = node.metadata.justification
     return { isButtons: true, fromRow: true, buttons, barClass: BAR_JUSTIFY[j] || BAR_JUSTIFY.START }
   }
-  const visit = (node, container) => {
+  const visit = (declared, container) => {
+    // `${state.x}` in the props of the components drawn from their metadata (componentTextProps.ts,
+    // the web's own table); a value holding `${…}` is escaped for the drawers that interpolate again
+    const node = declared && declared.metadata ? mateuBundleResolver.componentWithTexts(declared, componentTextOf) : declared
     const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
     const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
     if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
@@ -1665,6 +1675,13 @@ export function islandContentOf(ctx, opts = {}) {
         const raw = state[fieldId] != null ? state[fieldId] : (ctx.data || {})[fieldId]
         const shown = readOnlyDisplayOf(m, raw, ctx.data)
         atom({ isPropertyRow: true, stacked: true, label: interp(m.label || fieldId), value: shown.text || EMPTY_VALUE, valueClass: shown.badgeClass }, container)
+        return
+      }
+      // a loose yes / no (a YAML step's own field, outside any FormLayout): a form of one, or it
+      // was not drawn at all
+      if (m.dataType === 'bool' || m.dataType === 'boolean') {
+        const field = layoutFieldOf(m, state, ctx.data, 1)
+        if (field) atom({ isFormLayout: true, columns: 1, fields: [field] }, container)
         return
       }
       // editable FLUENT FormField (e.g. the charge search box of the check-out mode):
