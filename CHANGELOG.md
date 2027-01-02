@@ -39,8 +39,10 @@ and closing what was missing or wrong on the way.
 - **`Code`**: a file or a snippet in colour, with line numbers, Copy, the difference from another version and an action on a
   line. In Markdown, a block that says its language has its colours and a Copy button, and `- [x]` is drawn as a box.
 - Markdown takes the page's values: `${state.answer}`.
-- Figma UI Kit: `Code` and `Conversation`, and the name and width of a side panel in `SplitView`. Republish your copy of the
-  kit to have them.
+- Figma UI Kit: `Code` and `Conversation`, the name and width of a side panel in `SplitView`, the hours of a
+  `PlanningBoard` and the action of a `Chart`. Republish your copy of the kit to have them.
+- The IntelliJ plugin does not yet do everything above: a conversation shows its messages without the box, a planning
+  board by hours is drawn by days, a side panel has no name to fold behind, and a chart does not answer a press.
 - `infiniteScrolling()` in a listing class, and in the list and cards layouts.
 - `UICommand.focus` sends the user to a field. `@AllowCustomValue` accepts in a combobox what is typed in it.
 - `@SplitCrud` on a navigable listing.
