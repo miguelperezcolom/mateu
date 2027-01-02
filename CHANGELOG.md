@@ -51,7 +51,7 @@ and closing what was missing or wrong on the way.
 
 ### Fixed
 
-- **Two people editing the same record** (Java): a `@Version` in the editor of an `Editable` listing was not looked at, and
+- **Two people editing the same record**, in the five languages: a `@Version` in the editor of an `Editable` listing was not looked at, and
   the second save replaced the first. It opens the conflict dialog now, as in an `AutoCrud`. The save is your own, so it
   has to move the version forward; Mateu says so in the log when it stays as it was.
 - (Java) `getComponentState` and the like answer the state of the request your code was handed, also when Mateu prepared
@@ -65,6 +65,10 @@ and closing what was missing or wrong on the way.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
+- C#: a status in a listing no longer shows `[object Object]`, and `[Hidden]` on a row's property hides its column; the KPIs of
+  a listing, the badges and KPIs of a record's page and its `IToolbarSupplier` are drawn; a listing searches again after a
+  button that answers only a message; `Wizard.Completion()` can answer a route or a view; errors of the browser reach the
+  server's log (`client-log`).
 - **C#: a list of enum values typed in a form was lost**; it is saved now.
 - TypeScript, Python, Rust and C#: a listing's toolbar, options from a source with other names, enum labels and a wizard's
   title are as in Java. A `?` in a route you navigate to is a query (TypeScript, Python). A plain text is accepted where a
