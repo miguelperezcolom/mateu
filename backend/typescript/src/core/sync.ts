@@ -22,7 +22,7 @@ import { builtInActionIds, rowsAllow } from "./mapper/view.js";
 import { stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate, MenuItemOptions } from "../uidl/decorators.js";
-import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { crudElementType, ListingBase, listingTypes } from "../uidl/crud.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, RecordNotFound, UICommand, UserFacingException } from "../uidl/messages.js";
 import { ActionPanel, Component, NotFound } from "../uidl/components.js";
@@ -989,6 +989,11 @@ export class SyncHandler {
     const refresh = (type as unknown as { mateuRefresh?: { actionId: string } }).mateuRefresh;
     if (refresh) ids.add(refresh.actionId);
     for (const id of builtInActionIds(type)) ids.add(id);
+    // the buttons a listing supplies for its toolbar may name its methods
+    if (instance instanceof ListingBase) {
+      const supplied = (instance as { toolbar?: () => Component[] }).toolbar?.() ?? [];
+      for (const b of supplied) ids.add(String(this.mapper.formButton(b)["actionId"]));
+    }
     const appActions = (instance as { appActions?: () => { actionId: string | null; children?: unknown[] }[] }).appActions;
     if (typeof appActions === "function") {
       const walk = (list: { actionId: string | null; children?: unknown[] }[]) => {
@@ -1010,7 +1015,7 @@ export class SyncHandler {
     return ids;
   }
 
-  async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
+  async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}, rewrite?: (result: unknown) => Promise<Increment | undefined>): Promise<Increment> {
     const actionId = rq.actionId ?? "";
     const rowsAnswer = this.runRowAction(type, rq);
     if (rowsAnswer) return rowsAnswer;
@@ -1042,6 +1047,8 @@ export class SyncHandler {
       await saveHostSaveIslands(this, islands, rq);
     }
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
+    const rewritten = await rewrite?.(result);
+    if (rewritten) return rewritten;
     return this.afterAction(type, instance, rq, result, options);
   }
 

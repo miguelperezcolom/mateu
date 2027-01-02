@@ -64,7 +64,8 @@ class Steps {
   }
 
   lastRegular(): number {
-    return this.completion ? this.total - 1 : this.total;
+    // (the only step of a wizard is no result: nothing was done before it)
+    return this.completion && this.total > 1 ? this.total - 1 : this.total;
   }
   applies(step: number): boolean {
     if (step > this.lastRegular()) return true;
@@ -426,9 +427,15 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     ensureEnabled(wizard, methodMarkers(cls, completion[0]), aid, rq);
     aboutToRun(cls, methodMarkers(cls, completion[0]), aid);
     const outcome = await fn.call(wizard, handler.actionRequest(rq));
-    if (outcome !== undefined && outcome !== null && !(outcome instanceof Message && outcome.options.variant !== "error")) return handler.mapResult(outcome, rq);
+    // Done: nothing, or a message that is no error or the wizard itself with nothing else to look at first (an
+    // error, a dialog, a page). Commands and routes go along with it (Java's WizardActionDispatcher). Anything
+    // else is the answer, and the wizard stays on its step.
+    const said = outcome === undefined || outcome === null ? [] : Array.isArray(outcome) ? outcome : [outcome];
+    const succeeded = (a: unknown) => a === wizard || (a instanceof Message && a.options.variant !== "error");
+    if (said.length && !(said.some(succeeded) && said.every((a) => succeeded(a) || a instanceof UICommand || a instanceof URL))) return handler.mapResult(outcome, rq);
     let response = render(steps.total);
-    if (outcome !== undefined && outcome !== null) response = merge(response, await handler.mapResult(outcome, rq));
+    const rest = said.filter((a) => a !== wizard);
+    if (rest.length) response = merge(response, await handler.mapResult(rest, rq));
     return response;
   }
   if (completion && aid === "next" && step >= steps.completing()) return render(step);
