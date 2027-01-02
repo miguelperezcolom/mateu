@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler  # noqa: E402
 from mateu_ui.dtos.records import Option  # noqa: E402
-from mateu_ui.uidl import ComponentTreeSupplier, HeaderBadge, HeaderBadgesSupplier, Message, button, title, ui  # noqa: E402
+from mateu_ui.uidl import ActionRequest, ComponentTreeSupplier, HeaderBadge, HeaderBadgesSupplier, Message, PageResult, action, button, title, ui  # noqa: E402
 from mateu_ui.uidl import components as fluent  # noqa: E402
 from mateu_ui.uidl import more_components as mc  # noqa: E402
 
@@ -108,3 +108,25 @@ def test_the_action_runs(action_id, said):
 def test_a_private_method_stays_out_of_reach(action_id):
     with pytest.raises(Exception):
         run("own-name", action_id)
+
+
+@ui("grid-rows")
+class GridRows(ComponentTreeSupplier):
+    def component(self):
+        return mc.Grid(
+            id="files", tree=True, expanded=True,
+            content=(mc.GridColumn(id="name", label="Name", action_id="open"),),
+            page=PageResult(content=[{"name": "a.py"}], total_elements=1),
+        )
+
+    @action
+    def open(self, request: ActionRequest):
+        return Message(f"opened {request.parameters['name']}")
+
+
+def test_a_row_click_runs_the_columns_action_with_the_row_as_parameters():
+    drawn = run("grid-rows")
+    assert '"actionId": "open"' in drawn and '"expanded": true' in drawn
+    handler = SyncHandler(MateuRegistry(MODULE))
+    answer = handler.handle(RunActionRq(route="grid-rows", consumed_route="grid-rows", action_id="open", parameters={"name": "a.py"}))
+    assert "opened a.py" in json.dumps(answer.model_dump(by_alias=True, mode="json"))

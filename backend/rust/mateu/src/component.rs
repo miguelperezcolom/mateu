@@ -315,7 +315,7 @@ components! {
     Directory(menu: Vec<wire::MenuOptionDto>) {}
     MenuBar(options: Vec<wire::MenuOptionDto>) {}
     GridColumn(label: String) {
-        data_type: String, stereotype: String, width: String, align: String, sortable: bool, frozen: bool,
+        data_type: String, stereotype: String, width: String, align: String, sortable: bool, frozen: bool, action_id: String,
     }
     GridGroupColumn(label: String, columns: Vec<Component>) {}
     Grid(content: Vec<Component>) { page: Value, tree: bool, expanded: bool, row_stripes: bool, compact: bool, no_border: bool, wrap_cell_content: bool, }
