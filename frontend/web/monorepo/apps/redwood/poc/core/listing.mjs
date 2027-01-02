@@ -621,6 +621,11 @@ export function listingBaseOf(ctx, opts = {}) {
     // a tree has no order of its own to change; a collection is in the dataset's order
     if (tree || collection) def.sortable = 'disabled'
     const align = alignOf(c)
+    // a number typed in its cell lines up with its header too
+    if (align && def.template === 'cellEditNumber') {
+      def.className = 'oj-helper-text-align-' + align + ' mateu-cell-' + align
+      def.headerClassName = 'oj-helper-text-align-' + align
+    }
     if (align && (!def.template || def.template === 'cellToned')) {
       def.className = 'oj-helper-text-align-' + align
       def.headerClassName = 'oj-helper-text-align-' + align

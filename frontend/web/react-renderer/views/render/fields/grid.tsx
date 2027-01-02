@@ -12,6 +12,7 @@ import { labelVariantOf } from '../looks'
 import { PlusIcon, TrashIcon } from '@kit/icons'
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
 import { tx } from '@mr/i18n/texts'
+import { columnAlign } from '@infra/ui/columnAlign'
 import { fixedColumnWidth, readOnlyColumnMinWidth } from './gridColumnWidth'
 import { selectAllState, toggledAll, toggledRow } from '@rn/core/bulkBar'
 import { editorWidthRem, newBlankRow, rowKey, rowsStacked } from '@rn/core/gridRows'
@@ -287,7 +288,8 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
   const totals = totalsOfRows(totalled, rows)
   const footers = totals && buildAggregateFooters(totalled, { aggregates: totals }, undefined)
   // a column that is not edited lines up as the wire says; an editor keeps its own alignment
-  const endAligned = (c: Column) => c.align === 'end' && !canEdit(c)
+  // numbers end under their header, typed or read (libs columnAlign, the web renderer's rule)
+  const endAligned = (c: Column) => columnAlign(c.align, c.editorType ?? c.dataType, c.stereotype) === 'end'
   const selects = !!onSelectionChange
   const picked = selection ?? []
   const all = selectAllState(picked, rows)

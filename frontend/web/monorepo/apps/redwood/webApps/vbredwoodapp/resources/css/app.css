@@ -2377,7 +2377,11 @@ body:has(.mateu-chromeless) .mateu-fabs { bottom: 108px; }
 .mateu-header-value-label { opacity: 0.8; }
 /* a phone's header has room for the value alone (its label stays for screen readers and as a tooltip) */
 @media (max-width: 599px) {
-  .mateu-header-value { position: relative; }
+  .mateu-header-value { position: relative; flex-wrap: wrap; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .mateu-header-value strong { min-width: 0; line-height: 1.2; }
+  /* values that do not fit take more lines: they never make the header wider than the phone */
+  .mateu-header-values { flex-wrap: wrap; white-space: normal; min-width: 0; flex: 0 1 auto; gap: 0 var(--oj-core-spacing-2x); }
+  oj-sp-global-header div:has(#mateuHeaderValues) { min-width: 0; flex-shrink: 1; }
   .mateu-header-value-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .mateu-header-value-changed { animation: mateu-hv-flash 1.5s ease-out; }
@@ -3388,6 +3392,9 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell { border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-number { width: 1.5rem; line-height: var(--oj-text-field-height, 2.75rem); border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-th.mateu-num, .mateu-rows-in-place-cell.mateu-num { text-align: end; }
+/* a typed number ends where its header does (an input does not inherit the cell's alignment) */
+.mateu-rows-in-place-cell.mateu-num input, .mateu-cell-end input { text-align: end; }
+.mateu-rows-stacked .mateu-rows-in-place-cell.mateu-num input { text-align: start; }
 /* a value that is not edited reads on the editors' line */
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell:has(.mateu-rows-in-place-value) { vertical-align: middle; }
 .mateu-rows-stacked .mateu-rows-in-place-cell.mateu-num { text-align: start; }

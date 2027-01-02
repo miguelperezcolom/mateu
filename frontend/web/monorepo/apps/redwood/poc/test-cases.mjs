@@ -6,6 +6,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { HOST_ID, islandContentOf, nestedListingAtomOf, setUiValue, toggleNestedSelection, withNestedSelection, nestedListingKeyOf, subresourceLayoutOf } from './reduceContexts.mjs'
 import { kanbanAtomOf, meterAtomOf, appendListingRows, withCheckedCards } from './reduceContexts.mjs'
+import { listingBaseOf } from './core/listing.mjs'
+import { matrixDrawnNumber } from './matrixModel.mjs'
 import { markdownToHtml, sanitizeHtml } from './richtext.mjs'
 import { outboundActionOf } from './actionPlan.mjs'
 import { planningAtomOf, planningActionOf, kanbanMovePlanOf, kanbanKeyOf } from './reduceContexts.mjs'
@@ -318,6 +320,31 @@ test('a file field is the capture field over /upload, its stored files kept whol
   const value = [{ id: 'f1', name: 'a.pdf' }]
   const [docs] = fieldsOf(formOf([field({ fieldId: 'docs', label: 'Docs', dataType: 'file' })], { docs: value }))
   assert.deepEqual([docs.isCapture, docs.captureMode, JSON.parse(docs.value)], [true, 'files', value])
+})
+
+test('an image whose source is empty is not drawn', () => {
+  const images = (src, state = {}) => atomsOf(hostOf([node({ type: 'Image', src })], state)).filter((a) => a.isImage).length
+  assert.equal(images(''), 0)
+  assert.equal(images('${state.photo}', { photo: '' }), 0)
+  assert.equal(images('/a.png'), 1)
+})
+
+test('a number typed in a cell of a listing lines up with its header', () => {
+  const column = (id, dataType, editorType) => node({ type: 'GridColumn', id, label: id, dataType, editable: true, editorType })
+  const ctx = hostOf([node({ type: 'Crud', columns: [column('units', 'integer', 'integer'), column('note', 'string', 'text')] }, { id: 'crud' })],
+    {}, { crud: { page: { content: [{ id: 1, units: 5, note: 'a' }] } } })
+  const columns = listingBaseOf(ctx).columns
+  assert.equal(columns[0].template, 'cellEditNumber')
+  assert.match(columns[0].className, /mateu-cell-end/)
+  assert.equal(columns[0].headerClassName, 'oj-helper-text-align-end')
+  assert.doesNotMatch(columns[1].className || "", /mateu-cell-end/)
+})
+
+test('a number of 10,000 or more in an editable cell has its thousands marks; the value stays bare', () => {
+  assert.equal(matrixDrawnNumber('12500', { type: 'integer' }, 'en-US'), '12,500')
+  assert.equal(matrixDrawnNumber('12500.50', { type: 'number' }, 'en-US'), '12,500.50')
+  assert.equal(matrixDrawnNumber('2026', { type: 'integer' }, 'en-US'), '2026')
+  assert.equal(matrixDrawnNumber('12500', { type: 'text' }, 'en-US'), '12500')
 })
 
 let failed = 0

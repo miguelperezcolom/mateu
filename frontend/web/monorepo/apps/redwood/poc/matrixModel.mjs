@@ -114,6 +114,16 @@ export const matrixSelectedCount = (entries) => (entries || []).reduce((n, e) =>
 
 const MATRIX_INTEGER = /^-?\d+$/
 // `12,5` is 12.5; exactly three digits after the comma may be thousands: not guessed
+/** A number as a cell shows it (libs drawnNumber): from 10,000 on, with the locale's thousands
+ *  marks. What is typed, sent and held stays the bare number. */
+export const matrixDrawnNumber = (value, editor, locale) => {
+  if ((!editor || (editor.type !== 'integer' && editor.type !== 'number')) || !/^-?[1-9]\d{4,14}(\.\d{1,6})?$/.test(value)) return value
+  const decimals = (value.split('.')[1] || '').length
+  try {
+    return new Intl.NumberFormat(locale || undefined, { useGrouping: true, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Number(value))
+  } catch (e) { return value }
+}
+
 const MATRIX_DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
 const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 

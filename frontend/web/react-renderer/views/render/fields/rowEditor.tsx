@@ -105,10 +105,11 @@ export function RowEditorGrid({ fieldId, label, columns, rows, state, formPositi
     <Stack direction="horizontal" gap="condensed">
       {changes.add && <IconButton icon={PlusIcon} size="small" aria-label={tx('addTo', { name: label })} onClick={() => run('add')} />}
       {changes.delete && <IconButton icon={DashIcon} size="small" aria-label={tx('removeSelectedRows')} disabled={selected.size === 0} onClick={() => { run('remove'); select(new Set()) }} />}
-      <ButtonGroup>
+      {/* fixed rows (none added, none removed) have no order to change */}
+      {(changes.add || changes.delete) && <ButtonGroup>
         <IconButton icon={ArrowUpIcon} size="small" aria-label={tx('moveUp')} disabled={selected.size === 0} onClick={() => run('move-up')} />
         <IconButton icon={ArrowDownIcon} size="small" aria-label={tx('moveDown')} disabled={selected.size === 0} onClick={() => run('move-down')} />
-      </ButtonGroup>
+      </ButtonGroup>}
     </Stack>
   )
   const detail = showDetail && editor ? (

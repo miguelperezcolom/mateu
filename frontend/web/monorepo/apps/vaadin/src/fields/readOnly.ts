@@ -195,7 +195,9 @@ export function renderReadOnlyField(host: MateuField, fieldId: string, value: Fi
                     required="${host.field.required || nothing}"
                     .helperText="${host.helperText()}"
                     data-colspan="${host.field.colspan}"
-            ><img src="${valueToDisplay}" alt="${label ?? ''}" id="${host.field.fieldId}_img" style="${host.field.style}">
+            >${valueToDisplay
+                ? html`<img src="${valueToDisplay}" alt="${label ?? ''}" id="${host.field.fieldId}_img" style="${host.field.style}">`
+                : nothing /* no picture: nothing, not a broken image */}
             </vaadin-custom-field>`
         }
         if ('bool' == host.field.dataType || 'boolean' == host.field.dataType) {

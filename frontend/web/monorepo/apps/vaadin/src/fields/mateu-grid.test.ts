@@ -54,6 +54,14 @@ describe('mateu-grid row selection', () => {
         expect(grid.getAttribute('style')).toContain('cursor: pointer;')
     })
 
+    it('draws no move arrows when rows can be neither added nor removed', async () => {
+        const arrows = async (field: Record<string, unknown>) =>
+            (await mount({ readOnly: false, ...field })).g.shadowRoot!.querySelectorAll('vaadin-icon[icon^="vaadin:arrow-"]').length
+        expect(await arrows({ rowsNotCreatable: true, rowsNotDeletable: true })).toBe(0)
+        expect(await arrows({ rowsNotCreatable: true, rowsNotDeletable: true, inlineEditing: true })).toBe(0)
+        expect(await arrows({ rowsNotDeletable: true })).toBe(2)
+    })
+
     it('totals its @Aggregate columns under the rows', async () => {
         const column = (id: string, more = {}) => ({ type: 'ClientSide', id, metadata: { type: 'GridColumn', id, label: id, ...more } })
         const { g } = await mount({ columns: [column('name'), column('net', { dataType: 'number', aggregate: 'sum' })] },

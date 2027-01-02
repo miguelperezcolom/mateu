@@ -11,6 +11,7 @@ import "@infra/ui/mateu-user-menu.ts";
 import { headerAccountControl } from "@infra/ui/userMenu.ts";
 import "@infra/ui/mateu-agent-connect.ts";
 import "@infra/ui/mateu-header-values.ts";
+import "@infra/ui/mateu-split-stack.ts";
 import { requireElement } from "@infra/ui/lazyElements.ts";
 import { dispatchAppHeaderAction } from "@infra/ui/renderers/appHeaderActions.ts";
 import AppHeaderAction from "@mateu/shared/apiClients/dtos/componentmetadata/AppHeaderAction.ts";
@@ -453,6 +454,17 @@ export const filterMenu = (e: CustomEvent, container: MateuApp) => {
     }
 }
 
+/**
+ * From a record of a @SplitCrud back to its list, in place: the list stays as it was (its page, its
+ * filters, what was scrolled); only the address and the record's pane change. Asks first about
+ * unsaved changes.
+ */
+export const backToSplitList = (container: MateuApp, listRoute: string | undefined) => {
+    if (!dirtyGuard.confirmLeave(() => backToSplitList(container, listRoute))) return
+    container.state = { ...container.state, _route: '' }
+    container.dispatchEvent(new CustomEvent('route-changed', { detail: { route: listRoute }, bubbles: true, composed: true }))
+}
+
 export const chooseRouteForDetail = (state: ComponentState, container: MateuApp, metadata: App) => {
     const defaultRoute = chooseRoute(state, container, metadata)
     const consumedRoute = chooseConsumedRoute(container, metadata)
@@ -630,8 +642,9 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                     ${metadata.variant == AppVariant.MEDIATOR?html`
 
                         ${metadata.layout == 'SPLIT'?html`
-                            <div class="m-md">
-                                <mateu-api-caller>
+                            <mateu-split-stack class="m-md" ?record="${_splitDetailRoute !== 'new'}"
+                                    @split-back="${() => backToSplitList(container, _splitConsumedRoute)}">
+                                <mateu-api-caller data-split-list-pane>
                                     <div style="display: block; width: calc(100% - 1rem);">
                                     <mateu-ux
                                             data-content-view
@@ -654,7 +667,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                     <div style="padding-left: 1rem; width: calc(100% - 1rem);">
                                     <mateu-ux
                                             data-content-view
-                                            route="${chooseRouteForDetail(_state, container, metadata)}"
+                                            route="${_splitDetailRoute}"
                                             id="${cuid}_detail"
                                             baseUrl="${chooseBaseUrl(container, metadata)}"
                                             consumedRoute="${chooseConsumedRoute(container, metadata)}"
@@ -669,7 +682,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                     </div>
                                 </mateu-api-caller>
 
-                            </div>
+                            </mateu-split-stack>
                         `:lazyWhen(isLazyRoute(metadata.homeRoute), () => html`
                             <mateu-api-caller>
                                 <mateu-ux
@@ -960,7 +973,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                             consumedRoute="${chooseConsumedRoute(container, metadata)}"
                                             serverSideType="${chooseAppServerSideType(container, metadata)}"
                                             uriPrefix="${chooseUriPrefix(container, metadata)}"
-                                            style="width: 100%; padding: 1em;"
+                                            style="width: 100%; padding: 1em; box-sizing: border-box;"
                                             .appState="${appState}"
                                             .appData="${appData}"
                                             instant="${container.instant}"

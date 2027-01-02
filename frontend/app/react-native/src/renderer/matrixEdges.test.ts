@@ -5,7 +5,7 @@ import {
   selectionStateKey, selects, type MatrixGridMeta,
 } from './matrixGrid.ts';
 import {
-  cellKey, cellsBetween, editorOf, editsFrom, isEditableCell, normalisedMode, parseTsv, refOf, ruleValueOf,
+  cellKey, cellsBetween, drawnNumber, editorOf, editsFrom, isEditableCell, normalisedMode, parseTsv, refOf, ruleValueOf,
   selectedCount, selectionFromEntries,
 } from './matrixModel.ts';
 
@@ -64,4 +64,10 @@ test('matrix edges: edits read back keep strings only; TSV and rule values', () 
   assert.equal(ruleValueOf(' -1.5 '), -1.5);
   assert.equal(ruleValueOf('abc'), 'abc');
   assert.equal(ruleValueOf(null), '');
+});
+
+test('a number of 10,000 or more in an editable cell is drawn with its marks; a year and a text are not', () => {
+  assert.equal(drawnNumber('12500', { type: 'integer' }, 'en-US'), '12,500');
+  assert.equal(drawnNumber('2026', { type: 'integer' }, 'en-US'), '2026');
+  assert.equal(drawnNumber('12500', { type: 'text' }, 'en-US'), '12500');
 });

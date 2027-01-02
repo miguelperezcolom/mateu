@@ -54,12 +54,13 @@ export class MateuHeaderValues extends LitElement {
     }
 
     static styles = css`
-        :host { display: inline-flex; align-items: baseline; gap: var(--lumo-space-m, 1rem); flex-shrink: 0; }
-        .value { display: inline-flex; align-items: baseline; gap: var(--lumo-space-xs, 0.25rem); white-space: nowrap;
+        /* on a phone the values take as many lines as they need: never wider than the header */
+        :host { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--lumo-space-xs, 0.25rem) var(--lumo-space-m, 1rem); flex-shrink: 1; min-width: 0; max-width: 100%; }
+        .value { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--lumo-space-xs, 0.25rem); min-width: 0; max-width: 100%; overflow-wrap: anywhere;
             font-size: var(--lumo-font-size-s, 0.875rem); padding: 0 var(--lumo-space-xs, 0.25rem);
             border-radius: var(--lumo-border-radius-s, 4px); }
         .label { color: var(--lumo-secondary-text-color, inherit); }
-        strong { font-weight: 600; color: var(--lumo-body-text-color, inherit); }
+        strong { min-width: 0; font-weight: 600; color: var(--lumo-body-text-color, inherit); }
         .changed { animation: flash 1.5s ease-out; }
         @keyframes flash { from { background: var(--lumo-primary-color-10pct, rgba(0, 100, 200, 0.15)); } to { background: transparent; } }
         @media (prefers-reduced-motion: reduce) { .changed { animation: none; } }

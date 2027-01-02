@@ -27,8 +27,8 @@ import {
 } from './reduceContexts.mjs'
 import { withOverlayDirty, fieldEditLeavesUnsavedChanges } from './shellFlows.mjs'
 import { surfaceAtomOf, surfaceOfNode } from './surfaces.mjs'
-import { chromeText } from './i18n.mjs'
-import {
+import { uiLocale, chromeText } from './i18n.mjs'
+import { matrixDrawnNumber,
   matrixCellKey, matrixRefOf, matrixEmptySelection, matrixCellsBetween, matrixSelectionEntries, matrixSelectedCount,
   matrixAcceptValue, matrixDecimalComma, matrixEditorOf, matrixWithEdit, matrixPasteAnchor, matrixPasteEdits,
 } from './matrixModel.mjs'
@@ -242,7 +242,7 @@ function repaintMatrixCell(grid, cell) {
   if (!span) return
   span.setAttribute('aria-label', cell.label)
   const text = span.querySelector('.mateu-matrix-text')
-  if (text) text.textContent = cell.v
+  if (text) text.textContent = cell.d
   swapMatrixClasses(matrixGridCellOf(span), cell.cls)
 }
 
@@ -251,6 +251,7 @@ function refreshMatrixCell(rt, cell) {
   cell.changed = !!(row && Object.prototype.hasOwnProperty.call(row, cell.columnId))
   cell.v = cell.changed ? String(row[cell.columnId]) : cell.original
   cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+  cell.d = cell.editable ? matrixDrawnNumber(cell.v, { type: cell.editorType }, uiLocale()) : cell.v
   Object.assign(cell, matrixCellLookOf(cell, rt.spec.toneRules))
 }
 

@@ -5,9 +5,9 @@ import { formSectionsOf } from './tree.mjs'
 import { wizardOf } from './archetypes.mjs'
 import { dataProviderFactory, hostContentOf, panelExpanded } from './content.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
-import { chromeText } from '../i18n.mjs'
+import { uiLocale, chromeText } from '../i18n.mjs'
 import { trendArrow, trendLook } from './trendLook.mjs'
-import {
+import { matrixDrawnNumber,
   matrixSelectionModeOf, matrixEditorOf, matrixToneByRules, matrixSelectionFromEntries, matrixRowsMatchingFilter,
   matrixCellKey, matrixSelectionEntries, matrixSelectedCount,
 } from '../matrixModel.mjs'
@@ -128,6 +128,7 @@ export function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
         iconClass: icon.iconClass, iconText: icon.iconText,
       }
       cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+      cell.d = editable ? matrixDrawnNumber(cell.v, editor, uiLocale()) : cell.v
       Object.assign(cell, matrixCellLookOf(cell, toneRules))
       out['c' + i] = cell
     })

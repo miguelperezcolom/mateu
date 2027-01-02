@@ -7,6 +7,13 @@ import '@vaadin/grid/vaadin-grid-tree-column.js';
 
 type TreeOption = Option & { children?: TreeOption[] }
 
+/** How far a popup starting at `left`, `width` wide, has to move to stay inside a screen `viewport`
+ *  wide (0 = it fits; negative = to the left), never past the screen's start. */
+export const shiftIntoView = (left: number, width: number, viewport: number, margin = 8): number => {
+    const over = left + width - (viewport - margin)
+    return over > 0 ? -Math.min(over, Math.max(0, left - margin)) : 0
+}
+
 /**
  * Vaadin-flavoured tree select (stereotype `treeSelect`, see @TreeSelect). The dropdown is a real
  * `vaadin-grid` with a `vaadin-grid-tree-column`, and the control/clear are `vaadin-button`s — the
@@ -112,6 +119,15 @@ export class MateuVaadinTreeSelect extends LitElement {
             document.removeEventListener('mousedown', this.outsideClick)
             this.outsideClick = undefined
         }
+    }
+
+    protected updated() {
+        const panel = this.shadowRoot?.querySelector<HTMLElement>('.panel')
+        if (!panel) return
+        // measured where it starts: the shift of the last time is undone first
+        panel.style.left = '0px'
+        const box = panel.getBoundingClientRect()
+        if (box.width > 0) panel.style.left = shiftIntoView(box.left, box.width, document.documentElement.clientWidth) + 'px'
     }
 
     private pick(option: TreeOption) {
@@ -222,6 +238,9 @@ export class MateuVaadinTreeSelect extends LitElement {
             top: calc(100% + 4px);
             left: 0;
             min-width: 100%;
+            /* never wider than the screen: a long name is cut inside it */
+            max-width: calc(100vw - 1rem);
+            box-sizing: border-box;
             background: var(--lumo-base-color, #fff);
             border: 1px solid var(--lumo-contrast-20pct, rgba(0, 0, 0, 0.15));
             border-radius: var(--lumo-border-radius-m, 0.25rem);
@@ -235,7 +254,7 @@ export class MateuVaadinTreeSelect extends LitElement {
             border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0, 0, 0, 0.08));
         }
         vaadin-grid {
-            min-width: 16rem;
+            min-width: min(16rem, calc(100vw - 1.5rem));
             max-height: 18rem;
         }
     `
