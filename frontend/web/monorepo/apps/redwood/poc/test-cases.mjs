@@ -186,6 +186,19 @@ test('a planning board by hours reads hours and keeps the minutes of a moved blo
   assert.deepEqual(resized.parameters, { _blockId: 'a', _resourceId: 'v1', _start: '2027-01-05T08:10', _end: '2027-01-05T10:40' })
 })
 
+test('a board by hours is as tall as its stacked blocks, and says how wide its row names are', () => {
+  const height = (blocks) => parseInt(planningAtomOf({ ...hourly, blocks }, 'p').ganttStyle.height, 10)
+  const one = { id: 'a', resourceId: 'v1', start: '2027-01-05T08:10', end: '2027-01-05T09:40' }
+  const apart = { id: 'b', resourceId: 'v1', start: '2027-01-05T10:00', end: '2027-01-05T11:00' }
+  const over = { ...apart, start: '2027-01-05T09:00' }
+  assert.equal(height([one, over]) - height([one, apart]), 48)
+  assert.equal(planningAtomOf(hourly, 'p').rowAxisWidth, null)
+  globalThis.matchMedia = () => ({ matches: true })
+  assert.equal(planningAtomOf(hourly, 'p').rowAxisWidth, '88px')
+  assert.equal(planningAtomOf({ ...hourly, resources: [{ id: 'v1', label: 'A coach of fifty seats and more' }] }, 'p').rowAxisWidth, '200px')
+  delete globalThis.matchMedia
+})
+
 test('a move is told to a screen reader with the card, its column and its place', () => {
   const tree = node({ type: 'Kanban', moveActionId: 'm', columns: [{ id: 'todo', title: 'To do', cards: [{ id: 't1', title: 'Write' }] }, { id: 'done', title: 'Done', cards: [] }] }, { id: 'k' })
   const key = kanbanKeyOf(tree.metadata, tree.id)

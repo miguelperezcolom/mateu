@@ -107,7 +107,7 @@
                         :data-row-ids="[[ $current.data.rowIds ]]" :data-row-labels="[[ $current.data.rowLabels ]]"
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
-                        row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        row-axis.rendered="on" row-axis.width="[[ $current.data.rowAxisWidth ]]" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
                         viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
                         minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]" task-defaults.overlap.behavior="stack"
                         gridlines.horizontal="visible" gridlines.vertical="visible"

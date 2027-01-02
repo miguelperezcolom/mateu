@@ -129,6 +129,27 @@ class AppContextBehaviourTest : BasePlatformTestCase() {
         assertEquals("t1", (ctx.appState["tenant"] as JsonNode).asText())
     }
 
+    fun testAMessageNamingFieldsIsSaidByTheFormUntilTheFieldIsEditedOrItIsSentAgain() {
+        val ctx = context()
+        val pane = loadForm(ctx)
+        ctx.putState("email", "ada@example.com")
+        answer = """{"fragments":[],"commands":[],"messages":[{"title":"Not saved","text":"Already used","variant":"error",
+                     "fieldErrors":{"email":"Already used"}}]}"""
+        ctx.runAction("save", null)
+        await("the refusal") { ctx.currentFieldErrors["email"] == "Already used" }
+        await("the notice") { notices.any { it.first == "Not saved" && it.second == "Email: Already used" } }
+        await("the error under the field") { all(pane).filterIsInstance<JLabel>().any { it.text == "Already used" } }
+        ctx.putState("email", "grace@example.com")
+        assertTrue("an edit forgets it", ctx.currentFieldErrors.isEmpty())
+        ctx.runAction("save", null)
+        await("the second refusal") { ctx.currentFieldErrors["email"] == "Already used" }
+        // it does not keep the form from being sent, and sending it forgets it
+        answer = """{"fragments":[],"commands":[],"messages":[]}"""
+        ctx.runAction("other", null)
+        await("the third request") { requests.size == 3 }
+        assertTrue(ctx.currentFieldErrors.isEmpty())
+    }
+
     fun testAFailedActionIsReportedUnlessSilent() {
         val ctx = context()
         loadForm(ctx)

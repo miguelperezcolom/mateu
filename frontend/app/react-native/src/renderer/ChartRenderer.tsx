@@ -2,7 +2,8 @@ import React from 'react';
 import { StyleSheet, View, type DimensionValue } from 'react-native';
 import { Text } from '../ui/Text';
 import Svg, { Circle, Line, Path, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { radarGeometry, trendPaths } from './chartGeometry';
+import { chartMarks, radarGeometry, trendPaths, type ChartMark } from './chartGeometry';
+import { chartPointParameters, REST, SERIES_DARK, SERIES_LIGHT } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/chartSeries.ts';
 import { cssToRn } from '../core/cssStyle';
 import { theme, themed } from '../theme';
 import { chartTextAlternative, formatTick } from '../core/uxRules';
@@ -10,10 +11,8 @@ import { chartTextAlternative, formatTick } from '../core/uxRules';
 /** ChartDto renderer (bar/line/pie families) on react-native-svg — same palette-by-index
  *  approach as the other native renderers; unknown chart types fall back to bars. */
 
-// Categorical series colours: the Okabe-Ito colour-blind-safe set (minus its yellow, unreadable on
-// white). The old palette started with the brand red — the error colour — so every first series
-// read as "bad", and its first two entries were both blues once the accent became blue.
-const PALETTE = themed(() => ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#D55E00', '#56B4E9', theme.muted, theme.ink]);
+// the web's series colours, in its order, light or dark as the app is (libs/mateu chartSeries.ts)
+const colourAt = (i: number): string => (theme.scheme === 'dark' ? SERIES_DARK : SERIES_LIGHT)[i] ?? REST;
 
 interface Dataset {
   label?: string;
@@ -24,6 +23,8 @@ interface Props {
   metadata: Record<string, unknown>;
   /** the component's inline style: its declared width/height (`width: 22rem; height: 240px`) */
   style?: string;
+  /** with the chart's `actionId`: a bar, a point or a slice was pressed */
+  onPoint?: (parameters: Record<string, unknown>) => void;
 }
 
 // the drawing's own coordinate space; the SVG scales to the width the chart really has
@@ -31,7 +32,7 @@ const W = 340;
 const H = 200;
 const PAD = 28;
 
-export function ChartRenderer({ metadata, style }: Props) {
+export function ChartRenderer({ metadata, style, onPoint }: Props) {
   const chartType = String(metadata['chartType'] ?? 'bar');
   const chartData = (metadata['chartData'] as Record<string, unknown>) ?? {};
   const labels = (chartData['labels'] as string[]) ?? [];
@@ -44,17 +45,39 @@ export function ChartRenderer({ metadata, style }: Props) {
   // a declared width is kept (bounded by the screen): four 22rem charts in a wrapping row each
   // take their own 22rem — they used to be fixed 340px drawings overflowing equal cells
   const declared = cssToRn(style ?? '', CHART_BOX);
-  const box = [styles.box, typeof declared['width'] === 'number' || typeof declared['width'] === 'string' ? { width: declared['width'] as DimensionValue } : styles.boxFill, { maxWidth: '100%' as const }];
+  // a declared height is the box's; with none said, its proportion and no more than 20rem
+  const height = typeof declared['height'] === 'number' ? (declared['height'] as number) : undefined;
+  const box = [styles.box, height !== undefined ? { height } : null, typeof declared['width'] === 'number' || typeof declared['width'] === 'string' ? { width: declared['width'] as DimensionValue } : styles.boxFill, { maxWidth: '100%' as const }];
 
   const max = Math.max(0, ...datasets.flatMap((d) => d.data ?? []));
+  const canvas = height !== undefined ? styles.canvasFill : styles.canvas;
+  const press = onPoint && metadata['actionId']
+    ? (dataset: number, index: number) => {
+      const parameters = chartPointParameters(chartData, dataset, index);
+      if (parameters) onPoint(parameters);
+    }
+    : undefined;
+  const marks = isRadar ? [] : chartMarks(chartType, labels.length, datasets, W, H, PAD);
+  // a screen reader sees one image: its points are that image's actions
+  const actions = press
+    ? marks.map((m) => ({
+      name: `${m.dataset}:${m.index}`,
+      label: [labels[m.index] ?? `${m.index + 1}`, datasets.length > 1 ? datasets[m.dataset]?.label : null, String(datasets[m.dataset]?.data?.[m.index])].filter(Boolean).join(', '),
+    }))
+    : undefined;
   return (
     // RN-11: the chart is an image to a screen reader — it gets a text alternative that carries
     // the data (WCAG 1.1.1), and sighted users get the scale (the top value) the bars are read against.
-    <View style={box} accessible accessibilityRole="image" accessibilityLabel={chartTextAlternative(labels, datasets, isPie || isRadar)}>
+    <View style={box} accessible accessibilityRole="image" accessibilityLabel={chartTextAlternative(labels, datasets, isPie || isRadar)}
+      accessibilityActions={actions}
+      onAccessibilityAction={press ? (e) => {
+        const [dataset, index] = e.nativeEvent.actionName.split(':').map(Number);
+        press(dataset, index);
+      } : undefined}>
       {!isPie && !isRadar && <Text style={styles.yMax} importantForAccessibility="no">{formatTick(max)}</Text>}
-      {isPie ? <PieChart values={datasets[0].data!} doughnut={chartType === 'doughnut'} />
-        : isRadar ? <RadarChart labels={labels} datasets={datasets} />
-          : isLine ? <LineChart labels={labels} datasets={datasets} /> : <BarChart labels={labels} datasets={datasets} />}
+      {isPie ? <PieChart marks={marks} doughnut={chartType === 'doughnut'} canvas={canvas} press={press} />
+        : isRadar ? <RadarChart labels={labels} datasets={datasets} canvas={canvas} />
+          : isLine ? <LineChart marks={marks} canvas={canvas} press={press} /> : <BarChart marks={marks} canvas={canvas} press={press} />}
       {!isPie && !isRadar && (
         <View style={styles.xLabels}>
           {labels.map((l, i) => (
@@ -62,101 +85,77 @@ export function ChartRenderer({ metadata, style }: Props) {
           ))}
         </View>
       )}
-      <View style={styles.legend}>
+      {(isPie || datasets.length > 1) && <View style={styles.legend}>
         {(isPie ? labels : datasets.map((d) => d.label ?? '')).map((entry, i) =>
           entry ? (
             <View key={i} style={styles.legendItem}>
-              <View style={[styles.legendSwatch, { backgroundColor: PALETTE[i % PALETTE.length] }]} />
+              <View style={[styles.legendSwatch, { backgroundColor: colourAt(i) }]} />
               <Text style={styles.legendText}>{entry}</Text>
             </View>
           ) : null,
         )}
-      </View>
+      </View>}
     </View>
   );
 }
 
-function BarChart({ labels, datasets }: { labels: string[]; datasets: Dataset[] }) {
-  const max = Math.max(1, ...datasets.flatMap((d) => d.data ?? []));
-  const groups = labels.length || datasets[0].data!.length;
-  const groupWidth = (W - PAD) / groups;
-  const barWidth = Math.max(4, (groupWidth - 8) / datasets.length);
+type Press = ((dataset: number, index: number) => void) | undefined;
+type Canvas = { width: '100%' };
+interface MarksProps { marks: ChartMark[]; canvas: Canvas; press: Press }
+
+const pressOf = (press: Press, m: ChartMark) => (press ? () => press(m.dataset, m.index) : undefined);
+
+function BarChart({ marks, canvas, press }: MarksProps) {
   return (
-    <View style={styles.canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+    <View style={canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
       <Path d={`M${PAD} 0 V${H - PAD} H${W}`} stroke={theme.border} strokeWidth={1} fill="none" />
-      {datasets.map((ds, di) =>
-        (ds.data ?? []).map((v, i) => {
-          const h = ((H - PAD - 4) * v) / max;
-          return (
-            <Rect
-              key={`${di}-${i}`}
-              x={PAD + i * groupWidth + 4 + di * barWidth}
-              y={H - PAD - h}
-              width={barWidth - 2}
-              height={h}
-              fill={PALETTE[di % PALETTE.length]}
-              rx={2}
-            />
-          );
-        }),
-      )}
+      {marks.map((m) => m.kind === 'bar' && (
+        <Rect key={`${m.dataset}-${m.index}`} x={m.x} y={m.y} width={m.width} height={m.height} fill={colourAt(m.dataset)} rx={3} onPress={pressOf(press, m)} />
+      ))}
     </Svg></View>
   );
 }
 
-function LineChart({ labels, datasets }: { labels: string[]; datasets: Dataset[] }) {
-  const max = Math.max(1, ...datasets.flatMap((d) => d.data ?? []));
-  const n = Math.max(2, labels.length || datasets[0].data!.length);
-  const stepX = (W - PAD - 8) / (n - 1);
+function LineChart({ marks, canvas, press }: MarksProps) {
+  const points = marks.filter((m): m is Extract<ChartMark, { kind: 'point' }> => m.kind === 'point');
+  const series = [...new Set(points.map((p) => p.dataset))];
   return (
-    <View style={styles.canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+    <View style={canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
       <Path d={`M${PAD} 0 V${H - PAD} H${W}`} stroke={theme.border} strokeWidth={1} fill="none" />
-      {datasets.map((ds, di) => {
-        const points = (ds.data ?? [])
-          .map((v, i) => `${PAD + i * stepX},${H - PAD - ((H - PAD - 4) * v) / max}`)
-          .join(' ');
-        return <Polyline key={di} points={points} stroke={PALETTE[di % PALETTE.length]} strokeWidth={2} fill="none" />;
-      })}
+      {series.map((di) => (
+        <Polyline key={di} points={points.filter((p) => p.dataset === di).map((p) => `${p.x},${p.y}`).join(' ')} stroke={colourAt(di)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+      ))}
+      {/* a line of one value is only its point */}
+      {points.length === series.length && points.map((p) => <Circle key={`o${p.dataset}`} cx={p.x} cy={p.y} r={4} fill={colourAt(p.dataset)} />)}
+      {/* what a finger hits: wider than the line */}
+      {!!press && points.map((p) => <Circle key={`${p.dataset}-${p.index}`} cx={p.x} cy={p.y} r={14} fill="transparent" onPress={pressOf(press, p)} />)}
     </Svg></View>
   );
 }
 
-function PieChart({ values, doughnut }: { values: number[]; doughnut: boolean }) {
-  const total = values.reduce((a, b) => a + b, 0) || 1;
-  const cx = W / 2;
-  const cy = H / 2;
-  const r = Math.min(W, H) / 2 - 8;
-  let angle = -Math.PI / 2;
-  const slices = values.map((v, i) => {
-    const sweep = (v / total) * Math.PI * 2;
-    const x1 = cx + r * Math.cos(angle);
-    const y1 = cy + r * Math.sin(angle);
-    angle += sweep;
-    const x2 = cx + r * Math.cos(angle);
-    const y2 = cy + r * Math.sin(angle);
-    const large = sweep > Math.PI ? 1 : 0;
-    return <Path key={i} d={`M${cx} ${cy} L${x1} ${y1} A${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`} fill={PALETTE[i % PALETTE.length]} />;
-  });
+function PieChart({ marks, doughnut, canvas, press }: MarksProps & { doughnut: boolean }) {
   return (
-    <View style={styles.canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
-      {slices}
-      {doughnut && <Circle cx={cx} cy={cy} r={r * 0.55} fill={theme.white} />}
+    <View style={canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+      {marks.map((m) => m.kind === 'slice' && (
+        <Path key={m.index} d={m.path} fill={colourAt(m.index)} stroke={theme.white} strokeWidth={2} onPress={pressOf(press, m)} />
+      ))}
+      {doughnut && <Circle cx={W / 2} cy={H / 2} r={(Math.min(W, H) / 2 - 8) * 0.55} fill={theme.white} />}
     </Svg></View>
   );
 }
 
 /** A radar: one spoke per label, the guide rings, one translucent polygon per dataset. */
-function RadarChart({ labels, datasets }: { labels: string[]; datasets: Dataset[] }) {
+function RadarChart({ labels, datasets, canvas }: { labels: string[]; datasets: Dataset[]; canvas: Canvas }) {
   const cx = W / 2;
   const cy = H / 2;
   const r = H / 2 - 22;
   const g = radarGeometry(labels.length, datasets.map((d) => d.data ?? []), cx, cy, r);
   return (
-    <View style={styles.canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+    <View style={canvas}><Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
       {g.rings.map((points, i) => <Polygon key={`r${i}`} points={points} stroke={theme.border} strokeWidth={1} fill="none" />)}
       {g.spokes.map((p, i) => <Line key={`s${i}`} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke={theme.border} strokeWidth={1} />)}
       {g.polygons.map((points, i) => (
-        <Polygon key={`p${i}`} points={points} stroke={PALETTE[i % PALETTE.length]} strokeWidth={2} fill={PALETTE[i % PALETTE.length]} fillOpacity={0.18} />
+        <Polygon key={`p${i}`} points={points} stroke={colourAt(i)} strokeWidth={2} fill={colourAt(i)} fillOpacity={0.18} />
       ))}
       {g.spokes.map((p, i) => (
         <SvgText key={`l${i}`} x={cx + (p.x - cx) * 1.12} y={cy + (p.y - cy) * 1.12 + 4} fontSize={11} fill={theme.faint}
@@ -180,12 +179,13 @@ export function TrendLine({ values, color, area }: { values: number[]; color: st
   );
 }
 
-const CHART_BOX = new Set(['width', 'max-width']);
+const CHART_BOX = new Set(['width', 'max-width', 'height']);
 
 const styles = themed(() => StyleSheet.create({
   box: { alignItems: 'center', paddingVertical: 8 },
   boxFill: { width: W },
-  canvas: { width: '100%', aspectRatio: W / H },
+  canvas: { width: '100%', aspectRatio: W / H, maxHeight: 320 },
+  canvasFill: { width: '100%', flex: 1 },
   trendCanvas: { width: '100%', height: 64 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 8, justifyContent: 'center' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },

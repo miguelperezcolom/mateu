@@ -18,6 +18,8 @@ data class MessageSpec(
     val persistence: Persistence,
     val actions: List<NoticeAction>,
     val key: String?,
+    /** The fields the server says are wrong (`Message.invalid`): field → message. */
+    val fieldErrors: Map<String, String> = emptyMap(),
 )
 
 object MessageSpecs {
@@ -55,6 +57,9 @@ object MessageSpecs {
             persistence = persistence,
             actions = actions,
             key = msg.text("key").ifBlank { null },
+            fieldErrors = msg.path("fieldErrors").properties()
+                .filter { it.value.isTextual && it.value.asText().isNotBlank() }
+                .associate { it.key to it.value.asText() },
         )
     }
 

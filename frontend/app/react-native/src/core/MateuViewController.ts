@@ -742,6 +742,8 @@ export class MateuViewController {
       }
       this.withdrawInvalid();
     }
+    // what is sent now is judged again (a trigger's own request judges nothing)
+    if (actionOrigin?.kind !== 'trigger') this.forgetRefusals();
 
     // an action this nested view does not own goes up to the view it is drawn in, carrying our state
     if (this.bubbleTo && !this.ownsAction(actionId)) {
@@ -843,7 +845,12 @@ export class MateuViewController {
           },
           (increment) => {
             answers.note(increment);
-            this.applyAnswer(increment as Json, sent, origin);
+            this.streamPartOf = this.screenKey();
+            try {
+              this.applyAnswer(increment as Json, sent, origin);
+            } finally {
+              this.streamPartOf = null;
+            }
           },
           );
         } finally {
@@ -1182,6 +1189,8 @@ export class MateuViewController {
   putState(fieldId: string, value: unknown): void {
     const changed = !sameValue(this.currentComponentState[fieldId], value);
     this.currentComponentState[fieldId] = value;
+    // what the server said of it is about the value it had
+    if (changed && this.refusedFields.delete(fieldId)) delete this.fieldErrors[fieldId];
     this.userWroteSinceRender = true;
     this.editedKeys.add(fieldId);
     this.markUserEdit();
@@ -1351,32 +1360,74 @@ export class MateuViewController {
   }
 
   /**
-   * A service refused a write naming fields (its problem+json): each lands on the form field it
-   * names (exact id, else ignoring case, else dots as `a-b`), the focus goes to the first, and the
-   * user is told like after a client-side validation. A field the form does not have is named in
-   * the message. False when there is nothing to show (the caller reports the failure as before).
+   * A service refused a write naming fields (its problem+json), or a server message does
+   * (`Message.invalid`): each lands on the form field it names (exact id, else ignoring case, else
+   * dots as `a-b`), the focus goes to the first, and the toast lists them with their labels. A field
+   * the form does not have is listed by its name. Each lasts until its field is edited, all of them
+   * until the form is sent again. False when there is nothing to show or no form to say it in.
    */
-  showServiceFieldErrors(fieldErrors: Record<string, string> | undefined): boolean {
+  showServiceFieldErrors(fieldErrors: Record<string, string> | undefined, said: { title?: string; text?: string } = {}): boolean {
     if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false;
-    const ids = Object.keys(this.fieldAttributes ?? {}).concat(Object.keys(this.currentComponentState));
+    const labels = this.fieldLabels();
+    const ids = Object.keys(labels).concat(Object.keys(this.fieldAttributes ?? {}), Object.keys(this.currentComponentState));
     const errors: Record<string, string> = {};
-    const unplaced: string[] = [];
+    const lines: string[] = [];
     for (const [name, message] of Object.entries(fieldErrors)) {
       const target = fieldErrorTarget(name, ids);
       if (target) errors[target] = message;
-      else unplaced.push(`${name}: ${message}`);
+      lines.push(`• ${target ? labels[target] ?? target : name}: ${message}`);
     }
-    if (Object.keys(errors).length === 0) {
-      this.notifyInvalid(unplaced.join('\n'));
-      return true;
-    }
-    this.fieldErrors = errors;
+    const summary = [...(said.text ? [said.text] : []), ...lines].join('\n');
+    const title = said.title || INVALID_TITLE;
+    this.session.notify(title, summary, 'warning', { key: this.invalidKey });
+    if (Object.keys(errors).length === 0) return true;
+    this.fieldErrors = { ...this.fieldErrors, ...errors };
+    this.refusedFields = new Set(Object.keys(errors));
     this.requestFocus(Object.keys(errors)[0] ?? null);
     this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
-    const summary = ['Check the marked fields.', ...unplaced].join('\n');
-    this.notifyInvalid(summary);
-    announce(`There are validation errors. ${summary}`);
+    announce(`${title}. ${summary}`);
     return true;
+  }
+
+  /** The fields the server refused, whose messages go when edited or when the form is sent again. */
+  private refusedFields = new Set<string>();
+
+  private forgetRefusals(): void {
+    if (this.refusedFields.size) {
+      this.fieldErrors = Object.fromEntries(Object.entries(this.fieldErrors).filter(([id]) => !this.refusedFields.has(id)));
+      this.refusedFields.clear();
+      this.publish({ ...this.view, state: { ...this.currentComponentState } });
+    }
+    this.bubbleTo?.forgetRefusals();
+  }
+
+  /** The labels of the form's fields, by id: the whole tree, metadata included. */
+  private fieldLabels(): Record<string, string> {
+    const labels: Record<string, string> = {};
+    const seen = new Set<object>();
+    const visit = (node: unknown) => {
+      if (!node || typeof node !== 'object' || seen.has(node)) return;
+      seen.add(node);
+      const o = node as Json;
+      if (o['type'] === 'FormField' && typeof o['fieldId'] === 'string') labels[o['fieldId']] ??= str(o['label']) || o['fieldId'];
+      for (const value of Object.values(o)) visit(value);
+    };
+    visit(this.view.component);
+    return labels;
+  }
+
+  /** A message's `fieldErrors`, said by the form of this view or of the one it acts for. False when
+   *  neither has a form: then it is a toast like any other. */
+  private saidByTheForm(msg: Json): boolean {
+    const errors = msg['fieldErrors'] as Record<string, string> | undefined;
+    if (!errors || Object.keys(errors).length === 0) return false;
+    if (Object.keys(this.fieldLabels()).length === 0) return this.bubbleTo?.saidByTheForm(msg) ?? false;
+    // the server's own text is only worth saying when it is not the list of the fields' messages
+    const text = str(msg['text']);
+    return this.showServiceFieldErrors(errors, {
+      title: str(msg['title']) || undefined,
+      text: text && text !== Object.values(errors).join('\n') ? text : undefined,
+    });
   }
 
   /** This view's one validation notice: said again it replaces itself, put right it is withdrawn;
@@ -1476,6 +1527,8 @@ export class MateuViewController {
     this.titleComing = '';
 
     for (const msg of asArray(increment['messages'])) {
+      // a message that names fields belongs to the form that asked: each says it in its place
+      if (this.saidByTheForm(msg)) continue;
       const toast = toastOf(msg);
       if (!toast) continue;
       // The message's actions (an Undo among them) run on THIS controller — the initiator whose
@@ -2070,7 +2123,13 @@ export class MateuViewController {
     if (event) this.session.dispatchEvent(event.eventName, event.payload);
   }
 
+  /** Set by a renderer that remounts what it draws when the version changes: a part of a stream
+   *  that stays on its screen keeps the version, so nothing under a scrolling finger is remounted. */
+  keepsPlaceOnStream = false;
+  private streamPartOf: string | null = null;
+
   private publish(view: RenderedView): void {
+    if (this.keepsPlaceOnStream && this.streamPartOf === this.screenKey()) view = { ...view, version: this.view.version };
     this.view = view;
     this.onRender(view);
     // a YAML record page is named by the server before its record arrives ("28"): once its own
