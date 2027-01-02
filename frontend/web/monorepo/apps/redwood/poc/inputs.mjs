@@ -3,6 +3,7 @@ import {
   uploadConfigOf, isUploadMode, pickedFileRefusal, uploadPickedFile, xhrUploadTransport, UploadAborted,
   fileValuesOf, withUploadedFile, withoutUploadedFile, currentUploadAssetBase,
 } from './fileUploads.mjs'
+import { uploadMultipart } from './conversation.mjs'
 // CAPTURE fields of a form (file, image, signature, camera) for which JET/Redwood has no
 // component: there is no signature pad or camera in oj-*/oj-sp-*, and oj-file-picker only delivers
 // File. Mateu's value is a data URI that travels in the state — or, for a file field whose app
@@ -141,12 +142,17 @@ export function defineCaptureField(win = typeof window !== 'undefined' ? window 
     static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
     connectedCallback() { this.render() }
     disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
-    attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
+    attributeChangedCallback(name) {
+      // a value the page sets again replaces the list held here
+      if (name === 'value' && !this.busy && this.getAttribute('value') != null) this.list = null
+      if (this.isConnected && !this.busy) this.render()
+    }
     // a `multiple` file field holds a list: kept as a property (an attribute would flatten it)
     get value() { return this.list ? this.list.slice() : (this.getAttribute('value') || '') }
     set value(v) {
       if (Array.isArray(v)) {
-        this.list = fileValuesOf(v)
+        // a `file` field's entries are {id, name}; an upload field's are references
+        this.list = v.every((x) => x && typeof x === 'object') ? v.slice() : fileValuesOf(v)
         this.removeAttribute('value')
         if (this.isConnected && !this.busy) this.render()
         return
@@ -286,6 +292,64 @@ export function defineCaptureField(win = typeof window !== 'undefined' ? window 
       input.click()
     }
 
+    /** A `file` field: its stored files, and the ones picked, sent to /upload one by one. */
+    renderFiles(readonly) {
+      if (!this.list) {
+        try { this.list = JSON.parse(this.getAttribute('value') || '[]') } catch (e) { this.list = [] }
+        if (!Array.isArray(this.list)) this.list = []
+      }
+      const files = this.list.filter((f) => f && typeof f === 'object' && 'id' in f)
+      const box = doc.createElement('div')
+      box.className = 'mateu-capture-box'
+      for (const file of files) {
+        const row = doc.createElement('div')
+        row.className = 'mateu-capture-file'
+        const span = doc.createElement('span')
+        span.className = 'oj-typography-body-md'
+        span.textContent = file.name
+        row.appendChild(span)
+        if (!readonly) {
+          const remove = button(t.remove, 'borderless', () => this.emit((this.list || []).filter((f) => f !== file)))
+          remove.setAttribute('aria-label', t.remove + ' ' + file.name)
+          row.appendChild(remove)
+        }
+        box.appendChild(row)
+      }
+      if (this.error) {
+        const error = doc.createElement('div')
+        error.className = 'mateu-box-status'
+        error.setAttribute('role', 'alert')
+        error.textContent = this.error
+        box.appendChild(error)
+      }
+      if (readonly && !files.length) box.appendChild(doc.createTextNode('—'))
+      this.appendChild(box)
+      if (readonly) return
+      const pick = button(t.upload, 'outlined', () => {
+        const input = doc.createElement('input')
+        input.type = 'file'
+        input.multiple = true
+        input.accept = this.getAttribute('accept') || ''
+        input.addEventListener('change', () => this.sendFiles(Array.from(input.files || [])))
+        input.click()
+      })
+      if (this.sending) { pick.setAttribute('disabled', ''); pick.setAttribute('aria-busy', 'true') }
+      this.appendChild(pick)
+    }
+
+    async sendFiles(picked) {
+      this.sending = true
+      this.error = ''
+      this.render()
+      for (const file of picked) {
+        const id = await uploadMultipart(file)
+        if (id === undefined) this.error = file.name + ': ' + chromeText('uploadFailed')
+        else this.emit([...(this.list || []), { id, name: file.name }])
+      }
+      this.sending = false
+      this.render()
+    }
+
     render() {
       const mode = this.getAttribute('mode') || 'file'
       const readonly = this.hasAttribute('readonly') && this.getAttribute('readonly') !== 'false'
@@ -293,6 +357,7 @@ export function defineCaptureField(win = typeof window !== 'undefined' ? window 
       this.stopCamera()
       this.textContent = ''
       this.classList.add('mateu-capture-field')
+      if (mode === 'files') { this.renderFiles(readonly); return }
       const box = doc.createElement('div')
       box.className = 'mateu-capture-box'
       const actions = doc.createElement('div')

@@ -468,6 +468,30 @@ function colourFences(win, el) {
 }
 
 /** Dumps the sanitised HTML of each [data-mateu-html] into its container (and when it changes). */
+/** A Copy button on each fenced block of a text, as the web renderer's markdown has. */
+export function copyButtons(doc, el) {
+  for (const pre of el.querySelectorAll ? Array.from(el.querySelectorAll('pre')) : []) {
+    if (!pre.parentNode) continue
+    const wrap = doc.createElement('div')
+    wrap.className = 'mateu-code-wrap'
+    const button = doc.createElement('button')
+    button.setAttribute('type', 'button')
+    button.className = 'mateu-copy-code'
+    button.textContent = chromeText('copy')
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code') || pre
+      try {
+        await doc.defaultView.navigator.clipboard.writeText(code.textContent)
+        button.textContent = chromeText('codeCopied')
+        setTimeout(() => { button.textContent = chromeText('copy') }, 2000)
+      } catch (e) { /* no clipboard (an insecure origin): nothing is said to be copied */ }
+    })
+    pre.parentNode.insertBefore(wrap, pre)
+    wrap.appendChild(pre)
+    wrap.appendChild(button)
+  }
+}
+
 export function installRichText(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc || doc.__mateuRichText || typeof MutationObserver === 'undefined') return
   doc.__mateuRichText = true
@@ -479,6 +503,7 @@ export function installRichText(doc = typeof document !== 'undefined' ? document
     // the value already comes sanitised from the bridge; it is sanitised again here in case someone writes the attribute
     el.innerHTML = sanitizeHtml(html)
     colourFences(doc.defaultView, el)
+    copyButtons(doc, el)
   }
   const scan = (root) => {
     if (root.nodeType !== 1) return

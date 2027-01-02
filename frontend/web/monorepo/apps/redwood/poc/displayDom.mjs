@@ -696,3 +696,20 @@ export function installScoreboards(doc = typeof document !== 'undefined' ? docum
     pass(hosts)
   }).observe(root, { subtree: true, childList: true })
 }
+
+// ── Chart.actionId: a point of a chart drilled (oj-chart's ojItemDrill) runs the chart's action ──
+let chartActionSink = null
+export function setChartActionSink(fn) { chartActionSink = typeof fn === 'function' ? fn : null }
+
+export function installChartActions(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || doc.__mateuChartActions) return
+  doc.__mateuChartActions = true
+  doc.addEventListener('ojItemDrill', (e) => {
+    const chart = e.target && e.target.closest && e.target.closest('[data-mateu-chart-action]')
+    const detail = e.detail || {}
+    const item = detail.itemData || detail.data || {}
+    const point = item.point || (detail.data && detail.data.point)
+    if (!chart || !point || !chartActionSink) return
+    chartActionSink(chart.getAttribute('data-mateu-chart-action'), point, surfaceAtomOf(chart))
+  })
+}

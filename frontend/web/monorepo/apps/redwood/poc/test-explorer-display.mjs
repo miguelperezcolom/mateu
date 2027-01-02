@@ -139,14 +139,14 @@ test('ResourceGrid: the recommended card carries its flag, the note keeps its co
   assert.match(disabledBranch, /\$current\.data\.note/)
 })
 
-test('Charts: a TrendChart\'s colour, compact and axis-less; a one-dataset Chart has its legend; pie labels', () => {
+test('Charts: a TrendChart\'s colour, compact and axis-less; no legend for one series; pie labels', () => {
   const trend = chartAtomOf({ title: 'Visitors', values: [1, 2, 3], labels: ['a', 'b', 'c'], color: '#2563eb', area: true }, 'TrendChart')
   assert.deepEqual(trend.colors, ['#2563eb'])
   assert.equal(trend.axisRendered, 'off')
   assert.equal(trend.legend, 'off')
   assert.equal(trend.chartStyle.height, '7rem')
   const line = chartAtomOf({ chartType: 'line', chartData: { labels: ['Jan'], datasets: [{ label: 'Tickets', data: [41, 'x'] }] } }, 'Chart')
-  assert.equal(line.legend, 'on')
+  assert.equal(line.legend, 'off')
   assert.equal(line.items[1].value, null, 'a non-number is a gap, never NaN')
   const pie = chartAtomOf({ chartType: 'doughnut', chartData: { labels: ['A', 'B', 'C'], datasets: [{ label: 'n', data: [9, 21, 70] }] } }, 'Chart')
   assert.deepEqual(pie.items.map((i) => i.label), ['9%', '21%', '70%'])

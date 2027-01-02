@@ -72,7 +72,7 @@ public class Assistant implements ComponentTreeSupplier {
 
 The box sends with Enter; Shift+Enter starts a line (on the phone app the return key starts a line and the button sends). What is being written in it is kept while the answer arrives. On the phone app the files to attach are picked from the photo library.
 
-The Redwood renderer draws these messages as a plain list for now: no sides, writing marks, content, actions or attachments.
+On the Redwood renderer, a message whose content is a grid or another large component shows it below the message, and the page scrolls instead of the messages.
 
 ## Messages
 

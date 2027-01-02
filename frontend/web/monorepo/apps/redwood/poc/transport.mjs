@@ -3,6 +3,7 @@
 // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
 // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
 
+import { forgetServerRefusals } from './a11y.mjs'
 import { actionFailed, actionSucceeded } from './polling.mjs'
 import { answerOutcomeOf } from './actionOutcome.mjs'
 import { heldAppState, reduceContexts, mediatorOf, HOST_ID, formLookupsOf, markLookupsLoaded, actionTransportOf, splitNestedApps, onLoadTriggers, listingOf, pendingSubresourcesOf, withSubresources, withInitialValues, inlineIslandOf, withoutWindowCommands, returnedConfirmDialogsOf, findByType, pageListingNodeOf } from './reduceContexts.mjs'
@@ -406,6 +407,8 @@ export function runMateuAction(base, ctx, route, actionId, componentState, extra
   const initiator = (ctx && ctx.tree && ctx.tree.id) || (ctx && ctx.id) || ''
   const exclusive = !isIdempotentAction(actionId, extra && extra.idempotent) && actionId !== '__restdata__'
   const key = pendingActions.key(initiator, actionId, extra && extra.parameters)
+  // sent again: what the server refused the last time goes (a11y.mjs)
+  if (exclusive) forgetServerRefusals()
   if (exclusive && !pendingActions.begin(key)) {
     // Duplicate: dropped BEFORE building the request; answered with an increment that changes nothing
     return Promise.resolve(duplicateAnswer())
@@ -527,6 +530,7 @@ export async function runMateuActionSse(base, ctx, route, actionId, componentSta
   const exclusive = view !== null && !isIdempotentAction(actionId, bodyExtra && bodyExtra.idempotent)
   const key = pendingActions.key(initiatorId, actionId, bodyExtra && bodyExtra.parameters)
   if (exclusive && !pendingActions.begin(key)) return duplicateStream()
+  if (exclusive) forgetServerRefusals()
   try {
     return await streamMateuAction(base, ctx, route, actionId, componentState, { onIncrement, view, recover, bodyExtra })
   } finally {

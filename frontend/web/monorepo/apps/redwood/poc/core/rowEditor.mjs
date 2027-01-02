@@ -203,6 +203,11 @@ export function rowFieldsOf(ctx, values, errors) {
     const raw = f.dataType === 'array' ? state[f.fieldId] : plainValueOf(state[f.fieldId])
     const widget = fieldWidgetOf(f, ctx.data, { lookups: true, value: raw })
     const error = errors && errors[f.fieldId]
+    if (widget.captureMode === 'files') {
+      // the page's `:value` is an attribute: the list travels as JSON
+      out.push({ ...widget, value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!f.readOnly })
+      continue
+    }
     if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) {
       out.push({
         ...widget,
@@ -454,6 +459,13 @@ export function layoutFieldOf(md, state, data, columns = 1) {
   // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
   // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
   // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+  if (md.dataType === 'file') {
+    const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
+    // the page's `:value` is an attribute: the list travels as JSON
+    return { ...fieldWidgetOf(md, data, { value: raw }), fieldId, label: fieldLabelOf(md), required: !!md.required, isText: false,
+      value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!md.readOnly, placeholder: '', messagesCustom: [],
+      colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null }
+  }
   if (md.stereotype === 'plainText' || md.propertyCell) {
     const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
     const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
@@ -819,6 +831,8 @@ export function extraWidgetOf(f, options, value) {
       converter: converterOf({ type: 'number', options: { style: 'currency', currency, minimumFractionDigits: 2 } }),
     }
   }
+  // a `file` field (List<File>): every file goes to /upload as multipart/form-data
+  if (f.dataType === 'file') return { isCapture: true, captureMode: 'files', accept: f.accept || '', upload: '' }
   // the accept list travels in the field's generic attributes ({key, value} pairs)
   if (CAPTURE_MODES[st]) {
     const declared = ((f.attributes || []).find && (f.attributes || []).find((a) => a && a.key === 'accept')) || {}
@@ -908,6 +922,7 @@ export function isExtraLayoutField(md) {
     || (md.stereotype === 'richText' && !md.readOnly)
     || ((md.stereotype === 'markdown' || md.stereotype === 'html') && !md.readOnly)
     || CAPTURE_MODES[md.stereotype]
+    || md.dataType === 'file'
     || (md.dataType === 'array' && md.allowCustomValue && md.stereotype === 'combobox')
     || (md.dataType === 'array' && ((md.options || []).length || hasOptionsSource(md))
       && (MULTI_SELECT_STEREOTYPES[md.stereotype] || CHECKBOX_SET_STEREOTYPES[md.stereotype])))

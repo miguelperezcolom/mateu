@@ -1058,6 +1058,64 @@ export function islandContentOf(ctx, opts = {}) {
     const flat = scratch.items.flatMap((a) => (a && a.isCells ? a.cells.flatMap((c) => c.items) : [a]))
     return flat.every((a) => a && CELL_ATOM_FLAGS.some((f) => a[f])) ? flat : null
   }
+  // a CONVERSATION (conversation.mjs): each message a cell of a column box, so what it holds and
+  // what can be done with it are the page's own atoms; a message whose content no cell can paint
+  // (a grid…) closes the box, its components are stacked and another box goes on
+  const slugOf = (v) => String(v).replace(/[^\w-]/g, '_')
+  const messageBoxAtomOf = (m, boxId, conversationId) => ({
+    isMessageBox: true,
+    boxId: 'mateuBox-' + boxId,
+    conversationId,
+    spec: JSON.stringify({ boxId, conversationId, actionId: m.actionId || '', stopActionId: m.stopActionId || '',
+      placeholder: m.placeholder || '', text: m.text || '', attachments: !!m.attachments, busy: !!m.busy }),
+  })
+  const conversation = (m, node, container) => {
+    const id = slugOf(node.id || 'conversation')
+    const items = mateuBundleResolver.shownMessages(m.items, actionScope)
+    const fits = (item) => (item.content || []).every((c) => fitsInBox(c))
+    const oneBox = !!m.input && items.every(fits)
+    let cells = []
+    let part = 0
+    const style = styleObjectOf(node.style || m.style)
+    const close = () => {
+      if (!cells.length) return
+      atom({ isCells: true, isCellsRich: true, key: 'conversation-' + id + '-' + part++,
+        boxClass: 'mateu-cells-column mateu-conversation mateu-conv-' + id
+          + (oneBox && !mateuBundleResolver.saysHeight(node.style) ? ' mateu-conversation-fill' : '')
+          + (node.cssClasses ? ' ' + node.cssClasses : ''),
+        style, cells }, container)
+      cells = []
+    }
+    const keyed = (atoms) => atoms.map((a, i) => ({ ...a, key: a.key || String(i) }))
+    if (!items.length && m.emptyText) {
+      cells.push({ key: 'empty', cellClass: 'mateu-msg-empty', style: {},
+        items: [{ key: '0', isText: true, text: m.emptyText, cls: 'oj-typography-body-md oj-text-color-secondary' }] })
+    }
+    items.forEach((item, i) => {
+      const who = [item.userName, item.time].filter(Boolean).join(' · ')
+      const head = [
+        ...(item.mine || !who ? [] : [{ isAvatar: true, overflow: '', size: 'xs',
+          avatars: [avatarOf({ name: item.userName, abbreviation: item.userAbbr, image: item.userImg })] }]),
+        ...(who ? [{ isText: true, text: who, cls: 'mateu-msg-who oj-typography-body-sm oj-typography-bold'
+          + (item.mine && !item.time ? ' oj-helper-hidden-accessible' : '') }] : []),
+        ...(item.text ? [{ isRichText: true, label: '', html: richHtmlOf('markdown', item.text) }] : []),
+        ...(item.writing ? [{ isText: true, text: chromeText('messageWriting'), cls: 'mateu-writing' }] : []),
+      ]
+      const content = fits(item) ? atomsInto(item.content || []) : null
+      const actions = atomsInto(item.actions || []) || []
+      const cellClass = 'mateu-msg' + (item.mine ? ' mateu-msg-mine' : '') + (item.writing ? ' mateu-msg-writing' : '')
+      const key = String(item.id ?? i)
+      const of = [...head, ...(content || []), ...(content ? actions : [])]
+      if (of.length) cells.push({ key, cellClass, style: {}, items: keyed(of) })
+      if (!content) {
+        close()
+        for (const child of item.content || []) visit(child, container)
+        if (actions.length) cells.push({ key: key + '-actions', cellClass, style: {}, items: keyed(actions) })
+      }
+    })
+    close()
+    if (m.input) atom(messageBoxAtomOf(m.input, id, id), container)
+  }
   // a Card's parts in order: media, header (prefix, title, subtitle, suffix), body, footer
   const cardPartNodes = (m) => {
     const asNodes = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : [])
@@ -1347,9 +1405,17 @@ export function islandContentOf(ctx, opts = {}) {
     if (t === 'SplitLayout') {
       const kids = kidsOf(node).filter(Boolean).slice(0, 2)
       const vertical = String(m.orientation || '').toLowerCase() === 'vertical'
+      // the master's starting width and name (splitFold.mjs): said on an atom of the detail
+      const fold = !vertical && (m.masterWidth || m.masterLabel)
+        ? { isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') }
+        : null
       if (kids.length === 2 && kids.every((k) => fitsInBox(k))) {
         const cells = kids.map((k) => cellOf(k, null))
         if (cells.every(Boolean)) {
+          if (fold) {
+            cells[0] = { ...cells[0], cellClass: ((cells[0].cellClass || '') + ' mateu-split-master').trim() }
+            cells[1] = { ...cells[1], items: [fold, ...cells[1].items] }
+          }
           atom({ isCells: true, boxClass: 'mateu-split' + (vertical ? ' mateu-cells-column mateu-split-vertical' : ''),
             style: { ...styleObjectOf(node.style || m.style) },
             cells: cells.map((c, i) => ({ ...c, key: String(i), cellClass: ((c.cellClass || '') + ' mateu-split-pane').trim(),
@@ -1362,7 +1428,14 @@ export function islandContentOf(ctx, opts = {}) {
     if ((t === 'MasterDetailLayout' || t === 'SplitLayout') && !container) {
       const kids = (node.children || []).filter(Boolean)
       if (kids.length >= 2 && String(m.orientation || '').toLowerCase() !== 'vertical') {
+        const folds = t === 'SplitLayout' && (m.masterWidth || m.masterLabel)
+        const first = blocks.length
         projectColumns(kids.slice(0, 2), [41.7, 58.3], 'mateu-split-pane')
+        const made = blocks.slice(first)
+        if (folds && made.length === 2 && made[1].items) {
+          made[0].colClass += ' mateu-split-master'
+          made[1].items.unshift({ isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') })
+        }
         return
       }
       for (const kid of kids) visit(kid, container)
@@ -1867,7 +1940,9 @@ export function islandContentOf(ctx, opts = {}) {
       return
     }
     if (t === 'Chart' || t === 'TrendChart') {
-      atom(chartAtomOf(m, t, interp), container)
+      const chart = chartAtomOf(m, t, interp)
+      const said = styleObjectOf(node.style || m.style)
+      atom({ ...chart, chartStyle: { ...chart.chartStyle, ...said } }, container)
       return
     }
     // a Card INSIDE another block (an example card holding cards, a card in a zone): a block cannot
@@ -2680,8 +2755,16 @@ export function islandContentOf(ctx, opts = {}) {
     if (t === 'Icon') { atom(iconAtomOf(m), container); return }
     if (t === 'MenuBar') { atom(menuBarAtomOf(m, interp), container); return }
     if (t === 'Directory') { atom(directoryAtomOf(m, interp), container); return }
-    if (t === 'MessageList') { atom(messageListAtomOf(m, interp), container); return }
-    if (t === 'MessageInput') { atom(messageInputAtomOf(m, node.id), container); return }
+    if (t === 'MessageList') {
+      if (!mateuBundleResolver.isConversation(m)) { atom(messageListAtomOf(m, interp), container); return }
+      conversation(m, node, container)
+      return
+    }
+    if (t === 'MessageInput') {
+      if (!mateuBundleResolver.isMessageBox(m)) { atom(messageInputAtomOf(m, node.id), container); return }
+      atom(messageBoxAtomOf(m, slugOf(node.id || 'box'), ''), container)
+      return
+    }
     if (t === 'Chat') { atom(chatAtomOf(m, node.id), container); return }
     if (t === 'Bpmn') { atom(bpmnAtomOf(m, node.id, node.style), container); return }
     if (t === 'Workflow') { atom(workflowAtomOf(m), container); return }

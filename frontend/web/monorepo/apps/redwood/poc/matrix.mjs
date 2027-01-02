@@ -20,6 +20,7 @@
 //     grid in localStorage, no round trip); a layer's batch edits go to `<id>_edits_<layerId>`, an
 //     immediate edit / cell action carries `_layer`, a selection travels with the real row ids; « / »
 //     run windowActionId with `_direction` / `_windowStart` (matrixLayers.mjs).
+import { runQuietly } from './busy.mjs'
 import {
   HOST_ID, setPanelExpanded, matrixSectionKey, matrixDisplayRows, matrixShapeOf, matrixRangesOf, matrixFilteredData,
   matrixCellLookOf, matrixProviderFactory, withContextState, matrixSpecOf,
@@ -202,6 +203,8 @@ function paintMatrixSelection(grid, rt, { announce = true } = {}) {
   if (!announce) return
   if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
   if (rt.spec.selectionActionId && matrixSink) {
+    // it does not hold the page: a double click opens the cell
+    runQuietly(rt.spec.selectionActionId)
     matrixSink(rt.spec.selectionActionId, { _selection: entries }, surfaceAtomOf(grid))
   }
 }

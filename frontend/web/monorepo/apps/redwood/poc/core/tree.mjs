@@ -225,6 +225,8 @@ export function fieldListOf(tree, state, data) {
       const n = raw != null && typeof raw === 'object' && !Array.isArray(raw) ? raw.value : raw
       value = n == null || n === '' || Number.isNaN(Number(n)) ? null : Number(n)
     }
+    // the page's `:value` is an attribute: a `file` field's list travels as JSON
+    else if (widget.captureMode === 'files') value = JSON.stringify(Array.isArray(raw) ? raw : [])
     // a label is a template like a section title (`Price per night (${state.currency})`)
     const label = typeof widget.label === 'string' && widget.label.includes('${')
       ? interpolate(widget.label, s, { data: data || {} }) : widget.label

@@ -1,3 +1,4 @@
+import { showServerRefusals } from './a11y.mjs'
 import { takeUndoToasts, showUndoToasts, inboxToastsOf } from './notify.mjs'
 import { noteInboxMessage } from './inbox.mjs'
 import { announce, focusTargetSoon } from './a11y.mjs'
@@ -211,6 +212,7 @@ export function applyDomEffects(effects, reg, env = globalThis) {
   for (const d of effects.downloads || (effects.download ? [effects.download] : []))
     if (triggerDownload(d, env)) n++
   if (effects.print) printPage(env)
+  if (effects.refused) showServerRefusals(effects.refused)
   // a message with persistence `inbox` also lands in the session's inbox (inbox.mjs)
   for (const t of inboxToastsOf(effects)) ((env && env.mateuInboxMessage) || noteInboxMessage)(t)
   // toasts with actions («Undo»…), sticky or keyed go out through JET's oj-message (notify.mjs),

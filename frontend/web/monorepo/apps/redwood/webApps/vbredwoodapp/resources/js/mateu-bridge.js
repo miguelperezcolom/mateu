@@ -294,6 +294,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Message',
       messageSend: 'Send',
+      attachFiles: 'Attach files',
+      boxStop: 'Stop',
+      messageWriting: 'Writing…',
+      latestMessages: 'Go to the latest',
+      codeCopied: 'Copied',
+      validationErrors: 'There are errors',
       moreActions: 'More actions',
       subheaderMore: 'More',
       moreInformation: 'More information',
@@ -701,6 +707,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'Aceptar',
       message: 'Mensaje',
       messageSend: 'Enviar',
+      attachFiles: 'Adjuntar ficheros',
+      boxStop: 'Parar',
+      messageWriting: 'Escribiendo…',
+      latestMessages: 'Ir a lo último',
+      codeCopied: 'Copiado',
+      validationErrors: 'Hay errores',
       moreActions: 'Más acciones',
       subheaderMore: 'Más',
       moreInformation: 'Más información',
@@ -1099,6 +1111,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Message',
       messageSend: 'Envoyer',
+      attachFiles: 'Joindre des fichiers',
+      boxStop: 'Arrêter',
+      messageWriting: 'En train d’écrire…',
+      latestMessages: 'Aller au plus récent',
+      codeCopied: 'Copié',
+      validationErrors: 'Il y a des erreurs',
       moreActions: "Plus d'actions",
       subheaderMore: 'Plus',
       moreInformation: "Plus d'informations",
@@ -1508,6 +1526,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Nachricht',
       messageSend: 'Senden',
+      attachFiles: 'Dateien anhängen',
+      boxStop: 'Anhalten',
+      messageWriting: 'Schreibt…',
+      latestMessages: 'Zum Neuesten',
+      codeCopied: 'Kopiert',
+      validationErrors: 'Es gibt Fehler',
       moreActions: 'Weitere Aktionen',
       subheaderMore: 'Mehr',
       moreInformation: 'Weitere Informationen',
@@ -1917,6 +1941,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Mensagem',
       messageSend: 'Enviar',
+      attachFiles: 'Anexar arquivos',
+      boxStop: 'Parar',
+      messageWriting: 'Escrevendo…',
+      latestMessages: 'Ir para o mais recente',
+      codeCopied: 'Copiado',
+      validationErrors: 'Há erros',
       moreActions: 'Mais ações',
       subheaderMore: 'Mais',
       moreInformation: 'Mais informações',
@@ -2326,6 +2356,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Messaggio',
       messageSend: 'Invia',
+      attachFiles: 'Allega file',
+      boxStop: 'Ferma',
+      messageWriting: 'Sta scrivendo…',
+      latestMessages: 'Vai all’ultimo',
+      codeCopied: 'Copiato',
+      validationErrors: 'Ci sono errori',
       moreActions: 'Altre azioni',
       subheaderMore: 'Altro',
       moreInformation: 'Maggiori informazioni',
@@ -4938,6 +4974,30 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** Dumps the sanitised HTML of each [data-mateu-html] into its container (and when it changes). */
+  /** A Copy button on each fenced block of a text, as the web renderer's markdown has. */
+  function copyButtons(doc, el) {
+    for (const pre of el.querySelectorAll ? Array.from(el.querySelectorAll('pre')) : []) {
+      if (!pre.parentNode) continue
+      const wrap = doc.createElement('div')
+      wrap.className = 'mateu-code-wrap'
+      const button = doc.createElement('button')
+      button.setAttribute('type', 'button')
+      button.className = 'mateu-copy-code'
+      button.textContent = chromeText('copy')
+      button.addEventListener('click', async () => {
+        const code = pre.querySelector('code') || pre
+        try {
+          await doc.defaultView.navigator.clipboard.writeText(code.textContent)
+          button.textContent = chromeText('codeCopied')
+          setTimeout(() => { button.textContent = chromeText('copy') }, 2000)
+        } catch (e) { /* no clipboard (an insecure origin): nothing is said to be copied */ }
+      })
+      pre.parentNode.insertBefore(wrap, pre)
+      wrap.appendChild(pre)
+      wrap.appendChild(button)
+    }
+  }
+
   function installRichText(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuRichText || typeof MutationObserver === 'undefined') return
     doc.__mateuRichText = true
@@ -4949,6 +5009,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the value already comes sanitised from the bridge; it is sanitised again here in case someone writes the attribute
       el.innerHTML = sanitizeHtml(html)
       colourFences(doc.defaultView, el)
+      copyButtons(doc, el)
     }
     const scan = (root) => {
       if (root.nodeType !== 1) return
@@ -6534,6 +6595,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const n = raw != null && typeof raw === 'object' && !Array.isArray(raw) ? raw.value : raw
         value = n == null || n === '' || Number.isNaN(Number(n)) ? null : Number(n)
       }
+      // the page's `:value` is an attribute: a `file` field's list travels as JSON
+      else if (widget.captureMode === 'files') value = JSON.stringify(Array.isArray(raw) ? raw : [])
       // a label is a template like a section title (`Price per night (${state.currency})`)
       const label = typeof widget.label === 'string' && widget.label.includes('${')
         ? interpolate(widget.label, s, { data: data || {} }) : widget.label
@@ -8478,6 +8541,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         id: si + ':' + i,
         // a non-number (NaN) made oj-chart write `<path d="MNaN…">`: a gap instead
         value: Number.isFinite(num) ? num : null,
+        // what the chart's action is told of this point (the web's chartPointParameters)
+        ...(m.actionId ? { point: { _label: labels[i] ?? null, _dataset: d.label ?? null, _index: i, _value: value } } : {}),
         series: pie ? label : (d.label || 'Series ' + (si + 1)),
         group: pie ? (d.label || 'Total') : label,
         ...(color ? { color } : {}),
@@ -8501,9 +8566,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       innerRadius: spec.innerRadius || 0,
       lineType: spec.markersOnly ? 'none' : 'auto',
       markerDisplayed: spec.markersOnly ? 'on' : 'auto',
-      // a Chart names its datasets in a legend even when there is one (Chart.js / the web does);
-      // a TrendChart is a single unnamed line: no legend
-      legend: !trend && (datasets.length > 1 || pie || !!(datasets[0] && datasets[0].label)) ? 'on' : 'off',
+      // a legend only when there is something to tell apart (the web's chartLook)
+      legend: !trend && (datasets.length > 1 || pie) ? 'on' : 'off',
+      // pressing a point runs it: JET's own drilling (pointer and keyboard)
+      drilling: !trend && m.actionId ? 'on' : 'off',
+      actionId: (!trend && m.actionId) || '',
       // a TrendChart is the compact trend line the web draws, not a full chart: no axes, short
       axisRendered: trend ? 'off' : 'on',
       chartStyle: { width: '100%', height: trend ? '7rem' : pie ? '18rem' : '16rem' },
@@ -8527,7 +8594,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the display components of core/display.mjs
     'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
     'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
-    'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isChatComponent', 'isBpmn',
+    'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isMessageBox', 'isMasterFold', 'isChatComponent', 'isBpmn',
     'isWorkflow', 'isCookieConsent', 'isConfirmDialog', 'isBreadcrumbs', 'isCarouselPager',
     'isHero', 'isEmptyStateAtom', 'isProgressBar', 'isCustomSlot',
     // a MicroFrontend embedding a whole app: the app framed (content.mjs withSubresources)
@@ -8547,7 +8614,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  children keep the stacked projection), so adding a flag here means "safe to nest one level". */
   const CELL_ATOM_FLAGS = [
     'isText', 'isHeading', 'isRow', 'isAnchor', 'isBadge', 'isButtons', 'isIcon', 'isImage', 'isAvatar',
-    'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
+    'isMasterFold', 'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
     'isChart', 'isCallout', 'isPropertyRow', 'isEmptyStateAtom', 'isSkeleton', 'isRichText', 'isChecklist', 'isContextMenu',
     // LEFT OUT (each copy costs the page ~1 MB over its 38 surfaces): StatusList, Scoreboard, EntityHeader,
     // Ledger, TaskProgress, CommentThread — a box holding one keeps the stacked projection / column blocks
@@ -11130,6 +11197,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const flat = scratch.items.flatMap((a) => (a && a.isCells ? a.cells.flatMap((c) => c.items) : [a]))
       return flat.every((a) => a && CELL_ATOM_FLAGS.some((f) => a[f])) ? flat : null
     }
+    // a CONVERSATION (conversation.mjs): each message a cell of a column box, so what it holds and
+    // what can be done with it are the page's own atoms; a message whose content no cell can paint
+    // (a grid…) closes the box, its components are stacked and another box goes on
+    const slugOf = (v) => String(v).replace(/[^\w-]/g, '_')
+    const messageBoxAtomOf = (m, boxId, conversationId) => ({
+      isMessageBox: true,
+      boxId: 'mateuBox-' + boxId,
+      conversationId,
+      spec: JSON.stringify({ boxId, conversationId, actionId: m.actionId || '', stopActionId: m.stopActionId || '',
+        placeholder: m.placeholder || '', text: m.text || '', attachments: !!m.attachments, busy: !!m.busy }),
+    })
+    const conversation = (m, node, container) => {
+      const id = slugOf(node.id || 'conversation')
+      const items = mateuBundleResolver.shownMessages(m.items, actionScope)
+      const fits = (item) => (item.content || []).every((c) => fitsInBox(c))
+      const oneBox = !!m.input && items.every(fits)
+      let cells = []
+      let part = 0
+      const style = styleObjectOf(node.style || m.style)
+      const close = () => {
+        if (!cells.length) return
+        atom({ isCells: true, isCellsRich: true, key: 'conversation-' + id + '-' + part++,
+          boxClass: 'mateu-cells-column mateu-conversation mateu-conv-' + id
+            + (oneBox && !mateuBundleResolver.saysHeight(node.style) ? ' mateu-conversation-fill' : '')
+            + (node.cssClasses ? ' ' + node.cssClasses : ''),
+          style, cells }, container)
+        cells = []
+      }
+      const keyed = (atoms) => atoms.map((a, i) => ({ ...a, key: a.key || String(i) }))
+      if (!items.length && m.emptyText) {
+        cells.push({ key: 'empty', cellClass: 'mateu-msg-empty', style: {},
+          items: [{ key: '0', isText: true, text: m.emptyText, cls: 'oj-typography-body-md oj-text-color-secondary' }] })
+      }
+      items.forEach((item, i) => {
+        const who = [item.userName, item.time].filter(Boolean).join(' · ')
+        const head = [
+          ...(item.mine || !who ? [] : [{ isAvatar: true, overflow: '', size: 'xs',
+            avatars: [avatarOf({ name: item.userName, abbreviation: item.userAbbr, image: item.userImg })] }]),
+          ...(who ? [{ isText: true, text: who, cls: 'mateu-msg-who oj-typography-body-sm oj-typography-bold'
+            + (item.mine && !item.time ? ' oj-helper-hidden-accessible' : '') }] : []),
+          ...(item.text ? [{ isRichText: true, label: '', html: richHtmlOf('markdown', item.text) }] : []),
+          ...(item.writing ? [{ isText: true, text: chromeText('messageWriting'), cls: 'mateu-writing' }] : []),
+        ]
+        const content = fits(item) ? atomsInto(item.content || []) : null
+        const actions = atomsInto(item.actions || []) || []
+        const cellClass = 'mateu-msg' + (item.mine ? ' mateu-msg-mine' : '') + (item.writing ? ' mateu-msg-writing' : '')
+        const key = String(item.id ?? i)
+        const of = [...head, ...(content || []), ...(content ? actions : [])]
+        if (of.length) cells.push({ key, cellClass, style: {}, items: keyed(of) })
+        if (!content) {
+          close()
+          for (const child of item.content || []) visit(child, container)
+          if (actions.length) cells.push({ key: key + '-actions', cellClass, style: {}, items: keyed(actions) })
+        }
+      })
+      close()
+      if (m.input) atom(messageBoxAtomOf(m.input, id, id), container)
+    }
     // a Card's parts in order: media, header (prefix, title, subtitle, suffix), body, footer
     const cardPartNodes = (m) => {
       const asNodes = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : [])
@@ -11419,9 +11544,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (t === 'SplitLayout') {
         const kids = kidsOf(node).filter(Boolean).slice(0, 2)
         const vertical = String(m.orientation || '').toLowerCase() === 'vertical'
+        // the master's starting width and name (splitFold.mjs): said on an atom of the detail
+        const fold = !vertical && (m.masterWidth || m.masterLabel)
+          ? { isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') }
+          : null
         if (kids.length === 2 && kids.every((k) => fitsInBox(k))) {
           const cells = kids.map((k) => cellOf(k, null))
           if (cells.every(Boolean)) {
+            if (fold) {
+              cells[0] = { ...cells[0], cellClass: ((cells[0].cellClass || '') + ' mateu-split-master').trim() }
+              cells[1] = { ...cells[1], items: [fold, ...cells[1].items] }
+            }
             atom({ isCells: true, boxClass: 'mateu-split' + (vertical ? ' mateu-cells-column mateu-split-vertical' : ''),
               style: { ...styleObjectOf(node.style || m.style) },
               cells: cells.map((c, i) => ({ ...c, key: String(i), cellClass: ((c.cellClass || '') + ' mateu-split-pane').trim(),
@@ -11434,7 +11567,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if ((t === 'MasterDetailLayout' || t === 'SplitLayout') && !container) {
         const kids = (node.children || []).filter(Boolean)
         if (kids.length >= 2 && String(m.orientation || '').toLowerCase() !== 'vertical') {
+          const folds = t === 'SplitLayout' && (m.masterWidth || m.masterLabel)
+          const first = blocks.length
           projectColumns(kids.slice(0, 2), [41.7, 58.3], 'mateu-split-pane')
+          const made = blocks.slice(first)
+          if (folds && made.length === 2 && made[1].items) {
+            made[0].colClass += ' mateu-split-master'
+            made[1].items.unshift({ isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') })
+          }
           return
         }
         for (const kid of kids) visit(kid, container)
@@ -11939,7 +12079,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'Chart' || t === 'TrendChart') {
-        atom(chartAtomOf(m, t, interp), container)
+        const chart = chartAtomOf(m, t, interp)
+        const said = styleObjectOf(node.style || m.style)
+        atom({ ...chart, chartStyle: { ...chart.chartStyle, ...said } }, container)
         return
       }
       // a Card INSIDE another block (an example card holding cards, a card in a zone): a block cannot
@@ -12752,8 +12894,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (t === 'Icon') { atom(iconAtomOf(m), container); return }
       if (t === 'MenuBar') { atom(menuBarAtomOf(m, interp), container); return }
       if (t === 'Directory') { atom(directoryAtomOf(m, interp), container); return }
-      if (t === 'MessageList') { atom(messageListAtomOf(m, interp), container); return }
-      if (t === 'MessageInput') { atom(messageInputAtomOf(m, node.id), container); return }
+      if (t === 'MessageList') {
+        if (!mateuBundleResolver.isConversation(m)) { atom(messageListAtomOf(m, interp), container); return }
+        conversation(m, node, container)
+        return
+      }
+      if (t === 'MessageInput') {
+        if (!mateuBundleResolver.isMessageBox(m)) { atom(messageInputAtomOf(m, node.id), container); return }
+        atom(messageBoxAtomOf(m, slugOf(node.id || 'box'), ''), container)
+        return
+      }
       if (t === 'Chat') { atom(chatAtomOf(m, node.id), container); return }
       if (t === 'Bpmn') { atom(bpmnAtomOf(m, node.id, node.style), container); return }
       if (t === 'Workflow') { atom(workflowAtomOf(m), container); return }
@@ -17373,6 +17523,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
   /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -17617,6 +17769,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * A message's `fieldErrors` against the forms on screen (an open overlay's first): what each field
+   * says, and the notice's text — its title (else «there are errors»), what the message says besides,
+   * and «Label: what is wrong». Null when no form has any of those fields: then it is a message like
+   * any other (its text says it all).
+   */
+  function refusedByTheForm(message, reg) {
+    const errors = message && message.fieldErrors
+    if (!errors || !Object.keys(errors).length || !reg || !reg.contexts) return null
+    const overlays = (reg.stack || []).filter((id) => id !== HOST_ID).reverse()
+    for (const ctxId of [...overlays, ...Object.keys(reg.contexts).filter((id) => !overlays.includes(id))]) {
+      const ctx = reg.contexts[ctxId]
+      if (!ctx || !ctx.tree) continue
+      const labels = {}
+      for (const f of collectFields(ctx.tree)) labels[f.fieldId] = f.label || f.fieldId
+      const ids = Object.keys(labels)
+      const targets = Object.entries(errors).map(([name, said]) => [fieldErrorTargetOf(name, ids), name, String(said)])
+      if (!targets.some(([id]) => id)) continue
+      const messages = {}
+      for (const [id, , said] of targets) if (id) messages[id] = said
+      const besides = message.text && message.text !== Object.values(errors).join('\n') ? message.text : ''
+      const lines = targets.map(([id, name, said]) => (id ? labels[id] : name) + ': ' + said).join('; ')
+      return {
+        text: (message.title || chromeText('validationErrors')) + ' — ' + (besides ? besides + ' — ' : '') + lines,
+        fields: { missing: Object.keys(messages), messages, inOverlay: overlays.includes(ctxId) },
+      }
+    }
+    return null
+  }
+
+  /**
    * THE REDUCER. reg = { contexts, stack, shell }; returns the NEW reg + the effects VB
    * applies. Pure and immutable with structural sharing: only the touched entries change ref.
    * opts.initiator = contextId of the surface that launched the request (for commands without a target,
@@ -17649,7 +17831,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       headerValues: [], // UICommand.updateHeaderValue: [{ id, value }] (appExtras.mjs)
     }
 
-    for (const m of increment.messages || []) {
+    for (let m of increment.messages || []) {
+      // a message naming fields (`fieldErrors`): the form that asked says each in its place
+      // (files.mjs applyDomEffects) and the notice lists them with their labels
+      const refused = refusedByTheForm(m, reg)
+      if (refused) {
+        effects.refused = refused.fields
+        m = { ...m, text: refused.text, title: undefined, variant: m.variant || 'error' }
+      }
       // what the message offers: its `actions` (Undo is one of them, style `undo`); an older server
       // sends only the undo* fields — the same action
       const actions = (Array.isArray(m.actions) ? m.actions : [])
@@ -18198,6 +18387,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const raw = f.dataType === 'array' ? state[f.fieldId] : plainValueOf(state[f.fieldId])
       const widget = fieldWidgetOf(f, ctx.data, { lookups: true, value: raw })
       const error = errors && errors[f.fieldId]
+      if (widget.captureMode === 'files') {
+        // the page's `:value` is an attribute: the list travels as JSON
+        out.push({ ...widget, value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!f.readOnly })
+        continue
+      }
       if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) {
         out.push({
           ...widget,
@@ -18449,6 +18643,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
     // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
     // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+    if (md.dataType === 'file') {
+      const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
+      // the page's `:value` is an attribute: the list travels as JSON
+      return { ...fieldWidgetOf(md, data, { value: raw }), fieldId, label: fieldLabelOf(md), required: !!md.required, isText: false,
+        value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!md.readOnly, placeholder: '', messagesCustom: [],
+        colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null }
+    }
     if (md.stereotype === 'plainText' || md.propertyCell) {
       const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
       const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
@@ -18814,6 +19015,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         converter: converterOf({ type: 'number', options: { style: 'currency', currency, minimumFractionDigits: 2 } }),
       }
     }
+    // a `file` field (List<File>): every file goes to /upload as multipart/form-data
+    if (f.dataType === 'file') return { isCapture: true, captureMode: 'files', accept: f.accept || '', upload: '' }
     // the accept list travels in the field's generic attributes ({key, value} pairs)
     if (CAPTURE_MODES[st]) {
       const declared = ((f.attributes || []).find && (f.attributes || []).find((a) => a && a.key === 'accept')) || {}
@@ -18903,6 +19106,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       || (md.stereotype === 'richText' && !md.readOnly)
       || ((md.stereotype === 'markdown' || md.stereotype === 'html') && !md.readOnly)
       || CAPTURE_MODES[md.stereotype]
+      || md.dataType === 'file'
       || (md.dataType === 'array' && md.allowCustomValue && md.stereotype === 'combobox')
       || (md.dataType === 'array' && ((md.options || []).length || hasOptionsSource(md))
         && (MULTI_SELECT_STEREOTYPES[md.stereotype] || CHECKBOX_SET_STEREOTYPES[md.stereotype])))
@@ -26324,6 +26528,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { busy: true, text: label ? (busyLabel || label) : null, announce: busyLabel, veil: 'hidden' }
   }
 
+  /** Actions a control of the renderer's own runs in the background (a matrix's selection, a
+   *  conversation's send and stop): no veil — held, the second press of a double click was lost. */
+  const quietActions = new Set()
+  function runQuietly(actionId) { if (actionId) quietActions.add(String(actionId)) }
+
   /** The action DTO an id names in any of the registry's contexts (host, islands, drawers), or null. */
   function busyActionOf(registry, actionId) {
     if (!actionId || !registry || !registry.contexts) return null
@@ -26331,6 +26540,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // imported: a11y.mjs imports this file, and pulling the core in from there reorders the modules'
     // evaluation (tasks.mjs was read before it was initialized)
     const id = String(actionId)
+    if (quietActions.has(id)) return { id, background: true }
     const all = Object.values(registry.contexts).flatMap((ctx) => (ctx && ctx.tree && ctx.tree.actions) || [])
     return all.find((a) => a && a.id === id)
       || all.find((a) => a && typeof a.id === 'string' && a.id.endsWith('*') && id.startsWith(a.id.slice(0, -1)))
@@ -27196,6 +27406,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] })
     run()
+  }
+
+  // ── the server's refusals of a form's fields (a message with fieldErrors) ──
+  // They stay under their field until it is edited (clearFieldError) or an action is sent again; they
+  // are only marks: nothing keeps the form from being sent.
+  let serverRefused = []
+
+  function showServerRefusals(refused) {
+    serverRefused = refused.missing.slice()
+    return showFieldErrorsSoon(refused.missing, null, { messages: refused.messages, inOverlay: refused.inOverlay })
+  }
+
+  function forgetServerRefusals() {
+    if (!serverRefused.length || typeof document === 'undefined') return
+    for (const fieldId of serverRefused) {
+      for (const el of [...fieldElementsOf(fieldId, false), ...fieldElementsOf(fieldId, true)]) clearFieldError(el)
+      clearFieldErrorMarks(fieldId)
+    }
+    serverRefused = []
   }
 
 
@@ -29108,6 +29337,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // DOM effects the (pure) reducer only DESCRIBES: downloading a file and opening a URL in
   // another tab. Before, `effects.download` was computed and nobody read it — a listing's CSV or
   // a folio's PDF reached the browser and got lost. Each chain that reduces an increment
@@ -29316,6 +29546,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     for (const d of effects.downloads || (effects.download ? [effects.download] : []))
       if (triggerDownload(d, env)) n++
     if (effects.print) printPage(env)
+    if (effects.refused) showServerRefusals(effects.refused)
     // a message with persistence `inbox` also lands in the session's inbox (inbox.mjs)
     for (const t of inboxToastsOf(effects)) ((env && env.mateuInboxMessage) || noteInboxMessage)(t)
     // toasts with actions («Undo»…), sticky or keyed go out through JET's oj-message (notify.mjs),
@@ -29586,6 +29817,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // CAPTURE fields of a form (file, image, signature, camera) for which JET/Redwood has no
   // component: there is no signature pad or camera in oj-*/oj-sp-*, and oj-file-picker only delivers
   // File. Mateu's value is a data URI that travels in the state — or, for a file field whose app
@@ -29724,12 +29956,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
       connectedCallback() { this.render() }
       disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
-      attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
+      attributeChangedCallback(name) {
+        // a value the page sets again replaces the list held here
+        if (name === 'value' && !this.busy && this.getAttribute('value') != null) this.list = null
+        if (this.isConnected && !this.busy) this.render()
+      }
       // a `multiple` file field holds a list: kept as a property (an attribute would flatten it)
       get value() { return this.list ? this.list.slice() : (this.getAttribute('value') || '') }
       set value(v) {
         if (Array.isArray(v)) {
-          this.list = fileValuesOf(v)
+          // a `file` field's entries are {id, name}; an upload field's are references
+          this.list = v.every((x) => x && typeof x === 'object') ? v.slice() : fileValuesOf(v)
           this.removeAttribute('value')
           if (this.isConnected && !this.busy) this.render()
           return
@@ -29869,6 +30106,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         input.click()
       }
 
+      /** A `file` field: its stored files, and the ones picked, sent to /upload one by one. */
+      renderFiles(readonly) {
+        if (!this.list) {
+          try { this.list = JSON.parse(this.getAttribute('value') || '[]') } catch (e) { this.list = [] }
+          if (!Array.isArray(this.list)) this.list = []
+        }
+        const files = this.list.filter((f) => f && typeof f === 'object' && 'id' in f)
+        const box = doc.createElement('div')
+        box.className = 'mateu-capture-box'
+        for (const file of files) {
+          const row = doc.createElement('div')
+          row.className = 'mateu-capture-file'
+          const span = doc.createElement('span')
+          span.className = 'oj-typography-body-md'
+          span.textContent = file.name
+          row.appendChild(span)
+          if (!readonly) {
+            const remove = button(t.remove, 'borderless', () => this.emit((this.list || []).filter((f) => f !== file)))
+            remove.setAttribute('aria-label', t.remove + ' ' + file.name)
+            row.appendChild(remove)
+          }
+          box.appendChild(row)
+        }
+        if (this.error) {
+          const error = doc.createElement('div')
+          error.className = 'mateu-box-status'
+          error.setAttribute('role', 'alert')
+          error.textContent = this.error
+          box.appendChild(error)
+        }
+        if (readonly && !files.length) box.appendChild(doc.createTextNode('—'))
+        this.appendChild(box)
+        if (readonly) return
+        const pick = button(t.upload, 'outlined', () => {
+          const input = doc.createElement('input')
+          input.type = 'file'
+          input.multiple = true
+          input.accept = this.getAttribute('accept') || ''
+          input.addEventListener('change', () => this.sendFiles(Array.from(input.files || [])))
+          input.click()
+        })
+        if (this.sending) { pick.setAttribute('disabled', ''); pick.setAttribute('aria-busy', 'true') }
+        this.appendChild(pick)
+      }
+
+      async sendFiles(picked) {
+        this.sending = true
+        this.error = ''
+        this.render()
+        for (const file of picked) {
+          const id = await uploadMultipart(file)
+          if (id === undefined) this.error = file.name + ': ' + chromeText('uploadFailed')
+          else this.emit([...(this.list || []), { id, name: file.name }])
+        }
+        this.sending = false
+        this.render()
+      }
+
       render() {
         const mode = this.getAttribute('mode') || 'file'
         const readonly = this.hasAttribute('readonly') && this.getAttribute('readonly') !== 'false'
@@ -29876,6 +30171,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         this.stopCamera()
         this.textContent = ''
         this.classList.add('mateu-capture-field')
+        if (mode === 'files') { this.renderFiles(readonly); return }
         const box = doc.createElement('div')
         box.className = 'mateu-capture-box'
         const actions = doc.createElement('div')
@@ -35397,6 +35693,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   let matrixSink = null
   /** Who runs the action (the shell reuses the Elements' sink). */
   function setMatrixActionSink(fn) { matrixSink = typeof fn === 'function' ? fn : null }
@@ -35563,6 +35860,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!announce) return
     if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
     if (rt.spec.selectionActionId && matrixSink) {
+      // it does not hold the page: a double click opens the cell
+      runQuietly(rt.spec.selectionActionId)
       matrixSink(rt.spec.selectionActionId, { _selection: entries }, surfaceAtomOf(grid))
     }
   }
@@ -38484,8 +38783,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
-  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts
-  // source sha256 ac03b3b29afe2be998996adc9db96389b6793930a61534a530df82e12cc9e058
+  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts, ui/conversationModel.ts
+  // source sha256 3d04f5d7986c72531ea025a6b5e02c3232e07ef19a3a73637102f51d32be3b7b
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -43102,6 +43401,65 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
     }
 
+    // ── ui/conversationModel.ts ──
+    __defs["ui/conversationModel.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "isConversation", { enumerable: true, get: () => isConversation });
+      Object.defineProperty(exports, "isMessageBox", { enumerable: true, get: () => isMessageBox });
+      Object.defineProperty(exports, "saysHeight", { enumerable: true, get: () => saysHeight });
+      Object.defineProperty(exports, "shownMessages", { enumerable: true, get: () => shownMessages });
+      Object.defineProperty(exports, "NEAR_END", { enumerable: true, get: () => NEAR_END });
+      Object.defineProperty(exports, "followingStart", { enumerable: true, get: () => followingStart });
+      Object.defineProperty(exports, "scrolledTo", { enumerable: true, get: () => scrolledTo });
+      Object.defineProperty(exports, "sendsOnKey", { enumerable: true, get: () => sendsOnKey });
+      // What a conversation is and how it behaves, pure: shared by every renderer
+      // (mateu-conversation.ts is the web one; React renderers and the mobile app draw their own).
+      const { filledMarkdown } = __mateuRequire("ui/markdownFill.ts");
+
+
+
+      /** A list that says something only a conversation draws: the design system's own list keeps the rest. */
+      const isConversation = (metadata                         )          =>
+          !!metadata && (!!metadata['input'] || !!metadata['emptyText']
+              || !!(metadata['items']                      )?.some(item => item['mine'] || item['writing'] || item['content']?.length || item['actions']?.length))
+
+      /** An input that says something only the message box has. */
+      const isMessageBox = (metadata                         )          =>
+          !!metadata && !!(metadata['attachments'] || metadata['busy'] || metadata['stopActionId'] || metadata['placeholder'] || metadata['text'])
+
+      /** Whether a component's style says its height: a conversation then keeps it instead of filling the page. */
+      const saysHeight = (style                           )          => /(^|;)\s*(block-size|height)\s*:/i.test(style ?? '')
+
+      /** The messages as drawn: only what is being written takes the page's values — a message somebody wrote is what it says. */
+      const shownMessages = (items                           , scopes                         )         =>
+          (items ?? []).map(item => item['writing'] ? { ...item, text: filledMarkdown(item['text'], scopes) ?? '' } : item)
+
+      /** How far from the end still counts as being at the end. */
+      const NEAR_END = 64
+
+
+      /** What was seen at the last scroll, and whether the person has gone up to read. */
+
+
+      const followingStart            = { top: 0, height: 0, away: false }
+
+      /**
+       * Only a person going UP leaves the end. What grows below it does not, nor does a message that got shorter
+       * for a moment (the scroll goes up with it) before its components were drawn. `movedByPerson`: a wheel, a
+       * finger or a key just now.
+       */
+      const scrolledTo = (before           , spot            , movedByPerson         )            => {
+          const person = spot.scrollHeight === before.height || movedByPerson
+          const gap = spot.scrollHeight - spot.scrollTop - spot.clientHeight
+          const away = gap <= NEAR_END ? false : spot.scrollTop < before.top && person ? true : before.away
+          return { top: spot.scrollTop, height: spot.scrollHeight, away }
+      }
+
+      /** Enter sends, Shift+Enter starts a line; an Enter that accepts a word of an input method is neither. */
+      const sendsOnKey = (e                                                            )          =>
+          e.key === 'Enter' && !e.shiftKey && !e.isComposing
+
+    }
+
     const resolver = __mateuRequire('http/bundleResolver.ts')
     const i18n = __mateuRequire('i18n/translations.ts')
     const code = __mateuRequire('ui/codeText.ts')
@@ -43117,6 +43475,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       unknownTagsAsText: __mateuRequire('ui/tagsAsText.ts').unknownTagsAsText,
       filledMarkdown: __mateuRequire('ui/markdownFill.ts').filledMarkdown,
       planningAxis: __mateuRequire('ui/planningAxis.ts').planningAxis,
+      ...__mateuRequire('ui/conversationModel.ts'),
       parseBundleManifest: resolver.parseBundleManifest,
       isBundleManifest: resolver.isBundleManifest,
       resolveLoad: resolver.resolveLoad,
@@ -44281,6 +44640,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** Where a load that draws nothing sends the person, else null (a browser path or a route). */
   function redirectOfLoad(increment) {
     if (((increment && increment.fragments) || []).some((f) => f && f.component)) return null
@@ -44661,6 +45021,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const initiator = (ctx && ctx.tree && ctx.tree.id) || (ctx && ctx.id) || ''
     const exclusive = !isIdempotentAction(actionId, extra && extra.idempotent) && actionId !== '__restdata__'
     const key = pendingActions.key(initiator, actionId, extra && extra.parameters)
+    // sent again: what the server refused the last time goes (a11y.mjs)
+    if (exclusive) forgetServerRefusals()
     if (exclusive && !pendingActions.begin(key)) {
       // Duplicate: dropped BEFORE building the request; answered with an increment that changes nothing
       return Promise.resolve(duplicateAnswer())
@@ -44782,6 +45144,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const exclusive = view !== null && !isIdempotentAction(actionId, bodyExtra && bodyExtra.idempotent)
     const key = pendingActions.key(initiatorId, actionId, bodyExtra && bodyExtra.parameters)
     if (exclusive && !pendingActions.begin(key)) return duplicateStream()
+    if (exclusive) forgetServerRefusals()
     try {
       return await streamMateuAction(base, ctx, route, actionId, componentState, { onIncrement, view, recover, bodyExtra })
     } finally {
@@ -48473,6 +48836,383 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The conversation (a MessageList with something only a conversation draws, or with an input):
+  //  · its messages are cell boxes of the atoms template (core/content.mjs), so each one holds the
+  //    page's own components and buttons;
+  //  · the box to write in, and the following of the last message, are mounted here, over the slots the
+  //    template leaves. What is being written (text, files) is kept here, by box: an answer that
+  //    redraws the page does not take it away.
+  // The rules (Enter, when a person has gone up) are the web's own: libs/mateu conversationModel.ts.
+
+
+
+
+
+
+
+  let messageBoxSink = null
+  function setMessageBoxActionSink(fn) { messageBoxSink = typeof fn === 'function' ? fn : null }
+
+  /** One file to `/upload` as multipart/form-data: the id the server answers, or undefined. */
+  async function uploadMultipart(file, fetchImpl = (u, i) => fetch(u, i)) {
+    const body = new FormData()
+    body.append('file', file, file.name)
+    const url = resolveUploadTarget(currentUploadAssetBase(), '/upload')
+    try {
+      const answer = await fetchImpl(url, { method: 'POST', body, headers: storedTokenMayGoTo(url) ? authHeadersOf() : {} })
+      return answer.ok ? await answer.text() : undefined
+    } catch (e) {
+      return undefined
+    }
+  }
+
+  /** What each box holds, by box. */
+  const messageBoxStates = new Map()
+  const messageBoxStateOf = (id) => {
+    if (!messageBoxStates.has(id)) messageBoxStates.set(id, { text: '', files: [], written: undefined, focused: false })
+    return messageBoxStates.get(id)
+  }
+
+  const BOX_ICONS = {
+    attach: 'M12 5v14M5 12h14',
+    send: 'M12 19V5M6 11l6-6 6 6',
+    stop: 'M7 7h10v10H7z',
+  }
+  function boxIconButton(doc, cls, label, icon) {
+    const b = doc.createElement('button')
+    b.setAttribute('type', 'button')
+    b.className = cls
+    b.setAttribute('aria-label', label)
+    b.setAttribute('title', label)
+    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('aria-hidden', 'true')
+    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', BOX_ICONS[icon])
+    svg.appendChild(path)
+    b.appendChild(svg)
+    return b
+  }
+
+  /** Builds (or redraws, when its spec changed) the box in its slot. */
+  function fillMessageBox(doc, el) {
+    const raw = el.getAttribute('data-mateu-message-box') || ''
+    if (!raw || el.__mateuBox === raw) return
+    el.__mateuBox = raw
+    let spec
+    try { spec = JSON.parse(raw) } catch (e) { return }
+    const state = messageBoxStateOf(spec.boxId)
+    // what the page puts in the box replaces what was written, once for each new text it says
+    let put = false
+    if (spec.text !== state.written) {
+      state.written = spec.text
+      if (spec.text) { state.text = spec.text; put = true }
+    }
+    const slotButton = el.__mateuLatest
+    el.textContent = ''
+    const box = doc.createElement('div')
+    box.className = 'mateu-box'
+    const chips = doc.createElement('ul')
+    chips.className = 'mateu-box-files'
+    const line = doc.createElement('div')
+    line.className = 'mateu-box-line'
+    const status = doc.createElement('div')
+    status.className = 'mateu-box-status'
+    status.setAttribute('role', 'alert')
+    const area = doc.createElement('textarea')
+    const name = spec.placeholder || chromeText('message')
+    area.setAttribute('rows', '1')
+    area.setAttribute('aria-label', name)
+    area.setAttribute('placeholder', name)
+    area.value = state.text
+    const stopping = !!(spec.busy && spec.stopActionId)
+    const go = stopping
+      ? boxIconButton(doc, 'mateu-box-go mateu-box-stop', chromeText('boxStop'), 'stop')
+      : boxIconButton(doc, 'mateu-box-go', chromeText('messageSend'), 'send')
+    const sendable = () => !spec.busy && !state.files.some((f) => f.id === undefined) && (state.text.trim() !== '' || state.files.length > 0)
+    const refresh = () => { if (!stopping) go.disabled = !sendable() }
+    const grow = () => {
+      if (!area.style) return
+      area.style.height = 'auto'
+      if (area.scrollHeight) area.style.height = area.scrollHeight + 'px'
+    }
+    const run = (actionId, parameters) => {
+      // an answer is read, and stopped, while it is written: no veil over the page
+      runQuietly(actionId)
+      if (messageBoxSink) messageBoxSink(actionId, parameters, surfaceAtomOf(el))
+    }
+    const paintFiles = () => {
+      chips.textContent = ''
+      for (const file of state.files) {
+        const li = doc.createElement('li')
+        if (file.id === undefined) li.setAttribute('data-waiting', '')
+        const label = doc.createElement('span')
+        label.textContent = file.name
+        li.appendChild(label)
+        const x = doc.createElement('button')
+        x.setAttribute('type', 'button')
+        x.setAttribute('aria-label', chromeText('remove') + ' ' + file.name)
+        x.textContent = '✕'
+        x.addEventListener('click', () => { state.files = state.files.filter((f) => f !== file); paintFiles(); refresh() })
+        li.appendChild(x)
+        chips.appendChild(li)
+      }
+    }
+    const send = () => {
+      if (!spec.actionId || !sendable()) return
+      const parameters = { message: state.text, ...(spec.attachments ? { files: state.files.map(({ id, name }) => ({ id, name })) } : {}) }
+      state.text = ''
+      state.files = []
+      area.value = ''
+      paintFiles(); grow(); refresh()
+      followToEnd(doc, spec.conversationId)
+      run(spec.actionId, parameters)
+    }
+    const attach = async (files) => {
+      for (const file of Array.from(files || [])) {
+        const entry = { name: file.name }
+        state.files = [...state.files, entry]
+        paintFiles(); refresh()
+        const id = await uploadMultipart(file)
+        state.files = state.files.flatMap((f) => (f !== entry ? [f] : id === undefined ? [] : [{ ...entry, id }]))
+        if (id === undefined) status.textContent = file.name + ': ' + chromeText('uploadFailed')
+        // the box may have been rebuilt while it was uploading
+        if (el.__mateuRepaintFiles) el.__mateuRepaintFiles()
+      }
+    }
+    el.__mateuRepaintFiles = () => { paintFiles(); refresh() }
+    area.addEventListener('input', () => { state.text = area.value; grow(); refresh() })
+    area.addEventListener('focus', () => { state.focused = true })
+    area.addEventListener('blur', () => { if (area.isConnected !== false) state.focused = false })
+    area.addEventListener('keydown', (e) => {
+      if (!mateuBundleResolver.sendsOnKey(e)) return
+      e.preventDefault()
+      send()
+    })
+    go.addEventListener('click', () => (stopping ? run(spec.stopActionId, {}) : send()))
+    if (spec.attachments) {
+      const picker = doc.createElement('input')
+      picker.setAttribute('type', 'file')
+      picker.setAttribute('multiple', '')
+      picker.setAttribute('hidden', '')
+      const add = boxIconButton(doc, 'mateu-box-attach', chromeText('attachFiles'), 'attach')
+      add.addEventListener('click', () => picker.click && picker.click())
+      picker.addEventListener('change', () => { attach(Array.from(picker.files || [])); picker.value = '' })
+      area.addEventListener('paste', (e) => {
+        const files = Array.from((e.clipboardData && e.clipboardData.files) || [])
+        if (!files.length) return
+        e.preventDefault()
+        attach(files)
+      })
+      const drag = (e) => {
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return
+        e.preventDefault()
+        if (e.type === 'dragover') box.setAttribute('data-dropping', '')
+        else box.removeAttribute('data-dropping')
+        if (e.type === 'drop') attach(Array.from(e.dataTransfer.files || []))
+      }
+      for (const type of ['dragover', 'dragleave', 'drop']) box.addEventListener(type, drag)
+      line.appendChild(add)
+      line.appendChild(picker)
+    }
+    line.appendChild(area)
+    line.appendChild(go)
+    box.appendChild(chips)
+    box.appendChild(line)
+    box.appendChild(status)
+    el.appendChild(box)
+    if (slotButton) el.appendChild(slotButton)
+    paintFiles()
+    refresh()
+    grow()
+    if ((put || state.focused) && area.focus) area.focus({ preventScroll: !put })
+  }
+
+  // ── following the last message ────────────────────────────────────────────────────────────────
+  /** What was seen of each conversation: kept across the redraws of the page. */
+  const followedConversations = new Map()
+  const conversationIdOf = (el) => {
+    const m = /(?:^|\s)mateu-conv-([\w-]+)/.exec(el.className || '')
+    return m ? m[1] : ''
+  }
+  const conversationBoxSlot = (doc, id) => (doc.querySelector ? doc.querySelector('[data-mateu-conversation-box="' + id + '"]') : null)
+
+  function toConversationEnd(el) {
+    el.scrollTop = el.scrollHeight
+    followedConversations.set(conversationIdOf(el), { top: el.scrollTop, height: el.scrollHeight, away: false })
+  }
+
+  /** The person sends something: the end is followed again. */
+  function followToEnd(doc, conversationId) {
+    if (!conversationId) return
+    followedConversations.delete(conversationId)
+    const el = doc.querySelector && doc.querySelector('.mateu-conv-' + conversationId)
+    if (el) toConversationEnd(el)
+  }
+
+  /** Fills the height left on the page (above the box), stays at the end unless the person went up,
+   *  and shows the way back to it. */
+  function settleConversation(doc, el, win = typeof window !== 'undefined' ? window : null) {
+    const id = conversationIdOf(el)
+    const slot = conversationBoxSlot(doc, id)
+    if (slot && win && el.getBoundingClientRect && el.style && el.className.includes('mateu-conversation-fill')) {
+      const top = el.getBoundingClientRect().top + (win.scrollY || 0)
+      const below = (slot.offsetHeight || 64) + 24
+      const height = Math.max(240, Math.round(win.innerHeight - top - below)) + 'px'
+      if (el.style.height !== height) el.style.height = height
+    }
+    const seen = followedConversations.get(id)
+    if (!seen || !seen.away) toConversationEnd(el)
+    else if (el.scrollTop !== seen.top) el.scrollTop = seen.top
+    paintLatest(doc, el, slot)
+  }
+
+  function paintLatest(doc, el, slot) {
+    if (!slot) return
+    const away = !!(followedConversations.get(conversationIdOf(el)) || {}).away
+    let button = slot.__mateuLatest
+    if (away && !button) {
+      button = doc.createElement('button')
+      button.setAttribute('type', 'button')
+      button.className = 'mateu-box-latest'
+      button.textContent = chromeText('latestMessages')
+      button.addEventListener('click', () => { toConversationEnd(el); paintLatest(doc, el, slot) })
+      slot.__mateuLatest = button
+      slot.appendChild(button)
+    } else if (!away && button) {
+      if (button.remove) button.remove()
+      slot.__mateuLatest = null
+    }
+  }
+
+  function installConversations(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuConversations || typeof MutationObserver === 'undefined') return
+    doc.__mateuConversations = true
+    const win = typeof window !== 'undefined' ? window : null
+    let pending = false
+    const settle = () => {
+      pending = false
+      for (const el of doc.querySelectorAll('[data-mateu-message-box]')) fillMessageBox(doc, el)
+      for (const el of doc.querySelectorAll('.mateu-conversation')) settleConversation(doc, el)
+    }
+    const soon = () => {
+      if (pending) return
+      pending = true
+      if (win && win.requestAnimationFrame) win.requestAnimationFrame(settle)
+      else setTimeout(settle, 0)
+    }
+    new MutationObserver(soon).observe(doc.body || doc.documentElement, { subtree: true, childList: true, characterData: true,
+      attributes: true, attributeFilter: ['data-mateu-message-box', 'data-mateu-html', 'class'] })
+    let movedAt = 0
+    const conversationOf = (target) => target && target.closest && target.closest('.mateu-conversation')
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+      doc.addEventListener(type, (e) => { if (conversationOf(e.target)) movedAt = Date.now() }, { capture: true, passive: true })
+    }
+    doc.addEventListener('scroll', (e) => {
+      const el = conversationOf(e.target)
+      if (!el || el !== e.target) return
+      const id = conversationIdOf(el)
+      const spot = { scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }
+      followedConversations.set(id, mateuBundleResolver.scrolledTo(followedConversations.get(id) || mateuBundleResolver.followingStart,
+        spot, Date.now() - movedAt < 300))
+      paintLatest(doc, el, conversationBoxSlot(doc, id))
+    }, true)
+    if (win && win.addEventListener) win.addEventListener('resize', soon)
+    soon()
+  }
+
+
+  // A SplitLayout's master with a width and a name (masterWidth / masterLabel): the width is set on it,
+  // and where there is no room for both panes it folds behind a button with its name, as the web's
+  // mateu-split-fold.ts does: the master, which does not move in the DOM, becomes a popover. Choosing
+  // something in it, Escape or a press outside close it.
+
+  /** Narrower than this there is no room for the two panes (the grid's own md breakpoint). */
+  const FOLD_BELOW = 768
+
+  /** The row holding this pane's fold and the master it folds. */
+  function masterOf(el) {
+    for (let n = el; n && n.parentElement; n = n.parentElement) {
+      const master = Array.from(n.parentElement.children).find((c) => c !== n && c.classList.contains('mateu-split-master'))
+      if (master) return master
+    }
+    return null
+  }
+
+  function settleSplitFold(doc, el, narrow) {
+    const master = masterOf(el)
+    if (!master) return
+    const label = el.getAttribute('data-mateu-master-label') || ''
+    const width = el.getAttribute('data-mateu-master-width') || ''
+    const folded = narrow && !!label
+    // (important: the grid's own column classes are)
+    const set = (node, styles) => { for (const [k, v] of Object.entries(styles)) node.style.setProperty(k, v, 'important') }
+    if (width && !narrow) {
+      set(master, { flex: '0 0 ' + width, 'max-width': width, width })
+      const detail = Array.from(master.parentElement.children).find((c) => c !== master)
+      if (detail) set(detail, { flex: '1 1 0', 'max-width': 'none', 'min-width': '0' })
+      master.__mateuSized = true
+    } else if (master.__mateuSized) {
+      for (const k of ['flex', 'max-width', 'width']) if (master.style.removeProperty) master.style.removeProperty(k)
+      master.__mateuSized = false
+    }
+    let button = el.__mateuFoldButton
+    if (!folded) {
+      if (master.hasAttribute('popover')) for (const name of ['popover', 'role', 'aria-label']) master.removeAttribute(name)
+      if (button) { button.remove(); el.__mateuFoldButton = null }
+      return
+    }
+    if (!master.hasAttribute('popover')) {
+      master.setAttribute('popover', 'auto')
+      master.setAttribute('role', 'dialog')
+      master.setAttribute('aria-label', label)
+    }
+    if (!master.__mateuFoldWired) {
+      master.__mateuFoldWired = true
+      // something was chosen with a press (not a field being typed in)
+      master.addEventListener('click', (e) => {
+        if (master.hasAttribute('popover') && e.target && e.target.closest
+          && e.target.closest('button, a[href], oj-button, [role="option"], [role="row"], li[data-mateu-chosen], .mateu-link-row')) {
+          setTimeout(() => { if (master.hidePopover && master.matches(':popover-open')) master.hidePopover() }, 0)
+        }
+      })
+    }
+    if (!button) {
+      button = doc.createElement('button')
+      button.setAttribute('type', 'button')
+      button.className = 'mateu-fold-button'
+      button.setAttribute('aria-haspopup', 'dialog')
+      button.addEventListener('click', () => { const m = masterOf(el); if (m && m.togglePopover) m.togglePopover() })
+      el.__mateuFoldButton = button
+      el.appendChild(button)
+    }
+    const text = '☰ ' + label
+    if (button.textContent !== text) button.textContent = text
+  }
+
+  function installSplitFolds(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuSplitFolds || typeof MutationObserver === 'undefined') return
+    doc.__mateuSplitFolds = true
+    const win = typeof window !== 'undefined' ? window : null
+    let pending = false
+    const settle = () => {
+      pending = false
+      const narrow = !!win && win.innerWidth > 0 && win.innerWidth < FOLD_BELOW
+      for (const el of doc.querySelectorAll('.mateu-master-fold')) settleSplitFold(doc, el, narrow)
+    }
+    const soon = () => {
+      if (pending) return
+      pending = true
+      if (win && win.requestAnimationFrame) win.requestAnimationFrame(settle)
+      else setTimeout(settle, 0)
+    }
+    new MutationObserver(soon).observe(doc.body || doc.documentElement, { subtree: true, childList: true,
+      attributes: true, attributeFilter: ['data-mateu-master-label', 'data-mateu-master-width'] })
+    if (win && win.addEventListener) win.addEventListener('resize', soon)
+    soon()
+  }
+
+
 
   // RE-PROJECTION after a change of CLIENT state (a panel folded, a tab, a carousel slide, a Grid
   // page, tiles reordered): the content is projected again from the registry already in memory —
@@ -49256,6 +49996,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
       pass(hosts)
     }).observe(root, { subtree: true, childList: true })
+  }
+
+  // ── Chart.actionId: a point of a chart drilled (oj-chart's ojItemDrill) runs the chart's action ──
+  let chartActionSink = null
+  function setChartActionSink(fn) { chartActionSink = typeof fn === 'function' ? fn : null }
+
+  function installChartActions(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuChartActions) return
+    doc.__mateuChartActions = true
+    doc.addEventListener('ojItemDrill', (e) => {
+      const chart = e.target && e.target.closest && e.target.closest('[data-mateu-chart-action]')
+      const detail = e.detail || {}
+      const item = detail.itemData || detail.data || {}
+      const point = item.point || (detail.data && detail.data.point)
+      if (!chart || !point || !chartActionSink) return
+      chartActionSink(chart.getAttribute('data-mateu-chart-action'), point, surfaceAtomOf(chart))
+    })
   }
 
 
@@ -54218,7 +54975,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
-    'installFieldActions', 'installLevelSwitchers', 'installMoreRows',
+    'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations', 'installSplitFolds', 'installChartActions',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -54226,7 +54983,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'setElementEventSink', 'setRuleActionSink', 'setCalendarActionSink', 'setMatrixActionSink',
     'setMapActionSink', 'setPlanningRangeSink', 'setUndoSink', 'setPollingRunner', 'setDropSink',
     'setKeysActionSink', 'setRecordMergeSink', 'setFactActionSink', 'setScoreboardActionSink', 'setTaskActionSink',
-    'setRowSelectSink', 'setFieldActionSink',
+    'setRowSelectSink', 'setFieldActionSink', 'setMessageBoxActionSink', 'setChartActionSink',
   ])
 
   /** What the standalone shell installs and the component deliberately does NOT, and why. */
@@ -55471,6 +56228,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     menuChoiceOf,
     dispatchOf,
     messageSendOf,
+    installConversations,
+    installSplitFolds,
+    installChartActions,
+    setChartActionSink,
+    setMessageBoxActionSink,
     installBpmn,
     installCookieConsent,
     installContextMenus,
