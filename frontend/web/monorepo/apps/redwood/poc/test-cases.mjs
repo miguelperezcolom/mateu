@@ -14,6 +14,7 @@ import { planningAtomOf, planningActionOf, kanbanMovePlanOf, kanbanKeyOf } from 
 import { chromeText } from './i18n.mjs'
 import { redirectOfLoad } from './transport.mjs'
 import { fillMessageBox, setMessageBoxActionSink, uploadMultipart } from './conversation.mjs'
+import { treeToggleFor, boxesToPress } from './tableKeys.mjs'
 import { makeDom, FakeEvent } from './test-harness-dom.mjs'
 import { settleSplitFold } from './splitFold.mjs'
 import { runQuietly, busyActionOf, busyPresentation } from './busy.mjs'
@@ -355,6 +356,22 @@ test('a div Text is HTML, cleaned; any other container is plain text', () => {
   assert.equal(atoms(undefined, '<b>x</b>')[0].html, '<b>x</b>')
   assert.equal(atoms('p', '<b>x</b>')[0].text, '<b>x</b>')
   assert.equal(atoms('div', 'a < b')[0].text, 'a < b')
+})
+
+test('a tree listing: Right opens the closed row, Left closes the open one', () => {
+  const row = (icon) => ({ querySelector: (q) => (q === '.oj-ux-ico-' + icon ? { closest: () => icon } : null) })
+  assert.equal(treeToggleFor(row('chevron-right'), 'ArrowRight'), 'chevron-right')
+  assert.equal(treeToggleFor(row('chevron-right'), 'ArrowLeft'), null)
+  assert.equal(treeToggleFor(row('chevron-down'), 'ArrowLeft'), 'chevron-down')
+  assert.equal(treeToggleFor(row('chevron-right'), 'ArrowLeft', true), 'chevron-right')
+})
+
+test('Shift on a row checkbox presses the ones in between that differ', () => {
+  const boxes = [true, false, true, true, false].map((checked, i) => ({ checked, i }))
+  assert.deepEqual(boxesToPress(boxes, 0, 3).map((b) => b.i), [1])
+  boxes[3].checked = false
+  assert.deepEqual(boxesToPress(boxes, 0, 3).map((b) => b.i), [0, 2])
+  assert.deepEqual(boxesToPress(boxes, -1, 3), [])
 })
 
 let failed = 0
