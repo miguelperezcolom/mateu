@@ -750,3 +750,22 @@ export function installActionReasons(doc = typeof document !== 'undefined' ? doc
   new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] })
   run()
 }
+
+// ── the server's refusals of a form's fields (a message with fieldErrors) ──
+// They stay under their field until it is edited (clearFieldError) or an action is sent again; they
+// are only marks: nothing keeps the form from being sent.
+let serverRefused = []
+
+export function showServerRefusals(refused) {
+  serverRefused = refused.missing.slice()
+  return showFieldErrorsSoon(refused.missing, null, { messages: refused.messages, inOverlay: refused.inOverlay })
+}
+
+export function forgetServerRefusals() {
+  if (!serverRefused.length || typeof document === 'undefined') return
+  for (const fieldId of serverRefused) {
+    for (const el of [...fieldElementsOf(fieldId, false), ...fieldElementsOf(fieldId, true)]) clearFieldError(el)
+    clearFieldErrorMarks(fieldId)
+  }
+  serverRefused = []
+}

@@ -14,6 +14,7 @@ import { redirectOfLoad } from './transport.mjs'
 import { fillMessageBox, setMessageBoxActionSink, uploadMultipart } from './conversation.mjs'
 import { makeDom, FakeEvent } from './test-harness-dom.mjs'
 import { settleSplitFold } from './splitFold.mjs'
+import { refusedByTheForm } from './core/reducer.mjs'
 import { installChartActions, setChartActionSink } from './displayDom.mjs'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
@@ -294,6 +295,16 @@ test('a chart with an action is drilled into it, with the point; one series has 
   const host = { closest: () => host, getAttribute: (n) => (n === 'data-mateu-chart-action' ? chart.actionId : null), parentElement: null }
   listeners.ojItemDrill({ target: host, detail: { itemData: chart.items[1] } })
   assert.deepEqual(sent, [['open', { _label: 'Feb', _dataset: 'Sales', _index: 1, _value: 20 }]])
+})
+
+test('a message naming fields goes to the form: marks, and the notice lists them with their labels', () => {
+  const form = formOf([field({ fieldId: 'email', label: 'Email', dataType: 'string' }), field({ fieldId: 'name', label: 'Name', dataType: 'string' })], {})
+  const reg = { contexts: { [HOST_ID]: form }, stack: [HOST_ID] }
+  const said = refusedByTheForm({ text: 'Already used', fieldErrors: { Email: 'Already used' } }, reg)
+  assert.equal(said.text, 'There are errors — Email: Already used')
+  assert.deepEqual(said.fields, { missing: ['email'], messages: { email: 'Already used' }, inOverlay: false })
+  assert.equal(refusedByTheForm({ text: 'x', title: 'Not saved', fieldErrors: { name: 'Too common' } }, reg).text, 'Not saved — x — Name: Too common')
+  assert.equal(refusedByTheForm({ text: 'x', fieldErrors: { other: 'y' } }, reg), null)
 })
 
 let failed = 0

@@ -299,6 +299,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       messageWriting: 'Writing…',
       latestMessages: 'Go to the latest',
       codeCopied: 'Copied',
+      validationErrors: 'There are errors',
       moreActions: 'More actions',
       subheaderMore: 'More',
       moreInformation: 'More information',
@@ -711,6 +712,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       messageWriting: 'Escribiendo…',
       latestMessages: 'Ir a lo último',
       codeCopied: 'Copiado',
+      validationErrors: 'Hay errores',
       moreActions: 'Más acciones',
       subheaderMore: 'Más',
       moreInformation: 'Más información',
@@ -1114,6 +1116,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       messageWriting: 'En train d’écrire…',
       latestMessages: 'Aller au plus récent',
       codeCopied: 'Copié',
+      validationErrors: 'Il y a des erreurs',
       moreActions: "Plus d'actions",
       subheaderMore: 'Plus',
       moreInformation: "Plus d'informations",
@@ -1528,6 +1531,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       messageWriting: 'Schreibt…',
       latestMessages: 'Zum Neuesten',
       codeCopied: 'Kopiert',
+      validationErrors: 'Es gibt Fehler',
       moreActions: 'Weitere Aktionen',
       subheaderMore: 'Mehr',
       moreInformation: 'Weitere Informationen',
@@ -1942,6 +1946,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       messageWriting: 'Escrevendo…',
       latestMessages: 'Ir para o mais recente',
       codeCopied: 'Copiado',
+      validationErrors: 'Há erros',
       moreActions: 'Mais ações',
       subheaderMore: 'Mais',
       moreInformation: 'Mais informações',
@@ -2356,6 +2361,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       messageWriting: 'Sta scrivendo…',
       latestMessages: 'Vai all’ultimo',
       codeCopied: 'Copiato',
+      validationErrors: 'Ci sono errori',
       moreActions: 'Altre azioni',
       subheaderMore: 'Altro',
       moreInformation: 'Maggiori informazioni',
@@ -17515,6 +17521,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
   /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -17759,6 +17767,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * A message's `fieldErrors` against the forms on screen (an open overlay's first): what each field
+   * says, and the notice's text — its title (else «there are errors»), what the message says besides,
+   * and «Label: what is wrong». Null when no form has any of those fields: then it is a message like
+   * any other (its text says it all).
+   */
+  function refusedByTheForm(message, reg) {
+    const errors = message && message.fieldErrors
+    if (!errors || !Object.keys(errors).length || !reg || !reg.contexts) return null
+    const overlays = (reg.stack || []).filter((id) => id !== HOST_ID).reverse()
+    for (const ctxId of [...overlays, ...Object.keys(reg.contexts).filter((id) => !overlays.includes(id))]) {
+      const ctx = reg.contexts[ctxId]
+      if (!ctx || !ctx.tree) continue
+      const labels = {}
+      for (const f of collectFields(ctx.tree)) labels[f.fieldId] = f.label || f.fieldId
+      const ids = Object.keys(labels)
+      const targets = Object.entries(errors).map(([name, said]) => [fieldErrorTargetOf(name, ids), name, String(said)])
+      if (!targets.some(([id]) => id)) continue
+      const messages = {}
+      for (const [id, , said] of targets) if (id) messages[id] = said
+      const besides = message.text && message.text !== Object.values(errors).join('\n') ? message.text : ''
+      const lines = targets.map(([id, name, said]) => (id ? labels[id] : name) + ': ' + said).join('; ')
+      return {
+        text: (message.title || chromeText('validationErrors')) + ' — ' + (besides ? besides + ' — ' : '') + lines,
+        fields: { missing: Object.keys(messages), messages, inOverlay: overlays.includes(ctxId) },
+      }
+    }
+    return null
+  }
+
+  /**
    * THE REDUCER. reg = { contexts, stack, shell }; returns the NEW reg + the effects VB
    * applies. Pure and immutable with structural sharing: only the touched entries change ref.
    * opts.initiator = contextId of the surface that launched the request (for commands without a target,
@@ -17791,7 +17829,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       headerValues: [], // UICommand.updateHeaderValue: [{ id, value }] (appExtras.mjs)
     }
 
-    for (const m of increment.messages || []) {
+    for (let m of increment.messages || []) {
+      // a message naming fields (`fieldErrors`): the form that asked says each in its place
+      // (files.mjs applyDomEffects) and the notice lists them with their labels
+      const refused = refusedByTheForm(m, reg)
+      if (refused) {
+        effects.refused = refused.fields
+        m = { ...m, text: refused.text, title: undefined, variant: m.variant || 'error' }
+      }
       // what the message offers: its `actions` (Undo is one of them, style `undo`); an older server
       // sends only the undo* fields — the same action
       const actions = (Array.isArray(m.actions) ? m.actions : [])
@@ -27340,6 +27385,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     run()
   }
 
+  // ── the server's refusals of a form's fields (a message with fieldErrors) ──
+  // They stay under their field until it is edited (clearFieldError) or an action is sent again; they
+  // are only marks: nothing keeps the form from being sent.
+  let serverRefused = []
+
+  function showServerRefusals(refused) {
+    serverRefused = refused.missing.slice()
+    return showFieldErrorsSoon(refused.missing, null, { messages: refused.messages, inOverlay: refused.inOverlay })
+  }
+
+  function forgetServerRefusals() {
+    if (!serverRefused.length || typeof document === 'undefined') return
+    for (const fieldId of serverRefused) {
+      for (const el of [...fieldElementsOf(fieldId, false), ...fieldElementsOf(fieldId, true)]) clearFieldError(el)
+      clearFieldErrorMarks(fieldId)
+    }
+    serverRefused = []
+  }
+
 
   // The phone breakpoint of JET's drawer layout. Below it, oj-drawer-layout (and so Spectra's
   // oj-sp-data-management-page) stops docking a drawer beside the content and turns it into a
@@ -29250,6 +29314,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // DOM effects the (pure) reducer only DESCRIBES: downloading a file and opening a URL in
   // another tab. Before, `effects.download` was computed and nobody read it — a listing's CSV or
   // a folio's PDF reached the browser and got lost. Each chain that reduces an increment
@@ -29458,6 +29523,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     for (const d of effects.downloads || (effects.download ? [effects.download] : []))
       if (triggerDownload(d, env)) n++
     if (effects.print) printPage(env)
+    if (effects.refused) showServerRefusals(effects.refused)
     // a message with persistence `inbox` also lands in the session's inbox (inbox.mjs)
     for (const t of inboxToastsOf(effects)) ((env && env.mateuInboxMessage) || noteInboxMessage)(t)
     // toasts with actions («Undo»…), sticky or keyed go out through JET's oj-message (notify.mjs),
@@ -44483,6 +44549,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** Where a load that draws nothing sends the person, else null (a browser path or a route). */
   function redirectOfLoad(increment) {
     if (((increment && increment.fragments) || []).some((f) => f && f.component)) return null
@@ -44863,6 +44930,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const initiator = (ctx && ctx.tree && ctx.tree.id) || (ctx && ctx.id) || ''
     const exclusive = !isIdempotentAction(actionId, extra && extra.idempotent) && actionId !== '__restdata__'
     const key = pendingActions.key(initiator, actionId, extra && extra.parameters)
+    // sent again: what the server refused the last time goes (a11y.mjs)
+    if (exclusive) forgetServerRefusals()
     if (exclusive && !pendingActions.begin(key)) {
       // Duplicate: dropped BEFORE building the request; answered with an increment that changes nothing
       return Promise.resolve(duplicateAnswer())
@@ -44984,6 +45053,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const exclusive = view !== null && !isIdempotentAction(actionId, bodyExtra && bodyExtra.idempotent)
     const key = pendingActions.key(initiatorId, actionId, bodyExtra && bodyExtra.parameters)
     if (exclusive && !pendingActions.begin(key)) return duplicateStream()
+    if (exclusive) forgetServerRefusals()
     try {
       return await streamMateuAction(base, ctx, route, actionId, componentState, { onIncrement, view, recover, bodyExtra })
     } finally {

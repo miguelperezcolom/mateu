@@ -1,4 +1,6 @@
 import { HOST_ID, collectFields } from './tree.mjs'
+import { fieldErrorTargetOf } from '../restSources.mjs'
+import { chromeText } from '../i18n.mjs'
 import { findByType, findFirst, pageListingNodeOf, nestedListingTriggersOf } from './listing.mjs'
 import { applyOverlayEvent } from './rowEditor.mjs'
 import { kanbanTriggersOf } from './kanban.mjs'
@@ -248,6 +250,36 @@ function markTargetOf(contexts, t, refreshed, opts) {
 }
 
 /**
+ * A message's `fieldErrors` against the forms on screen (an open overlay's first): what each field
+ * says, and the notice's text — its title (else «there are errors»), what the message says besides,
+ * and «Label: what is wrong». Null when no form has any of those fields: then it is a message like
+ * any other (its text says it all).
+ */
+export function refusedByTheForm(message, reg) {
+  const errors = message && message.fieldErrors
+  if (!errors || !Object.keys(errors).length || !reg || !reg.contexts) return null
+  const overlays = (reg.stack || []).filter((id) => id !== HOST_ID).reverse()
+  for (const ctxId of [...overlays, ...Object.keys(reg.contexts).filter((id) => !overlays.includes(id))]) {
+    const ctx = reg.contexts[ctxId]
+    if (!ctx || !ctx.tree) continue
+    const labels = {}
+    for (const f of collectFields(ctx.tree)) labels[f.fieldId] = f.label || f.fieldId
+    const ids = Object.keys(labels)
+    const targets = Object.entries(errors).map(([name, said]) => [fieldErrorTargetOf(name, ids), name, String(said)])
+    if (!targets.some(([id]) => id)) continue
+    const messages = {}
+    for (const [id, , said] of targets) if (id) messages[id] = said
+    const besides = message.text && message.text !== Object.values(errors).join('\n') ? message.text : ''
+    const lines = targets.map(([id, name, said]) => (id ? labels[id] : name) + ': ' + said).join('; ')
+    return {
+      text: (message.title || chromeText('validationErrors')) + ' — ' + (besides ? besides + ' — ' : '') + lines,
+      fields: { missing: Object.keys(messages), messages, inOverlay: overlays.includes(ctxId) },
+    }
+  }
+  return null
+}
+
+/**
  * THE REDUCER. reg = { contexts, stack, shell }; returns the NEW reg + the effects VB
  * applies. Pure and immutable with structural sharing: only the touched entries change ref.
  * opts.initiator = contextId of the surface that launched the request (for commands without a target,
@@ -280,7 +312,14 @@ export function reduceContexts(reg, increment, opts = {}) {
     headerValues: [], // UICommand.updateHeaderValue: [{ id, value }] (appExtras.mjs)
   }
 
-  for (const m of increment.messages || []) {
+  for (let m of increment.messages || []) {
+    // a message naming fields (`fieldErrors`): the form that asked says each in its place
+    // (files.mjs applyDomEffects) and the notice lists them with their labels
+    const refused = refusedByTheForm(m, reg)
+    if (refused) {
+      effects.refused = refused.fields
+      m = { ...m, text: refused.text, title: undefined, variant: m.variant || 'error' }
+    }
     // what the message offers: its `actions` (Undo is one of them, style `undo`); an older server
     // sends only the undo* fields — the same action
     const actions = (Array.isArray(m.actions) ? m.actions : [])
