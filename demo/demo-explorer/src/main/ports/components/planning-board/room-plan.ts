@@ -1,7 +1,5 @@
 // The booking names its room by resource id.
-import { type ComponentProps, fluent, type wire, ui } from "@mateu-io/server";
-
-const PlanningBoard = fluent<ComponentProps & Omit<wire.PlanningBoardDto, "type">>("PlanningBoard");
+import { PlanningBoard, ui } from "@mateu-io/server";
 
 @ui("room-plan")
 export class RoomPlan {
