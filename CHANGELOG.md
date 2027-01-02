@@ -66,6 +66,15 @@ and closing what was missing or wrong on the way.
   opened from a listing's row. A `div` `Text` is drawn as sanitized HTML, as on Vaadin.
 - Vaadin: the browser's Back from a record of a split list keeps the list and its place.
 - Redwood: the rows of a tree listing open and close with the arrow keys, and Shift checks a range of rows.
+- **Screens in YAML**: `${state.x}` and `${data.x}` are resolved in the properties of components (`Map.position`, the texts of
+  an `EmptyState`…) and in `confirmationTexts`; the `emptyStateMessage` of a `Listing` shows in every layout; `FormLayout`
+  keeps to its `maxColumns`.
+- **On a phone** (Vaadin): long titles wrap, a page opened from another starts at the top and Back returns to its place, a
+  date refused by the server no longer opens the calendar over its message, and the theme switch shares the line of the
+  application's name.
+- Vaadin: a guided process has Previous and Next under each step; a listing inside a page grows with its rows (up to 60)
+  instead of scrolling inside the page; a button under the fields of a form keeps its distance; a carousel has an
+  accessible name.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
