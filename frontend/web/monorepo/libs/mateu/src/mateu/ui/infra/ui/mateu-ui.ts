@@ -23,6 +23,7 @@ import { nextHistoryUrl, routeTargetUrl, isScreenChange, isListingMove } from '.
 import { keyed } from 'lit/directives/keyed.js'
 import { applyUiLanguage } from '@infra/ui/chromeTexts.ts'
 import { installLiveReload } from '@infra/dev/liveReload.ts'
+import { leavePage, returnToPage } from '@infra/ui/pageScroll.ts'
 import { installPrintSupport } from '@infra/ui/documents.ts'
 import { unclaimedActionWarning } from '@infra/ui/unclaimedAction.ts'
 import { trustRootBaseUrl } from '@infra/http/credentialScope.ts'
@@ -136,6 +137,10 @@ export class MateuUi extends LitElement {
                 // with different filters is a different destination. See nextHistoryUrl.
                 const next = nextHistoryUrl(window.location, targetUrl)
                 if (next) {
+                    // another page (not the same one with other filters) starts at its top
+                    if (new URL(next, window.location.origin).pathname !== window.location.pathname) {
+                        leavePage(this, window.location.href)
+                    }
                     window.history.pushState({},"", next);
                     this._lastUrl = window.location.href
                     announceUrlChange()
@@ -237,6 +242,7 @@ export class MateuUi extends LitElement {
             }
             this.loadUrl(w)
             announceUrlChange()
+            returnToPage(this, w.location.href, moved.from.href)
         };
         // Only the TOP mateu-ui owns the browser's history, and it LISTENS rather than taking
         // window.onpopstate: an embedded widget used to replace the host page's own handler and
