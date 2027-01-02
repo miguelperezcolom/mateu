@@ -1,3 +1,4 @@
+import { codeLayout } from '../codeView.mjs'
 import { appDensity } from '../density.mjs'
 import { mateuBundleResolver } from '../vendor/bundleResolver.mjs'
 import { calendarAtomOf, calendarPageToolbarOf } from '../calendar.mjs'
@@ -2328,10 +2329,22 @@ export function islandContentOf(ctx, opts = {}) {
     if (t === 'Code') {
       // painted by <mateu-code> (codeView.mjs). NOT interpolated: `${…}` in code is code
       const words = (v) => (v == null ? undefined : String(v))
-      atom({ isCode: true, spec: JSON.stringify({
+      const notes = mateuBundleResolver.noteKeys(m.notes || [])
+      const spec = {
         code: String(m.code || ''), before: words(m.before), fileName: words(m.fileName), language: words(m.language),
         lineNumbers: !!m.lineNumbers, firstLine: m.firstLine || 1, wrapLines: !!m.wrapLines, lineActionId: words(m.lineActionId),
-      }) }, container)
+        ...(m.sideBySide ? { sideBySide: true } : {}),
+        ...(notes.length ? { notes: notes.map(({ key, line, endLine, side, drawn }) => ({ key, line, endLine, side, drawn })) } : {}),
+      }
+      // a note's content is drawn as any other, between the parts of the code cut under its lines
+      const { parts } = codeLayout(spec)
+      parts.forEach((part, at) => {
+        atom({ isCode: true, spec: JSON.stringify(parts.length > 1 || part.notes.length ? { ...spec, part: at } : spec) }, container)
+        for (const note of part.notes) {
+          const content = notes.find((n) => n.key === note.key).content
+          if (content) visit(content, container)
+        }
+      })
       return
     }
     if (t === 'Markdown') {

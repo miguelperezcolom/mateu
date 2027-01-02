@@ -3461,6 +3461,17 @@ mateu-code { display: block; min-width: 0; max-width: 100%; border: 1px solid va
 .mateu-code-wrap .mateu-code-lines { min-width: 0; }
 .mateu-code-line { display: flex; }
 .mateu-code-added { background: var(--mateu-code-added); }
+.mateu-code-columns .mateu-code-lines { min-width: 0; }
+.mateu-code-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.mateu-code-half { display: flex; min-width: 0; }
+.mateu-code-half + .mateu-code-half { border-inline-start: 1px solid var(--mateu-code-line); }
+.mateu-code-half .mateu-code-text { white-space: pre-wrap; overflow-wrap: anywhere; flex: 1; min-width: 0; }
+.mateu-code-none { background: color-mix(in srgb, currentColor 5%, transparent); }
+.mateu-code-mark { flex: none; position: relative; width: 1rem; user-select: none; }
+.mateu-code-mark[data-m]::before { content: ''; position: absolute; left: .375rem; width: .375rem; inset-block: 0; box-sizing: border-box; border: 0 solid; border-left-width: 2px; }
+.mateu-code-mark[data-m=start]::before { top: .8em; border-top-width: 2px; border-top-left-radius: 3px; }
+.mateu-code-mark[data-m=end]::before { bottom: auto; height: .8em; border-bottom-width: 2px; border-bottom-left-radius: 3px; }
+.mateu-code-mark[data-m=one]::before { top: .55em; bottom: auto; width: .5em; height: .5em; border-width: .25em; border-radius: 50%; background: currentColor; }
 .mateu-code-removed { background: var(--mateu-code-removed); }
 .mateu-code-number { flex: none; width: 3.5ch; box-sizing: content-box; padding: 0 0.75ch; text-align: right;
   color: var(--mateu-code-muted); user-select: none; font: inherit; border: 0; background: transparent; }
@@ -3529,3 +3540,4 @@ pre.mateu-code-colours { background: var(--mateu-code-background); color: var(--
 .mateu-split-master[popover]::backdrop { background: rgb(0 0 0 / .4); }
 .mateu-split:has(> .mateu-split-master[popover]) { border: 0; }
 .mateu-split > .mateu-split-master[popover] + .mateu-split-pane { border-inline-start: 0; padding-inline: 0; flex: 1 1 100% !important; }
+.mateu-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

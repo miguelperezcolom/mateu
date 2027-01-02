@@ -405,7 +405,7 @@ test('<mateu-code>: numbers, colours, copy, a line\'s action, and a difference w
   await waitFor(() => code.querySelector('.hljs-title'), 'the colours')
   assert.ok(code.classList.contains('mateu-code-dark') && code.classList.contains('mateu-code-wrap'))
   code.querySelectorAll('.mateu-code-number')[1].click()
-  assert.deepEqual(lines, [{ actionId: 'open', parameters: { _line: 2 } }])
+  assert.deepEqual(lines, [{ actionId: 'open', parameters: { _line: 2, _endLine: 2 } }])
   code.querySelector('.mateu-code-copy').click()
   await waitFor(() => timers.length, 'the copy')
   assert.deepEqual(copied, ['a\nb'])
@@ -418,6 +418,37 @@ test('<mateu-code>: numbers, colours, copy, a line\'s action, and a difference w
   assert.equal(code.querySelector('.mateu-code-fold'), null)
   code.setAttribute('spec', 'not json')
   assert.equal(await highlightedCode(win, 'a', undefined), undefined)
+})
+
+test('a Code with notes is cut under each noted line, the contents between the parts', () => {
+  const note = (line, text, extra = {}) => ({ line, ...extra, content: node({ type: 'Text', text }) })
+  const ctx = hostOf([node({ type: 'Code', code: 'a\nb\nc\nd', lineActionId: 'comment', notes: [note(2, 'why?'), note(9, 'lost'), { line: 3 }] })], {})
+  const atoms = atomsOf(ctx)
+  assert.deepEqual(atoms.map((a) => (a.isCode ? 'code ' + JSON.parse(a.spec).part : a.text)), ['code 0', 'why?', 'code 1', 'lost'])
+})
+
+test('<mateu-code>: parts, marks, a range with Shift over them, notes named, and two columns when there is room', async () => {
+  const { doc, win, el } = makeDom()
+  win.getComputedStyle = () => ({ color: 'rgb(0, 0, 0)' })
+  defineCodeView(win)
+  const spec = { code: 'a\nB\nc', before: 'a\nb\nc', sideBySide: true, lineActionId: 'comment',
+    notes: [{ key: 'k', line: 2, drawn: true }] }
+  const parts = [0, 1].map((part) => el('mateu-code', { spec: JSON.stringify({ ...spec, part }) }))
+  Object.defineProperty(parts[0], 'clientWidth', { value: 900 })
+  const sent = []
+  for (const part of parts) { part.addEventListener('codeLine', (e) => sent.push(e.detail.parameters)); doc.body.appendChild(part) }
+  assert.equal(parts[0].querySelectorAll('.mateu-code-pair').length, 2)
+  assert.equal(parts[1].querySelectorAll('.mateu-code-pair').length, 0)
+  assert.ok(parts[0].querySelector('.mateu-code-header'))
+  assert.equal(parts[1].querySelector('.mateu-code-header'), null)
+  assert.equal(parts[0].querySelector('.mateu-sr-only').textContent, 'Note on line 2')
+  assert.ok(parts[0].querySelector('.mateu-code-mark[data-m="one"]'))
+  const press = (part, line, shiftKey) => [...part.querySelectorAll('.mateu-code-number')]
+    .find((b) => b.getAttribute('data-side') === 'after' && b.getAttribute('data-n') === String(line))
+    .dispatchEvent(new FakeEvent('click', { bubbles: true, shiftKey }))
+  press(parts[0], 1, false)
+  press(parts[1], 3, true)
+  assert.deepEqual(sent, [{ _line: 1, _endLine: 1, _side: 'after' }, { _line: 1, _endLine: 3, _side: 'after' }])
 })
 
 test('a conversation\'s box: files picked, pasted and dropped, one refused, one taken out, and all sent', async () => {
