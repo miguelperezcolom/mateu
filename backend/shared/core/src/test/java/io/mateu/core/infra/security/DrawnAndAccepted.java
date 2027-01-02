@@ -92,18 +92,6 @@ public final class DrawnAndAccepted {
       wrong.add(type.getName() + "." + key + " is " + (shown ? "not " : "") + "locked");
     }
     if (!wrong.isEmpty()) {
-      for (var f : fields)
-        System.err.println(
-            "DBG "
-                + f.getKey()
-                + " "
-                + f.getValue().path("fieldId")
-                + " ro="
-                + f.getValue().path("readOnly")
-                + " "
-                + f.getValue().path("stereotype")
-                + " page="
-                + PageScope.isAPage(WireTypes.loadWithoutInit(f.getKey()), httpRequest));
       throw new AssertionError(
           "what is drawn and what is accepted differ (EditableNow): " + String.join(", ", wrong));
     }
