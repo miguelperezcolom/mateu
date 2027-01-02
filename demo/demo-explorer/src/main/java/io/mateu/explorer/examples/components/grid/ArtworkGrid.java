@@ -15,7 +15,8 @@ import java.util.Map;
 
 /**
  * Two fluent grids: a compact one whose first column is clickable (its {@code actionId} runs with the
- * clicked row's values as parameters), and a TREE grid — rows carrying a {@code children} list.
+ * clicked row's values as parameters), and a TREE grid — rows carrying a {@code children} list, each
+ * with an {@code id} (what keeps its branch open) and an action on its name.
  */
 public class ArtworkGrid implements ComponentTreeSupplier {
 
@@ -29,16 +30,18 @@ public class ArtworkGrid implements ComponentTreeSupplier {
     List<Map<String, Object>> tree =
         List.of(
             Map.of(
+                "id", "paintings",
                 "name", "Paintings",
                 "count", 412,
                 "children",
                     List.of(
-                        Map.of("name", "Impressionism", "count", 88),
-                        Map.of("name", "Baroque", "count", 61))),
+                        Map.of("id", "impressionism", "name", "Impressionism", "count", 88),
+                        Map.of("id", "baroque", "name", "Baroque", "count", 61))),
             Map.of(
+                "id", "sculpture",
                 "name", "Sculpture",
                 "count", 138,
-                "children", List.of(Map.of("name", "Bronze", "count", 54))));
+                "children", List.of(Map.of("id", "bronze", "name", "Bronze", "count", 54))));
     return VerticalLayout.builder()
         .spacing(true)
         .fullWidth(true)
@@ -58,7 +61,7 @@ public class ArtworkGrid implements ComponentTreeSupplier {
                     .tree(true)
                     .content(
                         List.of(
-                            GridColumn.builder().id("name").label("Department").build(),
+                            GridColumn.builder().id("name").label("Department").actionId("openDepartment").build(),
                             GridColumn.builder().id("count").label("Works").build()))
                     .page(new Page<>("", tree.size(), 0, tree.size(), tree))
                     .build()))
@@ -69,5 +72,11 @@ public class ArtworkGrid implements ComponentTreeSupplier {
     // the clicked row's values arrive as the action's parameters
     var row = httpRequest.runActionRq().parameters();
     return new Message("Opening " + row.get("title") + " (" + row.get("year") + "), " + row.get("room"));
+  }
+
+  /** A tree row's action: the caret still opens and closes the branch. */
+  public Message openDepartment(HttpRequest httpRequest) {
+    var row = httpRequest.runActionRq().parameters();
+    return new Message(row.get("name") + ": " + row.get("count") + " works");
   }
 }

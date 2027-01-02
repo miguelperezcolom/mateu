@@ -24,13 +24,25 @@ examples:
     java: io.mateu.explorer.examples.behaviour.capabilitylistings.BareBooks
   - title: Searchable, Filterable, Navigable, Creatable, Deletable
     yaml: specs/ui/explorer/behaviour/capability-listings/open.yaml
+  - title: A record beside its list
+    tab: Split
+    description: "`@SplitCrud` on a navigable listing: a row opens its record beside the list."
+    route: x/behaviour/capability-listings-split
+  - title: Without a pager
+    tab: Infinite scrolling
+    description: "`infiniteScrolling()` answers `true`: the next rows arrive as you near the end."
+    yaml: specs/ui/explorer/behaviour/capability-listings/open-endless.yaml
 pages:
+  - {route: x/behaviour/capability-listings-endless, viewModel: io.mateu.explorer.examples.behaviour.capabilitylistings.EndlessBooks}
+  - {route: x/behaviour/capability-listings-split, viewModel: io.mateu.explorer.examples.behaviour.capabilitylistings.SplitBooks}
   - {route: x/behaviour/capability-listings, viewModel: io.mateu.explorer.examples.behaviour.capabilitylistings.Books}
 code:
   - {label: "C#", path: src/main/ports/behaviour/capability-listings/Books.cs}
   - {label: "TypeScript", path: src/main/ports/behaviour/capability-listings/books.ts}
   - {label: Python, path: src/main/ports/behaviour/capability-listings/books.py}
   - {label: "Rust", path: src/main/ports/behaviour/capability-listings/books.rs}
+  - {label: "Java · SplitBooks", path: src/main/java/io/mateu/explorer/examples/behaviour/capabilitylistings/SplitBooks.java}
+  - {label: "Java · EndlessBooks", path: src/main/java/io/mateu/explorer/examples/behaviour/capabilitylistings/EndlessBooks.java}
   - {label: "Java · test", path: target/contract-sources/listing-navigable/fixture.java}
   - {label: "C# · test", path: target/contract-sources/listing-navigable/fixture.cs}
   - {label: "TypeScript · test", path: target/contract-sources/listing-navigable/fixture.ts}

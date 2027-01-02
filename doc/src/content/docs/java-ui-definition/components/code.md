@@ -241,10 +241,15 @@ different lines are shown as replaced.
 
 | | Vaadin | Redwood | Primer, UI5, SLDS | Mobile app | IntelliJ |
 |---|---|---|---|---|---|
-| The code, its difference, `lineActionId` with `_line` and `_side` | ✅ | ✅ | ✅ | ✅ without colours | not yet |
-| `sideBySide` | ✅ | drawn together | drawn together | drawn together | not yet |
-| `notes` | ✅ | not yet | not yet | not yet | not yet |
-| Several lines with Shift (`_endLine`) | ✅ | not yet | not yet | not yet | not yet |
+| The code, Copy, line numbers | ✅ | ✅ | ✅ | ✅ without colours | ✅ without colours |
+| Its difference (`before`) | ✅ | ✅ | ✅ | ✅ | only `code` is shown |
+| `lineActionId` | ✅ | ✅ | ✅ | ✅ | not yet |
+| `sideBySide` | ✅ | ✅ | ✅ | drawn together | not yet |
+| `notes` | ✅ | ✅, across both columns | ✅ | ✅, and the code wraps | ✅ |
+| Several lines with Shift (`_endLine`) | ✅ | ✅ | ✅ | one line a tap | not yet |
+
+Redwood draws each note between two pieces of the code. IntelliJ draws no difference, so a note about the previous
+text goes at the end and says so.
 
 In the server, `sideBySide` and `notes` are in all five: Java, C# (`SideBySide`, `Notes` of `CodeNote`), Python
 (`side_by_side`, `notes`), TypeScript (`sideBySide`, `notes`), Rust (`side_by_side`, `CodeNote::new(line)`) and YAML.

@@ -101,6 +101,8 @@ export class MateuTable extends LitElement {
     detailsOpenedItems: any[] = []
 
     pagesRequested: number[] = []
+    /** The rows there were when those pages were asked for. */
+    private askedWith: unknown
 
     // ── cells that load after the rows (GridColumn.load, 3.5) ──
     private _deferred?: DeferredColumns
@@ -408,7 +410,13 @@ export class MateuTable extends LitElement {
         // rows from the previous visit) until something forces the virtualizer to re-render.
         this.grid?.requestContentUpdate()
         this.grid?.recalculateColumnWidths()
-        this.pagesRequested = []
+        // a page asked for is asked again only once rows arrive: the listing's state changes with the
+        // asking, and asking again on that redraw went round for ever
+        const loaded = this.data?.[this.id]?.page?.content
+        if (loaded !== this.askedWith) {
+            this.askedWith = loaded
+            this.pagesRequested = []
+        }
         this.publishSelectionForDropZones()
         this.alignRowLines()
         this.watchHorizontalOverflow()

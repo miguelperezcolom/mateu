@@ -10,6 +10,15 @@ import {
     codeItems, CodeItem, CodeSide, diffRows, DiffRow, htmlLinesOf, KeyedNote, linesOf, markOf, PickedLine, PlacedNote, placedNotes, rangeTo,
 } from '@infra/ui/codeText.ts'
 
+/** What a person did with a code: the line a range starts at, where the keyboard was and what they unfolded. */
+export interface CodePlace {
+    picked?: PickedLine
+    at?: PickedLine
+    unfolded: Set<number>
+    /** The keyboard was on a number. */
+    focused: boolean
+}
+
 const SIGNS = { same: ' ', added: '+', removed: '−' }
 
 /** Narrower than this (itself, not the window), two columns leave too little of each line. */
@@ -56,6 +65,7 @@ export class MateuCode extends LitElement {
     private picked: PickedLine | undefined
     /** The note the focus is or was in. */
     private inNote: string | undefined
+    private resuming: CodePlace | undefined
     private now: string[] = []
     private old: string[] = []
     private rows: DiffRow[] = []
@@ -64,6 +74,24 @@ export class MateuCode extends LitElement {
 
     private stopFollowing: (() => void) | undefined
     private copiedTimer: ReturnType<typeof setTimeout> | undefined
+
+    /** For a page that draws the code anew after each answer (the React renderers): taken from the old element, given to the new one. */
+    place(): CodePlace {
+        // drawn anew again before it had taken the last one: that one goes on
+        return this.resuming ?? { picked: this.picked, at: this.at, unfolded: this.unfolded, focused: !!this.shadowRoot?.activeElement?.matches('button.n') }
+    }
+
+    async resume(place: CodePlace) {
+        this.resuming = place
+        await this.updateComplete
+        this.picked = place.picked
+        this.at = place.at
+        this.unfolded = place.unfolded
+        await this.updateComplete
+        const active = deepActiveElement()
+        if (place.focused && (!active || active === document.body)) this.shadowRoot!.querySelector<HTMLElement>('button.n[tabindex="0"]')?.focus({ preventScroll: true })
+        this.resuming = undefined
+    }
 
     connectedCallback() {
         super.connectedCallback()

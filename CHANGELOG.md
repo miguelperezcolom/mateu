@@ -27,6 +27,8 @@ and closing what was missing or wrong on the way.
 - **Review a change with `Code`**: `sideBySide` shows a difference in two columns whose lines face each other, and `notes` draw
   any component under the lines they talk about. Shift+click or Shift+Enter picks several lines, and the action gets
   `_endLine`. In the five languages. The Explorer and the docs have the whole screen, "Review a change".
+  `_endLine`. The Explorer and the docs have the whole screen, "Review a change". In the React renderers and Redwood too; the
+  mobile app and IntelliJ show the notes under their lines, in one column (IntelliJ draws no difference and no clickable lines).
 - A reference of components and supplier interfaces for Python, C#, TypeScript and Rust, in their manuals and skills, written from
   their sources.
 - **A chart answers**: `Chart.actionId` runs an action when a point, a bar or a slice is pressed, with the mouse or the
@@ -77,6 +79,8 @@ and closing what was missing or wrong on the way.
 - **The page of a record** draws a `ComponentTreeSupplier` and the buttons of a `ToolbarSupplier`, and keeps its header
   and its buttons after its own actions.
 - A completed wizard shows its result and does not run again.
+- Vaadin: a table with infinite scrolling could freeze the browser, asking for the same page again and again before it
+  arrived.
 - (Java) The list of shortcuts (`?`) names a listing's actions as their buttons do.
 - React renderers and Redwood: a record of a `@SplitCrud` has a way back to its list, and in Redwood so does any record
   opened from a listing's row. A `div` `Text` is drawn as sanitized HTML, as on Vaadin.

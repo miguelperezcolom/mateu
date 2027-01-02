@@ -155,7 +155,7 @@ class ComponentRenderer(val ctx: AppContext) {
             "DashboardPanel" -> renderDashboardPanel(this, component, metadata, state, data)
             "Chart" -> renderChart(metadata, component.text("style"))
             "Markdown" -> renderMarkdown(metadata)
-            "Code" -> renderCodeBlock(metadata)
+            "Code" -> renderCodeBlock(metadata) { render(it, state, data) }
             "HeroSection" -> renderHeroSection(this, component, metadata, state, data)
             "EmptyState" -> renderEmptyState(this, metadata)
             "Skeleton" -> renderSkeleton(metadata)

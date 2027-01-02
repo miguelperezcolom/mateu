@@ -13,7 +13,7 @@ description: |
   - **Grid** — `compact`, `rowStripes`, `columnBorders`, `noBorder`, `wrapCellContent`; `tree: true`
     for rows that carry a `children` list.
 
-  Try: click a title in the interactive Java example.
+  Try: click a title in the interactive Java example, or a department of its tree — its caret still opens the branch.
 
   All five languages build the Grid through its component API because none has a dedicated annotation.
 examples:

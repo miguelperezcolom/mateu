@@ -146,4 +146,25 @@ describe('mateu-code', () => {
             width.mockRestore()
         }
     })
+
+    it('drawn anew by a page, it takes where the last one was: the start of a range and what was unfolded', async () => {
+        const text = Array.from({ length: 20 }, (_, i) => 'line ' + i)
+        const props = { previous: text.join('\n'), code: [...text, 'new'].join('\n'), lineActionId: 'comment' }
+        const old = await mount(props)
+        old.shadowRoot!.querySelector<HTMLElement>('.fold')!.click()
+        await old.updateComplete
+        const first = [...old.shadowRoot!.querySelectorAll<HTMLButtonElement>('button.n[data-side=after]')][1]
+        first.click()
+        const el = document.createElement('mateu-code') as MateuCode
+        Object.assign(el, props)
+        document.body.appendChild(el)
+        const taking = el.resume(old.place())
+        // drawn anew again before it had taken it: the next one still gets it
+        expect(el.place()).toEqual(old.place())
+        await taking
+        expect(lines(el)).toHaveLength(21)
+        const sent = sentBy(el)
+        el.shadowRoot!.querySelector<HTMLButtonElement>('button.n[data-side=after][data-n="4"]')!.dispatchEvent(new MouseEvent('click', { shiftKey: true }))
+        expect(sent).toEqual([{ _line: 2, _endLine: 4, _side: 'after' }])
+    })
 })

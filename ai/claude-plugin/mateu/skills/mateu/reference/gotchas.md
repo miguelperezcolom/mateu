@@ -137,7 +137,7 @@ Read this before generating; each line is a trap and its fix.
   (Shift+click picks several) and, in a difference, `_side` (`before`/`after`): keep them in the page's state, draw the
   form as one more note and answer `List.of(this, UICommand.focus("comment"))`. Comments kept and sent together are a list
   in the page's state. Complete class: https://mateu.io/java-ui-definition/components/code/#recipe-review-a-change.
-  Only the Vaadin renderer draws `notes` and `sideBySide` for now.
+  Every web renderer draws `notes` and `sideBySide`; the mobile app and IntelliJ draw `notes`, and not two columns.
 
 - **A clicked Kanban card arrives whole** as the parameter `_clickedCard`; a moved one as `_cardId`,
   `_toColumnId`, `_toIndex`. Throw in the move action to refuse it: the card goes back.

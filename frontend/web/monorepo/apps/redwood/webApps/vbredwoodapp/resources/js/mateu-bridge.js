@@ -87,6 +87,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       copy: 'Copy',
       copied: 'Copied',
       codeLine: 'Line {line}',
+      codeKeys: 'The arrow keys go from line to line. Enter picks one, and Shift+Enter all the lines from the last one picked.',
+      codeMarked: 'Marked',
+      codePrevious: 'previous version',
+      codeNoteLines: 'Note on lines {line} to {endLine}',
+      codeNote: 'Note on line {line}',
       codeUnchanged: 'Show {count} unchanged lines',
       codeBlock: 'Code block',
       mapUnavailable: 'The map could not be loaded.',
@@ -511,6 +516,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       copy: 'Copiar',
       copied: 'Copiado',
       codeLine: 'Línea {line}',
+      codeKeys: 'Las flechas van de línea en línea. Intro elige una, y Mayús+Intro todas desde la última elegida.',
+      codeMarked: 'Marcada',
+      codePrevious: 'versión anterior',
+      codeNoteLines: 'Nota en las líneas {line} a {endLine}',
+      codeNote: 'Nota en la línea {line}',
       codeUnchanged: 'Mostrar {count} líneas sin cambios',
       codeBlock: 'Bloque de código',
       mapUnavailable: 'No se ha podido cargar el mapa.',
@@ -918,6 +928,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       copy: 'Copier',
       copied: 'Copié',
       codeLine: 'Ligne {line}',
+      codeKeys: 'Les flèches vont de ligne en ligne. Entrée en choisit une, et Maj+Entrée toutes celles depuis la dernière choisie.',
+      codeMarked: 'Marquée',
+      codePrevious: 'version précédente',
+      codeNoteLines: 'Note sur les lignes {line} à {endLine}',
+      codeNote: 'Note sur la ligne {line}',
       codeUnchanged: 'Afficher {count} lignes inchangées',
       codeBlock: 'Bloc de code',
       mapUnavailable: "La carte n'a pas pu être chargée.",
@@ -1333,6 +1348,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       copy: 'Kopieren',
       copied: 'Kopiert',
       codeLine: 'Zeile {line}',
+      codeKeys: 'Die Pfeiltasten gehen von Zeile zu Zeile. Die Eingabetaste wählt eine aus, Umschalt+Eingabe alle ab der zuletzt gewählten.',
+      codeMarked: 'Markiert',
+      codePrevious: 'vorherige Version',
+      codeNoteLines: 'Notiz zu den Zeilen {line} bis {endLine}',
+      codeNote: 'Notiz zu Zeile {line}',
       codeUnchanged: '{count} unveränderte Zeilen anzeigen',
       codeBlock: 'Codeblock',
       mapUnavailable: 'Die Karte konnte nicht geladen werden.',
@@ -1748,6 +1768,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       copy: 'Copiar',
       copied: 'Copiado',
       codeLine: 'Linha {line}',
+      codeKeys: 'As setas vão de linha em linha. Enter escolhe uma, e Shift+Enter todas desde a última escolhida.',
+      codeMarked: 'Marcada',
+      codePrevious: 'versão anterior',
+      codeNoteLines: 'Nota nas linhas {line} a {endLine}',
+      codeNote: 'Nota na linha {line}',
       codeUnchanged: 'Mostrar {count} linhas sem alterações',
       codeBlock: 'Bloco de código',
       mapUnavailable: 'Não foi possível carregar o mapa.',
@@ -2163,6 +2188,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       copy: 'Copia',
       copied: 'Copiato',
       codeLine: 'Riga {line}',
+      codeKeys: "Le frecce vanno di riga in riga. Invio ne sceglie una, e Maiusc+Invio tutte dall'ultima scelta.",
+      codeMarked: 'Segnata',
+      codePrevious: 'versione precedente',
+      codeNoteLines: 'Nota alle righe da {line} a {endLine}',
+      codeNote: 'Nota alla riga {line}',
       codeUnchanged: 'Mostra {count} righe invariate',
       codeBlock: 'Blocco di codice',
       mapUnavailable: 'Impossibile caricare la mappa.',
@@ -4341,10 +4371,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // `<mateu-code spec="{…}">`: the Code component — a piece of code as written, with its file name and
   // Copy, line numbers that are not part of a selection (a button that runs an action when the code says
-  // so), the difference with an earlier version (long unchanged runs folded) and colours, from
-  // highlight.js on the CDN when there is code on the screen (without it the code reads the same).
+  // so; with Shift, for all the lines from the last one), the difference with an earlier version (long
+  // unchanged runs folded, together or in two columns) and colours, from highlight.js on the CDN when there is code on the screen (without it the code reads the same).
   // The text only ever becomes text nodes, or the highlighter's own escaped HTML: never a template.
-  // The rules (lines, difference, folding) are the web renderer's own (libs/mateu codeText.ts, bundled).
+  // The rules (lines, difference, folding, notes) are the web renderer's own (libs/mateu codeText.ts, bundled).
+  // A note's content is drawn by the page, as any other: the code is cut under each noted line into parts,
+  // one <mateu-code> each, and the contents go between them (core/content.mjs).
 
 
   const HIGHLIGHT_JS = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js'
@@ -4385,6 +4417,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return 0.299 * r + 0.587 * g + 0.114 * b > 140
   }
 
+  /** Narrower than this (itself, not the window), two columns leave too little of each line. */
+  const TWO_COLUMNS = 700
+  const SIGNS = { same: ' ', added: '+', removed: '−' }
+
+  /**
+   * The whole code laid out, and cut in parts under each noted line. The same however wide: in two columns
+   * the removed and the added lines of a change face each other, together they go one after the other.
+   */
+  function codeLayout(spec, unfolded = new Set()) {
+    const { linesOf, diffRows, placedNotes, codeItems } = mateuBundleResolver
+    const firstLine = Number(spec.firstLine) || 1
+    const now = linesOf(spec.code || '')
+    const old = spec.before == null ? null : linesOf(spec.before)
+    const rows = old ? diffRows(old, now) : now.map((_, after) => ({ kind: 'same', after }))
+    const placed = placedNotes(rows, spec.notes || [], firstLine)
+    const items = codeItems({ rows, notes: placed, folding: !!old, unfolded, sideBySide: !!(spec.sideBySide && old) })
+    const parts = [{ items: [], notes: [] }]
+    for (const item of items) {
+      const part = parts[parts.length - 1]
+      if (item.kind !== 'notes') { part.items.push(item); continue }
+      part.notes = item.notes
+      parts.push({ items: [], notes: [] })
+    }
+    if (parts.length > 1 && !parts[parts.length - 1].items.length) parts.pop()
+    return { firstLine, now, old, placed, parts }
+  }
+
   function defineCodeView(win = typeof window !== 'undefined' ? window : null) {
     if (!win || !win.customElements || win.customElements.get('mateu-code')) return
     const doc = win.document
@@ -4394,10 +4453,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (text != null) el.textContent = text
       return el
     }
+    // what a person did with each code, shared by its parts and kept across the redraws
+    const memories = new Map()
+    const everyCode = new Set()
     class MateuCode extends win.HTMLElement {
       static get observedAttributes() { return ['spec'] }
-      connectedCallback() { this.refresh() }
+      connectedCallback() {
+        everyCode.add(this)
+        this.refresh()
+        if (!this.sizes && win.ResizeObserver) {
+          this.sizes = new win.ResizeObserver(() => { if (this.spec && this.spec.sideBySide && this.columns !== this.wide()) this.render() })
+          this.sizes.observe(this)
+        }
+      }
+      disconnectedCallback() {
+        everyCode.delete(this)
+        if (this.sizes) { this.sizes.disconnect(); this.sizes = null }
+      }
       attributeChangedCallback() { if (this.isConnected) this.refresh() }
+      wide() { return this.clientWidth >= TWO_COLUMNS }
       refresh() {
         const raw = this.getAttribute('spec') || '{}'
         if (raw === this.raw) return
@@ -4405,8 +4479,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         let spec = {}
         try { spec = JSON.parse(raw) } catch (e) { /* nothing to draw */ }
         this.spec = spec
+        this.group = JSON.stringify([spec.fileName, spec.code, spec.before])
+        if (!memories.has(this.group)) memories.set(this.group, { unfolded: new Set() })
+        this.memory = memories.get(this.group)
         this.coloured = {}
-        this.unfolded = new Set()
         this.copied = false
         this.render()
         this.colour(spec, raw)
@@ -4420,79 +4496,165 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         this.coloured = { code: htmlLinesOf(code), before: before === undefined ? undefined : htmlLinesOf(before) }
         this.render()
       }
+      /** All the parts of this code on the screen, in order. */
+      siblings() {
+        return [...everyCode].filter((el) => el.group === this.group)
+          .sort((a, b) => (Number(a.spec.part) || 0) - (Number(b.spec.part) || 0))
+      }
+      numbers(side) {
+        return this.siblings().flatMap((el) => [...el.querySelectorAll('.mateu-code-number')]
+          .filter((b) => b.getAttribute('data-side') === side))
+      }
+      pick(to, upTo) {
+        const { rangeTo } = mateuBundleResolver
+        const memory = this.memory
+        const [line, endLine] = upTo ? rangeTo(memory.picked, to) : [to.line, to.line]
+        if (!upTo || (memory.picked && memory.picked.side) !== to.side) memory.picked = to
+        memory.at = to
+        this.dispatchEvent(new win.CustomEvent('codeLine', { bubbles: true, detail: { actionId: this.spec.lineActionId,
+          parameters: { _line: line, _endLine: endLine, ...(this.spec.before != null ? { _side: to.side } : {}) } } }))
+      }
+      onNumberKey(event, button) {
+        const side = button.getAttribute('data-side')
+        const all = this.numbers(side)
+        const across = (of) => button.parentElement.parentElement.querySelector('.mateu-code-number[data-side="' + of + '"]')
+          || button.parentElement.querySelector('.mateu-code-number[data-side="' + of + '"]')
+        const to = event.key === 'ArrowDown' ? all[all.indexOf(button) + 1]
+          : event.key === 'ArrowUp' ? all[all.indexOf(button) - 1]
+          : event.key === 'Home' ? all[0]
+          : event.key === 'End' ? all[all.length - 1]
+          : event.key === 'ArrowLeft' ? across('before')
+          : event.key === 'ArrowRight' ? across('after') : undefined
+        if (to === undefined && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+        event.preventDefault()
+        if (!to) return
+        this.memory.at = { line: Number(to.getAttribute('data-n')), side: to.getAttribute('data-side') }
+        // one stop of the keyboard in each part
+        const owner = this.siblings().find((el) => [...el.querySelectorAll('.mateu-code-number')].includes(to))
+        for (const b of owner.querySelectorAll('.mateu-code-number')) b.setAttribute('tabindex', b === to ? '0' : '-1')
+        to.focus()
+      }
       render() {
-        const { linesOf, diffRows, foldRows } = mateuBundleResolver
+        const { markOf } = mateuBundleResolver
         const spec = this.spec
-        const firstLine = Number(spec.firstLine) || 1
-        const now = linesOf(spec.code || '')
-        const old = spec.before == null ? null : linesOf(spec.before)
+        const memory = this.memory
+        const { firstLine, now, old, placed, parts } = codeLayout(spec, memory.unfolded)
+        const at = Number(spec.part) || 0
+        const part = parts[at] || { items: [], notes: [] }
+        this.columns = !!(spec.sideBySide && old && this.wide())
         this.textContent = ''
         this.classList.add('mateu-code')
         this.classList.toggle('mateu-code-dark', codeOnDark(win, this.parentElement || this))
         this.classList.toggle('mateu-code-wrap', !!spec.wrapLines)
+        this.classList.toggle('mateu-code-columns', this.columns)
 
-        const header = make('div', 'mateu-code-header')
-        header.appendChild(make('span', 'mateu-code-name', spec.fileName || ''))
-        const copy = make('button', 'mateu-code-copy', chromeText(this.copied ? 'copied' : 'copy'))
-        copy.type = 'button'
-        copy.addEventListener('click', () => this.copy())
-        header.appendChild(copy)
-        this.appendChild(header)
+        if (at === 0) {
+          const header = make('div', 'mateu-code-header')
+          header.appendChild(make('span', 'mateu-code-name', spec.fileName || ''))
+          const copy = make('button', 'mateu-code-copy', chromeText(this.copied ? 'copied' : 'copy'))
+          copy.type = 'button'
+          copy.addEventListener('click', () => this.copy())
+          header.appendChild(copy)
+          this.appendChild(header)
+        }
 
         const box = make('div', 'mateu-code-scroll')
         box.setAttribute('tabindex', '0')
         box.setAttribute('role', 'group')
         box.setAttribute('aria-label', spec.fileName || chromeText('codeBlock'))
+        if (spec.lineActionId) box.setAttribute('aria-description', chromeText('codeKeys'))
         const lines = make('div', 'mateu-code-lines')
         const numbered = !!(spec.lineNumbers || spec.lineActionId)
-        const number = (index, side) => {
+        const buttons = []
+        const markOn = (row, side) => (placed.length ? markOf(placed, row, side, firstLine) : undefined)
+        const mark = (row, side) => {
+          const el = make('span', 'mateu-code-mark')
+          const kind = row && markOn(row, side)
+          if (kind) el.setAttribute('data-m', kind)
+          if (kind && !spec.lineActionId && (kind === 'one' || kind === 'start')) {
+            el.setAttribute('role', 'img')
+            el.setAttribute('aria-label', chromeText('codeMarked'))
+          }
+          return el
+        }
+        const number = (row, side) => {
+          const index = row[side]
           if (index === undefined) return make('span', 'mateu-code-number')
           const line = index + firstLine
           if (!spec.lineActionId) return make('span', 'mateu-code-number', String(line))
           const button = make('button', 'mateu-code-number', String(line))
           button.type = 'button'
-          button.setAttribute('aria-label', chromeText('codeLine', { line }))
-          button.addEventListener('click', () => this.dispatchEvent(new win.CustomEvent('codeLine', { bubbles: true,
-            detail: { actionId: spec.lineActionId, parameters: side ? { _line: line, _side: side } : { _line: line } } })))
+          button.setAttribute('data-n', String(line))
+          button.setAttribute('data-side', side)
+          button.setAttribute('aria-label', [chromeText('codeLine', { line }),
+            ...(side === 'before' ? [chromeText('codePrevious')] : []),
+            ...(markOn(row, side) ? [chromeText('codeMarked').toLowerCase()] : [])].join(', '))
+          // Shift and a click would select the code between both
+          button.addEventListener('mousedown', (e) => { if (e.shiftKey) e.preventDefault() })
+          button.addEventListener('keydown', (e) => this.onNumberKey(e, button))
+          button.addEventListener('click', (e) => this.pick({ line, side }, !!(e && e.shiftKey)))
+          buttons.push({ button, line, side })
           return button
         }
-        const text = (plain, html) => {
+        const text = (row) => {
+          const removed = row.kind === 'removed'
+          const index = removed ? row.before : row.after
+          const html = removed ? this.coloured.before && this.coloured.before[index] : this.coloured.code && this.coloured.code[index]
           const el = make('span', 'mateu-code-text')
           if (html !== undefined) el.innerHTML = html
-          else el.textContent = plain
+          else el.textContent = removed ? old[index] : now[index]
           return el
         }
-        const line = (kind, cells) => {
-          const row = make('div', 'mateu-code-line' + (kind ? ' mateu-code-' + kind : ''))
-          cells.forEach((cell) => row.appendChild(cell))
-          lines.appendChild(row)
+        const cells = (parent, list) => list.filter(Boolean).forEach((cell) => parent.appendChild(cell))
+        const sign = (row) => make('span', 'mateu-code-sign', SIGNS[row.kind])
+        const marked = () => (placed.length ? true : false)
+        const line = (row) => {
+          const el = make('div', 'mateu-code-line' + (row.kind === 'same' ? '' : ' mateu-code-' + row.kind))
+          cells(el, [marked() && mark(row), ...(numbered ? (old ? [number(row, 'before'), number(row, 'after')] : [number(row, 'after')]) : []),
+            old && sign(row), text(row)])
+          lines.appendChild(el)
         }
-        const coloured = this.coloured
-        if (!old) {
-          now.forEach((value, i) => line('', [...(numbered ? [number(i)] : []), text(value, coloured.code && coloured.code[i])]))
-        } else {
-          foldRows(diffRows(old, now)).forEach((group, at) => {
-            if (group.folded && !this.unfolded.has(at)) {
-              const fold = make('button', 'mateu-code-fold', chromeText('codeUnchanged', { count: group.rows.length }))
-              fold.type = 'button'
-              fold.addEventListener('click', () => { this.unfolded.add(at); this.render() })
-              lines.appendChild(fold)
-              return
-            }
-            group.rows.forEach((r) => {
-              const removed = r.kind === 'removed'
-              const index = removed ? r.before : r.after
-              const html = removed ? coloured.before && coloured.before[index] : coloured.code && coloured.code[index]
-              line(r.kind === 'same' ? '' : r.kind, [
-                ...(numbered ? [number(r.before, 'before'), number(r.after, 'after')] : []),
-                make('span', 'mateu-code-sign', r.kind === 'added' ? '+' : removed ? '−' : ' '),
-                text(removed ? old[index] : now[index], html),
-              ])
+        const half = (row, side) => {
+          const el = make('div', 'mateu-code-half' + (!row ? ' mateu-code-none' : row.kind === 'same' ? '' : ' mateu-code-' + row.kind))
+          if (row) cells(el, [marked() && mark(row, side), numbered && number(row, side), sign(row), text(row)])
+          return el
+        }
+        // removed and added lines waiting to be written one after the other (two columns asked, no room)
+        let left = []
+        let right = []
+        const flush = () => { left.forEach(line); right.forEach(line); left = []; right = [] }
+        for (const item of part.items) {
+          if (item.kind === 'fold') {
+            flush()
+            const fold = make('button', 'mateu-code-fold', chromeText('codeUnchanged', { count: item.rows.length }))
+            fold.type = 'button'
+            fold.addEventListener('click', () => {
+              for (const row of item.rows) memory.unfolded.add(row)
+              for (const el of this.siblings()) el.render()
             })
-          })
+            lines.appendChild(fold)
+          } else if (item.kind === 'row') line(item.row)
+          else if (this.columns) {
+            const pair = make('div', 'mateu-code-pair')
+            cells(pair, [half(item.left, 'before'), half(item.right, 'after')])
+            lines.appendChild(pair)
+          } else if (item.left && item.left === item.right) { flush(); line(item.left) }
+          else {
+            if (item.left) left.push(item.left)
+            if (item.right) right.push(item.right)
+          }
         }
+        flush()
+        // the keyboard's stop: where it was, if it is here, or the first number
+        const stop = buttons.find((b) => memory.at && memory.at.line === b.line && memory.at.side === b.side) || buttons[0]
+        for (const b of buttons) b.button.setAttribute('tabindex', b === stop ? '0' : '-1')
         box.appendChild(lines)
         this.appendChild(box)
+        for (const note of part.notes) {
+          const label = note.from === note.to ? chromeText('codeNote', { line: note.to })
+            : chromeText('codeNoteLines', { line: note.from, endLine: note.to })
+          this.appendChild(make('span', 'mateu-sr-only', note.side === 'before' ? label + ', ' + chromeText('codePrevious') : label))
+        }
       }
       async copy() {
         try { await win.navigator.clipboard.writeText(this.spec.code || '') } catch (e) { return }
@@ -10173,6 +10335,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -12480,10 +12643,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (t === 'Code') {
         // painted by <mateu-code> (codeView.mjs). NOT interpolated: `${…}` in code is code
         const words = (v) => (v == null ? undefined : String(v))
-        atom({ isCode: true, spec: JSON.stringify({
+        const notes = mateuBundleResolver.noteKeys(m.notes || [])
+        const spec = {
           code: String(m.code || ''), before: words(m.before), fileName: words(m.fileName), language: words(m.language),
           lineNumbers: !!m.lineNumbers, firstLine: m.firstLine || 1, wrapLines: !!m.wrapLines, lineActionId: words(m.lineActionId),
-        }) }, container)
+          ...(m.sideBySide ? { sideBySide: true } : {}),
+          ...(notes.length ? { notes: notes.map(({ key, line, endLine, side, drawn }) => ({ key, line, endLine, side, drawn })) } : {}),
+        }
+        // a note's content is drawn as any other, between the parts of the code cut under its lines
+        const { parts } = codeLayout(spec)
+        parts.forEach((part, at) => {
+          atom({ isCode: true, spec: JSON.stringify(parts.length > 1 || part.notes.length ? { ...spec, part: at } : spec) }, container)
+          for (const note of part.notes) {
+            const content = notes.find((n) => n.key === note.key).content
+            if (content) visit(content, container)
+          }
+        })
         return
       }
       if (t === 'Markdown') {
@@ -38945,7 +39120,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts, ui/conversationModel.ts, ui/htmlText.ts, ui/componentTextProps.ts
-  // source sha256 15fad84ea252122ebd0835d85522e04f437192e7e1a0a233f513e4cd14d6882b
+  // source sha256 62b6afa575bb5f58deaabdc37ed7b12f774837b0afb325356c2e649ed2a0390a
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -40471,6 +40646,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           if (type === 'ContextMenu') metadata.menu = contentMenu(metadata.menu)
           if (type === 'MenuBar') metadata.options = contentMenu(metadata.options)
 
+          // CodeMapper: what each note holds is a component
+          if (type === 'Code' && Array.isArray(metadata.notes)) {
+              metadata.notes = (metadata.notes                             ).map(note => 'content' in note ? { ...note, content: expandNested(note.content) } : note)
+          }
+
           let kids               = []
           if (PAIRED_CHILDREN[type]) {
               const { keys, fill } = PAIRED_CHILDREN[type]
@@ -41663,9 +41843,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       Object.defineProperty(exports, "htmlLinesOf", { enumerable: true, get: () => htmlLinesOf });
       Object.defineProperty(exports, "diffRows", { enumerable: true, get: () => diffRows });
       Object.defineProperty(exports, "foldRows", { enumerable: true, get: () => foldRows });
+      Object.defineProperty(exports, "noteKeys", { enumerable: true, get: () => noteKeys });
+      Object.defineProperty(exports, "placedNotes", { enumerable: true, get: () => placedNotes });
+      Object.defineProperty(exports, "markOf", { enumerable: true, get: () => markOf });
+      Object.defineProperty(exports, "codeItems", { enumerable: true, get: () => codeItems });
+      Object.defineProperty(exports, "rangeTo", { enumerable: true, get: () => rangeTo });
       /**
        * The pure half of <mateu-code>: coloured HTML cut into lines, the lines two versions of a text share,
-       * and which of them are worth showing.
+       * which of them are worth showing, and where each note goes.
        */
 
 
@@ -41734,11 +41919,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       /** Lines kept around each change. */
       const CONTEXT = 3
 
-      /** Groups the rows: changes with their surroundings, and the long unchanged runs between them, to be folded. */
-      const foldRows = (rows           )                                         => {
+      /** Groups the rows: changes and `noted` rows with their surroundings, and the long unchanged runs between them, to be folded. */
+      const foldRows = (rows           , noted              )                                         => {
           const near = new Array         (rows.length).fill(false)
           rows.forEach((row, at) => {
-              if (row.kind === 'same') return
+              if (row.kind === 'same' && !noted?.has(at)) return
               for (let k = Math.max(0, at - CONTEXT); k <= Math.min(rows.length - 1, at + CONTEXT); k++) near[k] = true
           })
           const groups                                         = []
@@ -41750,6 +41935,149 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // one or two lines take as much room as the button that hides them
           return groups.map(g => g.folded && g.rows.length < 3 ? { ...g, folded: false } : g)
       }
+
+
+
+      /** A note as it is asked for: the lines it talks about, as the code numbers them. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      /** What tells a note from the rest when the page is drawn again: where it starts and what it holds, not where it ends. */
+      const noteKeys =                                                  (notes     )                                          => {
+          const seen = new Map                ()
+          return notes.map(note => {
+              const content = note.content
+              // a form and what it becomes once sent are two notes, though both are a layout on the same line
+              const types = [content, ...content?.children ?? []].flatMap(it => it?.metadata?.type ?? [])
+              const name = [note.side ?? 'after', note.line, ...types].join('-')
+              const times = seen.get(name) ?? 0
+              seen.set(name, times + 1)
+              return { ...note, key: times ? `${name}.${times}` : name, drawn: note.content != null }
+          })
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const placedNotes = (rows           , notes             , firstLine        )               => {
+          if (!notes.length) return []
+          const places = { before: new Map                (), after: new Map                () }
+          rows.forEach((row, at) => {
+              if (row.before !== undefined) places.before.set(row.before + firstLine, at)
+              if (row.after !== undefined) places.after.set(row.after + firstLine, at)
+          })
+          return notes.map(note => {
+              const column = note.side === 'before' || note.side === 'after' ? note.side : undefined
+              // only a difference has a text before
+              const side = column === 'before' && places.before.size ? 'before' : 'after'
+              const end = note.endLine || note.line
+              const [from, to] = [Math.min(note.line, end), Math.max(note.line, end)]
+              const marked           = []
+              for (const [line, at] of places[side]) if (line >= from && line <= to) marked.push(at)
+              return { key: note.key, drawn: !!note.drawn, from, to, side, column, rows: marked, under: places[side].get(to) ?? rows.length - 1 }
+          })
+      }
+
+
+
+      /** Which part of a note's lines this row is, on one side or on either. */
+      const markOf = (notes              , row         , side           , firstLine = 1)                       => {
+          for (const note of notes) {
+              const index = row[note.side]
+              if (index === undefined || (side && side !== note.side)) continue
+              const line = index + firstLine
+              if (line < note.from || line > note.to) continue
+              return note.from === note.to ? 'one' : line === note.from ? 'start' : line === note.to ? 'end' : 'middle'
+          }
+          return undefined
+      }
+
+      /** What is drawn, from top to bottom. `key` is the same while the code is. */
+
+
+
+
+
+
+      const codeItems = ({ rows, notes, folding, unfolded, sideBySide }
+
+
+
+
+
+
+       )             => {
+          const items             = []
+          const under = new Map                      ()
+          for (const note of notes) if (note.drawn) under.set(note.under, [...under.get(note.under) ?? [], note])
+          const addNotes = (...at                        ) => {
+              const here = at.flatMap(row => row === undefined ? [] : under.get(row) ?? [])
+              if (here.length) items.push({ kind: 'notes', key: `n${at.find(row => row !== undefined)}`, notes: here })
+          }
+          // removed and added lines wait here to be faced
+          let removed           = []
+          let added           = []
+          const pairUp = () => {
+              for (let i = 0; i < Math.max(removed.length, added.length); i++) {
+                  const [left, right] = [removed[i], added[i]]
+                  items.push({ kind: 'pair', key: `p${left ?? right}`, left: left === undefined ? undefined : rows[left], right: right === undefined ? undefined : rows[right] })
+                  addNotes(left, right)
+              }
+              removed = []
+              added = []
+          }
+          let at = 0
+          for (const group of folding ? foldRows(rows, new Set(notes.flatMap(n => n.drawn ? [...n.rows, n.under] : n.rows))) : [{ folded: false, rows }]) {
+              const indexes = group.rows.map(() => at++)
+              if (group.folded && !indexes.some(index => unfolded.has(index))) {
+                  pairUp()
+                  items.push({ kind: 'fold', key: `f${indexes[0]}`, rows: indexes })
+                  continue
+              }
+              for (const index of indexes) {
+                  const row = rows[index]
+                  if (!sideBySide) items.push({ kind: 'row', key: `r${index}`, row })
+                  else if (row.kind === 'removed') { removed.push(index); continue }
+                  else if (row.kind === 'added') { added.push(index); continue }
+                  else {
+                      pairUp()
+                      items.push({ kind: 'pair', key: `p${index}`, left: row, right: row })
+                  }
+                  addNotes(index)
+              }
+          }
+          pairUp()
+          return items
+      }
+
+
+
+      /** The lines from the last one picked to this one; this one alone when there is none on its side. */
+      const rangeTo = (from                        , to            )                   =>
+          from?.side === to.side ? [Math.min(from.line, to.line), Math.max(from.line, to.line)] : [to.line, to.line]
 
     }
 
@@ -43762,6 +44090,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       htmlLinesOf: code.htmlLinesOf,
       diffRows: code.diffRows,
       foldRows: code.foldRows,
+      noteKeys: code.noteKeys,
+      placedNotes: code.placedNotes,
+      markOf: code.markOf,
+      codeItems: code.codeItems,
+      rangeTo: code.rangeTo,
       isSectionEmptied: __mateuRequire('ui/hiddenSection.ts').isSectionEmptied,
       nextRowsPage: __mateuRequire('ui/infiniteRows.ts').nextRowsPage,
       appContextDefaultsOf: __mateuRequire('ui/appContextDefaults.ts').appContextDefaultsOf,

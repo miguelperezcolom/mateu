@@ -107,10 +107,16 @@ export { evaluateCondition } from '../../../../web/monorepo/libs/mateu/src/mateu
 // what the cases of 3.13 added on the client (conformance/client: infinite-scrolling, hidden-sections,
 // app-context-default, meter-unit), and the code viewer's lines and differences — pure files
 export {
+  codeItems,
   diffRows,
-  foldRows,
   linesOf,
+  markOf,
+  noteKeys,
+  placedNotes,
+  type CodeNoteLines,
+  type CodeSide,
   type DiffRow,
+  type PlacedNote,
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/codeText.ts';
 export { isSectionEmptied } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/hiddenSection.ts';
 export { nextRowsPage } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/infiniteRows.ts';

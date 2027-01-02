@@ -25,6 +25,10 @@ description: |
 examples:
   - title: The links to try
     java: io.mateu.explorer.examples.behaviour.routeparams.RateLinks
+  - title: A parameter in the page's own address
+    tab: "@UI with :id"
+    description: '`@UI("/x/behaviour/route-params/rooms/:id")`: the field `id` takes what the address says.'
+    java: io.mateu.explorer.examples.behaviour.routeparams.RoomLinks
 code:
   - {label: "C#", path: src/main/ports/behaviour/route-params/RateRoutes.cs}
   - {label: "TypeScript", path: src/main/ports/behaviour/route-params/rate-routes.ts}
@@ -41,4 +45,5 @@ code:
   - {label: "Rust · response", path: target/contract-sources/wire-route-params/ResponseTest.rs}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/routeparams/RateRoutes.java}
   - {path: src/main/java/io/mateu/explorer/examples/behaviour/routeparams/RateQuote.java}
+  - {label: "Java · @UI with :id", path: src/main/java/io/mateu/explorer/examples/behaviour/routeparams/RoomPage.java}
 wireCheck: ["url", "/x/behaviour/route-params/web/palma?currency=USD&nights=3"]
