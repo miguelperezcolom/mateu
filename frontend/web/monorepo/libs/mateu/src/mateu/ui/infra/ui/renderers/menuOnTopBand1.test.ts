@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type App from '@mateu/shared/apiClients/dtos/componentmetadata/App.ts'
 import type { MateuApp } from '@infra/ui/mateu-app.ts'
-import { hasHeaderWidgets, showsMenuOnTopBand1 } from './appRenderer'
+import { hasHeaderWidgets, showsMenuOnTopBand1, switchesInMenuBand } from './appRenderer'
 
 /**
  * MENU_ON_TOP draws two bands: band 1 = the logo and the header widgets, band 2 = the title and the
@@ -24,7 +24,6 @@ describe('MENU_ON_TOP band 1', () => {
     it('is drawn for every kind of header widget', () => {
         const cases: Partial<App>[] = [
             { sseUrl: '/chat' },
-            { themeToggle: true },
             { mobileQr: true },
             { notificationsEnabled: true },
             { agentPush: true },
@@ -36,6 +35,16 @@ describe('MENU_ON_TOP band 1', () => {
             expect(hasHeaderWidgets(app(c), shell())).toBe(true)
             expect(showsMenuOnTopBand1(app(c), shell())).toBe(true)
         }
+    })
+
+    it('is not drawn for the theme or density switch alone: it goes on the line with the app name', () => {
+        for (const c of [{ themeToggle: true }, { densityToggle: true }, { themeToggle: true, densityToggle: true }]) {
+            expect(showsMenuOnTopBand1(app(c), shell())).toBe(false)
+            expect(switchesInMenuBand(app(c), shell())).toBe(true)
+        }
+        expect(switchesInMenuBand(app({ themeToggle: true, logo: '/l.svg' }), shell())).toBe(false)
+        expect(switchesInMenuBand(app({ themeToggle: true, notificationsEnabled: true }), shell())).toBe(false)
+        expect(showsMenuOnTopBand1(app({ themeToggle: true, notificationsEnabled: true }), shell())).toBe(true)
     })
 
     it('is drawn when the app authors widgets (children in slot "widgets")', () => {

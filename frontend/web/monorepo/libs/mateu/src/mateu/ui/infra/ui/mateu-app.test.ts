@@ -122,8 +122,11 @@ describe('the app shell variants', () => {
         const bare = await mount(app({ variant: AppVariant.MENU_ON_TOP }))
         expect(bare.shadowRoot!.querySelector('.mateu-app-band1')).toBeNull()
         expect(bare.shadowRoot!.querySelector('.mateu-app-band2')).not.toBeNull()
-        const withWidget = await mount(app({ variant: AppVariant.MENU_ON_TOP, themeToggle: true }))
-        expect(withWidget.shadowRoot!.querySelector('.mateu-app-band1 .mateu-theme-toggle')).not.toBeNull()
+        const withSwitch = await mount(app({ variant: AppVariant.MENU_ON_TOP, themeToggle: true }))
+        expect(withSwitch.shadowRoot!.querySelector('.mateu-app-band1')).toBeNull()
+        expect(withSwitch.shadowRoot!.querySelector('.mateu-app-band2 .mateu-theme-toggle')).not.toBeNull()
+        const withLogo = await mount(app({ variant: AppVariant.MENU_ON_TOP, themeToggle: true, logo: '/l.svg' }))
+        expect(withLogo.shadowRoot!.querySelector('.mateu-app-band1 .mateu-theme-toggle')).not.toBeNull()
     })
 })
 

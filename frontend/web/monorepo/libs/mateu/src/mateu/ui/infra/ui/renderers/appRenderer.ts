@@ -436,9 +436,17 @@ export const hasHeaderWidgets = (metadata: App, container: Pick<MateuApp, 'compo
     || ((container.component as { children?: { slot?: string }[] } | undefined)?.children ?? [])
         .some(child => child?.slot === 'widgets')
 
+/**
+ * With no logo and no more than the theme (and density) switch to hold, MENU_ON_TOP draws no band of
+ * its own for them: the switch goes at the end of the line with the app's name.
+ */
+export const switchesInMenuBand = (metadata: App, container: Pick<MateuApp, 'component'>): boolean =>
+    !metadata.logo && hasHeaderWidgets(metadata, container)
+    && !hasHeaderWidgets({ ...metadata, themeToggle: false, densityToggle: false }, container)
+
 /** MENU_ON_TOP's band 1 (logo on the start, widgets on the end) is drawn only when it holds either. */
 export const showsMenuOnTopBand1 = (metadata: App, container: Pick<MateuApp, 'component'>): boolean =>
-    !!metadata.logo || hasHeaderWidgets(metadata, container)
+    !!metadata.logo || (hasHeaderWidgets(metadata, container) && !switchesInMenuBand(metadata, container))
 
 /**
  * The agent's chat panel. It sits in the content row (.m-md), under the header, and mateu-app's
@@ -788,6 +796,9 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                             // returns a <vaadin-menu-bar>); otherwise fall back to the neutral strip.
                             return renderTopBar(items, onSelect, 'menu-on-top menu-band')
                         })()}
+                        ${switchesInMenuBand(metadata, container) ? html`<div class="m-hl mateu-app-widgets" style="margin-left: auto; align-items: center;">
+                            ${renderHeaderWidgets(metadata, container)}
+                        </div>` : nothing}
                     </nav>
                     <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; width: 100%;">
                         <div class="m-md">
