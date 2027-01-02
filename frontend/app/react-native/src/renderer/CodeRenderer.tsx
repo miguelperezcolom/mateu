@@ -4,7 +4,10 @@ import { Text } from '../ui/Text';
 import { theme, themed } from '../theme';
 import { MateuButton } from '../ui/controls';
 import { chromeLanguageOf } from '../core/chromeLanguage';
-import { chromeCatalogue, diffRows, foldRows, linesOf, type DiffRow } from '../shared/mateuLib';
+import {
+  chromeCatalogue, codeItems, diffRows, linesOf, markOf, noteKeys, placedNotes,
+  type CodeNoteLines, type CodeSide, type DiffRow, type PlacedNote,
+} from '../shared/mateuLib';
 import { uiLocale } from '../core/money';
 import { useViewController } from './MateuViewHost';
 import { copyText } from './copyText';
@@ -14,10 +17,12 @@ const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-
 /**
  * A piece of code: monospaced, its spaces as written, scrolling sideways (wrapping with `wrapLines`),
  * with Copy, line numbers when asked and, with `before`, what changed, long unchanged runs folded. With
- * a `lineActionId` a line's number runs the action with `_line` (and `_side` in a diff). The text is
- * never a template. No colours: the highlighter is not part of the app.
+ * a `lineActionId` a line's number runs the action with `_line` and `_endLine` (the same: a range is not
+ * picked by touch) and `_side` in a diff. Its `notes` mark their lines and draw their content under the
+ * last one; the code then wraps, so a note is as wide as the screen. Always one column, `sideBySide` too.
+ * The text is never a template. No colours: the highlighter is not part of the app.
  */
-export function CodeRenderer({ metadata: m }: { metadata: Record<string, unknown> }) {
+export function CodeRenderer({ metadata: m, content }: { metadata: Record<string, unknown>; content: (component: unknown) => React.ReactNode }) {
   const controller = useViewController();
   const code = String(m['code'] ?? '');
   const before = m['before'] == null ? undefined : String(m['before']);
@@ -25,11 +30,13 @@ export function CodeRenderer({ metadata: m }: { metadata: Record<string, unknown
   const lineActionId = m['lineActionId'] ? String(m['lineActionId']) : '';
   const numbered = m['lineNumbers'] === true || !!lineActionId;
   const firstLine = Number(m['firstLine'] ?? 1) || 1;
-  const wrap = m['wrapLines'] === true;
   const words = chromeCatalogue(chromeLanguageOf(uiLocale()));
   const now = useMemo(() => linesOf(code), [code]);
   const old = useMemo(() => (before === undefined ? [] : linesOf(before)), [before]);
-  const groups = useMemo(() => (before === undefined ? [] : foldRows(diffRows(old, now))), [before, old, now]);
+  const rows = useMemo<DiffRow[]>(() => (before === undefined ? now.map((_, after) => ({ kind: 'same', after })) : diffRows(old, now)), [before, old, now]);
+  const notes = noteKeys((m['notes'] as (CodeNoteLines & { content?: unknown })[] | undefined) ?? []);
+  const placed = placedNotes(rows, notes, firstLine);
+  const wrap = m['wrapLines'] === true || placed.some((note) => note.drawn);
   const [unfolded, setUnfolded] = useState<number[]>([]);
   useEffect(() => setUnfolded([]), [code, before]);
   const [copied, setCopied] = useState(false);
@@ -44,39 +51,67 @@ export function CodeRenderer({ metadata: m }: { metadata: Record<string, unknown
     timer.current = setTimeout(() => setCopied(false), 2000);
   };
 
-  const number = (index: number | undefined, side?: 'before' | 'after') => {
+  const number = (r: DiffRow, side: CodeSide) => {
     if (!numbered) return null;
+    const index = r[side];
     if (index === undefined) return <View style={styles.number} />;
     const line = index + firstLine;
     const text = <Text style={[styles.code, styles.numberText, !!lineActionId && styles.numberLink]} selectable={false}>{line}</Text>;
+    const label = [
+      words.codeLine.replace('{line}', String(line)),
+      ...(before !== undefined && side === 'before' ? [words.codePrevious] : []),
+      ...(markOf(placed, r, before === undefined ? undefined : side, firstLine) ? [words.codeMarked.toLowerCase()] : []),
+    ].join(', ');
     return lineActionId ? (
-      <Pressable style={styles.number} accessibilityRole="button" accessibilityLabel={words.codeLine.replace('{line}', String(line))}
-        onPress={() => void controller.runAction(lineActionId, { _line: line, ...(side ? { _side: side } : {}) })}>
+      <Pressable style={styles.number} accessibilityRole="button" accessibilityLabel={label}
+        onPress={() => void controller.runAction(lineActionId, { _line: line, _endLine: line, ...(before !== undefined ? { _side: side } : {}) })}>
         {text}
       </Pressable>
     ) : <View style={styles.number}>{text}</View>;
   };
+  // a shape as well as its place: the dot of one line, the bracket of several
+  const mark = (r: DiffRow) => {
+    if (!placed.length) return null;
+    const kind = markOf(placed, r, undefined, firstLine);
+    const says = !lineActionId && (kind === 'one' || kind === 'start');
+    return (
+      <Text style={[styles.code, styles.mark]} selectable={false} accessibilityLabel={says ? words.codeMarked : undefined}>
+        {kind === 'one' ? '●' : kind === 'start' ? '┌' : kind === 'middle' ? '│' : kind === 'end' ? '└' : ' '}
+      </Text>
+    );
+  };
   const lineText = (value: string) => <Text style={[styles.code, styles.line, wrap && styles.lineWrapped]} selectable>{value || ' '}</Text>;
   const row = (r: DiffRow) => (
-    <View key={`${r.before ?? ''}:${r.after ?? ''}`} style={[styles.row, r.kind === 'added' && styles.added, r.kind === 'removed' && styles.removed]}>
-      {number(r.before, 'before')}
-      {number(r.after, 'after')}
-      <Text style={[styles.code, styles.sign]}>{r.kind === 'added' ? '+' : r.kind === 'removed' ? '−' : ' '}</Text>
+    <View style={[styles.row, r.kind === 'added' && styles.added, r.kind === 'removed' && styles.removed]}>
+      {mark(r)}
+      {before !== undefined ? number(r, 'before') : null}
+      {number(r, 'after')}
+      {before !== undefined ? <Text style={[styles.code, styles.sign]}>{r.kind === 'added' ? '+' : r.kind === 'removed' ? '−' : ' '}</Text> : null}
       {lineText(r.kind === 'removed' ? old[r.before!]! : now[r.after!]!)}
     </View>
   );
+  const note = (n: PlacedNote) => {
+    const label = n.from === n.to ? words.codeNote.replace('{line}', String(n.to))
+      : words.codeNoteLines.replace('{line}', String(n.from)).replace('{endLine}', String(n.to));
+    return (
+      <View key={n.key} style={styles.note} accessibilityLabel={n.side === 'before' ? `${label}, ${words.codePrevious}` : label}>
+        {content(notes.find((it) => it.key === n.key)?.content)}
+      </View>
+    );
+  };
 
   const body = (
     <View style={styles.body}>
-      {before !== undefined
-        ? groups.map((group, at) => group.folded && !unfolded.includes(at) ? (
-            <Pressable key={`f${at}`} accessibilityRole="button" style={styles.fold} onPress={() => setUnfolded([...unfolded, at])}>
-              <Text style={styles.foldText}>{words.codeUnchanged.replace('{count}', String(group.rows.length))}</Text>
-            </Pressable>
-          ) : <React.Fragment key={`g${at}`}>{group.rows.map(row)}</React.Fragment>)
-        : now.map((value, index) => (
-            <View key={index} style={styles.row}>{number(index)}{lineText(value)}</View>
-          ))}
+      {codeItems({ rows, notes: placed, folding: before !== undefined, unfolded: new Set(unfolded), sideBySide: false }).map((item) => {
+        if (item.kind === 'row') return <React.Fragment key={item.key}>{row(item.row)}</React.Fragment>;
+        if (item.kind === 'notes') return <React.Fragment key={item.key}>{item.notes.map(note)}</React.Fragment>;
+        if (item.kind !== 'fold') return null;
+        return (
+          <Pressable key={item.key} accessibilityRole="button" style={styles.fold} onPress={() => setUnfolded([...unfolded, ...item.rows])}>
+            <Text style={styles.foldText}>{words.codeUnchanged.replace('{count}', String(item.rows.length))}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 
@@ -104,6 +139,8 @@ const styles = themed(() => StyleSheet.create({
   number: { minWidth: 40, paddingRight: 8, paddingLeft: 4, alignItems: 'flex-end' },
   numberText: { color: theme.faint },
   numberLink: { textDecorationLine: 'underline' },
+  mark: { width: 12, textAlign: 'center' },
+  note: { paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border, backgroundColor: theme.background },
   sign: { width: 14, textAlign: 'center', color: theme.faint },
   line: { paddingHorizontal: 8 },
   lineWrapped: { flex: 1, flexShrink: 1 },

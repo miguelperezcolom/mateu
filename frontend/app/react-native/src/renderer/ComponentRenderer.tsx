@@ -508,7 +508,7 @@ function ClientSideComponent({ component: declared, state, data }: { component: 
       ) : null;
     }
     case 'Code':
-      return <CodeRenderer metadata={metadata} />;
+      return <CodeRenderer metadata={metadata} content={(c) => (c ? <ComponentRenderer component={c as never} state={state} data={data} /> : null)} />;
     case 'CustomField':
       // ComponentAdapter's nested island / a custom field: render its content node.
       // ComponentAdapter's nested island / a custom field: its content node, under its label
