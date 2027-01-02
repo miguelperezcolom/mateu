@@ -18,6 +18,8 @@ import io.mateu.uidl.interfaces.Draftable;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
@@ -166,7 +168,9 @@ final class WizardActionDispatcher {
               .filter(method -> actionId.equals(method.getName()))
               .findFirst();
       if (found.isPresent()) {
-
+        if (wizard.position == wizard.numberOfSteps() - 1) {
+          return wizard; // completed already: its result, never the work again
+        }
         var stepField = wizard.currentStepField();
         setValue(
             stepField,
@@ -225,7 +229,15 @@ final class WizardActionDispatcher {
           wizard.position = wizard.numberOfSteps() - 1;
           return java.util.List.of(message, wizard);
         }
-        if (result != null) {
+        if (result instanceof Collection<?> many && isCompleted(many, wizard)) {
+          // the same, said with more than one thing (two messages, a message and a command)
+          wizard.position = wizard.numberOfSteps() - 1;
+          var answers = new ArrayList<Object>(many);
+          answers.remove(wizard);
+          answers.add(wizard);
+          return answers;
+        }
+        if (result != null && result != wizard) {
           return result;
         }
         wizard.position = wizard.numberOfSteps() - 1;
@@ -246,6 +258,26 @@ final class WizardActionDispatcher {
       }
     }
     return wizard;
+  }
+
+  /**
+   * Whether what the completion answered says that it is done: a message that is no error, or the
+   * wizard itself, with nothing else to look at first (a dialog, a page, an error).
+   */
+  private static boolean isCompleted(Collection<?> answers, Wizard wizard) {
+    var done = false;
+    for (var answer : answers) {
+      if (answer == wizard
+          || (answer instanceof Message message
+              && message.variant() != NotificationVariant.error)) {
+        done = true;
+      } else if (!(answer instanceof io.mateu.uidl.data.UICommand
+          || answer instanceof java.net.URI
+          || answer instanceof java.net.URL)) {
+        return false;
+      }
+    }
+    return done;
   }
 
   /** The ids the dispatcher answers itself: never taken for a step's toolbar method. */
