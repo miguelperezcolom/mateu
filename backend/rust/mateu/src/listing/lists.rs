@@ -14,10 +14,12 @@ use crate::core::build::obj;
 use crate::core::drawing::{Drawing, RecordMode};
 use crate::core::fields::NESTED_ACTION;
 use crate::core::increment::Increment;
+use crate::core::naming::action_id;
 use crate::core::registry::normalize_route;
 use crate::core::request::{Answer, Exchange};
 use crate::core::rows;
 use crate::core::sync::{Outcome, assign};
+use crate::core::view::has_row_buttons;
 use crate::definitions::{REST_FETCH, button_of_a_record, field_in, of_a_list, options_of_a_record, query_of};
 use crate::effect::{ActionError, Effect, Forbidden, Record, UiCommand, UserError};
 use crate::meta::TypeMeta;
@@ -26,6 +28,8 @@ use std::sync::Arc;
 
 pub const BULK: &str = "action-on-row-";
 pub const ON_RECORD: &str = "action-on-view-";
+/// What makes a list search again with its own filters.
+pub const LISTING_CHANGED: &str = "mateu-crud:listing-changed";
 const SELECTED: &str = "crud_selected_items";
 /// As many as an export has.
 const MAX_SELECTED: usize = MAX_ROWS;
@@ -409,25 +413,48 @@ impl<'a> Served<'a> {
         let (Some(id), Some(view)) = (&form.id, list.facets().navigable.filter(|_| list.facets().crud.is_none())) else { return Ok(None) };
         let asked = self.ex.rq.action_id.as_str();
         let on_toolbar = asked.strip_prefix(ON_RECORD);
+        let on_row = asked.strip_prefix(BULK);
         let meta = view.record();
         // A `#[button]` of a record with no edit form is pressed on this page, under the same prefix as the others.
         let editable = Abilities::of(list).edit;
-        let found = meta.actions.iter().find(|a| {
-            let plain = |name: &str| a.id == name && a.button.is_some() && a.toolbar.is_none() && a.for_grid().is_none();
-            match on_toolbar {
-                Some(name) => a.id == name && a.toolbar.is_some() || !editable && plain(name),
-                None => plain(asked),
-            }
-        });
-        let Some(action) = found else { return Ok(None) };
+        let name = on_toolbar.or(on_row).unwrap_or(asked);
+        let Some(action) = meta.actions.iter().find(|a| a.id == name) else { return Ok(None) };
+        let plain = action.button.is_some() && action.toolbar.is_none() && action.for_grid().is_none();
+        let own_button = on_row.is_none()
+            && match on_toolbar {
+                Some(_) => action.toolbar.is_some() || !editable && plain,
+                None => plain,
+            };
+        // The rest are only what is drawn names them, which takes the record to say.
+        let may_be_named = on_row.is_some() || on_toolbar.is_some() || action.action.is_some() && action.button.is_none() && action.toolbar.is_none();
+        if !own_button && !may_be_named {
+            return Ok(None);
+        }
         let mut record = self.find(list, id, false).await?.ok_or_else(|| UserError::new(super::NO_LONGER_EXISTS))?;
         let drawing = self.drawing_of(form);
+        let supplied = on_toolbar.is_some()
+            && record.hooks().toolbar().is_some_and(|bs| bs.iter().any(|b| drawing.supplied_button(b).get("actionId").and_then(Value::as_str) == Some(name)));
+        if !own_button && !supplied {
+            let drawn = match (on_row, on_toolbar) {
+                (Some(_), _) => has_row_buttons(record.meta()),
+                (None, None) => {
+                    record.meta().fields.iter().any(|f| f.on_row_selected.as_ref().is_some_and(|s| action_id(&s.method) == name))
+                        || record.hooks().component().is_some_and(|c| c.action_ids().iter().any(|i| action_id(i) == name))
+                }
+                _ => false,
+            };
+            if !drawn {
+                return Ok(None);
+            }
+        }
         let held = drawing.state_of(&*record);
         let effect = self.ex.run_of_list(&drawing, &mut *record, action, &held, None).await?;
         let quiet = is_quiet(&effect);
-        let (rest, refresh) = without_refresh(effect);
+        let (rest, refresh) = without_refresh(searching_the_list(effect));
         let told = self.ex.answer(&drawing, &*record, rest);
-        if !refresh && !quiet {
+        // A button of its content that only says something leaves the page as it is.
+        let content = !own_button && !supplied && on_row.is_none();
+        if !refresh && (!quiet || content) {
             return Ok(Some(told));
         }
         // With only something to say, the record is shown again, as it is stored.
@@ -559,6 +586,11 @@ impl<'a> Served<'a> {
                 }
             });
         }
+        if abilities.any()
+            && let Some(answer) = self.own(list, id, state).await?
+        {
+            return Ok(answer);
+        }
         let mut drawing = self.drawing();
         Ok(match self.ex.act(&mut drawing, list, state, &[]).await? {
             Outcome::Answer(answer) => answer,
@@ -570,13 +602,41 @@ impl<'a> Served<'a> {
         })
     }
 
+    /// A `#[toolbar]` method (or one a supplied button names) or an `#[action]` of a listing with records. A toolbar one
+    /// that answers nothing searches again; an action's tells the list to; the search it asks for is the list's.
+    async fn own(&self, list: &mut dyn Model, id: &str, state: &Json) -> Result<Option<Increment>, ActionError> {
+        let find = |name: &str| self.meta.actions.iter().find(|a| a.id == name && a.list_toolbar_button.is_none() && a.group_action.is_none());
+        let on_row = id.strip_prefix(BULK);
+        let named = on_row.unwrap_or(id);
+        let supplied = |hooks: &dyn crate::Page| {
+            hooks
+                .toolbar()
+                .is_some_and(|buttons| buttons.iter().any(|b| self.drawing().supplied_button(b).get("actionId").and_then(Value::as_str) == Some(named)))
+        };
+        let Some(action) = find(named) else { return Ok(None) };
+        let toolbar = on_row.is_some() && (action.toolbar.is_some() || supplied(list.hooks()));
+        if !toolbar && (on_row.is_some() || action.action.is_none() || action.toolbar.is_some()) {
+            return Ok(None);
+        }
+        let drawing = self.drawing();
+        let effect = self.ex.run_of_list(&drawing, list, action, state, None).await?;
+        let nothing = matches!(effect, Effect::None);
+        let (rest, refresh) = without_refresh(searching_the_list(effect));
+        let told = self.ex.answer(&drawing, list, rest);
+        if nothing && !toolbar {
+            let changed = UiCommand::dispatch_event(LISTING_CHANGED, Value::Null).wire(&self.ex.rq.initiator);
+            return Ok(Some(Increment::command(changed)));
+        }
+        Ok(Some(if nothing || refresh { self.search(list, state).await?.and(told) } else { told }))
+    }
+
     /// A button of the list, over the rows selected in it.
     async fn on_rows(&self, list: &mut dyn Model, action: &'static crate::meta::ActionMeta, state: &Json) -> Result<Increment, ActionError> {
         let stored = self.stored_selection(list, state).await?;
         let effect = self.ex.run_of_list(&self.drawing(), list, action, &stored, None).await?;
         // A button that says nothing, or only a message, changed the rows all the same.
         let quiet = is_quiet(&effect);
-        let (rest, refresh) = without_refresh(effect);
+        let (rest, refresh) = without_refresh(searching_the_list(effect));
         let told = self.ex.answer(&self.drawing(), list, rest);
         Ok(if quiet || refresh { self.search(list, state).await?.and(told) } else { told })
     }
@@ -667,6 +727,16 @@ fn selected(state: &Json) -> Result<Vec<(String, Json)>, ActionError> {
         return Err(UserError::new(format!("Too many rows selected: at most {MAX_SELECTED} at a time.")).into());
     }
     Ok(out)
+}
+
+/// `run_action("search")` answered by one of its actions means the listing's search: run by the component that sent the
+/// action, which is the page around the listing, the rows stayed as they were.
+fn searching_the_list(effect: Effect) -> Effect {
+    match effect {
+        Effect::Command(command) if command.is_search() => Effect::Command(UiCommand::dispatch_event(LISTING_CHANGED, Value::Null)),
+        Effect::Many(all) => Effect::Many(all.into_iter().map(searching_the_list).collect()),
+        other => other,
+    }
 }
 
 fn is_quiet(effect: &Effect) -> bool {

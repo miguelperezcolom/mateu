@@ -1,6 +1,7 @@
 //! A list drawn: its columns, its filters and its buttons.
 
 use super::erased::Abilities;
+use super::lists::LISTING_CHANGED;
 use super::lists::{BULK, Served};
 use super::records::SAVED_IN_DRAWER;
 use super::{ListLook, Offer};
@@ -220,8 +221,43 @@ impl Served<'_> {
         let (bulk, bulk_actions) = self.bulk(&drawing, if records { BULK } else { "" });
         // The list's own `#[toolbar]` methods are its page's buttons, as Java's (a bulk one wears its toolbar only as a
         // look).
-        let own = drawing.page_buttons(list, true).into_iter().filter(|(a, _)| a.list_toolbar_button.is_none());
-        let (own_actions, own_buttons): (Vec<_>, Vec<_>) = own.map(|(a, b)| (a.id, b)).unzip();
+        // With records they are the listing's own buttons, run as its list buttons are; what it supplies wins over them.
+        let prefixed = |id: &str| if records && self.meta.actions.iter().any(|a| a.id == id) { format!("{BULK}{id}") } else { id.to_string() };
+        let supplied = list.hooks().toolbar().filter(|_| records);
+        let own: Vec<(String, Option<&ActionMeta>, Value)> = match &supplied {
+            Some(buttons) => buttons
+                .iter()
+                .map(|b| {
+                    let mut button = drawing.supplied_button(b);
+                    let named = button.get("actionId").and_then(Value::as_str).unwrap_or_default().to_string();
+                    let meta = self.meta.actions.iter().find(|a| a.id == named);
+                    let id = prefixed(&named);
+                    button.insert("actionId".into(), id.clone().into());
+                    (id, meta, button.into())
+                })
+                .collect(),
+            None => drawing
+                .page_buttons(list, true)
+                .into_iter()
+                .filter(|(a, _)| a.list_toolbar_button.is_none())
+                .map(|(a, mut b)| {
+                    let id = prefixed(a.id);
+                    b["actionId"] = id.clone().into();
+                    (id, Some(a), b)
+                })
+                .collect(),
+        };
+        let mut own_actions: Vec<Value> = own.iter().map(|(id, meta, _)| wire_action(id, *meta, false).into()).collect();
+        let own_buttons: Vec<Value> = own.into_iter().map(|(_, _, b)| b).collect();
+        if records {
+            // Its #[action] methods, by their own name (none bubbles: nothing above the list claims it here).
+            let plain = self.meta.actions.iter().filter(|a| {
+                a.action.is_some() && a.toolbar.is_none() && a.list_toolbar_button.is_none() && a.view_toolbar_button.is_none() && a.group_action.is_none()
+            });
+            own_actions.extend(plain.filter(|a| access::may_run(drawing.who(), a)).map(|a| wire_action(a.id, Some(a), false).into()));
+            warn_of_what_is_not_drawn(&drawing, self.meta);
+        }
+        let kpis = if self.island.is_some() { vec![] } else { drawing.key_figures(list) };
         let history = facets.audited.map(|a| json!({"type": "Button", "label": drawing.t(&a.history_label()), "actionId": HISTORY}));
         let exports = self.export_buttons(list);
         let mut toolbar: Vec<_> = bulk.iter().chain(&exports).cloned().collect();
@@ -236,6 +272,11 @@ impl Served<'_> {
         } else {
             toolbar.extend(history.clone());
         }
+        // In the listing's own toolbar, after its list buttons, as Java draws them.
+        if records {
+            let at = toolbar.iter().position(|b| !bulk.contains(b)).unwrap_or(toolbar.len());
+            toolbar.splice(at..at, own_buttons.clone());
+        }
         let group = group_of(&drawing, row);
         let span = group.and_then(|g| g.group_by.as_ref().filter(|b| b.display.as_deref() == Some("span")).map(|b| (g, b)));
         let span_columns = span.map(|(g, by)| {
@@ -249,7 +290,8 @@ impl Served<'_> {
         let subtitle = (!island).then(|| drawing.opt_t(list.hooks().subtitle().or_else(|| meta.subtitle.clone()).as_deref())).flatten();
         let banners = if island { vec![] } else { drawing.banners(list) };
         // A crud's title goes up with them (a subtitle reads under its title).
-        let title_on_page = records && (subtitle.as_deref().is_some_and(|s| !s.trim().is_empty()) || !banners.is_empty());
+        let title_on_page = records && (subtitle.as_deref().is_some_and(|s| !s.trim().is_empty()) || !banners.is_empty() || !kpis.is_empty());
+        let kpis = (!kpis.is_empty()).then_some(kpis);
         let banners = (!banners.is_empty()).then_some(banners);
         let props = json!({
             "title": (records && !title_on_page && !self.hides(&title)).then_some(&title), "columns": self.columns(&drawing, row, opens), "toolbar": toolbar,
@@ -278,8 +320,7 @@ impl Served<'_> {
             }
             None if records => {
                 let shown = (title_on_page && !self.hides(&title)).then_some(&title);
-                let buttons = (!own_buttons.is_empty()).then_some(own_buttons);
-                let props = json!({"title": shown, "subtitle": subtitle, "banners": banners, "toolbar": buttons});
+                let props = json!({"title": shown, "subtitle": subtitle, "banners": banners, "kpis": kpis});
                 let page = Node::new("Page", props).children(vec![grid]);
                 if compact.is_some() { page.done() } else { page.style(FULL_WIDTH).done() }
             }
@@ -288,7 +329,7 @@ impl Served<'_> {
                 let shown = (!self.hides(&title)).then_some(&title);
                 let props = json!({
                     "title": shown, "pageTitle": drawing.t(&humanize(meta.name)), "pageType": page_type, "toolbar": buttons,
-                    "subtitle": subtitle, "banners": banners,
+                    "subtitle": subtitle, "banners": banners, "kpis": kpis,
                 });
                 Node::new("Page", props).children(vec![grid]).done()
             }
@@ -302,6 +343,9 @@ impl Served<'_> {
         if self.edits_in_drawer() {
             // The drawer closes saying it: only then the list has it to search again.
             triggers.push(json!({"type": "OnCustomEvent", "eventName": SAVED_IN_DRAWER, "actionId": "search", "source": "DOCUMENT"}));
+        }
+        if records {
+            triggers.push(json!({"type": "OnCustomEvent", "eventName": LISTING_CHANGED, "actionId": "search", "source": "DOCUMENT"}));
         }
         triggers.extend(drawing.triggers(meta));
         obj(json!({
@@ -379,11 +423,26 @@ fn layouts(look: &ListLook, otherwise: &str) -> (String, Option<Vec<String>>) {
     (declared.or_else(|| offered.as_ref()?.first().cloned()).unwrap_or_else(|| otherwise.into()), offered)
 }
 
-fn with_own(mut actions: Vec<Value>, own: Vec<&str>) -> Vec<Value> {
-    for id in own {
-        if !actions.iter().any(|a| a["id"] == id) {
-            actions.push(json!({"id": id, "validationRequired": false}));
+fn with_own(mut actions: Vec<Value>, own: Vec<Value>) -> Vec<Value> {
+    for action in own {
+        if !actions.iter().any(|a| a["id"] == action["id"]) {
+            actions.push(action);
         }
     }
     actions
+}
+
+/// Said once per listing: what a page draws and a list with records does not.
+fn warn_of_what_is_not_drawn(drawing: &Drawing, meta: &'static TypeMeta) {
+    for a in meta.actions.iter().filter(|a| a.button.is_some() && a.toolbar.is_none() && a.list_toolbar_button.is_none() && a.view_toolbar_button.is_none()) {
+        let line = format!(
+            "{}.{} is a #[button] and a listing with capabilities draws none: use #[toolbar], or #[list_toolbar_button] when it works on the selected rows",
+            meta.name, a.id
+        );
+        drawing.mateu.warn_once(&format!("undrawn#{}#{}", meta.name, a.id), &line);
+    }
+    for f in meta.fields.iter().filter(|f| f.header_badge.is_some()) {
+        let line = format!("{}.{} is a header_badge and a listing with capabilities draws none: use #[kpi], or implement the subtitle", meta.name, f.id);
+        drawing.mateu.warn_once(&format!("undrawn#{}#{}", meta.name, f.id), &line);
+    }
 }

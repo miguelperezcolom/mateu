@@ -381,14 +381,28 @@ impl<'a> Served<'a> {
         let mut footer = vec![];
         if viewing && self.meta.is_of_a_navigable_list(list) {
             let mut own = vec![];
-            for (action, mut button) in drawing.page_buttons(record, true) {
+            let mut toolbar_supplied = vec![];
+            // What the record supplies wins over its #[toolbar] methods; a button naming a method of it runs it.
+            let supplied = record.hooks().toolbar();
+            for button in supplied.iter().flatten() {
+                let mut button = Value::from(drawing.supplied_button(button));
+                let named = button["actionId"].as_str().unwrap_or_default().to_string();
+                let action = meta.actions.iter().find(|a| a.id == named);
+                let id = if action.is_some() { format!("{ON_RECORD}{named}") } else { named };
+                button["actionId"] = id.clone().into();
+                actions.push(wire_action(&id, action, false).into());
+                toolbar_supplied.push(button);
+            }
+            let methods = if supplied.is_some() { vec![] } else { drawing.page_buttons(record, true) };
+            for (action, mut button) in methods {
                 let id = format!("{ON_RECORD}{}", action.id);
                 button["actionId"] = id.clone().into();
                 actions.push(wire_action(&id, Some(action), false).into());
                 own.push((action, button));
             }
             // After the list's own, before the way back.
-            let own = drawing.grouped(own, true);
+            let mut own = drawing.grouped(own, true);
+            own.extend(toolbar_supplied);
             let at = toolbar.iter().position(|b| b["actionId"] == "cancel-view" || b["actionId"] == "edit").unwrap_or(toolbar.len());
             toolbar.splice(at..at, own);
             // With no edit form this page is the only one a button has: it runs on the record.
@@ -409,7 +423,13 @@ impl<'a> Served<'a> {
             "banners": (!banners.is_empty()).then_some(banners),
             "title": title, "toolbar": toolbar, "buttons": (!footer.is_empty()).then_some(footer), "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
         });
-        let page = Node::new("Page", props).children(drawing.form_cards(record, viewing)).style(FORM).done();
+        // A record made of components is drawn as they are (its forms stay forms), and what they name runs on it.
+        let tree = record.hooks().component().filter(|_| viewing && self.meta.is_of_a_navigable_list(list));
+        let children = match &tree {
+            Some(tree) => vec![drawing.map_component(tree)],
+            None => drawing.form_cards(record, viewing),
+        };
+        let page = Node::new("Page", props).children(children).style(FORM).done();
         let mut initial = drawing.state_of(record);
         if let Some(seal) = drawing.sealed(record).filter(|_| !viewing) {
             initial.insert(SEAL.into(), seal.into());
