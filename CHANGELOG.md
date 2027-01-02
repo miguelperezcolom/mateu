@@ -62,6 +62,10 @@ and closing what was missing or wrong on the way.
   and its buttons after its own actions.
 - (Java) A completed wizard shows its result and does not run again.
 - (Java) The list of shortcuts (`?`) names a listing's actions as their buttons do.
+- React renderers and Redwood: a record of a `@SplitCrud` has a way back to its list, and in Redwood so does any record
+  opened from a listing's row. A `div` `Text` is drawn as sanitized HTML, as on Vaadin.
+- Vaadin: the browser's Back from a record of a split list keeps the list and its place.
+- Redwood: the rows of a tree listing open and close with the arrow keys, and Shift checks a range of rows.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
