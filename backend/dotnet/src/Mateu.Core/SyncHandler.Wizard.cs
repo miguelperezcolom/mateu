@@ -79,6 +79,8 @@ internal sealed partial class SyncHandler
                 if (resultStep && step == WizardBranching.Completing(w, total) && w.StreamedCompletion() is { } nextRun)
                     return StreamCompletion(nextRun, type, w, route, total, rq);
                 w.OnNext(step, next);
+                if (resultStep && step == WizardBranching.Completing(w, total) && AnswersCompletion(w))
+                    return Completed(type, w, route, next, rq);
                 step = next;
                 break;
             // "Skip" (Wizard.StepSkippable + WizardDisplay.Skip): moves on WITHOUT requiring the
@@ -97,6 +99,7 @@ internal sealed partial class SyncHandler
                 if (!resultStep) return Completed(type, w, route, step, rq);
                 if (w.StreamedCompletion() is { } earlyRun) return StreamCompletion(earlyRun, type, w, route, total, rq);
                 w.OnNext(step, total);
+                if (AnswersCompletion(w)) return Completed(type, w, route, total, rq);
                 step = total;
                 break;
             // Drafts (IDraftable): the state is bound, never validated — a draft may be incomplete.
@@ -137,9 +140,16 @@ internal sealed partial class SyncHandler
         var page = FragmentResponse(_mapper.WizardTitleOf(type, w), _mapper.MapWizard(type, w, route, step, finished: true), rq);
         var rest = said.Where(s => !ReferenceEquals(s, w)).ToList();
         if (rest.Count == 0) return page;
+        // something is said with it: the page did not change its name (Java's wire)
+        page = page with { Commands = page.Commands.Where(c => c.Type != "SetWindowTitle").ToList() };
         var answered = MapResult(rest, rq);
         return page with { Messages = [.. page.Messages, .. answered.Messages], Commands = [.. page.Commands, .. answered.Commands] };
     }
+
+    /// <summary>Whether the wizard says what its completion answers (an overridden <see cref="Wizard.Completion"/>):
+    /// a wizard with a result step then lands on it with that answer, as a result-less one does.</summary>
+    private static bool AnswersCompletion(Wizard w) =>
+        w.GetType().GetMethod(nameof(Wizard.Completion), Type.EmptyTypes)!.DeclaringType != typeof(Wizard);
 
     private static MethodInfo? WizardMethod(Type type, Wizard wizard, string? actionId, int step)
     {
