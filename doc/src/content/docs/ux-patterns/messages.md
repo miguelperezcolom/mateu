@@ -46,6 +46,10 @@ public Message save() {
 When what is wrong is a **field of the form**, say which one: `Message.invalid("email", "That email is
 already used")`. The field says it in its place and takes the focus — see
 [Validation](/java-user-manual/concepts/validation/#custom-validators).
+In the other backends: `Message.invalid` and `withFieldError` (TypeScript), `Message.invalid` and `with_field_error`
+(Python), `Message::invalid`, `invalid_fields` and `with_field_error` (Rust), `Message.Invalid` and `WithFieldError`
+(.NET). A validation error the server itself reports (pydantic's `ValidationError`, .NET's `ValidationException` with
+its member names) names the fields too.
 
 An **error is sticky** unless it says otherwise: read in three seconds and gone, the user often
 never saw why the save failed. When something the user does next makes it untrue, give both messages
@@ -63,8 +67,8 @@ the app is not in front.
 ## Wire
 
 `MessageDto {variant, position, title, text, duration, persistence, actions: [{label, actionId,
-parameters, route, style}], key, fieldErrors: {field: message}}` plus the legacy `undoLabel/undoActionId/undoParameters`. The
-.NET and Python servers send the same.
+parameters, route, style}], key, fieldErrors: {field: message}}` plus the legacy `undoLabel/undoActionId/undoParameters`. Every
+backend sends the same.
 
 ## Related
 

@@ -90,6 +90,7 @@ JSON action id is the camelCased method name.
 | `void` / `null` | nothing changes on screen |
 | `this` (or another routed `[UI]` view) | re-render in place with the new state |
 | `new Message("…")` / any other `string` | toast (`MessageVariant.Error` etc. for variants) |
+| `Message.Invalid("email", "Already used")` | a field is wrong and only the server can tell: it says so in its place |
 | `"/route"` (string starting with `/`) | navigate |
 | `Drawer` / `Dialog` | open an overlay; close with `UICommandDto` commands |
 | `PageBanner(s)` | banner(s) on the page |
