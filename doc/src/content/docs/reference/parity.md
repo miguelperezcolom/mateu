@@ -55,6 +55,12 @@ in the same change.
 | Front-office components (EntityHeader, Meter, TaskProgress, StatusList, TaskQueue, ResourceGrid, OfferCard incl. toggle state, AddOnPicker, Ledger, PaymentPicker, ProcessMonitor, Notice incl. status/noIcon/content, BulletedList) | ✅ | ✅ | ✅ |
 | Section polish (`@SeparatorBefore`, text sizes, `@Section(propertyList/frameless)`, responsive zones) | ✅ | ✅ | ✅ |
 | Dense header + grid bulk bar (`@Section(dense)`, `@Button(forGrid)`, listing `bulkBar`) | ✅ | ✅ | ✅ |
+| A listing that scrolls without end (`Listing.infiniteScrolling()`; .NET `[InfiniteScrolling]`, Python `infinite_scrolling()`, TypeScript `infiniteScrolling()`, Rust `ListLook { infinite_scrolling }`), and one that waits for the query (`searchesOnOpening()` false; .NET `[SearchFirst]`, Python `searches_on_opening()`, TypeScript `searchesOnOpening()`, Rust `ListLook { waits_for_search }`) | ✅ | ✅ | ✅ |
+| A component held by a field is hidden by its rule (`@Hidden("…")` → the `CustomField` carries the field's name) | ✅ | ✅ | ✅ |
+| `Code` viewer and its line action (`lineActionId`; case `code`; also in the TypeScript and Rust servers) | ✅ | ✅ | ✅ |
+| `Code` under review: `notes` under its lines, `sideBySide` (case `code-review`), and `_endLine` in its line action (also in the TypeScript and Rust servers) — drawn by the Vaadin renderer only for now | ✅ | ✅ | ✅ |
+| A Kanban column's `limit` (case `kanban-column-limit`) | ✅ | ✅ | ✅ |
+| `MessageList` as a whole conversation (`input`, items with `content`/`actions`/`writing`; case `conversation`) and an action that streams the view, then only its state (`new State(this)`; Python `yield State(self)`, TypeScript `yield new State(this)`, Rust `Effect::stream`) (also in the TypeScript and Rust servers) | ✅ | ✅ | ✅ |
 | `Anchor` (external links, `target` + rel=noopener) | ✅ | ✅ | ✅ |
 | Card menus (`@Menu(display = cards)` / `MenuGroup` / `menu_group`) | ✅ | ✅ | ✅ |
 | `ActionPanel` (categorised "I want to…" actions) | ✅ | ✅ | ✅ |
@@ -73,7 +79,7 @@ in the same change.
 | `@DragRows` → `CrudlDto.dragType` + `DropZone` | ✅ | ✅ | ✅ |
 | Row tones (`@RowStatus` → `CrudlDto.rowStatusField`) and listing export buttons on `AutoCrud` | ✅ | ✅ `[RowStatus]` + Export CSV / Excel / PDF (`CsvExportable`/`ExcelExportable`/`PdfExportable` on `Crud<T>`, `Listing<F,R>` or any `ICrudExports` listing; built-in CSV writer, Excel / PDF through the app's `IListingExporter` services — no exporter, no button) | ✅ `RowStatus()` + Export CSV / Excel / PDF (`csv_exportable()` / `excel_exportable()` / `pdf_exportable()`; built-in CSV writer, Excel / PDF through the app's `ListingExporter` subclasses — no exporter, no button, as in Java) |
 | i18n, events (emit/subscribe), security scaffolding. `[SubscribeTo]` / `@subscribe_to` carry the scopes (`source`/`from`/`condition`, `DOCUMENT` by default) in both ports (conformance case `triggers`). A class-level read-only gate is in both ports (.NET `[ReadOnlyUnless]` on a class, Python `@read_only_unless(...)` as a class decorator — `test_class_read_only_unless.py`) | ✅ | ✅ | ✅ |
-| Application context selector (`@AppContext`) | ✅ | ✅ | ✅ |
+| Application context selector (`@AppContext`), with a `defaultValue` while the user has picked none (case `app-context-default`; .NET `[AppContext(DefaultValue = …)]`, Python `@app_context(default_value=…)`, TypeScript `@appContext(label, options, default)`, Rust `app_context(default_value = …)`) | ✅ | ✅ | ✅ |
 | App header actions (`AppActionsSupplier` → buttons + dropdown groups) | ✅ | ✅ | ✅ |
 | `@Audience` persona projection (audience app-context + projection filter) | ✅ | ✅ | ✅ |
 | Capture fields (`@Signature`, `@PhotoCapture`) | ✅ | ✅ | ✅ |
@@ -108,7 +114,7 @@ in the same change.
 | Summary band per key that follows the filters (`@Summary(by, position)` → `ListingData.summary`; .NET `[Summary]`, Python `@summary`) (case `summary-band`) | ✅ | ✅ | ✅ |
 | Group header actions (`@GroupAction` buttons on group rows, `_groupValue` parameter; Python `@group_action` + `GroupActionVisibility`) | ✅ | ✅ | ✅ |
 | Group summaries synthesized for custom `Listing`s (`ListingData.withSynthesizedGroups`) | ✅ | ✅ | ✅ |
-| Optimistic locking (`@Version` → conflict dialog on save/update-row, `_forceOverwrite`) | ✅ | ✅ | ✅ |
+| Optimistic locking (`@Version` → conflict dialog on save/update-row, `_forceOverwrite`); also the editor of an `Editable` listing. TypeScript (`@version()`) and Rust (`#[field(version)]`) too, on save: they have no row edited in place | ✅ | ✅ | ✅ |
 | Notification inbox (`NotificationsSupplier` → header bell + `_notifications-*` actions) | ✅ | ✅ | ✅ |
 | Undoable toasts (`Message.undoable` → undo action id + parameters on the wire) | ✅ | ✅ | ✅ |
 | Global entity search (`GlobalSearchSupplier` → `globalSearchEnabled` + `_globalsearch`) | ✅ | ✅ | ✅ |
@@ -145,6 +151,12 @@ in the same change.
 | Hero search archetype. .NET also has `HeroSearch<TFilters, TRow>` (a read-only hero page whose filters type is the facet bar); Python's `HeroSearch[T]` takes its facets from the row's fields and the experimental `HeroSearchListing[F, R]` takes them from a separate filters type (both ports emit Java's `HeroSearch<Filters, Row>` wire, case `hero-search-filters`) | ✅ | ✅ | ✅ |
 | [Button groups and split buttons](/java-ui-definition/components/button-group/) (`ButtonGroup` — a dropdown, or with a `primary` a split button; `@Toolbar(group, groupPrimary)`). .NET `Button.Group`/`Button.Split` + `[Toolbar(Group, GroupPrimary)]`, Python `Button.group`/`Button.split` + `@toolbar(group=, group_primary=)`; YAML `type: ButtonGroup` in all three (case `button-groups`). Java's `@Button(group, groupPrimary)` has no port twin: the ports' `[Button]`/`@button` take a label only | ✅ | ✅ | ✅ |
 | Page toolbar from methods (`@Toolbar`, `@ViewToolbarButton`). Both in both ports (.NET `[Toolbar]`/`[ViewToolbarButton]`, Python `@toolbar`/`@view_toolbar_button`; cases `page-toolbar`, `view-toolbar-button`) | ✅ | ✅ | ✅ |
+| Record page of a navigable listing: the detail's `@Toolbar` / `@Button` methods drawn and run (only those; roles, hidden and disabled apply). .NET `[Toolbar]` / `[Button]`, Python `@toolbar` / `@button` | ✅ | ✅ | ✅ |
+| Row buttons (`ColumnAction` / `ColumnActionGroup`) in the lists of a form, run as `action-on-row-<method>` with the clicked row. C# a settable `ColumnAction` property of the row's class, Python a `ColumnAction` field of the row. On the rows of a listing: Java only | ✅ | ✅ | ✅ |
+| Focus from an action (`UICommand.focus(id)`, .NET `UICommandDto.Focus`) and [free values in a combobox](/java-ui-definition/annotations/field-types/#free-values-in-a-combobox) (`@AllowCustomValue`, `[AllowCustomValue]`, `AllowCustomValue()`); in TypeScript and Rust too (cases `focus-command`, `allow-custom-value`) | ✅ | ✅ | ✅ |
+| A [list field](/java-ui-definition/grids/) with the rows it has (`@NotCreatable` / `@NotDeletable`: no add or remove action, and a forced one is refused); in TypeScript and Rust too (case `fixed-rows-field`) | ✅ | ✅ | ✅ |
+| A record page with its banners and, with no edit form, its buttons; a `@SplitCrud` listing without "Back to list"; a bulk button that needs rows brings the row boxes; in TypeScript and Rust too (cases `record-page-banner-buttons`, `split-listing`, `bulk-actions-unlabeled`). In the ports a `@Button` of an editable listing's record also stays on its view page | ✅ | ✅ | ✅ |
+| [Not-found page](/ux-patterns/not-found/) for a record that does not exist | ✅ | ✅ | ✅ |
 | Triggers (`@Trigger`: `OnLoad` with `timeoutMillis`/`times`, `OnSuccess`, `OnError`, `OnValueChange` — periodic refresh, chained actions). .NET `[Trigger(TriggerType…)]`, Python `@trigger(TriggerType…)`; the actions they name are advertised and runnable (conformance case `triggers`) | ✅ | ✅ | ✅ |
 | Class-level `@AutoSave` (debounced save on every change): .NET `[AutoSave(DebounceMillis, Action)]`, Python `@auto_save(debounce_millis=, action=)` (case `auto-save`) | ✅ | ✅ | ✅ |
 | Editable views (`EditableView` / `AutoEditableView`, `MasterDetailView` orchestrators: a read view with an Edit toolbar that flips to an editor and back; read-only → 403 on `edit`/`save`/`/edit`; save re-checks the constraints). Same toolbar ids, routes and pages (cases `editable-view`, `editable-view-edit`); after a save Java pushes history from its mediator, .NET navigates and Python re-renders in place (a port idiom, the same screen). A master-detail part is one `@Inline` section field in Java and the properties sharing a `[DetailPart]`/`DetailPart` key in the ports (their forms are flat) | ✅ | ✅ | ✅ |
@@ -397,7 +409,7 @@ last column says where the review (3.0-alpha.412) did converge, and why.
 | Wizard layout | `@WizardLayout(WizardLayoutMode.ACCORDION)` (enum) | `[WizardLayout("accordion")]` | `@wizard_layout("accordion")` | Idiom (a string where Java has an enum); values `steps` / `accumulative` / `accordion` everywhere. Java refuses two steps declaring the same field name (they would share one flattened state key); in the ports every step's fields live on the wizard itself, so the clash cannot be written. |
 | Edit in a drawer | override `Crud.editInDrawer()` | override the `EditInDrawer` property | `@edit_in_drawer` class decorator | Idiom. |
 | Foldout detail view | `@FoldoutDetail(overview, folded, orientation)` + `@Section(panelWidth = PanelWidth.WIDE)` | `[FoldoutDetail(Overview = […], Folded = […], Orientation = "vertical")]` + `[Section(PanelWidth = PanelWidth.Wide)]` | `@foldout_detail(overview=[…], folded=[…], orientation="vertical")` + `Section(panel_width=PanelWidth.WIDE)` | Idiom; same `FoldoutLayout` on the record's read view (a crud's view page, an editable view in view mode), pinned by case `foldout-detail`. |
-| Split crud | `@SplitCrud` — the crud mediator's content area is split: list left, form right | `[SplitCrud]` | `@split_crud` | **Different shape, same experience.** Java splits its crud MEDIATOR; the ports have no mediator, so the form opens in a MODELESS edit-in-drawer beside the listing (both usable at once). Everywhere: no Cancel on the creation form, no Back to list on the view, the listing refreshes after a save. Not in the corpus (the wires differ by construction); covered by each port's tests. |
+| Split crud | `@SplitCrud` — the crud mediator's content area is split: list left, form right | `[SplitCrud]` | `@split_crud` | **Different shape, same experience.** Java splits its crud MEDIATOR (and a `@SplitCrud` capability listing opens the record beside the list in every backend); the ports have no mediator, so the form opens in a MODELESS edit-in-drawer beside the listing (both usable at once). Everywhere: no Cancel on the creation form, no Back to list on the view, the listing refreshes after a save. Not in the corpus (the wires differ by construction); covered by each port's tests. |
 | Action timeout / idempotency / busy label / shortcut | attributes of `@Action(timeoutMillis, idempotent, busyLabel, shortcut)` | `[ActionOptions(TimeoutMillis, Idempotent, BusyLabel)]`, `[Shortcut("ctrl+s")]` | `@action_options(timeout_millis, idempotent, busy_label)`, `@shortcut("ctrl+s")` | Idiom: the ports have no `@Action` equivalent, so each knob is its own composable attribute / decorator. |
 | Toast variants | `NotificationVariant { success, warning, error, primary, contrast }` | `MessageVariant { Success, Info, Warning, Error, Contrast }` | `MessageVariant` (same as .NET) | Idiom; each maps to the wire's variant string. |
 | Length constraint | Bean Validation `@Size(min, max)` | — (not ported: `[Size]` is the sizing intent) | `Length(min=, max=)` | **Converged (3.0-alpha.412)**: Python's `Size` is now `Length`, because in Java and .NET `Size` is a component's *sizing intent* — the same name meaning two things across ports was a real trap. The old `Size` name was removed for 3.0.0. |
@@ -512,6 +524,7 @@ gaps" on its page: [Primer](/design-systems/github-primer/), [SAP Fiori](/design
 
 | Feature | Vaadin (web) | Redwood (web) | IntelliJ plugin | React Native |
 |---|---|---|---|---|
+| `Code` under review (`notes`, `sideBySide`, several lines with Shift) | ✅ | — (the code and its difference together, one line at a time) | — (no `Code` yet) | — (as Redwood) |
 | Forms, CRUD, navigation | ✅ | ✅ | ✅ | ✅ |
 | Redwood pattern gaps (2026-10-10): header record/context switcher, `Announce`, hero tone, foldout `summary-N`, crud `preSearch`, a `Drawer` re-sent with an open drawer's id refreshing in place | ✅ shared DS-neutral elements | ✅ oj-sp header data switcher, `dark-<tone>` banner, `oj-sp-foldout-panel` summary slot | ✅ combo + speed search | ✅ bottom-sheet switcher |
 | Smart-search filter bar (chips, ranges, multi-select) | ✅ | ✅ | ✅ (native panel) | ✅ panel (ranges, multi-select, date pickers) |
@@ -581,7 +594,7 @@ render), so this table — not the feature rows above — is the authority on wh
 
 <!-- redwood-coverage:start -->
 Generated from `frontend/web/monorepo/apps/redwood/poc/coverage.mjs` and checked in CI against the
-wire catalogue and the renderer's code (`node poc/parity-check.mjs`): 94 rendered, 11 layout
+wire catalogue and the renderer's code (`node poc/parity-check.mjs`): 95 rendered, 11 layout
 containers, 2 partial, 0 not rendered. A type the renderer does not know
 (one added to the wire later) shows a visible "Unsupported component" placeholder, like the web
 renderers, and its children still render.
@@ -607,6 +620,7 @@ renderers, and its children still render.
 | `Chart` | ✅ | oj-chart: bar, line, pie, doughnut, radar/polar area, scatter; several series |
 | `Chat` | ✅ | an inline conversation streamed from its sseUrl (poc/chat.mjs) in Spectra's oj-sp-chat-message-block + oj-sp-chat-input; the app-level assistant is the shell panel (same pieces) |
 | `Checklist` | ✅ | oj-checkboxset per item (sends {_item, _done}) + oj-progress-bar |
+| `Code` | ✅ | our own <mateu-code>: line numbers, Copy, difference, colours (highlight.js from cdnjs) |
 | `CommentThread` | ✅ | replies indented under their comment, oj-avatar per author |
 | `ComparisonCard` | ✅ | oj-panel: both values and the delta with its trend |
 | `ConfirmDialog` | ✅ | oj-dialog, open while its openedCondition holds; Confirm / Reject / Cancel send their actions |
@@ -647,7 +661,7 @@ renderers, and its children still render.
 | `MatrixGrid` | ✅ | oj-data-grid |
 | `MenuBar` | ✅ | oj-buttons, links and oj-menu-buttons for submenus |
 | `MessageInput` | ✅ | oj-input-text + Send oj-button; Enter or Send sends {message} |
-| `MessageList` | ✅ | oj-avatar + name, time and text per message |
+| `MessageList` | ✅ | oj-avatar + name, time and text per message; with an input, a conversation (sides, content, actions, attachments) |
 | `Meter` | ✅ | oj-progress-bar |
 | `MetricCard` | ✅ | an oj-sp-scoreboard card exactly as Spectra draws it (pure KPI: value, trend, timeframe, description — no icon), the whole card drills in |
 | `MicroFrontend` | ✅ | loaded from its baseUrl into a surface of its own and painted in place; its actions go back to it; with a chrome (embedded) it applies no window title/history/favicon, marks its requests (embeddedChrome) and keeps none (NONE), only the toolbar (COMPACT) or all (PAGE) of its page header |
@@ -717,7 +731,7 @@ in [React Native: phone layouts](#react-native-phone-layouts).
 Generated from `frontend/app/react-native/scripts/coverage.mjs` and checked in CI against the
 wire catalogue and the renderer's switch (`node scripts/parity-check.mjs`): every wire type has a
 native renderer — 92 rendered, 11 layout containers, 6 parts of another component,
-5 with a documented mobile adaptation. None is dropped.
+6 with a documented mobile adaptation. None is dropped.
 
 | Component | React Native | How |
 |---|---|---|
@@ -824,6 +838,7 @@ native renderer — 92 rendered, 11 layout containers, 6 parts of another compon
 | `HorizontalLayout` | ✅ container |  |
 | `Scroller` | ✅ container |  |
 | `VerticalLayout` | ✅ container |  |
+| `Code` | 🟡 | lines, marks, two versions, Copy; without colours |
 | `ContextMenu` | 🟡 | long-press (no right-click on touch) opens an action sheet |
 | `Element` | 🟡 | HTML tags map to native text / image / rule, on.click runs its action; custom elements (web components) show their text content |
 | `Icon` | 🟡 | emoji / glyphs and common icon names; other design-system icons show a dot |

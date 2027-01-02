@@ -246,13 +246,13 @@
         "column" : 1
       }, {
         "code" : "unknown_property",
-        "message" : "Unknown key \"fooBar\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, note, load, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
+        "message" : "Unknown key \"fooBar\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, allowCustomValue, rowsNotCreatable, rowsNotDeletable, note, load, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
         "path" : "$.fooBar",
         "line" : 4,
         "column" : 1
       }, {
         "code" : "unknown_property",
-        "message" : "Unknown key \"my-key\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, note, load, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
+        "message" : "Unknown key \"my-key\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, tones, allowCustomValue, rowsNotCreatable, rowsNotDeletable, note, load, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
         "path" : "$['my-key']",
         "line" : 5,
         "column" : 1
@@ -532,7 +532,7 @@
       "components" : [ {
         "type" : "Chart",
         "description" : "A chart (bar, line, pie and others) drawn from labelled datasets.",
-        "attributes" : [ "chartType", "chartData", "chartOptions" ]
+        "attributes" : [ "chartType", "chartData", "chartOptions", "actionId" ]
       }, {
         "type" : "Gantt",
         "description" : "A Gantt/timeline chart: one row per GanttTask, bars spanning the task's dates on a shared time axis, with per-task progress and a today marker.",
@@ -544,7 +544,7 @@
       }, {
         "type" : "PlanningBoard",
         "description" : "A planning board / tape chart: one row per PlanningResource, one column per day between `from` and `to`, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs.",
-        "attributes" : [ "id", "resources", "blocks", "from", "to", "moveActionId", "selectActionId", "attributeColumns", "resizeActionId", "openActionId", "rangeSelectActionId" ]
+        "attributes" : [ "id", "resources", "blocks", "from", "to", "moveActionId", "selectActionId", "attributeColumns", "resizeActionId", "openActionId", "rangeSelectActionId", "slotMinutes", "dayStart", "dayEnd" ]
       }, {
         "type" : "TrendChart",
         "description" : "A read-only lightweight line/area chart: a single series of `values` plotted as an SVG line (optionally area-filled), with optional x-axis `labels`, min/max markers and a hover tooltip.",
@@ -554,7 +554,7 @@
     }
   }, {
     "query" : "",
-    "expectedCount" : 125
+    "expectedCount" : 126
   } ],
   "componentSchemas" : [ {
     "type" : "Badge",

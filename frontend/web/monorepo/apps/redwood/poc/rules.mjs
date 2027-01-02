@@ -131,6 +131,8 @@ const RULE_GLOBAL_FUNCTIONS = {
  * that names no `route` of its own gets it from its `data`, so `${route.customerId}` works wherever
  * `${data.x}` does.
  */
+import { isSectionNode, sectionHeadOf } from './core/tree.mjs'
+import { mateuBundleResolver } from './vendor/bundleResolver.mjs'
 export function withRouteScope(scope) {
   if (!scope || typeof scope !== 'object' || scope.route !== undefined) return scope || {}
   const params = scope.data && typeof scope.data === 'object' ? scope.data._routeParams : undefined
@@ -434,6 +436,35 @@ export function valueChangeActionOf(ctx, fieldId, state) {
   return t.actionId
 }
 
+/** The value-change actions running, and whether a field changed meanwhile. */
+const changeRuns = new Map()
+
+/**
+ * Runs a value-change action, one at a time per view and action. A field changed while it runs is not
+ * lost: the action runs once more after it, with the last values (the web core's rule).
+ */
+export async function runValueChange(hostOf, actionId, run) {
+  const viewOf = () => {
+    const ctx = hostOf()
+    const out = (ctx && ctx.outbound) || {}
+    return [(ctx && ctx.tree && ctx.tree.serverSideType) || '', out.route || ''].join('|')
+  }
+  const view = viewOf()
+  const key = view + '|' + actionId
+  if (changeRuns.has(key)) {
+    changeRuns.set(key, true)
+    return
+  }
+  try {
+    do {
+      changeRuns.set(key, false)
+      await run()
+    } while (changeRuns.get(key) && viewOf() === view)
+  } finally {
+    changeRuns.delete(key)
+  }
+}
+
 // ── in the browser: applying the rules to the painted fields ──────────────────────────────────
 //
 // Fields are painted from 22 template copies (atoms, generic form, drawer, island…): instead of one
@@ -544,11 +575,42 @@ export function attrSelectorValue(value) {
   return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
+/** The titles of the sections whose fields are all hidden, and of the rest (the web's rule). Pure. */
+export function emptiedSectionsOf(tree, data) {
+  const out = new Map()
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n)) { n.forEach(walk); return }
+    if (isSectionNode(n)) {
+      const title = String(sectionHeadOf(n).title || '').trim()
+      if (title) out.set(title, mateuBundleResolver.isSectionEmptied(n, data))
+    }
+    for (const [k, v] of Object.entries(n)) {
+      if (k !== 'rules' && k !== 'initialData' && k !== 'validations' && v && typeof v === 'object') walk(v)
+    }
+  }
+  walk(tree)
+  return out
+}
+
+/** A section with nothing left to show is not drawn, its title included, nor listed in the index. */
+function hideEmptiedSections(doc, tree, data, inSurface) {
+  for (const [title, emptied] of emptiedSectionsOf(tree, data)) {
+    for (const el of doc.querySelectorAll('[data-mateu-section="' + attrSelectorValue(title) + '"]')) {
+      if (inSurface(el)) el.style.display = emptied ? 'none' : ''
+    }
+    for (const el of doc.querySelectorAll('.mateu-toc-item')) {
+      if ((el.textContent || '').trim() === title && inSurface(el)) el.style.display = emptied ? 'none' : ''
+    }
+  }
+}
+
 function applySurface(doc, entry) {
   const { ctx, appState, liveState, surface } = entry
   const result = computeRules(ctx.tree.rules, { state: liveState, data: ctx.data || {}, appState, appData: {}, component: ctx.tree })
   const inSurface = (el) => surfaceOfElement(el) === surface
   let touched = 0
+  hideEmptiedSections(doc, ctx.tree, result.data, inSurface)
   const flags = fieldFlagsOf(result.data)
   for (const fieldId of Object.keys(flags)) {
     for (const el of doc.querySelectorAll('[data-field-id="' + attrSelectorValue(fieldId) + '"]')) {
@@ -562,6 +624,15 @@ function applySurface(doc, entry) {
       if ('required' in f && el.required !== f.required) el.required = f.required
       if ('readonly' in f && el.readonly !== f.readonly) el.readonly = f.readonly
       touched++
+    }
+    // a list (its cells, row buttons and "+") is read, not changed, while a rule disables it
+    if ('disabled' in flags[fieldId]) {
+      for (const el of doc.querySelectorAll('[data-list-field="' + attrSelectorValue(fieldId) + '"]')) {
+        if (!inSurface(el)) continue
+        if (flags[fieldId].disabled) el.setAttribute('inert', '')
+        else el.removeAttribute('inert')
+        touched++
+      }
     }
   }
   // a SetStateValue changes another field's value: it is set on the control and the same INTERNAL

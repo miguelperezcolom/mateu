@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react'
-import { Button, Label, Link, Text } from '@kit'
+import { Button, IconButton, Label, Link, Text } from '@kit'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, LocationIcon, PlusIcon } from '@kit/icons'
 import { mapRows, markerParameters, type MapMeta } from '@rn/renderer/mapRows'
 import { gridCellParameters, gridCellText, gridHeader, gridRowsOf, visibleTreeRows } from '@rn/renderer/wireWidgets'
+import { openBranchesOf } from '@rn/core/treeRows'
 import { addOnTotal, fmtAmount, toggleAddOn } from '@rn/renderer/displayModels'
 import { initialPaymentMethod } from '@rn/renderer/displayFigures'
 import { parseBpmn, type Diagram } from '@rn/renderer/diagrams'
+import { treeKey } from './treeKey'
 import { useController } from '@mr/render/ViewHost'
 import { ComponentRenderer } from '../../ComponentRenderer'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
@@ -71,12 +73,23 @@ export function MapView({ component, metadata }: CatalogueProps) {
 
 // ── Grid ──────────────────────────────────────────────────────────────────────────────────────────
 
+/** The branches open in a tree grid, kept by view: an answer draws the view anew and they stay open. */
+function useOpenBranches(controller: object, grid: string) {
+  const [, redraw] = useState(0)
+  const expanded = openBranchesOf(controller, grid)
+  const toggle = (key: string) => {
+    if (!expanded.delete(key)) expanded.add(key)
+    redraw((n) => n + 1)
+  }
+  return [expanded, toggle] as const
+}
+
 /** Grid (a plain table of rows, with column groups and an optional tree): the RN core's header/rows/cell text. */
 export function Grid({ component, state, data, metadata: m }: CatalogueProps) {
   const controller = useController()
   const { leaves: columns, groups } = gridHeader(component)
   const tree = m['tree'] === true
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const [expanded, toggle] = useOpenBranches(controller, String(component['id'] ?? columns.map((c) => c.id).join()))
   const all = gridRowsOf(component, state, data)
   const rows = tree ? visibleTreeRows(all, expanded) : all.map((row, i) => ({ row, depth: 0, key: String(i), hasChildren: false }))
   const cls = ['mv-table', m['compact'] && 'mv-compact', m['rowStripes'] && 'mv-stripes', m['columnBorders'] && 'mv-colborders', m['wrapCellContent'] && 'mv-wrap', m['noRowBorder'] && 'mv-norowborder'].filter(Boolean).join(' ')
@@ -91,24 +104,50 @@ export function Grid({ component, state, data, metadata: m }: CatalogueProps) {
         <tbody>
           {rows.length === 0 && <tr><td colSpan={Math.max(1, columns.length)} className="mv-muted">{tx('noData')}</td></tr>}
           {rows.map(({ row, depth, key, hasChildren }) => (
-            <tr key={key}>
+            <tr key={key} aria-level={tree ? depth + 1 : undefined} aria-expanded={tree && hasChildren ? expanded.has(key) : undefined}>
               {columns.map((c, ci) => {
+                const keys = tree && ci === 0 ? {
+                  tabIndex: 0,
+                  onKeyDown: (e: React.KeyboardEvent<HTMLTableCellElement>) => {
+                    // a control inside the cell has the focus: the key is its own
+                    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+                    const does = treeKey(e.key, { hasChildren, open: expanded.has(key), offers: !!c.actionId, rtl: getComputedStyle(e.currentTarget).direction === 'rtl' })
+                    if (!does) return
+                    e.preventDefault()
+                    if (does === 'run') press()
+                    else if (does === 'open' || does === 'close') toggle(key)
+                    else {
+                      const line = e.currentTarget.parentElement
+                      const next = does === 'up' ? line?.previousElementSibling : line?.nextElementSibling
+                      next?.querySelector<HTMLElement>('td[tabindex]')?.focus()
+                    }
+                  },
+                } : {}
                 const text = gridCellText(row[c.id], c)
                 const indent = tree && ci === 0 ? depth * 16 : 0
                 const style: React.CSSProperties = { textAlign: right(c.align) ? 'right' : 'left', paddingLeft: indent ? `calc(var(--base-size-12) + ${indent}px)` : undefined }
+                const press = () => void controller.runAction(String(c.actionId), gridCellParameters(String(c.actionId), row))
                 if (tree && ci === 0 && hasChildren) {
                   const open = expanded.has(key)
+                  const Caret = open ? ChevronDownIcon : ChevronRightIcon
                   return (
-                    <td key={c.id} style={style}>
-                      <Button variant="invisible" size="small" leadingVisual={open ? ChevronDownIcon : ChevronRightIcon} aria-expanded={open}
-                        onClick={() => setExpanded((p) => { const n = new Set(p); if (n.has(key)) n.delete(key); else n.add(key); return n })}
-                        style={{ padding: '0 4px', height: 'auto' }}>{text}</Button>
+                    <td key={c.id} style={style} {...keys}>
+                      {c.actionId ? (
+                        // the text runs the column's action, so the caret opens on its own
+                        <>
+                          <IconButton variant="invisible" size="small" icon={Caret} aria-label={tx('moreNamed', { name: text })} aria-expanded={open} onClick={() => toggle(key)} />
+                          <Link as="button" onClick={press}>{text}</Link>
+                        </>
+                      ) : (
+                        <Button variant="invisible" size="small" leadingVisual={Caret} aria-expanded={open} onClick={() => toggle(key)}
+                          style={{ padding: '0 4px', height: 'auto' }}>{text}</Button>
+                      )}
                     </td>
                   )
                 }
                 return (
-                  <td key={c.id} style={style}>
-                    {c.actionId ? <Link as="button" onClick={() => void controller.runAction(String(c.actionId), gridCellParameters(String(c.actionId), row))}>{text}</Link> : text}
+                  <td key={c.id} style={style} {...keys}>
+                    {c.actionId ? <Link as="button" onClick={press}>{text}</Link> : text}
                   </td>
                 )
               })}

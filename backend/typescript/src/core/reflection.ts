@@ -1,3 +1,4 @@
+import { humanizeConstant } from "./naming.js";
 // Introspection over user classes: their fields in declaration order with their markers and
 // their (declared or inferred) types, and their decorated methods. The TypeScript analogue of
 // Java reflection / Python type hints: the type is DECLARED by a decorator, or INFERRED from the
@@ -67,10 +68,36 @@ export function enumName(e: EnumLike, value: unknown): string | undefined {
   return String(value);
 }
 
-/** An enum member's value from its wire name (or the value itself). */
-export function enumValue(e: EnumLike, raw: unknown): string | number | undefined {
+/** Whether a member's value is a TEXT for people (`{SEDAN: "Sedan (3)"}`) rather than another
+ *  spelling of the member (`{DEP: "dep"}`): it says more than the name, as words. */
+export function isEnumText(name: string, value: string | number): value is string {
+  if (typeof value !== "string" || value === name) return false;
+  if (/[^\p{L}\p{N}_.-]/u.test(value)) return true;
+  const plain = (s: string) => s.replace(/[_.-]/g, "").toLowerCase();
+  return plain(value) !== plain(name) && /^\p{Lu}.*\p{Ll}/u.test(value);
+}
+
+/** What the screen shows of a member: its text, else its name — as written when it is already words
+ *  ("Hotel Marisol"), else humanized. */
+export function enumLabel(name: string, value: string | number): string {
+  if (isEnumText(name, value)) return value;
+  return /\s/.test(name.trim()) ? name : humanizeConstant(name);
+}
+
+/** Whether the code speaks of an enum by its member NAMES: what it had put in the field says so,
+ *  and with nothing there, values that are texts for people are not what a program compares. */
+function speaksNames(e: EnumLike, current: unknown): boolean {
+  const members = enumMembers(e);
+  const held = Array.isArray(current) || current instanceof Set ? [...(current as Iterable<unknown>)][0] : current;
+  if (held !== undefined && held !== null && held !== "") return !members.some((m) => m.value === held) && members.some((m) => m.name === held);
+  return members.length > 0 && members.every((m) => m.name === m.value || isEnumText(m.name, m.value));
+}
+
+/** What the field gets from the wire: the same kind of value the code had assigned to it — the
+ *  member's value (a TypeScript `enum`), or its name (`{SEDAN: "Sedan (3)"}`). */
+export function enumValue(e: EnumLike, raw: unknown, current?: unknown): string | number | undefined {
   if (raw === null || raw === undefined || raw === "") return undefined;
-  for (const m of enumMembers(e)) if (m.name === raw || m.value === raw) return m.value;
+  for (const m of enumMembers(e)) if (m.name === raw || m.value === raw) return speaksNames(e, current) ? m.name : m.value;
   return undefined;
 }
 

@@ -26,7 +26,7 @@ from ..action_guard import MateuForbiddenException
 from ..mapper._common import _id
 from ..mapper.crud import declared_toc
 from ..hidden_members import hiding
-from ..reflection import view_fields
+from ..reflection import class_flag, view_fields
 from ..registry import normalize, type_name
 from ..titles import record_title
 from ..validation import VALIDATION_TITLE, client_validations, describe, form_violations
@@ -237,7 +237,7 @@ class EditableViewHandlerMixin(MixinBase):
             rules=self.mapper.map_rules(model_type, model),
             page_width=width,
             page_type="form" if editing else "detail",
-            confirm_on_navigation_if_dirty=editing,
+            confirm_on_navigation_if_dirty=editing or bool(class_flag(model_type, "__mateu_confirm_dirty__", False)),
             # the entity's constraints travel on the view page too, as Java's EditableView sends
             # them (conformance case editable-view): the page itself is the read-only rendering
             validations=client_validations(self.mapper, model_type, model),

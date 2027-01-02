@@ -77,8 +77,10 @@ export function mobileApp(options: import("../core/mobileManifest.js").MobileApp
   return marker({ mobileApp: options });
 }
 
-/** A header context selector of an app (`@AppContext`): options = an enum or what the method returns. */
-export const appContext = (label?: string, options?: EnumLike): AnyDecorator => marker({ appContext: { label, enum: options } });
+/** A header context selector of an app (`@AppContext`): options = an enum or what the method returns.
+ *  `defaultValue` is the option taken while the user has picked none; without one the selector starts empty. */
+export const appContext = (label?: string, options?: EnumLike, defaultValue?: string): AnyDecorator =>
+  marker({ appContext: { label, enum: options, defaultValue } });
 
 export const title = (value: string): AnyDecorator => marker({ title: value });
 /** The browser-tab title (`pageTitle` + the SetWindowTitle command), not the heading. */
@@ -332,6 +334,13 @@ export const fileUpload = (options: { accept?: string; maxBytes?: number; multip
 export const photoCapture = (): AnyDecorator => marker({ photoCapture: true });
 export const treeSelect = (options: { leavesOnly?: boolean } = {}): AnyDecorator =>
   marker({ treeSelect: { leavesOnly: options.leavesOnly ?? false } });
+/** On a `@stereotype("combobox")` field: the options are suggestions, so what is typed is a value too; on a
+ *  list of strings each text confirmed with Enter is one more element. Mirrors Java's `@AllowCustomValue`. */
+export const allowCustomValue = (): AnyDecorator => marker({ allowCustomValue: true });
+/** On a list field: the rows it came with are all there are (no "+", no row creation). */
+export const notCreatable = (): AnyDecorator => marker({ notCreatable: true });
+/** On a list field: its rows have no remove. */
+export const notDeletable = (): AnyDecorator => marker({ notDeletable: true });
 export const lookup = (): AnyDecorator => marker({ lookup: true });
 export interface InlineOptions {
   /**

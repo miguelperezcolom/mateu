@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "number": "53.00", "unit": "pts", "expected": "53 pts" },
+    { "number": "12.50", "unit": "GB", "expected": "12.5 GB" },
+    { "number": "12,50", "unit": "GB", "expected": "12,5 GB" },
+    { "number": "12.35", "unit": "%", "expected": "12.35 %" },
+    { "number": "53.00", "unit": "€", "expected": "53.00 €" },
+    { "number": "53.00", "unit": "EUR", "expected": "53.00 EUR" },
+    { "number": "53.00", "expected": "53.00" }
+  ]
+}

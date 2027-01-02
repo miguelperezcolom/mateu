@@ -679,7 +679,7 @@ export const CONTENT_INSTALLERS = Object.freeze([
   'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
   'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
   'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
-  'installFieldActions', 'installLevelSwitchers',
+  'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations', 'installSplitFolds', 'installChartActions',
 ])
 
 /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -687,7 +687,7 @@ export const CONTENT_ACTION_SINKS = Object.freeze([
   'setElementEventSink', 'setRuleActionSink', 'setCalendarActionSink', 'setMatrixActionSink',
   'setMapActionSink', 'setPlanningRangeSink', 'setUndoSink', 'setPollingRunner', 'setDropSink',
   'setKeysActionSink', 'setRecordMergeSink', 'setFactActionSink', 'setScoreboardActionSink', 'setTaskActionSink',
-  'setRowSelectSink', 'setFieldActionSink',
+  'setRowSelectSink', 'setFieldActionSink', 'setMessageBoxActionSink', 'setChartActionSink',
 ])
 
 /** What the standalone shell installs and the component deliberately does NOT, and why. */
@@ -821,6 +821,7 @@ export async function bootEmbedded(b, runtime, config) {
     reg.shell.menu = await b.expandRemoteMenus(reg.shell.menu, { sections: reg.shell.variant === 'HAMBURGER_SECTIONS' })
   }
   vars.mateuRegistry = reg
+  if (b.withContextDefaults) vars.mateuAppState = b.withContextDefaults(vars.mateuAppState, reg.shell && reg.shell.appContext)
   const nav = b.shellNavOf(reg)
   vars.mateuShellSST = nav.serverSideType || ''
   Object.assign(vars, embeddedShellVarsOf(nav, reg.shell, config))

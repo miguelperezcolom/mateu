@@ -20,16 +20,17 @@
 //     grid in localStorage, no round trip); a layer's batch edits go to `<id>_edits_<layerId>`, an
 //     immediate edit / cell action carries `_layer`, a selection travels with the real row ids; « / »
 //     run windowActionId with `_direction` / `_windowStart` (matrixLayers.mjs).
+import { runQuietly } from './busy.mjs'
 import {
   HOST_ID, setPanelExpanded, matrixSectionKey, matrixDisplayRows, matrixShapeOf, matrixRangesOf, matrixFilteredData,
   matrixCellLookOf, matrixProviderFactory, withContextState, matrixSpecOf,
 } from './reduceContexts.mjs'
 import { withOverlayDirty, fieldEditLeavesUnsavedChanges } from './shellFlows.mjs'
 import { surfaceAtomOf, surfaceOfNode } from './surfaces.mjs'
-import { chromeText } from './i18n.mjs'
-import {
+import { uiLocale, chromeText } from './i18n.mjs'
+import { matrixDrawnNumber,
   matrixCellKey, matrixRefOf, matrixEmptySelection, matrixCellsBetween, matrixSelectionEntries, matrixSelectedCount,
-  matrixAcceptValue, matrixEditorOf, matrixWithEdit, matrixPasteEdits,
+  matrixAcceptValue, matrixDecimalComma, matrixEditorOf, matrixWithEdit, matrixPasteAnchor, matrixPasteEdits,
 } from './matrixModel.mjs'
 import {
   matrixToggleLayer, matrixEditsByLayer, matrixCellActionParameters, matrixSelectionOfRows, matrixWindowParameters,
@@ -202,6 +203,8 @@ function paintMatrixSelection(grid, rt, { announce = true } = {}) {
   if (!announce) return
   if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
   if (rt.spec.selectionActionId && matrixSink) {
+    // it does not hold the page: a double click opens the cell
+    runQuietly(rt.spec.selectionActionId)
     matrixSink(rt.spec.selectionActionId, { _selection: entries }, surfaceAtomOf(grid))
   }
 }
@@ -239,7 +242,7 @@ function repaintMatrixCell(grid, cell) {
   if (!span) return
   span.setAttribute('aria-label', cell.label)
   const text = span.querySelector('.mateu-matrix-text')
-  if (text) text.textContent = cell.v
+  if (text) text.textContent = cell.d
   swapMatrixClasses(matrixGridCellOf(span), cell.cls)
 }
 
@@ -248,6 +251,7 @@ function refreshMatrixCell(rt, cell) {
   cell.changed = !!(row && Object.prototype.hasOwnProperty.call(row, cell.columnId))
   cell.v = cell.changed ? String(row[cell.columnId]) : cell.original
   cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+  cell.d = cell.editable ? matrixDrawnNumber(cell.v, { type: cell.editorType }, uiLocale()) : cell.v
   Object.assign(cell, matrixCellLookOf(cell, rt.spec.toneRules))
 }
 
@@ -321,6 +325,7 @@ function matrixShowLayers(grid, rt, visible) {
 /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
 function matrixTypedValueOf(input) {
   const numeric = input.getAttribute('data-mx-numeric') === 'true'
+  if (numeric && matrixDecimalComma(input.rawValue)) return input.rawValue
   if (numeric && typeof input.valid === 'string' && input.valid.indexOf('invalid') === 0) return null
   if (numeric && typeof input.value === 'number') return String(input.value)
   if (input.rawValue != null) return String(input.rawValue)
@@ -334,16 +339,13 @@ function matrixEditableRowsOf(rt) {
     .map((r) => ({ ...r, cells: r.cells.map((c, i) => ({ ...(c || {}), past: !!((c && c.past) || (rt.spec.columns[i] && rt.spec.columns[i].past)) })) }))
 }
 
-/** The paste's top-left: the selection's first cell, else the focused one. */
+/** The paste's top-left: the selection's, unless the keyboard has moved to a cell out of it. */
 function matrixPasteAnchorOf(grid, rt) {
-  const entries = matrixDrawnEntriesOf(rt)
-  if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
-  const current = grid.currentCell
-  const keys = current && current.keys
-  if (!keys) return null
-  const node = rt.nodes.get(keys.row)
-  const i = /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
-  return node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+  const keys = grid.currentCell && grid.currentCell.keys
+  const node = keys && rt.nodes.get(keys.row)
+  const i = keys && /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
+  const focus = node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+  return matrixPasteAnchor(matrixDrawnEntriesOf(rt), focus)
 }
 
 // ── installation ───────────────────────────────────────────────────────────────────────────────

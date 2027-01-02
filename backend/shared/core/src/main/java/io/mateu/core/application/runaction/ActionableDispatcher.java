@@ -56,7 +56,7 @@ final class ActionableDispatcher {
                 return Mono.just(getValueOrNewInstance(field, object, httpRequest));
               })
           .map(object -> invokeIfCallable(object, httpRequest))
-          .map(object -> postHydrateIfNeeded(object, httpRequest));
+          .map(object -> hooks(object, httpRequest));
     }
     if (actionable instanceof MethodLink methodLink) {
       setResolvedRoute(httpRequest, route);
@@ -68,7 +68,7 @@ final class ActionableDispatcher {
                 var method = getMethod(object.getClass(), methodLink.methodName());
                 return Mono.fromCallable(() -> invoke(method, object));
               })
-          .map(object -> postHydrateIfNeeded(object, httpRequest));
+          .map(object -> hooks(object, httpRequest));
     }
     if (actionable instanceof Menu) {
       return Mono.just(new Text("Es un menu"));
@@ -145,7 +145,11 @@ final class ActionableDispatcher {
     return object;
   }
 
-  private static Object postHydrateIfNeeded(Object object, HttpRequest httpRequest) {
+  /** What a page opened by its own route gets, in the same order. */
+  private static Object hooks(Object object, HttpRequest httpRequest) {
+    if (object instanceof io.mateu.uidl.interfaces.Hydratable hydratable) {
+      hydratable.hydrate(httpRequest);
+    }
     if (object instanceof PostHydrationHandler postHydrationHandler) {
       postHydrationHandler.onHydrated(httpRequest);
     }

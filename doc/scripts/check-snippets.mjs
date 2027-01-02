@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Keeps the code samples of the docs true to the API: every ```java, ```csharp, ```python and
-// ```yaml block under src/content/docs is compiled / type-checked / schema-validated against the
+// ```yaml block under src/content/docs, public/ and ai/claude-plugin is compiled / type-checked / schema-validated against the
 // CURRENT sources of the repo. `npm run check:snippets` (from doc/); CI runs it in the `snippets`
 // job of .github/workflows/docs.yml when the docs or the authoring APIs change.
 //
@@ -47,7 +47,9 @@ const require = flag('--require');
 const verbose = flag('--verbose');
 
 const work = mkdtempSync(join(tmpdir(), 'mateu-snippets-'));
-const all = extractAll(join(docRoot, 'src/content/docs'), docRoot)
+// the site's pages, and what an AI reads instead of them: the single-file references and the plugin's skills
+const all = [...extractAll(join(docRoot, 'src/content/docs'), docRoot), ...extractAll(join(docRoot, 'public'), docRoot),
+  ...extractAll(join(repoRoot, 'ai/claude-plugin'), docRoot)]
   .filter((b) => !only || b.file.includes(only))
   .map((b, id) => ({ id, ...b }));
 

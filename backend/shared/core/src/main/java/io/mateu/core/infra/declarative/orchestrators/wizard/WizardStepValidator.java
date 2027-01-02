@@ -57,8 +57,9 @@ final class WizardStepValidator {
   }
 
   private static boolean isHidden(Field field, Object step, HttpRequest httpRequest) {
-    if (MetaAnnotations.isPresent(field, Hidden.class)
-        && MetaAnnotations.find(field, Hidden.class).value().isEmpty()) {
+    // hidden always, or while an expression of the screen holds — which only the screen can tell:
+    // as on any form, the server does not ask for it, and the screen does while it shows it
+    if (MetaAnnotations.isPresent(field, Hidden.class)) {
       return true;
     }
     return step instanceof VisibilitySupplier vs && vs.isHidden(field.getName(), httpRequest);

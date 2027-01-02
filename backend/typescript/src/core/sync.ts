@@ -1,6 +1,7 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { isRowActionType, offeringList, ROW_ACTION_PREFIX, rowLists } from "./rowButtons.js";
 import { aboutToRun, COMMAND, REQUIRED_TEXT, REQUIRED_TITLE, StepUpRequired, VERIFY_ACTION, verifyStepUp, withStepUp, type StepUpSettings } from "./stepUp.js";
 import { deliverPush, PUSH_ACTIONS, pushAction, pushOwner } from "./push.js";
 import { InMemoryPushTokenStore, PushNotifications, type PushMessage, type PushSender, type PushTokenStore } from "../uidl/push.js";
@@ -17,14 +18,14 @@ import { fixedScope, issue, SEAL_MARKER, sealed as sealedScope, simpleOwnFields 
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { inferredTree } from "./pageInference.js";
-import { builtInActionIds } from "./mapper/view.js";
+import { builtInActionIds, rowsAllow } from "./mapper/view.js";
 import { stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate, MenuItemOptions } from "../uidl/decorators.js";
-import { crudElementType, listingTypes } from "../uidl/crud.js";
+import { crudElementType, ListingBase, listingTypes } from "../uidl/crud.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
-import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
-import { ActionPanel, Component } from "../uidl/components.js";
+import { MateuForbiddenException, Message, PageBanner, PageBanners, RecordNotFound, UICommand, UserFacingException } from "../uidl/messages.js";
+import { ActionPanel, Component, NotFound } from "../uidl/components.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { consoleLogger, type Logger } from "./errors.js";
 import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
@@ -43,7 +44,7 @@ import * as presence from "./presence.js";
 import { keepInboxMessages } from "./appLevel.js";
 import { InMemoryInboxStore, type InboxStore } from "../uidl/inbox.js";
 import type { PresenceStore } from "../uidl/presenceStore.js";
-import { LongTaskRun } from "../uidl/progress.js";
+import { LongTaskRun, State } from "../uidl/progress.js";
 import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
 import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
@@ -302,6 +303,9 @@ export class SyncHandler {
     try {
       return await withStepUp(rq, this.stepUp, () => this.answer(rq));
     } catch (held) {
+      // any other route that loads what does not exist (a view's hydrate)
+      if (held instanceof RecordNotFound && (!rq.actionId || rq.actionId === "__load__"))
+        return this.notFoundPage(held, trimSlashes(String(rq.route ?? "").split("?")[0]!).split("/").slice(0, -1).join("/"), rq);
       if (!(held instanceof StepUpRequired)) throw held;
       // a held action did not run: the renderer asks the user (the message is for one that cannot)
       return increment({
@@ -309,6 +313,36 @@ export class SyncHandler {
         messages: [wireMessage({ variant: "warning", position: "middle", title: REQUIRED_TITLE, text: REQUIRED_TEXT, duration: 0 })],
       });
     }
+  }
+
+  /** The page for a record that is not there (Java's NotFoundPage), with the way back. */
+  notFoundPage(missing: RecordNotFound, baseRoute: string, rq: RunActionRq): Increment {
+    const title = missing.heading ?? `${this.mapper.T("Not found")}: ${missing.recordId}`;
+    const page = new NotFound({
+      id: "not-found",
+      title,
+      message: this.mapper.T("It may have been deleted, or the link is wrong."),
+      backRoute: `/${trimSlashes(baseRoute)}`,
+      backLabel: this.mapper.T("Go back"),
+    });
+    return this.fragmentResponse(title, this.mapper.mapComponent(page) as unknown as Json, rq);
+  }
+
+  /** The parameters of the `@ui` route answering the request, when they are the state of the view it is for:
+   *  not a list's, nor those of the page around an island. */
+  private declaredForTheView(rq: RunActionRq): Record<string, string> {
+    const declared = this.registry.pathParams(rq.route);
+    const found = Object.keys(declared).length ? this.registry.resolveByPrefix(rq.route) : undefined;
+    if (!found || isList(found[0])) return {};
+    const named = this.registry.byTypeName(rq.serverSideType);
+    return !named || named === found[0] || classMarker(named, "app") !== undefined ? declared : {};
+  }
+
+  /** Puts those parameters in the request's state; what the client already holds wins. */
+  private addDeclaredParams(rq: RunActionRq): void {
+    const state = rq.componentState ?? {};
+    const missing = Object.entries(this.declaredForTheView(rq)).filter(([n]) => state[n] === undefined || state[n] === null);
+    if (missing.length) rq.componentState = { ...state, ...Object.fromEntries(missing) };
   }
 
   private async answer(rq: RunActionRq): Promise<Increment> {
@@ -415,6 +449,7 @@ export class SyncHandler {
     if (rq.actionId === "_live-updates") {
       return increment({ commands: Object.entries(LiveHeaderValues.current()).map(([id, value]) => ({ targetComponentId: "ux_main", type: "UpdateHeaderValue", data: { id, value } })) });
     }
+    this.addDeclaredParams(rq);
     const routed = await this.ext.before(rq);
     if (routed) return routed;
     const type = this.registry.resolve(rq.serverSideType, rq.route);
@@ -737,7 +772,9 @@ export class SyncHandler {
   underParent(cls: Function, record: object, rq: RunActionRq, stored: boolean): void {
     const own = new Set(viewFields(cls).map((f) => f.name));
     const address = Object.fromEntries(Object.entries(currentRequest().binding?.address ?? {}).filter(([n]) => own.has(n)));
-    const parent = { ...address, ...scopeValuesFor(cls), ...sealedScope(fixedScope(this.mapper.uploads, cls, rq)) };
+    const parent: Json = { ...address, ...scopeValuesFor(cls), ...sealedScope(fixedScope(this.mapper.uploads, cls, rq)) };
+    // the parent's id (`cust/:id/orders`) is never the record's own
+    delete parent["id"];
     // the parent of one that has it already is not to be changed by opening it under another; a zero or an empty text
     // is one too, but in a record that is new
     const has = record as Json;
@@ -791,7 +828,7 @@ export class SyncHandler {
         }
         return;
       }
-      if (!(f.name in state)) return;
+      if (!(f.name in state) || isRowActionType(f.type)) return; // a row's buttons are the server's
       const raw = state[f.name];
       const rowType = this.mapper.gridRowType(f);
       if (rowType) {
@@ -844,7 +881,7 @@ export class SyncHandler {
   private addressAt(route: string | null | undefined, type: string | null | undefined): Json {
     const cls = this.registry.byTypeName(type ?? "");
     const match = entryOf(this.routes, route, type, !!cls && isOrchestrator(cls));
-    return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : {};
+    return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : this.registry.pathParams(route);
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true, flatten = true): Increment {
@@ -972,6 +1009,11 @@ export class SyncHandler {
     const refresh = (type as unknown as { mateuRefresh?: { actionId: string } }).mateuRefresh;
     if (refresh) ids.add(refresh.actionId);
     for (const id of builtInActionIds(type)) ids.add(id);
+    // the buttons a listing supplies for its toolbar may name its methods
+    if (instance instanceof ListingBase) {
+      const supplied = (instance as { toolbar?: () => Component[] }).toolbar?.() ?? [];
+      for (const b of supplied) ids.add(String(this.mapper.formButton(b)["actionId"]));
+    }
     const appActions = (instance as { appActions?: () => { actionId: string | null; children?: unknown[] }[] }).appActions;
     if (typeof appActions === "function") {
       const walk = (list: { actionId: string | null; children?: unknown[] }[]) => {
@@ -993,7 +1035,7 @@ export class SyncHandler {
     return ids;
   }
 
-  async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
+  async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}, rewrite?: (result: unknown) => Promise<Increment | undefined>): Promise<Increment> {
     const actionId = rq.actionId ?? "";
     const rowsAnswer = this.runRowAction(type, rq);
     if (rowsAnswer) return rowsAnswer;
@@ -1002,6 +1044,7 @@ export class SyncHandler {
     const ext = await this.ext.action(type, instance, rq, options);
     if (ext) return ext;
     if (isLookupSearch(actionId)) return answerLookup(this, rq, instance);
+    if (actionId.startsWith(ROW_ACTION_PREFIX) && rowLists(type).length) return this.runFormRowAction(type, instance, rq, options);
     const fn = this.resolveAction(type, actionId, () => this.advertisedIds(type, instance));
     if (!fn) {
       this.logger.warn(`Unknown action '${actionId.slice(0, 120)}' on ${typeName(type)}`);
@@ -1024,6 +1067,28 @@ export class SyncHandler {
       await saveHostSaveIslands(this, islands, rq);
     }
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
+    const rewritten = await rewrite?.(result);
+    if (rewritten) return rewritten;
+    return this.afterAction(type, instance, rq, result, options);
+  }
+
+  /** A row button of one of the form's own lists: the method the rows, as the server builds them, have a
+   *  button for (or one declared as an action), run with the clicked row. */
+  async runFormRowAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions): Promise<Increment> {
+    const name = rq.actionId!.slice(ROW_ACTION_PREFIX.length);
+    const fresh = this.newInstance(type as never) as object;
+    this.hydrated(fresh);
+    const rowType = offeringList(fresh, name) ?? rowLists(type)[0]!.rowType;
+    const fn = this.resolveAction(type, name, () => (offeringList(fresh, name) ? new Set([name]) : new Set()));
+    if (!fn) throw new MateuForbiddenException(`no such action '${rq.actionId!.slice(0, 120)}' on ${typeName(type)}`);
+    const markers = methodMarkers(type, fn.name) ?? {};
+    this.ensureMayInvoke(markers, rq.actionId!);
+    ensureEnabled(instance, markers, rq.actionId!, rq);
+    aboutToRun(type, markers, rq.actionId!);
+    const row = new (rowType as new () => object)();
+    const clicked = rq.parameters?.["_clickedRow"];
+    if (clicked && typeof clicked === "object") this.bindState(row, clicked as Json, { record: true });
+    const result = await fn.call(instance, row, this.actionRequest(rq));
     return this.afterAction(type, instance, rq, result, options);
   }
 
@@ -1044,6 +1109,7 @@ export class SyncHandler {
       if (field.type.kind === "class") cls = field.type.cls;
     }
     if (!field || field.has("readOnly") || !editedInPlace(this.mapper, field) || !this.mayWrite(field, cls)) return undefined;
+    if (!rowsAllow(field, suffix)) return increment({ messages: [{ variant: "error", position: "middle", title: "", text: "The rows of this list are fixed.", duration: 5000 }] });
     if (suffix === "_selected") return increment();
     const posted = rq.componentState?.[fieldId];
     // what holds the list draws it, so its state names it: a state that doesn't is another's, and an answer built on it
@@ -1169,14 +1235,62 @@ export class SyncHandler {
   }
 
   async afterAction(type: Function, instance: object, rq: RunActionRq, result: unknown, options: MapViewOptions = {}): Promise<Increment> {
+    if (isAsyncGenerator(result)) return this.answers(type, instance, rq, result, options);
     if (result === instance) return this.render(type, instance, rq, options);
+    if (result instanceof State) return this.stateOnly(type, instance, rq, result.state, options);
     built(result); // what the application's own code answered, from its page
-    if (Array.isArray(result) && result.includes(instance)) {
-      const rest = result.filter((r) => r !== instance);
-      const rendered = await this.render(type, instance, rq, options);
-      return rest.length ? merge(rendered, await this.mapResult(rest, rq)) : rendered;
+    if (Array.isArray(result) && (result.includes(instance) || result.some((r) => r instanceof State))) {
+      let merged = increment();
+      for (const item of result) merged = merge(merged, await this.afterAction(type, instance, rq, item, options));
+      return merged;
     }
     return this.mapResult(result, rq);
+  }
+
+  /** `new State(x)`: only the state travels. The view's is the one a render of it would carry, so it holds nothing
+   * the caller may not read. */
+  private async stateOnly(type: Function, instance: object, rq: RunActionRq, state: object, options: MapViewOptions): Promise<Increment> {
+    let carried: unknown = state;
+    if (state === instance) {
+      const rendered = await this.render(type, instance, rq, options);
+      carried = ((rendered["fragments"] as Json[]) ?? []).find((f) => f["state"] !== undefined)?.["state"] ?? {};
+    }
+    return increment({ fragments: [{ targetComponentId: this.target(rq), state: carried as Json, action: "ReplaceKeepData" }] });
+  }
+
+  /**
+   * An action that is an async generator (Java's `Flux`): each item it yields is an answer of its own. The SSE
+   * endpoint streams them; the sync one runs it to the end.
+   */
+  private async answers(type: Function, instance: object, rq: RunActionRq, items: AsyncGenerator<unknown>, options: MapViewOptions): Promise<Increment> {
+    const ctx = currentRequest();
+    const next = later(() => items.next());
+    const draw = later((item: unknown) => this.afterAction(type, instance, rq, item, options));
+    const finish = async (inc: Increment) => this.finishIncrement(await keepInboxMessages(this.inboxStore, inc, this.push), rq);
+    async function* increments(): AsyncGenerator<Json> {
+      try {
+        for (let n = await next(); !n.done; n = await next()) yield (await draw(n.value)) as Json;
+      } finally {
+        await items.return(undefined);
+      }
+    }
+    const stream = increments();
+    const holder = ctx.pendingStreams;
+    if (!holder) return finish(await progress.drain(stream));
+    const first = await stream.next();
+    const logger = this.logger;
+    const rest = (async function* () {
+      try {
+        for (let n = await stream.next(); !n.done; n = await stream.next()) yield await finish(n.value);
+      } catch (error) {
+        yield increment({ messages: [describeError(error, rq.actionId ?? null, undefined, undefined, logger)] });
+      } finally {
+        await stream.return(undefined);
+      }
+    })();
+    answerStreams.add(rest);
+    holder.push(rest);
+    return first.done ? increment() : finish(first.value as Increment);
   }
 
   /**
@@ -1363,6 +1477,13 @@ export class SyncHandler {
   }
 }
 
+/** The streams of async generator actions: not tasks, sent as they come. */
+export const answerStreams = new WeakSet<object>();
+
+function isAsyncGenerator(value: unknown): value is AsyncGenerator<unknown> {
+  return typeof value === "object" && value !== null && typeof (value as AsyncGenerator)[Symbol.asyncIterator] === "function" && typeof (value as AsyncGenerator).next === "function";
+}
+
 function stringOrUndefined(v: unknown): string | undefined {
   return v === undefined || v === null ? undefined : String(v);
 }
@@ -1415,7 +1536,6 @@ function walkIds(node: unknown, ids: Set<string>, depth = 0): void {
 
 export { normalizeRoute };
 
-const ROW_ACTION_PREFIX = "action-on-row-";
 
 /**
  * An ActionPanel an ACTION answered with: it opens at once as a layer (`overlay`, no trigger).

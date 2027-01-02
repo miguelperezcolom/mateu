@@ -50,6 +50,9 @@ final class CrudFieldActionDispatcher {
           "The list this row is of did not come with it. Reload the page and try again.");
     }
 
+    if (!RowsOfField.allows(field, actionId)) {
+      throw new io.mateu.uidl.UserFacingException("The rows of this list are fixed.");
+    }
     if (actionId.endsWith("_create") || actionId.endsWith("_create-and-stay")) {
       return handleCreate(
           instance, actionId, httpRequest, _state, _show_detail, _editing, field, fieldId);

@@ -2,8 +2,10 @@
 // fixtures (same routes, fields, declarations). Class names match the other ports' (the page's
 // `pageTitle` is the class name humanized).
 import {
+  confirmOnNavigationIfDirty,
   multiline,
   banner,
+  Chart,
   date,
   disabled,
   enumOf,
@@ -37,6 +39,11 @@ import {
   password,
   app,
   appContext,
+  Code,
+  MessageInput,
+  PlanningBoard,
+  MessageList,
+  Kanban,
   menuItem,
   AppHeaderAction,
   AppVariant,
@@ -46,6 +53,7 @@ import {
   treeSelect,
   Notice,
   FormField,
+  CommentThread,
   autoSave,
   bool,
   trigger,
@@ -154,6 +162,12 @@ import {
   RouteEntrySupplier,
   type RouteEntry,
   typeName,
+  PageBanner,
+  UICommand,
+  allowCustomValue,
+  notCreatable,
+  notDeletable,
+  splitCrud,
 } from "../../src/index.js";
 import { moreCases } from "./fixtures-more.js";
 import { matrixCases } from "./matrixFixtures.js";
@@ -672,6 +686,7 @@ enum ProductStatus {
   Discontinued = "Discontinued",
 }
 
+@confirmOnNavigationIfDirty()
 class Product {
   id = "";
   name = "";
@@ -871,6 +886,93 @@ class NavigableBooks extends Listing(Book) {
   }
   view(): Book {
     return BOOKS[0]!;
+  }
+}
+
+@ui("/conformance/focus-command")
+@title("Till")
+class FocusTill {
+  product = "Coffee";
+  amount = 1;
+
+  @action()
+  addLine(): unknown[] {
+    return [Message.success("Line added"), UICommand.focus("amount")];
+  }
+}
+
+@ui("/conformance/allow-custom-value")
+@title("Mail")
+class Mail {
+  @stereotype("combobox") @allowCustomValue() subject = "Hello";
+  @stereotype("combobox") closed = "Hello";
+}
+
+class Lodger {
+  name = "";
+}
+
+@ui("/conformance/fixed-rows-field")
+@title("Stay")
+class FixedRows {
+  @listOf(Lodger) @notCreatable() @notDeletable() guests: Lodger[] = [Object.assign(new Lodger(), { name: "Ann" })];
+  @listOf(Lodger) visitors: Lodger[] = [Object.assign(new Lodger(), { name: "Bob" })];
+}
+
+class OverdueStay {
+  id = "1";
+  guest = "Ann";
+
+  banners(): PageBanner[] {
+    return [new PageBanner("WARNING", "Overdue", "Since May")];
+  }
+  @button()
+  pay(): Message {
+    return new Message(`paid ${this.guest}`);
+  }
+  @toolbar()
+  send(): Message {
+    return new Message(`sent ${this.guest}`);
+  }
+  toString(): string {
+    return `Stay ${this.id}`;
+  }
+}
+
+@ui("/conformance/record-page-banner-buttons")
+@title("Stays")
+class OverdueStays extends Listing(Book) {
+  search(): Book[] {
+    return [...BOOKS];
+  }
+  view(): OverdueStay {
+    return new OverdueStay();
+  }
+}
+
+@ui("/conformance/split-listing")
+@title("Books")
+@splitCrud()
+class SplitBooks extends NavigableBooks {}
+
+@ui("/conformance/listing-own-actions")
+@title("Books")
+class OwnActionBooks extends NavigableBooks {
+  @kpi("On loan") onLoan = 2;
+  @toolbar()
+  stocktake() {
+    return Message.success("Counted");
+  }
+}
+
+@ui("/conformance/listing-navigable-header")
+@title("Books")
+class NavigableBooksWithHeader extends NavigableBooks {
+  subtitle(): string {
+    return "Two on loan";
+  }
+  banners(): PageBanner[] {
+    return [new PageBanner("INFO", "Stocktaking", "On Friday")];
   }
 }
 
@@ -1242,6 +1344,15 @@ class RefusedSignUpWizard extends SignUpWizard {
   }
 }
 
+@ui("/conformance/wizard-completed")
+@title("Sign up")
+class CompletedSignUpWizard extends SignUpWizard {
+  @wizardCompletionAction("Sign up")
+  override signUp(): unknown {
+    return [Message.success("Welcome"), Message.warning("Confirm your email")];
+  }
+}
+
 @ui("/conformance/wizard-labels")
 @title("Join")
 @wizardLabels({ back: "Previous", next: "Continue" })
@@ -1258,6 +1369,39 @@ class LabelledWizard extends Wizard {
 
   override stepTitle(step: number): string | undefined {
     return ({ 1: "Who", 2: "Where", 3: "Confirm", 4: "Thanks" } as Record<number, string>)[step];
+  }
+}
+
+@ui("/conformance/wizard-rules")
+@title("Rules")
+class RulesWizard extends Wizard {
+  @step(1) kind = "";
+  @step(1) @required() @hidden("state.kind != 'x'") reason = "";
+  @step(1) @disabled("state.kind == 'x'") code = "";
+  @step(1) check = new Button({ label: "Check it", actionId: "checkIt" });
+  @step(2) city = "";
+  @step(3) reference = "";
+
+  @toolbar("Help")
+  help(): unknown {
+    return Message.success("Help is on the way");
+  }
+
+  checkIt(): unknown {
+    return Message.success("Checked " + this.kind);
+  }
+
+  override beforeStepNavigate(_from: number, _to: number): unknown {
+    return this.kind === "stay" ? this : undefined;
+  }
+
+  @wizardCompletionAction("Join")
+  join(): unknown {
+    return null;
+  }
+
+  override stepTitle(step: number): string | undefined {
+    return ({ 1: "First", 2: "Where", 3: "Thanks" } as Record<number, string>)[step];
   }
 }
 
@@ -1797,7 +1941,193 @@ export class W1Routes extends RouteEntrySupplier {
   }
 }
 
+// A tree that declares nothing but its title: the title is not dropped.
+@ui("/conformance/tree-title")
+@title("Stock room")
+class TreeTitlePage {
+  component() {
+    return new Text({ id: "note", text: "Counted on Monday." });
+  }
+}
+
+// Code as it is written, and the difference between two versions of it.
+@ui("/conformance/code")
+@title("Code")
+class CodePage {
+  file = new Code({ id: "file", fileName: "src/rates.json", code: '{\n  "hotel": "${state.hotel} <b>"\n}\n', lineNumbers: true, firstLine: 41, lineActionId: "comment" });
+  change = new Code({ id: "change", language: "yaml", before: "rooms: 120\n", code: "rooms: 125\n", wrapLines: true });
+
+  @action() comment() {
+    return Message.success("ok");
+  }
+}
+
+enum City {
+  palma = "palma",
+  madrid = "madrid",
+}
+
+// The option an application context selector starts with.
+@ui("/conformance/app-context-default")
+@app("Context default")
+class ContextDefaultApp {
+  @appContext("City", City, "madrid")
+  city(): City {
+    return City.madrid;
+  }
+
+  @menuItem("Home")
+  home(): void {}
+}
+
+// A board whose column says how many cards it should hold.
+@ui("/conformance/kanban-column-limit")
+@title("Board")
+class LimitedBoard {
+  board = new Kanban({ id: "board", columns: [{ id: "doing", title: "Doing", limit: 1, cards: [] }, { id: "done", title: "Done", cards: [] }] });
+}
+
+// A change under review: side by side, with a discussion and a form under the lines they are of.
+@ui("/conformance/code-review")
+@title("Code review")
+class CodeReviewPage implements ComponentTreeSupplier {
+  comment = "Why?";
+
+  component() {
+    return new Code({
+      id: "change",
+      before: "rooms: 120\nbar: true\n",
+      code: "rooms: 125\nbar: true\nspa: true\n",
+      sideBySide: true,
+      lineActionId: "note",
+      notes: [
+        { line: 2, endLine: 3, side: "after", content: new CommentThread({ id: "thread", comments: [{ author: "Ana", text: "Since when?" }] }) },
+        {
+          line: 1,
+          endLine: 1,
+          side: "before",
+          content: new VerticalLayout({
+            id: "draft",
+            content: [
+              // (0: Java's builder says no column count nor slider bound)
+              new FormField({ fieldId: "comment", label: "Comment", dataType: "string", stereotype: "textarea", optionsColumns: 0, sliderMax: 0 } as never),
+              new Button({ label: "Add", actionId: "add" }),
+            ],
+          }),
+        },
+        { line: 1 },
+      ],
+    });
+  }
+
+  @action() note() {
+    return this;
+  }
+  @action() add() {
+    return this;
+  }
+}
+
+// A conversation: whose each message is, what it holds, and the box to write the next one.
+@ui("/conformance/conversation")
+@title("Conversation")
+class ConversationPage {
+  talk = new MessageList({
+    id: "talk",
+    emptyText: "Ask me",
+    items: [
+      { id: "q1", text: "Plan my week", userName: "You", mine: true, actions: [new Button({ label: "Edit", actionId: "edit", id: "edit" })] },
+      { text: "${state.answer}", userName: "Assistant", content: [new Text({ text: "A chart" })], writing: true },
+    ],
+    input: new MessageInput({ actionId: "send", placeholder: "Ask", attachments: true, busy: true, stopActionId: "stop" }),
+  });
+
+  @action() send() {
+    return Message.success("ok");
+  }
+  @action() stop() {
+    return Message.success("ok");
+  }
+  @action() edit() {
+    return Message.success("ok");
+  }
+}
+
+// A side panel beside a page: its width, and the name that folds it where there is no room.
+@ui("/conformance/side-panel")
+@title("Side panel")
+class SidePanelPage {
+  split = new SplitLayout({
+    id: "split",
+    masterWidth: "18rem",
+    masterLabel: "Conversations",
+    master: new Text({ text: "Trip to Rome" }),
+    detail: new MessageInput({ id: "box", actionId: "ask", text: "Where is it?" }),
+  });
+  @action() ask() {
+    return Message.success("ok");
+  }
+}
+
+// A planning board by hours: what is assigned to each vehicle, against the clock of a day.
+
+@ui("/conformance/chart")
+@title("Chart")
+class ChartPage {
+  byAge = new Chart({
+    chartType: "bar",
+    chartData: { labels: ["Not due", "Late"], datasets: [{ label: "Owed", data: [1400, 300.5] }] },
+    actionId: "open",
+  });
+  @action() open() {
+    return Message.success("ok");
+  }
+}
+
+@ui("/conformance/field-errors")
+@title("Field errors")
+class FieldErrorsPage {
+  email = "ada@example.com";
+  code = "X1";
+  @action() create() {
+    return Message.invalid("email", "That email is already used").withFieldError("code", "Unknown code");
+  }
+}
+
+@ui("/conformance/planning-hours")
+@title("Planning by hours")
+class PlanningHoursPage {
+  board = new PlanningBoard({
+    id: "board",
+    from: "2027-01-04",
+    slotMinutes: 30,
+    dayStart: "06:00",
+    dayEnd: "22:00",
+    resources: [{ id: "v1", label: "Van 1", group: "Vans" }],
+    blocks: [{ id: "t1", resourceId: "v1", start: "2027-01-04", startTime: "08:10", endTime: "08:55", label: "Transfer" }],
+    moveActionId: "move",
+  });
+  @action() move() {
+    return Message.success("ok");
+  }
+}
+
 const cases: Record<string, Function> = {
+  "side-panel": SidePanelPage,
+  "planning-hours": PlanningHoursPage,
+  chart: ChartPage,
+  "field-errors": FieldErrorsPage,
+  conversation: ConversationPage,
+  "code-review": CodeReviewPage,
+  code: CodePage,
+  "tree-title": TreeTitlePage,
+  "app-context-default": ContextDefaultApp,
+  "kanban-column-limit": LimitedBoard,
+  "focus-command": FocusTill,
+  "allow-custom-value": Mail,
+  "fixed-rows-field": FixedRows,
+  "record-page-banner-buttons": OverdueStays,
+  "split-listing": SplitBooks,
   "simple-form": SimpleForm,
   "form-columns": FormColumnsForm,
   "page-header": PageHeader,
@@ -1857,6 +2187,9 @@ const cases: Record<string, Function> = {
   "dense-header-bulk-bar-action": DenseHeaderOrder,
   "dense-header-bulk-bar-refused": DenseHeaderOrder,
   "listing-navigable": NavigableBooks,
+  "listing-navigable-header": NavigableBooksWithHeader,
+  "listing-own-actions": OwnActionBooks,
+  "wizard-completed": CompletedSignUpWizard,
   "listing-columns": MeasurementsListing,
   "crud-grouped": SalesCrud,
   "action-effects": ActionEffectsPage,
@@ -1885,6 +2218,11 @@ const cases: Record<string, Function> = {
   "wizard-accordion": AccordionSignUpWizard,
   "wizard-accumulative": AccumulativeSignUpWizard,
   "wizard-labels": LabelledWizard,
+  "wizard-rules": RulesWizard,
+  "wizard-rules-next": RulesWizard,
+  "wizard-rules-veto": RulesWizard,
+  "wizard-step-button": RulesWizard,
+  "wizard-toolbar-run": RulesWizard,
   "page-no-breadcrumbs": PageNoBreadcrumbs,
   "page-breadcrumbs": PageBreadcrumbs,
   "page-decorations": PageDecorationsPage,

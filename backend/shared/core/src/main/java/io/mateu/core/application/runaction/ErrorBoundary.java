@@ -61,7 +61,9 @@ public final class ErrorBoundary {
     if (violations != null) {
       io.mateu.core.infra.observability.RequestObservation.outcome(
           httpRequest, io.mateu.uidl.audit.ActionOutcome.USER_ERROR, violations, null);
-      return message("Validation error", describe(violations));
+      return message("Validation error", describe(violations)).toBuilder()
+          .fieldErrors(fieldsOf(violations))
+          .build();
     }
     var reference = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     log.error("Error handling action {} [ref {}]", actionId, reference, error);
@@ -112,6 +114,21 @@ public final class ErrorBoundary {
                     + v.getMessage())
         .sorted()
         .collect(Collectors.joining("\n"));
+  }
+
+  /** The fields the violations are about, by their path in the form: each says it in its place. */
+  private static java.util.Map<String, String> fieldsOf(
+      jakarta.validation.ConstraintViolationException e) {
+    var fields = new java.util.TreeMap<String, String>();
+    if (e.getConstraintViolations() != null) {
+      for (var v : e.getConstraintViolations()) {
+        var path = v.getPropertyPath() == null ? "" : v.getPropertyPath().toString();
+        if (!path.isBlank()) {
+          fields.merge(path, v.getMessage(), (a, b) -> a.compareTo(b) <= 0 ? a : b);
+        }
+      }
+    }
+    return fields;
   }
 
   /**

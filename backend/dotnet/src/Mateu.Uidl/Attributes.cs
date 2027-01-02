@@ -33,6 +33,10 @@ public sealed class TitleAttribute(string value) : Attribute
 public sealed class AppContextAttribute(string label = "") : Attribute
 {
     public string Label { get; } = label;
+
+    /// <summary>The option taken while the user has picked none: an enum member's name, or one of the options'
+    /// values. None: the selector starts empty.</summary>
+    public string DefaultValue { get; set; } = "";
 }
 
 /// <summary>Signature capture on a string property: a drawing canvas whose accepted strokes land
@@ -170,6 +174,19 @@ public sealed class SliderMaxAttribute(int value) : Attribute
 /// is the BulletedList component.</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
 public sealed class BulletedListAttribute : Attribute;
+
+/// <summary>On a [Stereotype("combobox")] property: the options are suggestions, so what is typed is a
+/// value too; on a list of strings each text confirmed with Enter is one more element.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class AllowCustomValueAttribute : Attribute;
+
+/// <summary>On a list property: the rows it came with are all there are (no "+", no row creation).</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class NotCreatableAttribute : Attribute;
+
+/// <summary>On a list property: its rows have no remove.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class NotDeletableAttribute : Attribute;
 
 /// <summary>Renders the property's dropdown as a TREE: the options carry children (supply them by
 /// implementing IOptionsSupplier). With LeavesOnly only leaf nodes are selectable.</summary>

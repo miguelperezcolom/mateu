@@ -381,6 +381,10 @@ public sealed record PlanningBlock
     public string? Icon { get; init; }
     /// <summary>What hovering the block shows (lines separated by \n); null = label + dates.</summary>
     public string? Summary { get; init; }
+    /// <summary>The time it starts, in a board by hours (<see cref="PlanningBoard.SlotMinutes"/>).</summary>
+    public TimeOnly? StartTime { get; init; }
+    /// <summary>The time it ends; without <see cref="End"/> it ends the day it starts.</summary>
+    public TimeOnly? EndTime { get; init; }
 }
 
 /// <summary>A planning board / tape chart: one row per <see cref="PlanningResource"/>, one column
@@ -388,7 +392,10 @@ public sealed record PlanningBlock
 /// ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office
 /// needs. When SelectActionId is set, clicking a block runs that action with the block's id in
 /// parameters._blockId; when MoveActionId is set, blocks can be dragged to another row/day —
-/// dropping runs the action with _blockId, _resourceId, _start and _end.</summary>
+/// dropping runs the action with _blockId, _resourceId, _start and _end.
+/// <para>With <see cref="SlotMinutes"/> the columns are pieces of the hours of a day (From,
+/// <see cref="DayStart"/> to <see cref="DayEnd"/>): the blocks say their StartTime and EndTime, and
+/// the actions are told local dates and times (2027-01-04T08:30).</para></summary>
 public sealed record PlanningBoard : ComponentBase
 {
     public IReadOnlyList<PlanningResource> Resources { get; init; } = [];
@@ -408,6 +415,12 @@ public sealed record PlanningBoard : ComponentBase
     /// <summary>Action run when the user drags across EMPTY cells of a resource: _resourceId,
     /// _start, _end (end inclusive). Null = no range selection.</summary>
     public string? RangeSelectActionId { get; init; }
+    /// <summary>The minutes of a column. With it the board goes by hours instead of by days.</summary>
+    public int SlotMinutes { get; init; }
+    /// <summary>The first hour shown of each day; the whole day when null.</summary>
+    public TimeOnly? DayStart { get; init; }
+    /// <summary>The last hour shown of each day.</summary>
+    public TimeOnly? DayEnd { get; init; }
 }
 
 /// <summary>One card on a <see cref="KanbanColumn"/>. A card with an ActionId is clickable.</summary>
@@ -428,6 +441,9 @@ public sealed record KanbanColumn
     public string? Title { get; init; }
     public string? Color { get; init; }
     public IReadOnlyList<KanbanCard> Cards { get; init; } = [];
+    /// <summary>How many cards it should hold (its work-in-progress limit): the header says <c>3/5</c>. The board
+    /// tells; refusing the move that goes past it is the action's.</summary>
+    public int? Limit { get; init; }
 }
 
 /// <summary>A kanban board: columns of cards. Cards may carry an ActionId to be clickable. With a
@@ -1361,6 +1377,43 @@ public sealed record Text(string Content) : ComponentBase
 /// layout. Declaratively, mark a property with [SeparatorBefore] to paint one above it.</summary>
 public sealed record Separator : ComponentBase;
 
+/// <summary>A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button; a
+/// <c>${…}</c> in it is code. With <see cref="Before"/> it shows what changed from that text to <see cref="CodeText"/>.
+/// With a <see cref="LineActionId"/> each line's number runs that action with <c>_line</c> and <c>_endLine</c>, the
+/// same line; with Shift, the range from the last line picked (and, in a difference, <c>_side</c>). (Mirrors io.mateu.uidl.data.Code; the text is <c>code</c> in YAML.) Experimental.</summary>
+public sealed record Code : ComponentBase
+{
+    // a C# member cannot share its record's name: the `code` key is CodeText
+    public string CodeText { get; init; } = "";
+    /// <summary>What it is written in; none: what the extension of FileName says.</summary>
+    public string? Language { get; init; }
+    public string? FileName { get; init; }
+    /// <summary>The text <see cref="CodeText"/> replaces: the difference is shown.</summary>
+    public string? Before { get; init; }
+    public bool LineNumbers { get; init; }
+    /// <summary>The number of the first line (0 reads as 1).</summary>
+    public int FirstLine { get; init; }
+    public bool WrapLines { get; init; }
+    public string? LineActionId { get; init; }
+    /// <summary>The two texts of a difference in two columns, when the component is wide enough for them.</summary>
+    public bool SideBySide { get; init; }
+    /// <summary>What is drawn under some lines.</summary>
+    public IReadOnlyList<CodeNote> Notes { get; init; } = [];
+}
+
+/// <summary>Something about some lines of a <see cref="Code"/>, drawn under the last one of them:
+/// <see cref="Content"/> is any component (a discussion, a form with its buttons), whose fields and actions are the
+/// page's; without it the lines are only marked. (Mirrors io.mateu.uidl.data.CodeNote.)</summary>
+public sealed record CodeNote
+{
+    public int Line { get; init; }
+    /// <summary>The last line, 0: <see cref="Line"/> itself.</summary>
+    public int EndLine { get; init; }
+    /// <summary>In a difference, whose numbers they are: "before" or "after".</summary>
+    public string? Side { get; init; }
+    public IComponent? Content { get; init; }
+}
+
 /// <summary>Formatted text written in Markdown.</summary>
 public sealed record Markdown : ComponentBase
 {
@@ -1422,6 +1475,10 @@ public sealed record Chart : ComponentBase
     public string ChartType { get; init; } = "bar";
     public ChartData? ChartData { get; init; }
     public IReadOnlyDictionary<string, object?>? ChartOptions { get; init; }
+
+    /// <summary>Runs when a point, a bar or a slice is pressed, told <c>_label</c>, <c>_dataset</c>,
+    /// <c>_index</c> and <c>_value</c>.</summary>
+    public string? ActionId { get; init; }
 }
 
 /// <summary>A BPMN 2.0 diagram from its XML (read-only).</summary>
@@ -2230,12 +2287,17 @@ public enum Orientation { Horizontal, Vertical }
 public enum SplitLayoutVariant { Small, Minimal }
 
 /// <summary>Two panes with a draggable splitter: <see cref="Master"/> and <see cref="Detail"/>
-/// (travel as the component's two children). (C# analogue of io.mateu.uidl.data.SplitLayout.)</summary>
+/// (travel as the component's two children). (C# analogue of io.mateu.uidl.data.SplitLayout.)
+/// <para><see cref="MasterWidth"/> is the width the master starts with ("18rem"). <see cref="MasterLabel"/>
+/// says what the master is ("Conversations"): with it, where there is no room for both, the master folds
+/// behind a button with that name and opens over the page.</para></summary>
 public sealed record SplitLayout(IComponent Master, IComponent Detail) : ComponentBase
 {
     public Orientation? Orientation { get; init; }
     public SplitLayoutVariant? Variant { get; init; }
     public bool FullWidth { get; init; }
+    public string? MasterWidth { get; init; }
+    public string? MasterLabel { get; init; }
 }
 
 /// <summary>One link of a <see cref="Breadcrumbs"/> trail.</summary>

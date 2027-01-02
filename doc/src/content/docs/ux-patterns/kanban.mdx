@@ -47,6 +47,21 @@ Component board = Kanban.builder()
 
 The renderer is dependency-free (plain CSS flexbox), themes through the standard CSS variables, and works in dark mode. Columns scroll horizontally when they overflow; each column header shows its card count; the card's `color` is a dot beside its title.
 
+A column with a `limit` — how much work in progress it should hold — says `3/5` in its header, in a
+warning colour once it goes past it. The board only tells: to **refuse** the move that goes past it,
+the move action throws, and the card goes back where it was with your message.
+
+A click sends the whole card as `_clickedCard` (`id`, `title`, `description`, `badge`, `color`), so the
+action knows which one it was:
+
+```java
+@Action
+public Object openCard(HttpRequest httpRequest) {
+    var card = (Map<?, ?>) httpRequest.runActionRq().parameters().get("_clickedCard");
+    return URI.create("/tasks/" + card.get("id"));
+}
+```
+
 ## Moving cards (drag and drop)
 
 Give the board a `moveActionId` and its cards **move**: drag one to another column, or to another
@@ -68,7 +83,7 @@ Component board = Kanban.builder()
         .moveActionId("moveTask")
         .build();
 
-// a plain method: the board naming it is what advertises it
+@Action
 public Object moveTask(HttpRequest httpRequest) {
     var p = httpRequest.runActionRq().parameters();
     tasks.move((String) p.get("_cardId"), (String) p.get("_toColumnId"), ((Number) p.get("_toIndex")).intValue());

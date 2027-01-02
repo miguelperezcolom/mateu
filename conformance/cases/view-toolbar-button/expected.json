@@ -147,6 +147,7 @@
         "style" : "max-width:900px;margin: auto;",
         "type" : "ClientSide"
       } ],
+      "confirmOnNavigationIfDirty" : true,
       "pageType" : "detail",
       "style" : "width: 100%;",
       "type" : "ServerSide"

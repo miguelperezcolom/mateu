@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from mateu_ui.uidl.markers import Multilingual
+from ...uidl.row_actions import is_row_action_type
 from .. import multilingual
 from .decorations import tone_of
 
@@ -188,6 +189,7 @@ class LayoutMapperMixin(MixinBase):
         # could type their way past the conflict check (Java's FormFieldFilter.hiddenInEditor).
         fields = [
             f for f in view_fields(cls) if self.visible(f) and (read_only or not f.has(Version))
+            and not is_row_action_type(f.type)  # a row's buttons are not a field of its editor
         ]
         from .. import subresources
 

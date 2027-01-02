@@ -25,11 +25,13 @@ that name on **object** payloads.
 ## Subscribe — run an action when an event fires
 
 ```java
-@SubscribeTo(event = "pax-selected", action = "reload", source = COMPONENT, from = "guests")
+@SubscribeTo(event = "pax-selected", action = "reload", source = SubscriptionSource.COMPONENT, from = "guests")
 class CardexView extends AutoEditableView<Cardex> { ... }
 ```
 
-Repeatable via `@SubscribesTo`. `event.detail` is passed as parameters to `action`.
+Repeatable via `@SubscribesTo`. `event.detail` is passed as parameters to `action`:
+read them with `httpRequest.getParameters(MyPayload.class)` (or `Map.class`). A payload that is one
+value (`guest.cardex()` as text) arrives as the parameter `value`.
 
 ### Scope (`SubscriptionSource`)
 

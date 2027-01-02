@@ -123,7 +123,9 @@ drawn!(MoreComponentsPage => VerticalLayout::new(parts![
     ])
     .id("grid")
     .page(json!({"content": [{"name": "Ada", "adults": 2, "children": 1}], "totalElements": 1}))
-    .row_stripes(true),
+    .row_stripes(true)
+    .tree(true)
+    .expanded(true),
     Chat::new("/chat/sse"),
     MessageList::new(vec![wire::MessageListItemDto::new().text("Hello").user_name("Ada")]).id("messages"),
     MessageInput::new("send").id("input"),
@@ -207,7 +209,226 @@ drawn!(FluentCrudlOptionsPage => Listing::new("orders")
     .drag_type("order")
     .rows_selection_enabled(true));
 
+/// A tree that declares nothing but its title: the title is not dropped.
+#[ui("/conformance/tree-title", title = "Stock room")]
+#[derive(Default)]
+struct TreeTitlePage {}
+
+impl Page for TreeTitlePage {
+    fn component(&self) -> Option<Component> {
+        Some(Text::new("Counted on Monday.").id("note").into())
+    }
+}
+
+#[ui("/conformance/code", title = "Code")]
+struct CodePage {
+    file: Component,
+    change: Component,
+}
+
+impl Default for CodePage {
+    fn default() -> Self {
+        Self {
+            file: Code::new("{\n  \"hotel\": \"${state.hotel} <b>\"\n}\n")
+                .id("file")
+                .file_name("src/rates.json")
+                .line_numbers(true)
+                .first_line(41)
+                .line_action_id("comment")
+                .into(),
+            change: Code::new("rooms: 125\n").id("change").language("yaml").before("rooms: 120\n").wrap_lines(true).into(),
+        }
+    }
+}
+
+#[actions]
+impl CodePage {
+    #[action]
+    fn comment(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/code-review", title = "Code review")]
+struct CodeReviewPage {
+    comment: String,
+}
+
+impl Default for CodeReviewPage {
+    fn default() -> Self {
+        Self { comment: "Why?".into() }
+    }
+}
+
+impl Page for CodeReviewPage {
+    fn component(&self) -> Option<Component> {
+        let comment = wire::CommentDto::new().author("Ana").text("Since when?");
+        let thread = Component::from(wire::CommentThreadDto::new().comments(vec![comment])).id("thread");
+        let draft = VerticalLayout::new(parts![
+            // (0: Java's builder says no column count nor slider bound)
+            FormField::new("comment").label("Comment").data_type("string").stereotype("textarea").options_columns(0).slider_max(0),
+            Button::new("Add", "add")
+        ])
+        .id("draft");
+        let notes = vec![
+            CodeNote::new(2).end_line(3).side("after").content(thread),
+            CodeNote::new(1).end_line(1).side("before").content(draft),
+            CodeNote::new(1),
+        ];
+        let code = Code::new("rooms: 125\nbar: true\nspa: true\n").id("change").before("rooms: 120\nbar: true\n");
+        Some(code.side_by_side(true).line_action_id("note").notes(notes).into())
+    }
+}
+
+#[actions]
+impl CodeReviewPage {
+    #[action]
+    fn note(&self) {}
+    #[action]
+    fn add(&self) {}
+}
+
+#[ui("/conformance/conversation", title = "Conversation")]
+struct ConversationPage {
+    talk: Component,
+}
+
+impl Default for ConversationPage {
+    fn default() -> Self {
+        let mine = MessageListItem::new("Plan my week", "You").id("q1").mine(true).actions(parts![Button::new("Edit", "edit").id("edit")]);
+        let answer = MessageListItem::new("${state.answer}", "Assistant").content(parts![Text::new("A chart")]).writing(true);
+        let input = MessageInput::new("send").placeholder("Ask").attachments(true).busy(true).stop_action_id("stop");
+        Self { talk: MessageList::new(vec![mine, answer]).id("talk").empty_text("Ask me").input(input).into() }
+    }
+}
+
+#[actions]
+impl ConversationPage {
+    #[action]
+    fn send(&self) -> Message {
+        Message::success("ok")
+    }
+    #[action]
+    fn stop(&self) -> Message {
+        Message::success("ok")
+    }
+    #[action]
+    fn edit(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/side-panel", title = "Side panel")]
+struct SidePanelPage {
+    split: Component,
+}
+
+impl Default for SidePanelPage {
+    fn default() -> Self {
+        let input = MessageInput::new("ask").id("box").text("Where is it?");
+        let split = SplitLayout::new(Text::new("Trip to Rome"), input).id("split").master_width("18rem").master_label("Conversations");
+        Self { split: split.into() }
+    }
+}
+
+#[actions]
+impl SidePanelPage {
+    #[action]
+    fn ask(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/planning-hours", title = "Planning by hours")]
+struct PlanningHoursPage {
+    board: Component,
+}
+
+impl Default for PlanningHoursPage {
+    fn default() -> Self {
+        let board = PlanningBoard::new("2027-01-04")
+            .id("board")
+            .slot_minutes(30)
+            .day_start("06:00")
+            .day_end("22:00")
+            .resources(vec![wire::PlanningResourceDto::new().id("v1").label("Van 1").group("Vans")])
+            .blocks(vec![PlanningBlock::new("t1", "v1", "2027-01-04").start_time("08:10").end_time("08:55").label("Transfer")])
+            .move_action_id("move");
+        Self { board: board.into() }
+    }
+}
+
+#[actions]
+impl PlanningHoursPage {
+    #[action]
+    fn r#move(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/kanban-column-limit", title = "Board")]
+struct LimitedBoard {
+    board: Component,
+}
+
+impl Default for LimitedBoard {
+    fn default() -> Self {
+        let column = |id: &str, title: &str| wire::KanbanColumnDto::new().id(id).title(title).cards(vec![]);
+        Self { board: wire::KanbanDto::new().columns(vec![column("doing", "Doing").limit(1), column("done", "Done")]).into() }
+    }
+}
+
+#[ui("/conformance/chart", title = "Chart")]
+struct ChartPage {
+    by_age: Component,
+}
+
+impl Default for ChartPage {
+    fn default() -> Self {
+        let owed = wire::ChartDatasetDto::new().label("Owed").data(vec![1400.0, 300.5]);
+        let data = wire::ChartDataDto::new().labels(["Not due", "Late"].map(String::from)).datasets(vec![owed]);
+        Self { by_age: wire::ChartDto::new().chart_type(wire::ChartTypeDto::Bar).chart_data(data).action_id("open").into() }
+    }
+}
+
+#[actions]
+impl ChartPage {
+    #[action]
+    fn open(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/field-errors", title = "Field errors")]
+struct FieldErrorsPage {
+    email: String,
+    code: String,
+}
+
+impl Default for FieldErrorsPage {
+    fn default() -> Self {
+        Self { email: "ada@example.com".into(), code: "X1".into() }
+    }
+}
+
+#[actions]
+impl FieldErrorsPage {
+    #[action]
+    fn create(&self) -> Message {
+        Message::invalid("email", "That email is already used").with_field_error("code", "Unknown code")
+    }
+}
+
 cases! {
+    "chart" => ChartPage,
+    "field-errors" => FieldErrorsPage,
+    "side-panel" => SidePanelPage,
+    "planning-hours" => PlanningHoursPage,
+    "conversation" => ConversationPage,
+    "code-review" => CodeReviewPage,
+    "code" => CodePage,
+    "tree-title" => TreeTitlePage,
+    "kanban-column-limit" => LimitedBoard,
     "notice" => NoticePage,
     "field-hints" => FieldHintsPage,
     "status-list" => StatusListPage,

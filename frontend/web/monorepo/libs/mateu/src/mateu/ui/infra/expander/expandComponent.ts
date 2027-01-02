@@ -272,6 +272,11 @@ export function expandComponent(authored: FluentNode): Component {
     if (type === 'ContextMenu') metadata.menu = contentMenu(metadata.menu)
     if (type === 'MenuBar') metadata.options = contentMenu(metadata.options)
 
+    // CodeMapper: what each note holds is a component
+    if (type === 'Code' && Array.isArray(metadata.notes)) {
+        metadata.notes = (metadata.notes as Record<string, unknown>[]).map(note => 'content' in note ? { ...note, content: expandNested(note.content) } : note)
+    }
+
     let kids: FluentNode[] = []
     if (PAIRED_CHILDREN[type]) {
         const { keys, fill } = PAIRED_CHILDREN[type]

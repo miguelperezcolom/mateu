@@ -10,9 +10,9 @@ Mateu turns an **annotated Java class into a full screen**. The class is the vie
 stateless; a generic renderer paints the wire model it receives.
 
 This skill is the **Java** path. The same model can be authored as data (YAML under
-`specs/ui/` → skill **mateu-yaml**), in C# (**mateu-dotnet**) or Python (**mateu-python**);
-build wiring is **mateu-scaffold**, running/screenshotting **mateu-run**. There is also a Rust server
-(**preview**, no skill yet): https://mateu.io/rust-user-manual/.
+`specs/ui/` → skill **mateu-yaml**), in C# (**mateu-dotnet**), Python (**mateu-python**), TypeScript
+(**mateu-typescript**) or Rust (**mateu-rust**, preview);
+build wiring is **mateu-scaffold**, running/screenshotting **mateu-run**.
 
 ## The one rule
 
@@ -90,13 +90,14 @@ An action returns what to do next, never pixels:
     repo.save(this);
     return List.of(
         new Message("Saved"),       // toast
-        new State(this)             // re-render the view with its new field values (no navigation)
+        new State(this)             // send the new field values (no navigation); `this` draws it all again
     );
 }
 ```
 
 Return values: `void`/`null` (stay), `new Message("…")` / `Message.error("…")` (toast),
-`new State(this)` (update without navigating), `URI.create("/path")` (navigate), **any Java
+`Message.invalid("email", "Already used")` (a field is wrong and only the server can tell: it says so in its place),
+`new State(this)` (new field values), `this` (draw the whole screen again, component fields included), `URI.create("/path")` (navigate), **any Java
 object** (open it as a view), `PageBanner`, `UICommand.…` (dispatch an event, close a modal…),
 or a `List.of(...)` of several in one round trip. There is no `Navigation` type.
 

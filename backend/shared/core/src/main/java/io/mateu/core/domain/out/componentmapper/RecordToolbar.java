@@ -6,6 +6,7 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The toolbar of a record drawn by a crud, built by the page's own button builder ({@link
@@ -17,10 +18,19 @@ public final class RecordToolbar {
 
   /**
    * Whose methods make buttons: those of {@code instance} marked with {@code marker}, dispatched as
-   * {@code actionId} says.
+   * {@code actionId} says; only those {@code which} accepts.
    */
   public record Source(
-      Object instance, Class<? extends Annotation> marker, Function<Method, String> actionId) {}
+      Object instance,
+      Class<? extends Annotation> marker,
+      Function<Method, String> actionId,
+      Predicate<Method> which) {
+
+    public Source(
+        Object instance, Class<? extends Annotation> marker, Function<Method, String> actionId) {
+      this(instance, marker, actionId, method -> true);
+    }
+  }
 
   /** The buttons of every source, in one order and with their groups shared. */
   public static List<UserTrigger> of(List<Source> sources, HttpRequest httpRequest) {

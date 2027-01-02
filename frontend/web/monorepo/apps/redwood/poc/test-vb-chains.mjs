@@ -813,6 +813,24 @@ test('runMateuAction: an action answering RunAction search re-runs the listing\'
   assert.deepEqual(q.sort, [{ field: 'code', direction: 'descending' }], 'and its sort')
 })
 
+test('runMateuAction: a record opened from a list has the way back to it (a @SplitCrud on one pane)', async () => {
+  const list = page('ml', 'x.Mail', 'Inbox', [{ type: 'ClientSide', metadata: {
+    type: 'Crud', id: 'crud', title: 'Inbox', pageSize: 10, toolbar: [],
+    columns: [{ metadata: { id: 'subject', label: 'Subject', dataType: 'string' } }],
+  } }])
+  const shell = { type: 'ClientSide', metadata: { type: 'App', title: 'Mail', menu: [{ label: 'Inbox', route: '/mail', path: '/mail' }] } }
+  answer(byRoute('/mail'), replace(list, { _route: '' }))
+  answer(byRoute('/mail', 'view'), { commands: [{ targetComponentId: 'ml', type: 'PushStateToHistory', data: '/c1' }], messages: [], fragments: [{ targetComponentId: 'ml', component: null, state: { _route: '/c1' }, data: null, action: 'Replace' }] })
+  answer((b) => b.route === '/mail/c1', replace(page('ml', 'x.Conversation', 'Holiday calendar')))
+  const ctx = newContext()
+  await navigate(ctx, '/mail')
+  ctx.$application.variables.mateuRegistry.shell = shell.metadata
+  await act(ctx, 'view')
+  const header = ctx.$application.variables.mateuPageHeader
+  assert.equal(header.goToParent, true)
+  assert.equal(header.parentRoute, '/mail')
+})
+
 test('runMateuAction: a section of a MasterDetailView only emits its event; the reload that follows answers the new route, and it is loaded', async () => {
   const button = (key, primary) => ({ type: 'Button', label: key, actionId: '__md_pick:' + key, buttonStyle: primary ? 'primary' : 'tertiary' })
   const order = (key) => {

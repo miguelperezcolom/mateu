@@ -112,4 +112,4 @@ DevTools → Application → Manifest (no installability errors), or CDP
 ## Related
 
 - Wiring the build so it generates anything at all → **mateu-scaffold** (+ its `verify.md`).
-- Writing the screen → **mateu** (Java), **mateu-yaml**, **mateu-dotnet**, **mateu-python**.
+- Writing the screen → **mateu** (Java), **mateu-yaml**, **mateu-dotnet**, **mateu-python**, **mateu-typescript**, **mateu-rust**.

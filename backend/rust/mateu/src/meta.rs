@@ -27,6 +27,10 @@ pub enum Kind {
     Json,
     /// A `Bar`: a block on a scale, in a list.
     Bar,
+    /// A `ColumnAction`: a button of the row.
+    ColumnAction,
+    /// A `ColumnActionGroup`: the menu of the row.
+    ColumnActionGroup,
 }
 
 pub type Describe = fn() -> &'static TypeMeta;
@@ -109,6 +113,12 @@ pub struct TypeMeta {
 }
 
 impl TypeMeta {
+    /// Of a list: whether `list` shows records of its own page, by `view`.
+    pub(crate) fn is_of_a_navigable_list(&self, list: &dyn Model) -> bool {
+        let facets = list.facets();
+        facets.crud.is_none() && facets.navigable.is_some()
+    }
+
     pub fn new(name: &'static str, create: fn() -> Box<dyn Model>) -> Self {
         Self {
             name,
@@ -239,6 +249,12 @@ pub struct FieldMeta {
     pub read_only: bool,
     pub use_radio_buttons: bool,
     pub bulleted_list: bool,
+    /// A combobox whose options are suggestions: what is typed is a value too.
+    pub allow_custom_value: bool,
+    /// On a list: the rows it came with are all there are.
+    pub not_creatable: bool,
+    /// On a list: its rows have no remove.
+    pub not_deletable: bool,
     pub separator_before: bool,
     pub signature: bool,
     pub photo_capture: bool,
@@ -335,6 +351,9 @@ impl FieldMeta {
             read_only: false,
             use_radio_buttons: false,
             bulleted_list: false,
+            allow_custom_value: false,
+            not_creatable: false,
+            not_deletable: false,
             separator_before: false,
             signature: false,
             photo_capture: false,
@@ -626,5 +645,9 @@ options! {
         /// The address of another Mateu application, whose menu goes here. The ones below are only of it.
         remote: Option<String>, path: Option<String>, consumed_route: Option<String>, server_side_type: Option<String>, explode: bool, hidden: bool,
     }
-    AppContext { label: Option<String>, }
+    AppContext {
+        label: Option<String>,
+        /// The option taken while the user has picked none: a choice's value. None: the selector starts empty.
+        default_value: Option<String>,
+    }
 }

@@ -184,6 +184,16 @@ public interface Listing<Row> extends ActionHandler, ActionSupplier {
   }
 
   /**
+   * Bring the next page when the user reaches the end of the rows, instead of a pager: for a list
+   * that is read on and on (a mailbox, a feed). {@link #search} is called page by page either way.
+   * False by default.
+   */
+  @io.mateu.uidl.annotations.Experimental("infinite scrolling of a listing class (since 3.13)")
+  default boolean infiniteScrolling() {
+    return false;
+  }
+
+  /**
    * Draw the toolbar actions that need a selection in a BULK BAR shown above the rows while some
    * are selected ("3 selected · [actions] · Clear") instead of in the toolbar, where they wait
    * disabled. False by default.

@@ -28,7 +28,7 @@ import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
 import { evaluateCondition, FLOW_COMMAND, flowOfCommands, runFlow, type FlowData, type FlowHost, type FlowOutcome, type FlowRun } from '../shared/mateuLib.ts';
-import { confirmationAskedOf, confirmationOf } from './actionConfirmation.ts';
+import { confirmationAskedOf, confirmationOf, withResolvedTexts } from './actionConfirmation.ts';
 import { busyAnnouncement, busyPresentation, type BusyAction, type BusyPresentation } from './busyButton.ts';
 import { finishedAnnouncement, progressOf, type TaskAction, type TaskEvent } from './taskCenter.ts';
 import { inboxChangeOf } from './inbox.ts';
@@ -516,7 +516,7 @@ export class MateuViewController {
         () => this.session.api.initialLoad(route, this.session.appState)));
       this.currentRoute = route ?? '';
       this.freshScreen = true;
-      this.applyIncrement(increment as Json);
+      this.applyLoad(increment as Json);
       if (!fromSnapshot) recordTiming('first screen', Date.now() - this.loadStarted, 'network');
       if (snapshotKey) void this.session.snapshots!.put(snapshotKey, increment);
     } catch (e) {
@@ -551,7 +551,7 @@ export class MateuViewController {
         () => this.session.api.navigate(route, consumedRoute, serverSideType, this.session.appState, seed, this.embeddedChrome)));
       enter();
       this.freshScreen = true;
-      this.applyIncrement(increment as Json);
+      this.applyLoad(increment as Json);
       if (this.view.loading) this.publish({ ...this.view, loading: false });
       if (snapshotKey) void this.session.snapshots!.put(snapshotKey, increment);
     } catch (e) {
@@ -561,6 +561,19 @@ export class MateuViewController {
   }
 
   private applyingSnapshot = false;
+  /** While the screen in the address bar applies the answer to its own load: going elsewhere from here
+   *  is a redirect, which leaves no step in the history (an embedded view's page is a step to come back to). */
+  private redirecting = false;
+
+  /** The answer to this view's own load. */
+  private applyLoad(increment: Json): void {
+    this.redirecting = !this.windowless;
+    try {
+      this.applyIncrement(increment);
+    } finally {
+      this.redirecting = false;
+    }
+  }
 
   /** Paints a snapshot: no OnLoad trigger, no polling — the fresh answer that follows does that. */
   private applySnapshot(snapshot: Json): void {
@@ -729,6 +742,8 @@ export class MateuViewController {
       }
       this.withdrawInvalid();
     }
+    // what is sent now is judged again (a trigger's own request judges nothing)
+    if (actionOrigin?.kind !== 'trigger') this.forgetRefusals();
 
     // an action this nested view does not own goes up to the view it is drawn in, carrying our state
     if (this.bubbleTo && !this.ownsAction(actionId)) {
@@ -738,7 +753,8 @@ export class MateuViewController {
     // @Action(confirmationRequired): ask first, with the declared texts — same order as the web's
     // mateu-component (selection guard, validation, then the question).
     const asking = this.actionConfirmation[actionId];
-    const confirmation = asking && confirmationOf(asking, confirmationAskedOf(asking, actionId, this.view.component, this.currentComponentState, parameters), uiLocale());
+    const askedCtx = { state: this.currentComponentState, data: this.view.data, appState: this.session.appState, appData: this.session.appData };
+    const confirmation = asking && confirmationOf(withResolvedTexts(asking, (t) => interpolate(t, askedCtx)), confirmationAskedOf(asking, actionId, this.view.component, this.currentComponentState, parameters), uiLocale());
     if (confirmation && !(await this.session.confirmAction(confirmation))) return 'cancelled';
 
     // @Action(js = …) runs in the CLIENT and never reaches the server method. The web runs it only
@@ -830,7 +846,12 @@ export class MateuViewController {
           },
           (increment) => {
             answers.note(increment);
-            this.applyAnswer(increment as Json, sent, origin);
+            this.streamPartOf = this.screenKey();
+            try {
+              this.applyAnswer(increment as Json, sent, origin);
+            } finally {
+              this.streamPartOf = null;
+            }
           },
           );
         } finally {
@@ -1169,6 +1190,8 @@ export class MateuViewController {
   putState(fieldId: string, value: unknown): void {
     const changed = !sameValue(this.currentComponentState[fieldId], value);
     this.currentComponentState[fieldId] = value;
+    // what the server said of it is about the value it had
+    if (changed && this.refusedFields.delete(fieldId)) delete this.fieldErrors[fieldId];
     this.userWroteSinceRender = true;
     this.editedKeys.add(fieldId);
     this.markUserEdit();
@@ -1338,32 +1361,74 @@ export class MateuViewController {
   }
 
   /**
-   * A service refused a write naming fields (its problem+json): each lands on the form field it
-   * names (exact id, else ignoring case, else dots as `a-b`), the focus goes to the first, and the
-   * user is told like after a client-side validation. A field the form does not have is named in
-   * the message. False when there is nothing to show (the caller reports the failure as before).
+   * A service refused a write naming fields (its problem+json), or a server message does
+   * (`Message.invalid`): each lands on the form field it names (exact id, else ignoring case, else
+   * dots as `a-b`), the focus goes to the first, and the toast lists them with their labels. A field
+   * the form does not have is listed by its name. Each lasts until its field is edited, all of them
+   * until the form is sent again. False when there is nothing to show or no form to say it in.
    */
-  showServiceFieldErrors(fieldErrors: Record<string, string> | undefined): boolean {
+  showServiceFieldErrors(fieldErrors: Record<string, string> | undefined, said: { title?: string; text?: string } = {}): boolean {
     if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false;
-    const ids = Object.keys(this.fieldAttributes ?? {}).concat(Object.keys(this.currentComponentState));
+    const labels = this.fieldLabels();
+    const ids = Object.keys(labels).concat(Object.keys(this.fieldAttributes ?? {}), Object.keys(this.currentComponentState));
     const errors: Record<string, string> = {};
-    const unplaced: string[] = [];
+    const lines: string[] = [];
     for (const [name, message] of Object.entries(fieldErrors)) {
       const target = fieldErrorTarget(name, ids);
       if (target) errors[target] = message;
-      else unplaced.push(`${name}: ${message}`);
+      lines.push(`• ${target ? labels[target] ?? target : name}: ${message}`);
     }
-    if (Object.keys(errors).length === 0) {
-      this.notifyInvalid(unplaced.join('\n'));
-      return true;
-    }
-    this.fieldErrors = errors;
+    const summary = [...(said.text ? [said.text] : []), ...lines].join('\n');
+    const title = said.title || INVALID_TITLE;
+    this.session.notify(title, summary, 'warning', { key: this.invalidKey });
+    if (Object.keys(errors).length === 0) return true;
+    this.fieldErrors = { ...this.fieldErrors, ...errors };
+    this.refusedFields = new Set(Object.keys(errors));
     this.requestFocus(Object.keys(errors)[0] ?? null);
     this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
-    const summary = ['Check the marked fields.', ...unplaced].join('\n');
-    this.notifyInvalid(summary);
-    announce(`There are validation errors. ${summary}`);
+    announce(`${title}. ${summary}`);
     return true;
+  }
+
+  /** The fields the server refused, whose messages go when edited or when the form is sent again. */
+  private refusedFields = new Set<string>();
+
+  private forgetRefusals(): void {
+    if (this.refusedFields.size) {
+      this.fieldErrors = Object.fromEntries(Object.entries(this.fieldErrors).filter(([id]) => !this.refusedFields.has(id)));
+      this.refusedFields.clear();
+      this.publish({ ...this.view, state: { ...this.currentComponentState } });
+    }
+    this.bubbleTo?.forgetRefusals();
+  }
+
+  /** The labels of the form's fields, by id: the whole tree, metadata included. */
+  private fieldLabels(): Record<string, string> {
+    const labels: Record<string, string> = {};
+    const seen = new Set<object>();
+    const visit = (node: unknown) => {
+      if (!node || typeof node !== 'object' || seen.has(node)) return;
+      seen.add(node);
+      const o = node as Json;
+      if (o['type'] === 'FormField' && typeof o['fieldId'] === 'string') labels[o['fieldId']] ??= str(o['label']) || o['fieldId'];
+      for (const value of Object.values(o)) visit(value);
+    };
+    visit(this.view.component);
+    return labels;
+  }
+
+  /** A message's `fieldErrors`, said by the form of this view or of the one it acts for. False when
+   *  neither has a form: then it is a toast like any other. */
+  private saidByTheForm(msg: Json): boolean {
+    const errors = msg['fieldErrors'] as Record<string, string> | undefined;
+    if (!errors || Object.keys(errors).length === 0) return false;
+    if (Object.keys(this.fieldLabels()).length === 0) return this.bubbleTo?.saidByTheForm(msg) ?? false;
+    // the server's own text is only worth saying when it is not the list of the fields' messages
+    const text = str(msg['text']);
+    return this.showServiceFieldErrors(errors, {
+      title: str(msg['title']) || undefined,
+      text: text && text !== Object.values(errors).join('\n') ? text : undefined,
+    });
   }
 
   /** This view's one validation notice: said again it replaces itself, put right it is withdrawn;
@@ -1463,6 +1528,8 @@ export class MateuViewController {
     this.titleComing = '';
 
     for (const msg of asArray(increment['messages'])) {
+      // a message that names fields belongs to the form that asked: each says it in its place
+      if (this.saidByTheForm(msg)) continue;
       const toast = toastOf(msg);
       if (!toast) continue;
       // The message's actions (an Undo among them) run on THIS controller — the initiator whose
@@ -1730,6 +1797,7 @@ export class MateuViewController {
           // sends it on its first load and on every reload of the mediator's own routes
           this.mediatorSeed = serverSideState(component, state);
           this.mediatorConsumed = homeConsumed ?? '';
+          if (str(firstMeta['layout']) === 'SPLIT' && homeConsumed) this.session.splitLists.set(homeConsumed, { serverSideType: homeSst, seen: false });
           // a deep link to one of its records (`/sideways/s03`): the mediator answers with the inner
           // route in its state, and its home is that route under its own (the web's chooseRoute)
           const inner = innerRouteOf(this.mediatorSeed, homeRoute, homeConsumed);
@@ -1948,8 +2016,9 @@ export class MateuViewController {
         if (!href) break;
         const navTarget = { label: '', route: href, consumedRoute: '', serverSideType: '' }; // a route is no title: the screen shows its own
         if (this.stackNavigator) {
-          // a screen already on the stack is gone back to; a saved form gives its place to the record
-          this.stackNavigator(navTarget, isFormRoute(this.currentRoute) && !isFormRoute(href));
+          // a screen already on the stack is gone back to; a saved form gives its place to the record,
+          // and a load that only redirects gives its place to where it sends
+          this.stackNavigator(navTarget, this.redirecting || (isFormRoute(this.currentRoute) && !isFormRoute(href)));
         } else if (this.detailOpener) {
           this.detailOpener(navTarget);
         } else {
@@ -2000,6 +2069,13 @@ export class MateuViewController {
         if (change) announceLive(change, false);
         break;
       }
+      case 'Focus':
+        // the field the server sends the user to (UICommand.focus), drawn anew by the publish
+        if (typeof cmdData === 'string' && cmdData) {
+          this.requestFocus(cmdData);
+          this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
+        }
+        break;
       case 'Announce': {
         // Tell assistive tech what happened (the Redwood `announcement` slot). Draws nothing.
         const text = typeof cmdData === 'string' ? cmdData : str((cmdData as Json)?.['text']);
@@ -2048,7 +2124,13 @@ export class MateuViewController {
     if (event) this.session.dispatchEvent(event.eventName, event.payload);
   }
 
+  /** Set by a renderer that remounts what it draws when the version changes: a part of a stream
+   *  that stays on its screen keeps the version, so nothing under a scrolling finger is remounted. */
+  keepsPlaceOnStream = false;
+  private streamPartOf: string | null = null;
+
   private publish(view: RenderedView): void {
+    if (this.keepsPlaceOnStream && this.streamPartOf === this.screenKey()) view = { ...view, version: this.view.version };
     this.view = view;
     this.onRender(view);
     // a YAML record page is named by the server before its record arrives ("28"): once its own

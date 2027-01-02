@@ -26,6 +26,11 @@ describe('uxShared money formatting', () => {
     it('appends the unit after the amount (Meter convention)', () => {
         expect(formatWithUnit(1240, '€')).toBe('1.240,00 €')
         expect(formatWithUnit(1240)).toBe('1.240,00')
+        expect(formatWithUnit(1240, 'EUR')).toBe('1.240,00 EUR')
+        // a unit that is not money has only the decimals it needs
+        expect(formatWithUnit(1240, 'min')).toBe('1.240 min')
+        expect(formatWithUnit(12.5, 'GB')).toBe('12,5 GB')
+        expect(formatWithUnit(12.25, 'GB')).toBe('12,25 GB')
     })
 
     it('renders a figure that is not a number as nothing, not as "NaN"', () => {

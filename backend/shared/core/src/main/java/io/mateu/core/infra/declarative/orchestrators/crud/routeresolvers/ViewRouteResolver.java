@@ -101,6 +101,10 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
             .pageWidth(DeclaredPageMetadata.pageWidth(viewModel, orchestrator))
             .badges(createBadges(viewModel, httpRequest))
             .kpis(createKpis(viewModel))
+            .banners(
+                io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageBanners(
+                    viewModel, httpRequest))
+            .buttons(RecordToolbarActions.buttons(viewModel, orchestrator, httpRequest))
             // the record's own content (DetailContentSupplier), else its read-only form; the
             // header and the toolbar above stay the crud's either way
             .content(

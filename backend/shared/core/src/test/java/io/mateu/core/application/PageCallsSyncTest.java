@@ -49,7 +49,7 @@ class PageCallsSyncTest {
   static final Path SPEC = Path.of("../../../conformance/lists-in-tabs/page-calls.json");
   static final List<String> ASKED = new CopyOnWriteArrayList<>();
   static final List<String> RAN = new CopyOnWriteArrayList<>();
-  static final int PORT = 18743;
+  static final int PORT = 19632;
   static final String URL =
       "http://127.0.0.1:"
           + PORT

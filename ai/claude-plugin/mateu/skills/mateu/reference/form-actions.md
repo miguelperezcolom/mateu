@@ -32,8 +32,9 @@ Return one, or a `List.of(...)` of several, applied in one round-trip:
 | Return | Meaning |
 |---|---|
 | `void` / `null` | stay on the current page, just re-render |
-| `new Message("…")`, `Message.success/warning/error("…")` | toast (an error toast stays until closed) |
-| `new State(this)` | re-hydrate and re-render the current view-model (no navigation) |
+| `new Message("…")`, `Message.success/warning/error("…")` | toast (an error toast stays until closed; give it `.withKey("checkout")` and the same key to the message that makes it untrue, which then replaces it) |
+| `new State(this)` | send the new field values to the screen (no navigation); component fields are not built again |
+| `this` | draw the whole screen again: also `Callable<Component>` fields, descriptions and read-only states |
 | `URI.create("/route")` | navigate to a route |
 | any Java object | open that object as a new view |
 | `PageBanner` / `List<PageBanner>` | show a banner on the current page |
@@ -97,3 +98,10 @@ control instead of the `LongTask` dialog.
 Group fields with `@Section("Datos")`, `@Tab("…")`, `@Zones` (side-by-side
 columns), `@FoldedLayout`. Use `@Compact` (or `@Style(StyleConstants.COMPACT)`) for
 dense backoffice forms. `@Colspan(n)` / `@Weight(n)` tune field width.
+
+An action that returns a route leaves without the unsaved-changes question (the server is taken to have
+saved). For a button that only goes elsewhere on a `@ConfirmOnNavigationIfDirty` page, use the action id
+`back`, `cancel` or `cancel-…` (`@Action(id = "cancel-to-stay")`): those ask first.
+
+`UICommand.focus("amount")` moves the focus to that field (or to a component with that id) and brings it into
+view: after scanning a product, adding a line, moving a cursor row with the keyboard.

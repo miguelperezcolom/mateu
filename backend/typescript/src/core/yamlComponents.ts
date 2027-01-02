@@ -5,7 +5,7 @@
 // its slots in metadata (`content`, `master`/`detail`, `panels`, `rows`…) where Java sends children,
 // a ButtonGroup arrived typed "ButtonGroup" (no renderer knows it), a Directory sent its RouteLinks
 // as components, a KPI as "KPI" instead of the `Stat` every renderer draws.
-import { client, meta, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
+import { client, meta, stripUndefined, type ComponentDto, type Json, planningBoardMembers } from "../dtos/build.js";
 import { camelcasize } from "./naming.js";
 import { flowCommands } from "./flowSteps.js";
 
@@ -230,8 +230,13 @@ export function mapSpecialYaml(n: Json, map: MapNode): ComponentDto | undefined 
     case "FullWidth":
     case "Scroller":
       return client({ type }, { ...env, children: [slotOf(map, n["content"])] });
+    case "PlanningBoard": {
+      const { type: _type, id: _id, style: _style, cssClasses: _css, slot: _slot, note: _note, ...members } = n;
+      void [_type, _id, _style, _css, _slot, _note];
+      return client(meta(type, planningBoardMembers(members)), env);
+    }
     case "SplitLayout":
-      return client(meta(type, pick(["orientation", "variant", "fullWidth"])), { ...env, children: [slotOf(map, n["master"]), slotOf(map, n["detail"])] });
+      return client(meta(type, pick(["orientation", "variant", "fullWidth", "masterWidth", "masterLabel"])), { ...env, children: [slotOf(map, n["master"]), slotOf(map, n["detail"])] });
     case "MasterDetailLayout": {
       const children = [isComponentNode(n["master"]) ? map(n["master"]) : (null as unknown as ComponentDto)];
       if (isComponentNode(n["detail"])) children.push(map(n["detail"]));
@@ -282,7 +287,7 @@ export function mapSpecialYaml(n: Json, map: MapNode): ComponentDto | undefined 
     case "Grid":
       return client(
         meta(type, {
-          ...pick(["tree", "size", "wrapCellContent", "compact", "noBorder", "noRowBorder", "columnBorders", "rowStripes", "vaadinGridCellBackground", "vaadinGridCellPadding"]),
+          ...pick(["tree", "expanded", "size", "wrapCellContent", "compact", "noBorder", "noRowBorder", "columnBorders", "rowStripes", "vaadinGridCellBackground", "vaadinGridCellPadding"]),
           content: list(n["content"]).filter(isComponentNode).map(map),
           page: dataPage(n["page"], (x) => x),
         }),

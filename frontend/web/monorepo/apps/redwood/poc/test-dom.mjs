@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import { makeDom, dataTransfer, sleep, waitFor, FakeEvent } from './test-harness-dom.mjs'
 import { installFieldActions, applyFieldActions, setFieldActionContexts, setFieldActionSink, fieldActionsOfField, fieldActionRequestOf, currentFieldActions, refreshFieldActionsSoon } from './fieldActions.mjs'
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
-import { shortcutMatches, installActionPanels, installLinkClouds } from './actionPanels.mjs'
+import { shortcutMatches, decimalMarkText, installActionPanels, installLinkClouds } from './actionPanels.mjs'
 import { installDragAndDrop, setDropSink, setDragSelectionReader, refreshDropSelection, dragSelectionIdsOf, installTileReorder, setTileReorderSink, paintedTileOrder, installKanbans, setKanbanMoveSink } from './dnd.mjs'
 import { installMatrixGrids, setMatrixActionSink, setMatrixStateSink, syncMatrixDisclosures, matrixRefreshWhenLaidOut } from './matrix.mjs'
 import { panelExpanded, matrixSectionKey, matrixSpecOf, matrixFetchMeasured, matrixProviderInUse } from './reduceContexts.mjs'
@@ -54,6 +54,13 @@ let passed = 0
 const tests = []
 const test = (name, fn) => tests.push({ name, fn })
 const sinkLog = () => { const calls = []; const fn = (...a) => calls.push(a); fn.calls = calls; return fn }
+
+// ── numbers ──
+test('numbers: the other decimal mark is the decimal one; exactly three digits after it are thousands', () => {
+  assert.deepEqual(['12,5', '1,234', '1,234,567', '-0,75', '12.5', '€12,5', '', '0,125'].map((t) => decimalMarkText(t, '.')),
+    ['12.5', '1,234', '1,234,567', '-0.75', '12.5', '€12,5', '', '0.125'])
+  assert.deepEqual(['12.5', '1.234', '12,5', '1.234,5'].map((t) => decimalMarkText(t, ',')), ['12,5', '1.234', '12,5', '1.234,5'])
+})
 
 // ── teclado ──────────────────────────────────────────────────────────────────────────────────
 test('keys: un atajo @Action(ctrl+s) de la pantalla lanza la acción; una tecla suelta no', () => {
@@ -1075,6 +1082,8 @@ const withDocument = (doc, fn) => async () => {
     const notes = el('oj-input-text', { 'data-field-id': 'notes' })
     const copy = el('oj-input-text', { 'data-field-id': 'copy' })
     const quoted = el('oj-input-text', { 'data-field-id': 'a"b' })
+    const list = el('div', { 'data-list-field': 'notes' })
+    doc.body.appendChild(list)
     const drawerVat = el('oj-input-text', { 'data-field-id': 'vat' })
     doc.body.appendChild(el('oj-form-layout', {}, kind, vatItem, notes, copy, quoted))
     doc.body.appendChild(el('div', { id: 'mateuDrawerPanel' }, drawerVat))
@@ -1113,6 +1122,7 @@ const withDocument = (doc, fn) => async () => {
     setRulesContexts({ contexts: { __root__: { ...ctx, state: { kind: 'person', name: 'Annabel' } } }, stack: [] }, {})
     applyRulesNow(doc)
     assert.equal(notes.disabled, true)
+    assert.equal(list.getAttribute('inert'), '', 'a disabled list is read, not changed')
     assert.equal(quoted.disabled, true, 'un id con comillas no rompe el selector')
     setRulesContext(null)
     assert.equal(applyRulesNow(doc), 0, 'sin reglas no se toca nada')

@@ -44,6 +44,18 @@ new Text("Hello, world!")
 | `h1` – `h6` | Heading levels |
 | `p` | `<p>` paragraph |
 
+### Text or HTML
+
+In a `div` — the default container — the text is **HTML**, cleaned of anything that runs: `<b>` is bold and an
+`<img>` is drawn, which also fetches it. In every other container it is plain text. So for data that somebody
+typed or sent (a subject, a name, a commit message) name another container:
+
+```java
+Text.builder().container(TextContainer.span).text(mail.subject()).build()
+```
+
+`@PlainText` on a `String` field shows plain text too.
+
 ## Text variants (`TextVariant`)
 
 | Value | Description |

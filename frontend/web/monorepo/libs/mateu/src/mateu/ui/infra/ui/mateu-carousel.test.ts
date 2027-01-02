@@ -80,3 +80,14 @@ describe('mateu-carousel autoplay (WCAG 2.2.2)', () => {
         } finally { vi.useRealTimers() }
     })
 })
+
+describe('the focusable frame of a carousel', () => {
+    it('has a name', async () => {
+        const el = document.createElement('mateu-carousel') as MateuCarousel
+        document.body.appendChild(el)
+        await el.updateComplete
+        const frame = el.shadowRoot!.querySelector('[tabindex="0"]')!
+        expect(frame.getAttribute('aria-label')).toBe('Slides')
+        el.remove()
+    })
+})

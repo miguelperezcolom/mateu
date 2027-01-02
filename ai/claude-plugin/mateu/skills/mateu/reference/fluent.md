@@ -46,7 +46,10 @@ return Listing.builder()
     .build();
 ```
 
-Common components: `VerticalLayout`, `HorizontalLayout`, `Card`, `Badge`, `Text`, `Markdown`,
+Common components: `VerticalLayout`, `HorizontalLayout`, `Card`, `Badge`, `Text`, `Markdown`, `Code` (a file
+or a snippet in colour, `before` for a difference, `sideBySide` for two columns, `lineActionId` to pick lines, `notes` for components under
+them; a review of a change is a recipe in gotchas.md),
+`MessageList` with an `input` (a whole conversation: an assistant, a chat; never built from cards and text areas),
 `Chart`, `Avatar`, `Form`, `Listing`, `PageView`, `MicroFrontend`, `Drawer`, `Dialog`, `Notice`,
 `EmptyState`, `Element` (any HTML/custom element). Catalogue: https://mateu.io/java-ui-definition/components/.
 
@@ -65,6 +68,13 @@ listed parameters — the handler must be an `@Action` method; docs: https://mat
 | `Meter` | `label`, `value`, `max`, `warnAt`, `dangerAt`, `unit` | display-only |
 | `TaskProgress` | `label`, `total`, `done`, `actionLabel`, `actionId` | — |
 | `ProcessMonitor` | `items(List<ProcessItem>)` (each with its own `actionId`) | — |
+
+Read what they send from the **parameters**: `httpRequest.getParameters(Map.class).get("_item")`.
+`httpRequest.getString(…)` reads the state, where it is not.
+
+**Files:** use a `FormField` with `dataType(FieldDataType.string)` and
+`stereotype(FieldStereotype.fileUpload)`: the file arrives in the field's value, with no endpoint to
+write. `FieldDataType.file` posts to an `/upload` of your own.
 
 ## Mixing fluent into a declarative screen
 

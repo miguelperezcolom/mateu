@@ -36,7 +36,7 @@ Component balance = Meter.builder()
 
 ![Meter](/images/docs/meter/meter.png)
 
-The value is formatted client-side like the money stereotype (thousands separator, two decimals). The component is display-only — it dispatches no actions. The renderer is dependency-free, themes through the standard CSS variables and works in dark mode.
+The value is formatted client-side with thousands separators. With a currency as its `unit` (a symbol, or a three-letter code) or with no unit it has two decimals, like the money stereotype; with any other unit only the decimals it needs: `53 pts`, `12.5 GB`. The component is display-only — it dispatches no actions. The renderer is dependency-free, themes through the standard CSS variables and works in dark mode.
 
 ## When to use it
 

@@ -90,6 +90,7 @@ camelCased method name (`browse_products` ↔ `browseProducts`).
 | `None` | nothing changes on screen (state changes are NOT shown — return `self`) |
 | `self` | re-render in place with the new state |
 | `Message("…")` / any other `str` | toast (`Message(text, variant=MessageVariant.ERROR)` …) |
+| `Message.invalid("email", "Already used")` | a field is wrong and only the server can tell: it says so in its place |
 | `"/route"` (str starting with `/`) | navigate |
 | `Drawer(...)` / `Dialog(...)` (components) | open an overlay |
 | `PageBanner(...)` / `PageBanners` | banner(s) |
@@ -109,8 +110,23 @@ camelCased method name (`browse_products` ↔ `browseProducts`).
 - Mateu does not authenticate: set `request.state.mateu_identity` in your own middleware.
 - Use snake_case everywhere; markers are instances (`Required()`, not `Required`).
 
+## Also
+
+- Route parameters: `@ui("/hotels/:hotel_id/rooms")` fills `self.hotel_id` (the attribute of the same name).
+- Record page of a `Navigable` listing: the detail's `@toolbar` / `@button` methods are its buttons.
+- Row buttons in a form's list: a `move: ColumnAction` field of the row, `ColumnAction("move_line", "Move")`,
+  runs the form's `move_line(self, row)`.
+- `MatrixGrid` (rows × dates): `MatrixGrid(columns=…, sections=…, edit_action_id="save_cells")`; editable
+  cells send `_rowId`, `_columnId`, `_value`.
+- A record that does not exist: answer `None` from `view`, or `raise RecordNotFound(id)` — the not-found page.
+- Page width: `@page_width(PageWidth.FIXED | FULL_WIDTH | EDGE_TO_EDGE)`.
+- A wide field in a form: `Annotated[str, Colspan(2)]`.
+- `Editable` listing: `Annotated[int, Version(), Hidden("true")]` on the editor stops one user overwriting another (reload/overwrite dialog); `save` gets the stored version and must increment it.
+
 ## References (read on demand)
 
+- [components.md](reference/components.md) — every component and supplier: names, types, defaults,
+  closed lists (generated from the sources). Search it before guessing a keyword.
 - [views-and-actions.md](reference/views-and-actions.md) — markers, layout, validation, actions,
   overlays, events, page decorations.
 - [crud-and-listings.md](reference/crud-and-listings.md) — `Crud[T]`, capability listings, filters,

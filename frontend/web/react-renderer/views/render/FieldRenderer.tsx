@@ -7,6 +7,7 @@ import { connectivity } from '@rn/core/connectivity'
 import { FieldShell, ReadOnlyShell, UnlabelledField } from './fields/shell'
 import { ColorField, LinkValue, RangeInputs, Slider, Stars, useMoneyInput } from './fields/basic'
 import { ListBox, Lookup, MultiSelect, TokenList, TreeSelect, type TreeOption } from './fields/choices'
+import { FilesField } from './fields/FilesField'
 import { FileUpload, ImageValue, PhotoCapture, Signature, UploadableImage } from './fields/media'
 import { MarkupEditor, RichValue } from './fields/markup'
 import { GridField, gridColumnsOf } from './fields/grid'
@@ -17,6 +18,9 @@ import { ChoiceCards } from './fields/choiceCards'
 import { FieldButton, PopoverChoice } from './fields/stereotypes'
 import { SearchableField, SearchableMultiField } from './fields/selector'
 import { NOT_MINE } from './fields/rule'
+import { CustomValues } from './fields/CustomValues'
+import { rowChangesOf } from '@rn/core/fixedRows'
+import { withTypedOptions } from '@rn/core/customValues'
 import { NATIVE_RULES } from './fields/native'
 import { FieldActions } from './fields/fieldActions'
 import { MultilingualField } from './fields/multilingual'
@@ -252,7 +256,7 @@ const grid: Rule = ({ m, stereotype, dataType, raw, editable, fieldId, label, co
   if (serverEditor) {
     return shell(() => (
       <RowEditorGrid fieldId={fieldId} label={label} columns={gridColumnsOf(m['columns'], rows)} rows={rows} state={state}
-        formPosition={typeof m['formPosition'] === 'string' ? m['formPosition'] : undefined} />
+        formPosition={typeof m['formPosition'] === 'string' ? m['formPosition'] : undefined} changes={rowChangesOf(m)} />
     ))
   }
   // bulk actions (§4): rows are selected with checkboxes (read-only too), the bar acts on them
@@ -271,6 +275,7 @@ const grid: Rule = ({ m, stereotype, dataType, raw, editable, fieldId, label, co
   return frame(() => (
     <GridField
       cellErrors={cellErrors?.cells}
+      changes={rowChangesOf(m)}
       onAdd={editable && m['inlineEditing'] === true ? () => void controller.runAction(`${fieldId}_add`) : undefined}
       label={label}
       columns={gridColumnsOf(m['columns'], rows)}
@@ -355,6 +360,12 @@ const multilingual: Rule = ({ stereotype, m, fieldId, raw, label, editable, requ
     onChange={commit} onLanguage={onLanguage} a11y={a11y} />)
 }
 
+// a `file` field (List<File>): every file goes to /upload as multipart/form-data
+const files: Rule = ({ dataType, raw, editable, commit, controller, shell }) => {
+  if (dataType !== 'file') return NOT_MINE
+  return shell((a11y) => <FilesField value={raw} editable={editable} api={controller.session.api} onChange={commit} a11y={a11y} />)
+}
+
 // pictures, files and the capture fields
 const media: Rule = ({ stereotype, m, text, raw, label, editable, commit, ref, controller, shell }) => {
   switch (stereotype) {
@@ -435,6 +446,7 @@ const lookup: Rule = ({ m, stereotype, label, fieldId, text, controller, state, 
       label={label}
       fieldId={fieldId}
       value={text}
+      custom={m['allowCustomValue'] === true}
       valueLabel={lookupLabelOf(controller.rendered.data, state, fieldId)}
       action={typeof remote?.['action'] === 'string' ? (remote['action'] as string) : null}
       editable={editable}
@@ -453,13 +465,23 @@ const treeSelect: Rule = ({ stereotype, m, text, editable, commit, ref, placehol
   return shell((a11y) => <TreeSelect options={tree} leavesOnly={m['treeLeavesOnly'] === true} value={text} editable={editable} onChange={commit} a11y={a11y} buttonRef={ref} placeholder={placeholder} />)
 }
 
+// a combobox that takes what is typed (@AllowCustomValue); a remote one searches as it is typed (lookup)
+const customValues: Rule = ({ m, stereotype, dataType, raw, options, editable, commit, commitOne, ref, placeholder, shell }) => {
+  if (stereotype !== 'combobox' || m['allowCustomValue'] !== true || !editable || m['remoteCoordinates']) return NOT_MINE
+  const multiple = dataType === 'array' || Array.isArray(raw)
+  // a typed text is no option of the source, so only what is one goes back as the option's own value
+  const put = (v: unknown) => (typeof v === 'string' && options.some((o) => o.value === v) ? commitOne(v) : commit(v))
+  return shell((a11y) => <CustomValues options={options} value={raw} multiple={multiple} onChange={put} a11y={a11y} inputRef={ref} placeholder={placeholder} />)
+}
+
 // read-only: the value as text (an option's label, money formatted, a password hidden)
 const readOnlyValue: Rule = (c) => {
   const { readOnly, stereotype, dataType, raw, options, label, text, m } = c
   if (!readOnly || stereotype === 'radio' || stereotype === 'checkbox' || stereotype === 'listBox') return NOT_MINE
   if (isMultiValued(dataType, stereotype, raw) && options.length > 0) {
     const picked = pickedStrings(raw)
-    return <ReadOnlyShell label={label}><TokenList labels={options.filter((o) => picked.includes(o.value)).map((o) => o.label)} /></ReadOnlyShell>
+    const known = m['allowCustomValue'] === true ? withTypedOptions(options, picked) : options
+    return <ReadOnlyShell label={label}><TokenList labels={known.filter((o) => picked.includes(String(o.value))).map((o) => o.label)} /></ReadOnlyShell>
   }
   let shown = readOnlyFieldText(m, raw)
   if (stereotype === 'password' && text) shown = '••••••••'
@@ -554,9 +576,9 @@ const money: Rule = (c) => {
 }
 
 const RULES: Rule[] = [
-  multilingual, propertyCell, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, media, markup, ownWidgets,
+  multilingual, propertyCell, propertyRow, grid, status, badge, bool, bulletedList, plainText, searchable, range, files, media, markup, ownWidgets,
   // a design system's own controls (fields/native.tsx: none in the shared views; a renderer's override adds them)
-  fieldButton, choice, lookup, treeSelect, readOnlyValue, multiValued, ...NATIVE_RULES, singleChoice, textarea, money,
+  fieldButton, customValues, choice, lookup, treeSelect, readOnlyValue, multiValued, ...NATIVE_RULES, singleChoice, textarea, money,
 ]
 
 /** `rightAligned` (amounts) and `bold` on the input's own text. */

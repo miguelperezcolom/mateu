@@ -3,12 +3,13 @@
 use super::access;
 use super::build::{Node, obj, on, said};
 use super::drawing::{Drawing, RecordMode, is_technical_id};
-use super::naming::{action_id, humanize, humanize_constant};
+use super::naming::{action_id, humanize, humanize_constant, source_name};
 use super::rows;
 use crate::Model;
 use crate::component::Json;
 use crate::definitions::for_the_client;
 use crate::meta::{Choice, FieldMeta, Kind, TypeMeta};
+use crate::row_actions::is_row_action;
 use serde_json::{Value, json};
 
 pub const NESTED_ACTION: &str = "nested-form-action-";
@@ -49,6 +50,8 @@ pub fn column_data_type(kind: &Kind) -> &'static str {
         Kind::Date => "date",
         Kind::Time => "time",
         Kind::Bar => "bar",
+        Kind::ColumnAction => "action",
+        Kind::ColumnActionGroup => "actionGroup",
         _ => "string",
     }
 }
@@ -116,7 +119,13 @@ impl Drawing<'_> {
 
     /// The values a field offers: the page's own, else those of its enum.
     pub fn options(&self, field: &FieldMeta, page: Option<&dyn Model>) -> Vec<Value> {
-        let supplied = page.map(|p| p.hooks().options(field.id)).unwrap_or_default();
+        // By the name the screen has, else by the name the code has.
+        let supplied = page.map(|p| {
+            let shown = p.hooks().options(field.id);
+            let written = source_name(field.id);
+            if shown.is_empty() && written != field.id { p.hooks().options(&written) } else { shown }
+        });
+        let supplied = supplied.unwrap_or_default();
         if !supplied.is_empty() {
             return supplied.into_iter().filter_map(|o| serde_json::to_value(o).ok()).map(labelled).collect();
         }
@@ -170,7 +179,13 @@ impl Drawing<'_> {
         }
         if matches!(field.kind, Kind::Component) {
             let content = self.map_component(page.field(field.id)?.component()?);
-            return Some(Node::new("CustomField", json!({"content": content, "colspan": field.colspan.unwrap_or(1)})).id(field.id).done());
+            return Some(
+                Node::new("CustomField", json!({"label": self.label(Some(page), field), "content": content, "colspan": field.colspan.unwrap_or(1)}))
+                    .set("style", component_field_style(field, page).as_deref())
+                    // The field's name when a rule of the view can hide it, which is what the rule says.
+                    .id(if field.hidden_when().is_some() { field.id } else { "fieldId" })
+                    .done(),
+            );
         }
         if let Some(text) = &field.text_field {
             let props = json!({
@@ -204,6 +219,7 @@ impl Drawing<'_> {
             "multiline": on(field.multiline),
             "options": self.options(field, Some(page)),
             "treeLeavesOnly": field.tree_select.as_ref().and_then(|t| on(t.leaves_only)),
+            "allowCustomValue": on(field.allow_custom_value),
             "stepButtonsVisible": on(matches!(field.kind, Kind::Integer)),
             "colspan": hooks.colspan_of(field.id).filter(|c| *c > 0).or(field.colspan).unwrap_or(1),
             "description": hooks.description_of(field.id).or_else(|| self.opt_t(field.help.as_deref())),
@@ -276,6 +292,8 @@ impl Drawing<'_> {
             "columns": columns,
             "itemIdPath": "_rowNumber",
             "inlineEditing": on(in_place),
+            "rowsNotCreatable": on(!read_only && field.not_creatable),
+            "rowsNotDeletable": on(!read_only && field.not_deletable),
             "attributes": (!checks.is_empty()).then(|| json!([{"key": rows::VALIDATIONS, "value": checks}])),
             "colspan": field.colspan.unwrap_or(1),
             "style": style,
@@ -295,7 +313,7 @@ impl Drawing<'_> {
     }
 
     fn grid_column(&self, column: &FieldMeta, page: &dyn Model, in_place: bool) -> Value {
-        let editable = in_place && !(column.read_only || column.hidden_in_editor || column.generated_value);
+        let editable = in_place && !is_row_action(&column.kind) && !(column.read_only || column.hidden_in_editor || column.generated_value);
         let own = if editable { page.hooks().options(column.id) } else { vec![] };
         let is_choice = !choices(&column.kind).is_empty();
         let options = (editable && (is_choice || !own.is_empty())).then(|| self.options(column, if own.is_empty() || is_choice { None } else { Some(page) }));
@@ -356,6 +374,14 @@ pub fn column_icons(column: &FieldMeta) -> Option<Json> {
         (i.value.clone(), Value::from(spec))
     };
     (!column.icon_for.is_empty()).then(|| column.icon_for.iter().map(icon).collect())
+}
+
+/// The style of the box of a component field: the component's own, as in Java, and what the field says of itself.
+fn component_field_style(field: &FieldMeta, page: &dyn Model) -> Option<String> {
+    let own = page.field(field.id).and_then(|f| f.component()).and_then(|c| c.style.clone());
+    let said = page.hooks().style_of(field.id).filter(|s| !s.is_empty()).or_else(|| field.field_style.clone());
+    let parts: Vec<String> = [own, said, field.div_style.clone()].into_iter().flatten().filter(|s| !s.is_empty()).collect();
+    (!parts.is_empty()).then(|| parts.join(";"))
 }
 
 pub fn column_tones(column: &FieldMeta) -> Option<Vec<Value>> {

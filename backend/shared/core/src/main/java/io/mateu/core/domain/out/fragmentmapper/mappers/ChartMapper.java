@@ -60,6 +60,7 @@ public class ChartMapper {
                                 : null)
                         .build()
                     : null)
+            .actionId(chart.actionId())
             .build(),
         WireIds.idOf(chart, null),
         List.of(),

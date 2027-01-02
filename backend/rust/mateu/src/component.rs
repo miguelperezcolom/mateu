@@ -55,6 +55,18 @@ impl Component {
         })
     }
 
+    /// Its id, for one made from a wire type.
+    pub fn id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    /// Its CSS style, for one made from a wire type: `Component::from(chart).style("height: 320px")`.
+    pub fn style(mut self, style: impl Into<String>) -> Self {
+        self.style = Some(style.into());
+        self
+    }
+
     pub fn wire_type(&self) -> &str {
         &self.wire_type
     }
@@ -140,7 +152,7 @@ macro_rules! wire_props {
         }
     )*};
 }
-wire_props!(StatusItemDto ActionPanelCategoryDto BreadcrumbDto OptionDto CalendarEventDto CalendarDayDto GanttTaskDto MessageListItemDto MenuOptionDto QueueGroupDto);
+wire_props!(PlanningResourceDto StatusItemDto ActionPanelCategoryDto BreadcrumbDto OptionDto CalendarEventDto CalendarDayDto GanttTaskDto MenuOptionDto QueueGroupDto);
 
 /// A list of components, whatever their types: `parts![Text::new("a"), Button::new("b", "c")]`.
 #[macro_export]
@@ -244,7 +256,7 @@ components! {
     }
     FormField(field_id: String) {
         label: String, data_type: String, stereotype: String, required: bool, read_only: bool, placeholder: String, description: String,
-        autofocus: bool, step: f64, slider_min: i64, slider_max: i64, options: Vec<wire::OptionDto>, colspan: i64, initial_value: Value,
+        autofocus: bool, step: f64, slider_min: i64, slider_max: i64, options: Vec<wire::OptionDto>, colspan: i64, initial_value: Value, options_columns: i64,
         options_source: Value,
     }
     /// With `bind`, the state path of a nested form that its fields edit; the drawer then brings Cancel and Apply.
@@ -269,7 +281,10 @@ components! {
     Element(name: String) { attributes: Value, on: Value, content: String, }
     Tooltip(text: String, wrapped: Component) {}
     Details(summary: Component, content: Component) { opened: bool, }
-    SplitLayout(master: Component, detail: Component) { orientation: String, variant: String, }
+    /// Two panes with a draggable splitter. `master_width` is the width the master starts with (`"18rem"`);
+    /// `master_label` says what the master is: with it, where there is no room for both, the master folds behind a button
+    /// with that name.
+    SplitLayout(master: Component, detail: Component) { orientation: String, variant: String, master_width: String, master_label: String, }
     ConfirmDialog(header: String) {
         content: Component, can_cancel: bool, can_reject: bool, confirm_text: String, cancel_text: String, reject_text: String,
         confirm_action_id: String, cancel_action_id: String, reject_action_id: String, opened_condition: String,
@@ -285,6 +300,13 @@ components! {
         rolling_days: i64, past_days: i64, view_action_id: String,
     }
     Gantt(tasks: Vec<wire::GanttTaskDto>) { on_task_selection_action_id: String, }
+    /// Resources (rooms, vehicles, people) by days, or, with `slot_minutes`, against the hours of a day (`day_start` to
+    /// `day_end`, `"06:00"`): the actions are then told local dates and times (`2027-01-04T08:30`).
+    PlanningBoard(from: String) {
+        to: String, resources: Vec<wire::PlanningResourceDto>, blocks: Vec<PlanningBlock>, attribute_columns: Vec<String>,
+        move_action_id: String, resize_action_id: String, open_action_id: String, select_action_id: String,
+        range_select_action_id: String, slot_minutes: i64, day_start: String, day_end: String,
+    }
     Container(content: Component) {}
     FullWidth(content: Component) {}
     Scroller(content: Component) {}
@@ -299,14 +321,27 @@ components! {
     Directory(menu: Vec<wire::MenuOptionDto>) {}
     MenuBar(options: Vec<wire::MenuOptionDto>) {}
     GridColumn(label: String) {
-        data_type: String, stereotype: String, width: String, align: String, sortable: bool, frozen: bool,
+        data_type: String, stereotype: String, width: String, align: String, sortable: bool, frozen: bool, action_id: String,
     }
     GridGroupColumn(label: String, columns: Vec<Component>) {}
-    Grid(content: Vec<Component>) { page: Value, row_stripes: bool, compact: bool, no_border: bool, wrap_cell_content: bool, }
+    Grid(content: Vec<Component>) { page: Value, tree: bool, expanded: bool, row_stripes: bool, compact: bool, no_border: bool, wrap_cell_content: bool, }
     VirtualList(items: Vec<Component>) { total_elements: i64, }
     Chat(sse_url: String) { upload_url: String, }
-    MessageList(items: Vec<wire::MessageListItemDto>) {}
-    MessageInput(action_id: String) {}
+    /// A conversation. With an `input` it is a whole conversation panel: it takes the height left on the page, the
+    /// messages scroll inside it and the box is always at the bottom.
+    MessageList(items: Messages) { input: Component, empty_text: String, }
+    /// Where a message is written: sending runs the action with the text as the `message` parameter. Each new `text`
+    /// replaces what is written in the box, for the person to go on from.
+    MessageInput(action_id: String) { placeholder: String, attachments: bool, busy: bool, stop_action_id: String, text: String, }
+    /// A piece of code as it is written: monospaced, in colour, with a Copy button; a `${…}` in it is code. With
+    /// `before` it shows what changed from that text to `code`; with a `line_action_id` each line's number runs that
+    /// action with `_line` and `_endLine`, the same line; with Shift, the range from the last line picked (and, in a
+    /// difference, `_side`). `first_line` numbers the first line (0 reads as 1). `side_by_side` puts the two texts of
+    /// a difference in two columns when there is room; `notes` are drawn under their lines.
+    Code(code: String) {
+        language: String, file_name: String, before: String, line_numbers: bool, first_line: i64, wrap_lines: bool, line_action_id: String,
+        side_by_side: bool, notes: Notes,
+    }
     NotFound(title: String) { message: String, back_route: String, back_label: String, }
     CookieConsent(message: String) {
         dismiss: String, learn_more: String, learn_more_link: String, position: String, cookie_name: String,
@@ -323,6 +358,74 @@ components! {
         content_height: String, search_on_enter: bool, auto_focus_on_search_text: bool, group_by: String, group_display: String,
         group_columns: Vec<String>, row_status_field: String, drag_type: String, rows_selection_enabled: bool, row_tone_when: Vec<Value>,
         summary_position: String, filters_layout: String, multiple_row_selection_enabled: bool,
+    }
+}
+
+/// A block of a `PlanningBoard`: `start` to `end` (ISO dates, inclusive) on a resource. In a board by hours it also says
+/// `start_time` and `end_time` (`"08:10"`), which travel inside `start` and `end`; without `end` it ends the day it starts.
+#[derive(Debug, Clone, Default)]
+pub struct PlanningBlock {
+    block: wire::PlanningBlockDto,
+    start: String,
+    end: Option<String>,
+    start_time: Option<String>,
+    end_time: Option<String>,
+}
+
+impl PlanningBlock {
+    pub fn new(id: impl Into<String>, resource_id: impl Into<String>, start: impl Into<String>) -> Self {
+        let block = wire::PlanningBlockDto::new().id(id.into()).resource_id(resource_id.into());
+        Self { block, start: start.into(), ..Self::default() }
+    }
+    pub fn end(mut self, date: impl Into<String>) -> Self {
+        self.end = Some(date.into());
+        self
+    }
+    pub fn start_time(mut self, time: impl Into<String>) -> Self {
+        self.start_time = Some(time.into());
+        self
+    }
+    pub fn end_time(mut self, time: impl Into<String>) -> Self {
+        self.end_time = Some(time.into());
+        self
+    }
+    pub fn label(mut self, label: impl Into<String>) -> Self {
+        self.block = self.block.label(label.into());
+        self
+    }
+    pub fn summary(mut self, summary: impl Into<String>) -> Self {
+        self.block = self.block.summary(summary.into());
+        self
+    }
+    pub fn color(mut self, color: impl Into<String>) -> Self {
+        self.block = self.block.color(color.into());
+        self
+    }
+    pub fn status(mut self, status: impl Into<String>) -> Self {
+        self.block = self.block.status(status.into());
+        self
+    }
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.block = self.block.icon(icon.into());
+        self
+    }
+    fn dto(self) -> wire::PlanningBlockDto {
+        let moment = |date: String, time: Option<String>| match time {
+            Some(time) => format!("{date}T{}", time.chars().take(5).collect::<String>()),
+            None => date,
+        };
+        let end = self.end.or_else(|| self.end_time.is_some().then(|| self.start.clone()));
+        let block = self.block.start(moment(self.start, self.start_time));
+        match end {
+            Some(end) => block.end(moment(end, self.end_time)),
+            None => block,
+        }
+    }
+}
+
+impl IntoProp for Vec<PlanningBlock> {
+    fn prop(self) -> Prop {
+        Prop::Json(serde_json::to_value(self.into_iter().map(PlanningBlock::dto).collect::<Vec<_>>()).unwrap_or_default())
     }
 }
 
@@ -362,6 +465,130 @@ impl FoldoutLayout {
     pub fn panels(mut self, panels: Vec<FoldoutPanel>) -> Self {
         self.0.put("panels", Prop::Groups(panels.into_iter().map(|p| p.0).collect()));
         self
+    }
+}
+
+/// A message of a `MessageList`; its text is Markdown.
+#[derive(Debug, Clone, Default)]
+pub struct MessageListItem(Vec<(String, Prop)>);
+
+impl MessageListItem {
+    pub fn new(text: impl Into<String>, user_name: impl Into<String>) -> Self {
+        Self(vec![("text".into(), text.into().prop()), ("userName".into(), user_name.into().prop())])
+    }
+    fn with(mut self, name: &str, prop: Prop) -> Self {
+        self.0.retain(|(n, _)| n != name);
+        self.0.push((name.into(), prop));
+        self
+    }
+    // what is off says nothing
+    fn flag(mut self, name: &str, on: bool) -> Self {
+        self.0.retain(|(n, _)| n != name);
+        if on { self.with(name, true.prop()) } else { self }
+    }
+    /// Tells a message from the rest when the list is drawn again.
+    pub fn id(self, id: impl Into<String>) -> Self {
+        self.with("id", id.into().prop())
+    }
+    /// On the side of whoever is reading.
+    pub fn mine(self, mine: bool) -> Self {
+        self.flag("mine", mine)
+    }
+    /// It is still being written: its text takes the page's values (`${state.answer}`).
+    pub fn writing(self, writing: bool) -> Self {
+        self.flag("writing", writing)
+    }
+    pub fn time(self, time: impl Into<String>) -> Self {
+        self.with("time", time.into().prop())
+    }
+    pub fn user_img(self, url: impl Into<String>) -> Self {
+        self.with("userImg", url.into().prop())
+    }
+    pub fn user_abbr(self, abbr: impl Into<String>) -> Self {
+        self.with("userAbbr", abbr.into().prop())
+    }
+    pub fn user_color_index(self, index: i64) -> Self {
+        self.with("userColorIndex", index.prop())
+    }
+    /// What it holds under its text: a chart, a form, a permission to give.
+    pub fn content(self, content: Vec<Component>) -> Self {
+        if content.is_empty() { self } else { self.with("content", content.prop()) }
+    }
+    /// What can be done with it: small buttons below it.
+    pub fn actions(self, actions: Vec<Component>) -> Self {
+        if actions.is_empty() { self } else { self.with("actions", actions.prop()) }
+    }
+}
+
+/// The messages of a `MessageList`.
+#[derive(Debug, Clone, Default)]
+pub struct Messages(Vec<Vec<(String, Prop)>>);
+
+impl From<Vec<MessageListItem>> for Messages {
+    fn from(items: Vec<MessageListItem>) -> Self {
+        Self(items.into_iter().map(|i| i.0).collect())
+    }
+}
+impl From<Vec<wire::MessageListItemDto>> for Messages {
+    fn from(items: Vec<wire::MessageListItemDto>) -> Self {
+        let members = |item: wire::MessageListItemDto| match serde_json::to_value(item) {
+            Ok(Value::Object(members)) => members.into_iter().filter(|(_, v)| !v.is_null()).map(|(n, v)| (n, Prop::Json(v))).collect(),
+            _ => vec![],
+        };
+        Self(items.into_iter().map(members).collect())
+    }
+}
+impl IntoProp for Messages {
+    fn prop(self) -> Prop {
+        Prop::Groups(self.0)
+    }
+}
+
+/// Something about some lines of a [`Code`], drawn under the last one of them: its `content` is any component (a
+/// discussion, a form with its buttons), whose fields and actions are the page's. Without it the lines are only
+/// marked.
+#[derive(Debug, Clone)]
+pub struct CodeNote(Vec<(String, Prop)>);
+
+impl CodeNote {
+    pub fn new(line: i64) -> Self {
+        Self(vec![("line".into(), line.prop())])
+    }
+    fn with(mut self, name: &str, prop: Option<Prop>) -> Self {
+        self.0.retain(|(n, _)| n != name);
+        self.0.extend(prop.map(|p| (name.into(), p)));
+        self
+    }
+    /// The last line it is about, when it is more than one.
+    pub fn end_line(self, end_line: i64) -> Self {
+        let line = self.0.first().and_then(|(_, p)| match p {
+            Prop::Json(value) => value.as_i64(),
+            _ => None,
+        });
+        self.with("endLine", (end_line > 0 && Some(end_line) != line).then(|| end_line.prop()))
+    }
+    /// In a difference, whose numbers they are: `before` or `after`.
+    pub fn side(self, side: impl Into<String>) -> Self {
+        let side = side.into();
+        self.with("side", (!side.is_empty()).then(|| side.prop()))
+    }
+    pub fn content(self, content: impl Into<Component>) -> Self {
+        self.with("content", Some(content.into().prop()))
+    }
+}
+
+/// The notes of a [`Code`].
+#[derive(Debug, Clone, Default)]
+pub struct Notes(Vec<Vec<(String, Prop)>>);
+
+impl From<Vec<CodeNote>> for Notes {
+    fn from(notes: Vec<CodeNote>) -> Self {
+        Self(notes.into_iter().map(|n| n.0).collect())
+    }
+}
+impl IntoProp for Notes {
+    fn prop(self) -> Prop {
+        Prop::Groups(self.0)
     }
 }
 

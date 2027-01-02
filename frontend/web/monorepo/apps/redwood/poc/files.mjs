@@ -1,6 +1,7 @@
+import { showServerRefusals } from './a11y.mjs'
 import { takeUndoToasts, showUndoToasts, inboxToastsOf } from './notify.mjs'
 import { noteInboxMessage } from './inbox.mjs'
-import { announce } from './a11y.mjs'
+import { announce, focusTargetSoon } from './a11y.mjs'
 import { updateHeaderValue } from './appExtras.mjs'
 import { safeHref } from './core/display.mjs'
 // DOM effects the (pure) reducer only DESCRIBES: downloading a file and opening a URL in
@@ -211,6 +212,7 @@ export function applyDomEffects(effects, reg, env = globalThis) {
   for (const d of effects.downloads || (effects.download ? [effects.download] : []))
     if (triggerDownload(d, env)) n++
   if (effects.print) printPage(env)
+  if (effects.refused) showServerRefusals(effects.refused)
   // a message with persistence `inbox` also lands in the session's inbox (inbox.mjs)
   for (const t of inboxToastsOf(effects)) ((env && env.mateuInboxMessage) || noteInboxMessage)(t)
   // toasts with actions («Undo»…), sticky or keyed go out through JET's oj-message (notify.mjs),
@@ -221,6 +223,8 @@ export function applyDomEffects(effects, reg, env = globalThis) {
   // assertive for what must not be missed). `env.mateuAnnounce` is the test seam.
   const say = (env && env.mateuAnnounce) || announce
   for (const a of effects.announcements || []) say(a.text, { politeness: a.assertive ? 'assertive' : 'polite' })
+  // UICommand.focus: where the server sends the user
+  if (effects.focus) ((env && env.mateuFocusTarget) || focusTargetSoon)(effects.focus)
   // UICommand.updateHeaderValue: the header repaints and the other tabs follow (appExtras.mjs)
   for (const h of effects.headerValues || []) ((env && env.mateuHeaderValue) || updateHeaderValue)(h.id, h.value)
   return n

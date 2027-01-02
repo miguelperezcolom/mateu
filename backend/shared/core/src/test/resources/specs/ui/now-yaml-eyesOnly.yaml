@@ -1,7 +1,7 @@
 actions:
   - id: load
     restAction:
-      source: {url: "http://127.0.0.1:18744/now/${state.bookingId}", method: GET, proxy: true}
+      source: {url: "http://127.0.0.1:19631/now/${state.bookingId}", method: GET, proxy: true}
 layout:
   type: VerticalLayout
   content:

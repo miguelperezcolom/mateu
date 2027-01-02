@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { leavePage, returnToPage } from '@infra/ui/pageScroll.ts'
 import { MateuSession, declareMenuRemotes, navigationSession, type NavTarget } from '@rn/core/MateuSession'
 import type { MateuViewController } from '@rn/core/MateuViewController'
 import { remoteHomeBaseUrl } from '@rn/core/homeTarget'
@@ -7,10 +8,11 @@ import { rootOf, rootStateOf } from './rootOf'
 import { noteTabPop } from '@infra/ui/inTabHistory.ts'
 export { rootOf }
 import { appHomeOf, innerRouteOf } from '@rn/core/componentContext'
-import { bootFailureOf } from '@rn/core/uxRules'
+import { bootFailureOf, redirectOfLoad } from '@rn/core/uxRules'
 import { applyAppExtras, type AccentCss, type StaticBundleLike } from './appExtras'
 import { locationOfRoute, routeOfLocation } from './pageConfig'
-import { storedAppContext } from './appLevel'
+import { saveAppContext, storedAppContext } from './appLevel'
+import { appContextDefaultsOf, type DefaultableSelector } from '@infra/ui/appContextDefaults.ts'
 import { useToasts, type ToastsState } from './toasts'
 import { useOverlays, type OverlaysState } from './overlays'
 import { tx } from '../i18n/texts'
@@ -100,9 +102,14 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
   const [preview, setPreview] = useState<ContentPreview | null>(null)
   const showPreview = useCallback((p: Omit<ContentPreview, 'version'>) => setPreview((old) => ({ ...p, version: (old?.version ?? 0) + 1 })), [])
 
+  // the address of the page on screen (the browser has already moved when popstate says so)
+  const shownAt = useRef(window.location.pathname + window.location.search)
   const go = useCallback((target: NavTarget, replace = false) => {
     const url = locationOfRoute(target.route, routeBase) + carriedQuery()
     if (url !== window.location.pathname + window.location.search) {
+      // a page opened by navigation starts at its top; the one left keeps its place for Back
+      leavePage(pageHost(), window.location.pathname + window.location.search)
+      shownAt.current = url
       if (replace) window.history.replaceState(null, '', url)
       else window.history.pushState(null, '', url)
     }
@@ -147,6 +154,13 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
     bootLoad(session, route, session.appState)
       .then((result) => {
         if (!alive) return
+        // a page that only sends somewhere else gives its place to it (no step left in the history)
+        const to = redirectOfLoad(result)
+        if (to) {
+          if (/^[a-z]+:/i.test(to)) return window.location.replace(to)
+          window.history.replaceState(null, '', locationOfRoute(to, routeBase) + carriedQuery())
+          return setRoute(routeOfLocation(window.location.pathname, routeBase))
+        }
         const failure = bootFailureOf(result)
         if (failure) return setBoot((b) => ({ ...b, loading: false, failure }))
         const root = rootOf(result)
@@ -158,6 +172,12 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
           if (typeof meta['title'] === 'string' && meta['title']) document.title = meta['title']
           // the menu's federated entries are trusted with the user's credentials; nothing else is
           declareMenuRemotes(session, meta['menu'])
+          // a context selector's default, taken while nothing is picked: the first screen's request carries it
+          for (const d of appContextDefaultsOf(meta['contextSelectors'] as DefaultableSelector[] | undefined, storedAppContext())) {
+            saveAppContext(d.fieldName, String(d.value), d.label)
+            session.appContextKeys.add(d.fieldName)
+            session.appState[d.fieldName] = String(d.value)
+          }
           // accent, favicon, the app-scope data, the capability handshake
           applyAppExtras(session, meta, () => setBoot((b) => ({ ...b })), accentCss)
           const homeBase = remoteHomeBaseUrl(meta as { homeBaseUrl?: string | null }, session.api.baseUrl)
@@ -193,6 +213,9 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
         return
       }
       webCollections.revisited(next)
+      const href = window.location.pathname + window.location.search
+      returnToPage(pageHost, href, shownAt.current)
+      shownAt.current = href
       setContent(null)
       setRoute(next)
       setBoot((b) => ({ ...b, attempt: b.attempt + 1 }))
@@ -225,6 +248,9 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
 
 /** The backend a navigation names, when it is not the shell's (a federated menu entry, a remote home). */
 export const baseUrlOf = (t: NavTarget): string | undefined => (t as NavTarget & { baseUrl?: string }).baseUrl || undefined
+
+/** Where the page's scrollers are looked for: the content region and everything around it. */
+const pageHost = (): Element => document.getElementById('mateu-main') ?? document.body
 
 /** A screen on its own: no app shell, but its page FABs and screen shortcuts still need the global layer. */
 export const NO_APP: Record<string, unknown> = {}

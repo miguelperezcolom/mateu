@@ -5,8 +5,8 @@
 .mateu-shell-content { display: inline-flex; align-items: center; gap: 0.5rem; }
 .mateu-header-muted { color: var(--sapContent_LabelColor); }
 
-.mateu-header-values { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-.mateu-header-value { display: inline-flex; gap: 0.25rem; align-items: baseline; color: var(--sapShell_TextColor); font-size: var(--sapFontSmallSize); }
+.mateu-header-values { display: inline-flex; gap: 0.25rem 0.75rem; align-items: center; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; min-width: 0; max-width: 100%; }
+.mateu-header-value { display: inline-flex; flex-wrap: wrap; gap: 0 0.25rem; align-items: baseline; min-width: 0; overflow-wrap: anywhere; color: var(--sapShell_TextColor); font-size: var(--sapFontSmallSize); }
 .mateu-header-value-text { font-weight: bold; }
 .mateu-header-values-band { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; padding: 0.5rem 1rem; background: var(--sapShell_Background); border-bottom: 1px solid var(--sapShell_BorderColor); }
 .mateu-header-values-band:empty { display: none; }

@@ -49,6 +49,49 @@ The renderer is dependency-free (plain CSS grid), themes through the standard CS
 
 ![A planning board: rooms × days, stays as bars](/images/docs/planning-board/tape-chart.png)
 
+## By hours: vehicles, rooms or people against the clock
+
+With `slotMinutes` the columns are pieces of the hours of a day instead of days: a transfer, a meeting, a shift. Say the day
+(`from`), the hours to show and, in each block, its times:
+
+```java
+Callable<Component> plan = () -> PlanningBoard.builder()
+        .from(day)
+        .slotMinutes(30)
+        .dayStart(LocalTime.of(6, 0))
+        .dayEnd(LocalTime.of(22, 0))
+        .resources(List.of(
+                PlanningResource.builder().id("none").label("To assign").build(),
+                PlanningResource.builder().id("van1").label("Van 1 · Ana").group("Vans").build()))
+        .blocks(List.of(
+                PlanningBlock.builder().id("t1").resourceId("none").label("VY1234 · 3 pax")
+                        .start(day).startTime(LocalTime.of(8, 10)).endTime(LocalTime.of(8, 55))
+                        .build()))
+        .moveActionId("assign")
+        .build();
+```
+
+- A block is drawn at its own times, and moves and stretches a column at a time: with half hours, one from 8:10 goes to 8:40.
+- Blocks at the same time go one under another, so a row such as *To assign* can hold all that is pending.
+- The actions below are told local dates and times: `_start: "2027-01-04T08:40"`. Read them with `LocalDateTime.parse`.
+- A change that is not allowed is refused by answering a message and nothing else: the block stays where it was.
+- With `to` too, the board has several days side by side, each with its hours.
+- On Redwood a board by hours has no selection of a range and no buttons to move a block without dragging.
+  On the phone app a board can be dragged but not resized or range-selected.
+
+### In the other backends
+
+The board, the block and the wire are the same; only the names follow each language.
+
+| Backend | The board | A block's times |
+|---|---|---|
+| C# | `new PlanningBoard { SlotMinutes = 30, DayStart = new TimeOnly(6, 0) }` | `StartTime`, `EndTime` (`TimeOnly`) |
+| Python | `PlanningBoard(slot_minutes=30, day_start=time(6, 0))` | `start_time`, `end_time` (`time`) |
+| TypeScript | `new PlanningBoard({ slotMinutes: 30, dayStart: "06:00" })` | `startTime`, `endTime` (`"08:10"`) |
+| Rust | `wire::PlanningBoardDto::new().slot_minutes(30).day_start("06:00")` | in the moment itself: `start("2027-01-04T08:10")` |
+
+In a YAML definition every backend reads `slotMinutes`, `dayStart`, `dayEnd` and, in each block, `startTime` and `endTime`.
+
 ## The action contracts
 
 Both interactions are opt-in — a board without action ids is read-only.

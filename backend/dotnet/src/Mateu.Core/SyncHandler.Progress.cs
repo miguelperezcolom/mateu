@@ -23,6 +23,9 @@ internal sealed partial class SyncHandler
         /// <summary>The pages of the request, for what the stream draws once it is over.</summary>
         internal PageScope.Request? Pages { get; set; }
 
+        /// <summary>The stream is the action's own answers, not a task's: it ends with whoever listens.</summary>
+        internal bool Answers { get; set; }
+
         /// <summary>Whether the handled action answered a stream to continue.</summary>
         public bool HasStream => Run is not null;
     }
@@ -52,6 +55,23 @@ internal sealed partial class SyncHandler
         slot.Pages = PageScope.Current;
         slot.Context = ExecutionContext.Capture();
         return UIIncrementDto.Of();
+    }
+
+    /// <summary>An action's stream of answers, parked like a task's; <paramref name="answer"/> maps each
+    /// item, once it comes, as what the action answered.</summary>
+    private UIIncrementDto ParkAnswers(IAsyncEnumerable<object> answers, Func<object, UIIncrementDto> answer, RunActionRqDto rq)
+    {
+        var none = ParkStream(Each(answers, answer), rq);
+        Slot.Value!.Answers = true;
+        return none;
+    }
+
+    private static async IAsyncEnumerable<object> Each(
+        IAsyncEnumerable<object> answers, Func<object, UIIncrementDto> answer,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        await foreach (var item in answers.WithCancellation(cancellationToken))
+            yield return new Last(() => answer(item));
     }
 
     /// <summary>The answer a stream leads to, not drawn yet: it is of the request, like what it streams.</summary>
@@ -100,6 +120,13 @@ internal sealed partial class SyncHandler
         bool hot = false, TimeSpan? grace = null)
     {
         if (slot.Run is null) return Empty();
+        if (slot.Answers)
+        {
+            var who = Principal?.Invoke();
+            return ProgressTasks.Track(slot.Run, item => MapStreamed(slot, item), error, Owner(),
+                text => _i18n.Translate(text), cancellationToken,
+                post: increment => AimedAtTheInitiator(StoreInbox(increment, who), slot.Request?.InitiatorComponentId));
+        }
         if (!hot)
             return ProgressTasks.Track(slot.Run, item => MapStreamed(slot, item), error, Owner(),
                 text => _i18n.Translate(text), cancellationToken, retain: grace);

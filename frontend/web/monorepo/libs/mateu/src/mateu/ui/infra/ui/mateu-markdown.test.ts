@@ -69,6 +69,18 @@ describe('mateu-markdown code blocks', () => {
         expect(pre.tabIndex).toBe(0) // reachable by keyboard, or its end cannot be read without a mouse
         expect(el.querySelector('p')?.getAttribute('style')).toBeNull()
     })
+
+    it('a block is copied with its button, as it was written', async () => {
+        const copied: string[] = []
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied.push(text) } } })
+        const el = await rendered('```js\nif (a < b) {\n  go()\n}\n```')
+        const button = el.querySelector('.mateu-md-code > button') as HTMLButtonElement
+        expect(button.textContent).toBe('Copy')
+        button.click()
+        await new Promise(resolve => setTimeout(resolve))
+        expect(copied).toEqual(['if (a < b) {\n  go()\n}'])
+        expect(button.textContent).toBe('Copied')
+    })
 })
 
 describe('the reading width is for text', () => {
@@ -85,9 +97,9 @@ describe('the reading width is for text', () => {
         const el = await drawn()
         expect(el.style.maxWidth).toBe('')
         expect(el.style.getPropertyValue('--mateu-markdown-measure')).toBe('72ch')
-        const capped = Array.from(el.children).filter((c) => c.matches('mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line)'))
+        const capped = Array.from(el.children).filter((c) => c.matches('mateu-markdown > :not(pre, .mateu-md-code, .mateu-md-table, .mateu-md-code-line)'))
         expect(capped.map((c) => c.localName)).toEqual(['h1', 'p'])
-        expect(READING_STYLES).toContain('mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }')
+        expect(READING_STYLES).toContain('mateu-markdown > :not(pre, .mateu-md-code, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }')
     })
 
     it('a component that declares its own max-width sets it for all of it', async () => {

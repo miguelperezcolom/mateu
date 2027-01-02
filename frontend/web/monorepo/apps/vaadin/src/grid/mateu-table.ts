@@ -101,6 +101,8 @@ export class MateuTable extends LitElement {
     detailsOpenedItems: any[] = []
 
     pagesRequested: number[] = []
+    /** The rows there were when those pages were asked for. */
+    private askedWith: unknown
 
     // ── cells that load after the rows (GridColumn.load, 3.5) ──
     private _deferred?: DeferredColumns
@@ -408,7 +410,13 @@ export class MateuTable extends LitElement {
         // rows from the previous visit) until something forces the virtualizer to re-render.
         this.grid?.requestContentUpdate()
         this.grid?.recalculateColumnWidths()
-        this.pagesRequested = []
+        // a page asked for is asked again only once rows arrive: the listing's state changes with the
+        // asking, and asking again on that redraw went round for ever
+        const loaded = this.data?.[this.id]?.page?.content
+        if (loaded !== this.askedWith) {
+            this.askedWith = loaded
+            this.pagesRequested = []
+        }
         this.publishSelectionForDropZones()
         this.alignRowLines()
         this.watchHorizontalOverflow()
@@ -613,7 +621,7 @@ export class MateuTable extends LitElement {
         // by weight (columnSizing.ts — the same rule as the Redwood renderer)
         // the trailing row-action columns are pinned to the end edge: on a wide listing they stay
         // visible instead of sitting past the horizontal scroll (rowActionColumns.ts)
-        const gridColumns = withRowActionsPinnedToEnd(withDefaultColumnSizing(multiLine ? lines.first : (this.metadata?.columns ?? [])))
+        const gridColumns = withRowActionsPinnedToEnd(withDefaultColumnSizing(multiLine ? lines.first : (this.metadata?.columns ?? []), (items ?? page?.content ?? []) as unknown[]))
         const actionsPinned = endsPinned(gridColumns as { metadata?: GridColumn }[])
         // @Frozen (3.4): a data column frozen to the start makes the columns BEFORE it (the selection
         // checkbox, the detail chevron) frozen too — vaadin-grid freezes from the edge, and a frozen
@@ -810,6 +818,8 @@ export class MateuTable extends LitElement {
     }
 
     static styles = css`
+        /* a number typed in a cell lines up with its header */
+        [theme~="align-end"] > input { text-align: end; --_lumo-text-field-overflow-mask-image: none; -webkit-mask-image: none; mask-image: none; }
         ${badge}
         :host {
             position: relative;

@@ -68,11 +68,12 @@ outcome was not: the same screen looked like a different screen on a narrower wi
 monitor, or the day somebody added a column — and nothing in the model said it would. A listing is
 a table until it says otherwise; if you want cards, say `cards`.
 
-A **narrow window keeps the table** and scrolls it sideways inside the listing box (the page itself
-never scrolls sideways). On a phone, prefer `list` or `cards` explicitly. The Redwood renderer is the
-exception: at phone width it draws an `auto` table as list items (title and status first, the other
-values under them, the row's menu beside). Listings that need their columns — inline editing, groups,
-totals, a tree — keep the table, and so does `gridLayout = table`.
+**On a phone, a listing that says no layout is drawn as cards** (a `Crud` and a plain `Listing` alike), so no
+column is pushed off the screen (since 3.13; Redwood draws list items). The cards go down the page with it, keep the
+row buttons and the selection boxes, and have a **Sort by** list where the table had its headers. A tap opens a card
+where a click on the row opens it. Listings that need their columns keep the table and scroll it sideways inside
+the listing box: inline editing, totals, groups, a detail under the row. So does `gridLayout = table`, and a
+`tree` stays a tree. A listing in a narrow part of a wide window keeps the table.
 
 **What a card shows** (web and Redwood renderers alike): the first `image` column as its picture,
 the identifier column (or the first one) as its title, `Status` columns as badges, the `@Line(2)`
@@ -82,6 +83,17 @@ renderer `list` renders as list items (the phone's list items, at every width), 
 [Tree layout](#tree-layout-hierarchical-rows)) and `cards` as cards; `masterDetail`
 renders the table, and a click on a row (when it has no `rowRoute` and is not navigable) opens its
 fields in a panel beside it — a full-screen sheet on a phone.
+
+**A `list` without labels**: under its title, each row of the `list` layout says `Label: value` for the other
+columns. Where the value speaks for itself (a mail's subject and time), give the row field an empty label and
+only the value is written. The table's header is empty for that column too, so do it on listings that are
+always a list.
+
+```java
+public record Mail(
+    String id, @Priority(value = 1, identifier = true) String from,
+    @Label("") String subject, @Label("") String when) {}
+```
 
 **Rows on several lines (`@Line`)**: a listing with more columns than fit side by side can put some
 of them on a second (third…) line of each row — `@Line(2)` on the row field. Line 1 keeps the
@@ -139,9 +151,10 @@ Primer, Fiori, SLDS) then sizes them the same way:
   amounts (`money`), dates and times, booleans, statuses, enums (columns with value labels), row
   actions and buttons.
 - **Text columns start from what their header needs** (at least 6rem, or 8rem when they are links) and share the remaining
-  width. Each one gets a share in proportion to its weight (default 1), so `weight: 2` (or
-  `@Weight(2)`) gets twice as much as a column with weight 1. Their values do not widen them: a
-  long value is cut with an ellipsis, and the full text shows on hover — so one long name never
+  width. In the Vaadin renderer, the columns whose values would be cut get more of it, and short
+  values leave it to them. Give them weights to decide it yourself: `weight: 2` (or `@Weight(2)`)
+  gets twice as much as a column with weight 1. A very long value does not take the room of the
+  others: it is cut with an ellipsis, and the full text shows on hover — so one long name never
   pushes the last columns off the card.
 - The table fills the available width. When even the starting widths don't fit, it scrolls
   horizontally instead of squeezing them, and the edge with more columns fades.
@@ -331,7 +344,7 @@ return Listing.builder()
 | Situation | Layout |
 |---|---|
 | Anything you did not configure | table |
-| The same listing on a phone | table, scrolled sideways |
+| The same listing on a phone | cards; the table if it needs its columns (inline editing, totals, groups, row detail) or says `table` |
 | 20 columns and no `gridLayout()` | table (a wide one) — ask for `masterDetail` if that is what you want |
 | `gridLayout(GridLayout.cards)`, or `listingType(ListingType.card)` | cards |
 | Rows carry a `children` list and `gridLayout(GridLayout.tree)` set | tree (expandable) |

@@ -14,6 +14,7 @@ export const renderChart = (component: ClientSideComponent) => {
                 type="${metadata.chartType}" 
                 .data="${metadata.chartData}" 
                 .options="${metadata.chartOptions}"
+                .actionId="${metadata.actionId}"
         >
         </mateu-chart>
     `

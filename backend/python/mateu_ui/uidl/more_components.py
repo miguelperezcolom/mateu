@@ -299,6 +299,8 @@ class Grid(Component):
     content: tuple[Component, ...] = ()
     page: Any = None
     tree: bool = False
+    #: A tree whose branches start open.
+    expanded: bool = False
     size: int = 0
     wrap_cell_content: bool = False
     compact: bool = False
@@ -341,7 +343,12 @@ class Chat(Component):
 
 @dataclass(frozen=True)
 class MessageListItem:
-    """One message of a :class:`MessageList`."""
+    """One message of a :class:`MessageList`; ``text`` is Markdown.
+
+    ``id`` tells an entry from the rest when the list is drawn again; ``mine`` puts it on the side of
+    whoever is reading; ``content`` holds components under the text and ``actions`` what can be done
+    with the entry (small buttons below it); ``writing`` says it is still being written: its ``text``
+    takes the page's values (``${state.answer}``)."""
 
     text: str | None = None
     user_name: str | None = None
@@ -349,16 +356,29 @@ class MessageListItem:
     user_img: str | None = None
     user_abbr: str | None = None
     user_color_index: int | None = None
+    id: str | None = None
+    mine: bool = False
+    content: tuple[Component, ...] = ()
+    actions: tuple[Component, ...] = ()
+    writing: bool = False
+
+    def __post_init__(self):
+        _tuple(self, "content")
+        _tuple(self, "actions")
 
 
 @dataclass(frozen=True)
 class MessageList(Component):
-    """A list of chat messages."""
+    """A conversation. With an ``input`` it is a whole conversation panel: it takes the height left on
+    the page, the messages scroll inside it and the box is always at the bottom; ``empty_text`` is what
+    it says before the first message."""
 
     items: tuple[MessageListItem, ...] = ()
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    input: MessageInput | None = None
+    empty_text: str | None = None
 
     def __post_init__(self):
         _tuple(self, "items")
@@ -366,13 +386,23 @@ class MessageList(Component):
 
 @dataclass(frozen=True)
 class MessageInput(Component):
-    """A message box: sending runs ``action_id`` (the typed text arrives in the action's
-    parameters, as in Java)."""
+    """Where a message is written: sending runs ``action_id`` with the text as the ``message``
+    parameter. With ``attachments`` files can be picked, dropped or pasted (they travel as the
+    ``files`` parameter); while ``busy`` a Stop button that runs ``stop_action_id`` takes the place of
+    Send.
+
+    ``text`` puts something in the box for the person to go on from: each new text replaces what was
+    written there, and the box takes the focus."""
 
     action_id: str | None = None
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    placeholder: str | None = None
+    attachments: bool = False
+    busy: bool = False
+    stop_action_id: str | None = None
+    text: str | None = None
 
 
 # ── Pages and misc ───────────────────────────────────────────────────────────────────────────────

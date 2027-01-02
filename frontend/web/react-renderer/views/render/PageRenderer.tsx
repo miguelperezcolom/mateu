@@ -18,6 +18,8 @@ import { PageFrame } from './page/PageFrame'
 import { SectionTabs } from './page/SectionTabs'
 import { splitSections } from '@rn/core/pageSections'
 import { sectionsOf, showsToc } from '@mr/page/toc'
+import { isSectionEmptied } from '@infra/ui/hiddenSection.ts'
+import { ruledHidden } from '@rn/core/ruledHidden'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
 import { pageTrailCrumbs, trailOf } from '@rn/core/trailCrumbs'
@@ -58,7 +60,10 @@ export function PageRenderer({ component, metadata, state, data }: { component: 
   usePageFabs(controller.windowless ? [] : (metadata['fabs'] as FabLike[] | undefined), (id) => void controller.runAction(id), (l) => interpolate(l, ctx))
 
   // @Toc: tri-state, the page's own section cards (a top-level page only)
-  const sections = useMemo(() => sectionsOf(children), [children])
+  // a section whose fields rules hid is neither drawn nor listed
+  const ruled = ruledHidden(controller.fieldAttributes as never, state, data)
+  const ruledKey = Object.keys(ruled).sort((a, b) => a.localeCompare(b)).join('|')
+  const sections = useMemo(() => sectionsOf(children, (s) => isSectionEmptied(s as never, ruled)), [children, ruledKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const toc = level === 0 && !controller.windowless && showsToc(metadata['toc'], sections)
   const rootRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)

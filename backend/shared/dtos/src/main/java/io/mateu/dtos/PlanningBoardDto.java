@@ -20,7 +20,19 @@ public record PlanningBoardDto(
     // double click on a block → {_blockId}
     String openActionId,
     // drag across empty cells of a resource → {_resourceId, _start, _end}
-    String rangeSelectActionId)
+    String rangeSelectActionId,
+    // the minutes of a column: the board goes by hours, between these two (HH:mm); the blocks'
+    // start
+    // and end, and what the actions are told, are then ISO local dates and times
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        int slotMinutes,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String dayStart,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String dayEnd)
     implements ComponentMetadataDto {
 
   public PlanningBoardDto {

@@ -116,6 +116,8 @@ export class MateuStatusList extends LitElement {
         /* a single-column stack (e.g. the guests rail) keeps card-sized cells — same width
            as the operations grid cells, however wide the hosting fold grows */
         .list.stacked:not(.grid) .cell { max-width: 22rem; }
+        /* a width the author gave the list is for its cards too */
+        .list.stacked.sized:not(.grid) .cell { max-width: none; }
         .cell-title-row { display: flex; align-items: center; gap: .5rem; min-width: 0; }
         .cell-title {
             margin: 0; font-weight: 600; color: var(--lumo-body-text-color, #222);
@@ -190,7 +192,7 @@ export class MateuStatusList extends LitElement {
         const heading = this.itemHeadingLevel === 4 ? 'h4' : 'h3'
         if (stacked) {
             return html`
-                <div class="list stacked ${this.compact ? 'compact' : ''} ${this.columns > 1 ? 'grid' : ''}"
+                <div class="list stacked ${this.compact ? 'compact' : ''} ${this.columns > 1 ? 'grid' : ''} ${this.style.width ? 'sized' : ''}"
                      style="${this.columns > 1 ? statusGridTemplate(this.columns) : ''}">
                     ${this.items.map(item => html`
                         <div role=${ifDefined(buttonRole(!!this.rowActionId))} tabindex=${ifDefined(tabStop(!!this.rowActionId))} class="cell ${(item.lines?.length ?? 0) > 0 ? 'with-lines' : ''} ${this.rowActionId ? 'clickable' : ''}"

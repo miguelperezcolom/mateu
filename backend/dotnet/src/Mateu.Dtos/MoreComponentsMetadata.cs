@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 namespace Mateu.Dtos;
 
 // 1:1 mirrors of the Java wire DTOs of the last component types that were Java-only
@@ -91,13 +92,45 @@ public record WorkflowMetadataDto(string? Value) : ComponentMetadataDto;
 public record NotFoundMetadataDto(string? Title, string? Message, string? BackRoute, string? BackLabel) : ComponentMetadataDto;
 
 /// <summary>Mirrors MessageListItemDto.</summary>
-public record MessageListItemDto(string? Text, string? UserName, string? Time, string? UserImg, string? UserAbbr, int? UserColorIndex);
+public record MessageListItemDto(string? Text, string? UserName, string? Time, string? UserImg, string? UserAbbr, int? UserColorIndex)
+{
+    // what follows travels only when it says something
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Id { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Mine { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ComponentDto>? Content { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ComponentDto>? Actions { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Writing { get; init; }
+}
 
 /// <summary>Mirrors MessageListDto.</summary>
-public record MessageListMetadataDto(IReadOnlyList<MessageListItemDto> Items) : ComponentMetadataDto;
+public record MessageListMetadataDto(IReadOnlyList<MessageListItemDto> Items) : ComponentMetadataDto
+{
+    /// <summary>The box, as the metadata of a MessageInput (with its <c>type</c>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentMetadataDto? Input { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EmptyText { get; init; }
+}
 
 /// <summary>Mirrors MessageInputDto.</summary>
-public record MessageInputMetadataDto(string? ActionId) : ComponentMetadataDto;
+public record MessageInputMetadataDto(string? ActionId) : ComponentMetadataDto
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Placeholder { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Attachments { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Busy { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StopActionId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; init; }
+}
 
 /// <summary>Mirrors DataPageDto. The content is typed <c>object</c> on purpose: Java's is a
 /// <c>List&lt;?&gt;</c>, so its items (rows, or a VirtualList's components) travel without the
@@ -117,7 +150,9 @@ public record VirtualListMetadataDto(DataPageDto Page) : ComponentMetadataDto;
 public record GridMetadataDto(
     IReadOnlyList<ComponentDto> Content, DataPageDto? Page, bool Tree, int Size, bool WrapCellContent,
     bool Compact, bool NoBorder, bool NoRowBorder, bool ColumnBorders, bool RowStripes,
-    string? VaadinGridCellBackground, string? VaadinGridCellPadding) : ComponentMetadataDto;
+    string? VaadinGridCellBackground, string? VaadinGridCellPadding,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Expanded = false) : ComponentMetadataDto;
 
 /// <summary>A column of a fluent Grid as a component (mirrors GridColumnDto as Java's
 /// GridColumnMapper fills it). A listing's columns use <see cref="GridColumnMetaDto"/>.</summary>

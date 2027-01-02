@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  acceptValue, cellKey, emptySelection, pasteEdits, rowsMatchingFilter, selectClick, selectDrag, selectExtend,
+  acceptValue, cellKey, emptySelection, pasteAnchor, pasteEdits, rowsMatchingFilter, selectClick, selectDrag, selectExtend,
   selectionEntries, selectToggle, toneByRules, withEdit, type CellRef, type MatrixSelection, type SelectionShape,
 } from './matrixModel.ts';
 
@@ -43,6 +43,9 @@ for (const c of editing.accept) test(`matrix accept: ${c.name}`, () => {
 });
 for (const c of editing.paste.cases) test(`matrix paste: ${c.name}`, () => {
   assert.deepEqual(pasteEdits(editing.paste.rows, editing.paste.columns, ref(c.anchor), c.text, c.edits), c.expected);
+});
+for (const c of editing.anchor) test(`matrix anchor: ${c.name}`, () => {
+  assert.deepEqual(pasteAnchor(c.selected, c.focus ? ref(c.focus) : undefined), c.expected ? ref(c.expected) : undefined);
 });
 for (const c of editing.edit) test(`matrix edit: ${c.name}`, () => {
   assert.deepEqual(withEdit(c.edits, c.rowId, c.columnId, c.value, c.original), c.expected);

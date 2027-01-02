@@ -544,11 +544,13 @@ def _selector(mapper, s: dict) -> AppContextSelector:
             value = o.get("value")
             options.append((value, o.get("label")))
     return selector_of(
-        mapper, str(s.get("fieldName") or ""), _text(s.get("label")), options, _source(s.get("optionsSource"))
+        mapper, str(s.get("fieldName") or ""), _text(s.get("label")), options, _source(s.get("optionsSource")),
+        s.get("defaultValue"),
     )
 
 
-def selector_of(mapper, name: str, label: str | None, options, options_source) -> AppContextSelector:
+def selector_of(mapper, name: str, label: str | None, options, options_source,
+                default_value=None) -> AppContextSelector:
     """A header context picker — what a YAML shell's ``contextSelectors:`` entry and a code
     ``AppShell``'s ``context_selectors`` both lower to. ``options`` = ``(value, label)`` pairs."""
     from .mapper.components import _wire_source
@@ -561,6 +563,7 @@ def selector_of(mapper, name: str, label: str | None, options, options_source) -
             for value, text in options
         ],
         options_source=_wire_source(options_source),
+        default_value=default_value,
     )
 
 

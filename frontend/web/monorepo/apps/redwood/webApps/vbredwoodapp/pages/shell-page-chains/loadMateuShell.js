@@ -73,6 +73,8 @@ define([
       bridge.installPlanningRange();
       // «I want to…» (ActionPanel): open with its shortcut, show more, hide empty ones, close on pick
       bridge.installActionPanels();
+      // infinite listings ask for their next page on reaching the end
+      bridge.installMoreRows();
       // the breadcrumb's level switcher: the ▾ of a record crumb opens the other records of that level
       bridge.installLevelSwitchers();
       // dashboard with reorderable tiles (ResponsiveGrid.reorderable): drag or Alt+←/→; the
@@ -181,6 +183,12 @@ define([
       bridge.setFactActionSink(runPageAction);
       // the KPI band is oj-sp-scoreboard: each card's icon, and its drill-in (MetricCard.actionId)
       bridge.installScoreboards();
+      // a conversation's box to write in, and its following of the last message (conversation.mjs)
+      bridge.setMessageBoxActionSink(runPageAction);
+      bridge.installConversations();
+      bridge.installSplitFolds();
+      bridge.setChartActionSink(runPageAction);
+      bridge.installChartActions();
       bridge.installPaymentPickers();
       bridge.installRowClickSelectionGuard();
       bridge.setScoreboardActionSink(runPageAction);
@@ -369,6 +377,9 @@ define([
         });
       }
 
+      // a context nobody picked yet takes its default: shown in the header and sent from the first
+      // screen's request on
+      $application.variables.mateuAppState = bridge.withContextDefaults($application.variables.mateuAppState, reg.shell && reg.shell.appContext);
       const nav = bridge.shellNavOf(reg);
       const appState = $application.variables.mateuAppState || {};
       $application.variables.mateuNavItems = nav.items;

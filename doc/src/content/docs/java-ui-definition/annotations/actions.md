@@ -407,7 +407,8 @@ Object test() { ... }
 
 ### Shortcut format
 
-Shortcuts are expressed as a `+`-separated string. Modifier keys (`ctrl`, `alt`, `shift`, `meta`) can appear in any order before the main key. The main key is the last segment and is matched against the browser's `KeyboardEvent.key` value (case-insensitive) **or** its `KeyboardEvent.code` (`KeyS`, `Digit1`, `Numpad1`…), so a modifier+letter or modifier+digit shortcut works whatever the keyboard layout (on layouts where Ctrl+Alt or AltGr remaps `key` to a symbol) and on the numeric keypad.
+Shortcuts are expressed as a `+`-separated string. Modifier keys (`ctrl`, `alt`, `shift`, `meta`) can appear in any order before the main key. The main key is the last segment and is matched against the browser's `KeyboardEvent.key` value (case-insensitive) **or** its `KeyboardEvent.code` (`KeyS`, `Digit1`, `Numpad1`…), so a modifier+letter or modifier+digit shortcut works whatever the keyboard layout (on layouts where Ctrl+Alt or AltGr remaps `key` to a symbol) and on the numeric keypad. On a Mac, `ctrl+s` answers to
+⌘S as well as to Control+S, so one shortcut serves everybody.
 
 | Example | Triggers on |
 |---|---|
@@ -493,6 +494,32 @@ public class DraftEditor {
     }
 }
 ```
+
+### When two people have it open
+
+The save sends **every field of the form**, as it stands on that screen: a tab opened an hour ago puts
+back what somebody changed since. Where that can happen, keep the revision the screen was loaded with
+and refuse a save that comes from an older one:
+
+```java
+@AutoSave
+public class TaskForm {
+    @Hidden("true") String id;
+    @Hidden("true") int revision;      // what the record was at when this screen read it
+    String title;
+
+    Object save() {
+        if (revision != tasks.revisionOf(id)) {
+            throw new IllegalStateException("Somebody changed this task. Reload to see it.");
+        }
+        revision = tasks.save(id, title);   // the store adds one
+        return new State(this);
+    }
+}
+```
+
+An editable listing does this by itself when its record has a `@Version`
+field.
 
 ### How debounce works
 

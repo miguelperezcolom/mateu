@@ -263,6 +263,7 @@ impl Http {
             session_id: request.header(super::SESSION).map(String::from),
             client_address: request.address.clone(),
             correlation_id: self.correlation(request),
+            ..RequestContext::default()
         }
     }
 

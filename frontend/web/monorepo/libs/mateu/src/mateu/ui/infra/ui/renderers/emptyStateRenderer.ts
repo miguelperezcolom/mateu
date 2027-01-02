@@ -42,12 +42,14 @@ const requestAction = (event: Event, actionId?: string) => {
  * when they have no rows.
  */
 export const emptyStateTemplate = (message?: string, icon?: string, title?: string, description?: string, actionId?: string, actionLabel?: string): TemplateResult => {
+    // a title says it all on its own: the stock text under it may not be true
+    const text = description ?? message ?? (title ? undefined : chromeText('nothingHere'))
     return html`
         <div class="mateu-empty-state"
              style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; padding: var(--lumo-space-l, 1.5rem); text-align: center; color: var(--lumo-secondary-text-color, #666);">
             <span style="font-size: 1.8rem; line-height: 1; opacity: .6;">${emptyIcon(icon)}</span>
             ${title?html`<span style="font-weight: 600; color: var(--lumo-body-text-color, #333);">${title}</span>`:nothing}
-            <span style="font-size: var(--lumo-font-size-s, .875rem);">${description ?? message ?? chromeText('nothingHere')}</span>
+            ${text?html`<span style="font-size: var(--lumo-font-size-s, .875rem);">${text}</span>`:nothing}
             ${actionId && actionLabel?html`
                 <button style="margin-top: .25rem; font: inherit; font-weight: 500; cursor: pointer; padding: .4rem .9rem; border: none; border-radius: var(--lumo-border-radius-m, 6px); background: transparent; color: var(--lumo-primary-text-color, #3b5bdb);"
                         @click="${(e: Event) => requestAction(e, actionId)}">${actionLabel}</button>

@@ -1,0 +1,10 @@
+{
+  "comment": "A page that answers its own load with NavigateTo is a redirect: no history step. Only the page in the address bar: an action, or a view embedded in another page, leaves one. `path` is the address bar's.",
+  "cases": [
+    { "name": "the page's own load", "actionId": "", "baseUrl": "", "route": "orders/7", "path": "/orders/7", "redirect": true },
+    { "name": "the load of the app's root", "actionId": "", "baseUrl": "/shop", "route": "", "path": "/shop", "redirect": true },
+    { "name": "an app mounted under a path", "actionId": "", "baseUrl": "https://example.test/shop", "route": "orders/7?x=1", "path": "/shop/orders/7", "redirect": true },
+    { "name": "an action that sends the user somewhere", "actionId": "save", "baseUrl": "", "route": "orders/7", "path": "/orders/7", "redirect": false },
+    { "name": "a view embedded in another page", "actionId": "", "baseUrl": "", "route": "orders/7", "path": "/dashboard", "redirect": false }
+  ]
+}

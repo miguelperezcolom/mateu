@@ -6,7 +6,7 @@ use super::drawing::Drawing;
 use super::expression::Expression;
 use super::fields::NESTED_ACTION;
 use super::header::{enablement, triggered};
-use super::increment::Increment;
+use super::increment::{Increment, Streamed};
 use super::naming::action_id;
 use super::request::{Exchange, Rq};
 use super::rows;
@@ -15,7 +15,9 @@ use super::validation;
 use super::way::text_of;
 use crate::Model;
 use crate::component::{Json, Prop};
-use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Record, UserError};
+use crate::core::view::has_row_buttons;
+use crate::definitions::query_of;
+use crate::effect::{ActionError, Call, Effect, Event, Forbidden, Frame, Record, UserError};
 use crate::meta::{ActionMeta, FieldMeta, RestAction, TypeMeta};
 use serde_json::{Value, json};
 
@@ -50,6 +52,13 @@ struct Target<'t> {
     prefix: String,
 }
 
+/// `new State(page)`: the state a drawing of the page would bring, and nothing else.
+fn state_only(drawing: &Drawing, page: &dyn Model, rq: &Rq) -> Increment {
+    let drawn = drawing.page_answer(page, rq);
+    let state = drawn.fragments.iter().find_map(|f| f.get("state").filter(|s| !s.is_null()).cloned()).unwrap_or_else(|| json!({}));
+    Increment::fragment(json!({"targetComponentId": rq.initiator, "state": state, "action": "ReplaceKeepData"}))
+}
+
 impl<'a> Exchange<'a> {
     pub fn drawing(&self) -> Drawing<'a> {
         Drawing { kept: self.kept, ..Drawing::new(self.mateu, self.request, &self.rq.route) }
@@ -81,12 +90,38 @@ impl<'a> Exchange<'a> {
         let mut page = (meta.create)();
         self.locate(drawing, meta, &self.rq.route);
         assign(&mut *page, &drawing.defaults);
+        let state = self.with_query(state, meta);
         let unread = drawing.bind(&mut *page, &state);
         let shown = self.is_shown_only(drawing, &mut *page);
         let given = drawing.scope.iter().filter(|(name, _)| self.rq.is_load() || !shown.contains(name));
-        assign(&mut *page, &given.map(|(k, v)| (k.clone(), v.clone())).collect());
+        let lost = assign(&mut *page, &given.map(|(k, v)| (k.clone(), v.clone())).collect());
+        self.could_not_read(meta, "the address", &lost);
+        self.could_not_read(meta, "the request", &unread.iter().map(|u| u.key.clone()).filter(|k| self.is_of_the_query(k)).collect::<Vec<_>>());
         page.open(self.request);
         Ok(Made { page, state, unread })
+    }
+
+    /// What the query of the address says of a page's fields, where the browser says nothing of them: as in Java.
+    fn with_query(&self, mut state: Json, page: &TypeMeta) -> Json {
+        for (name, value) in query_of(&self.rq.route) {
+            let plain = page.field(&name).is_some_and(|f| f.nested().is_none() && f.row().is_none() && !f.has_no_value());
+            let unsaid = state.get(&name).is_none_or(|v| v.is_null() && self.rq.is_load());
+            if plain && unsaid {
+                state.insert(name, value);
+            }
+        }
+        state
+    }
+
+    fn is_of_the_query(&self, name: &str) -> bool {
+        query_of(&self.rq.route).contains_key(name)
+    }
+
+    /// A value that is not one of its field's is said, not just left out.
+    pub fn could_not_read(&self, page: &TypeMeta, from: &str, fields: &[String]) {
+        for name in fields {
+            self.mateu.log(&format!("{}.{name}: {from} gives it a value it cannot take, and it keeps the one it had", page.name));
+        }
     }
 
     /// The fields the address gives a value and the caller may not change. Anybody writes an address, so an action does
@@ -99,7 +134,7 @@ impl<'a> Exchange<'a> {
             let Some(given) = drawing.scope.get(field.id) else { continue };
             let own = fresh.field(field.id).map(|v| v.to_wire()).unwrap_or_default();
             if meta.fields.iter().any(|list| list.is_about(field.id)) {
-                if !(validation::is_blank(&own) || own == json!(0)) {
+                if !(validation::is_blank(&own) || !field.nullable && own == json!(0)) {
                     drawing.scope.remove(field.id);
                 }
                 continue;
@@ -237,7 +272,9 @@ impl<'a> Exchange<'a> {
         let refused = || no_such(id, page.meta());
         let mut owner: &'static TypeMeta = page.meta();
         let mut path = vec![];
-        let mut rest = id;
+        // A button of a row of one of the form's lists runs the form's method of its name.
+        let named = id.strip_prefix(ON_ROW).filter(|_| has_row_buttons(owner)).map(action_id);
+        let mut rest = named.as_deref().unwrap_or(id);
         if let Some(nested) = id.strip_prefix(NESTED_ACTION) {
             rest = nested;
             while owner.action(rest).is_none()
@@ -283,7 +320,8 @@ impl<'a> Exchange<'a> {
             && let Some(tree) = of.hooks().component()
         {
             tree.walk(&mut |c| {
-                if when.enabled_when.is_none() && c.wire_type() == "Button" && c.text("actionId") == Some(id) {
+                let named = c.text("actionId").map(|a| self.mateu.action_named(a).unwrap_or_else(|| a.into()));
+                if when.enabled_when.is_none() && c.wire_type() == "Button" && named.as_deref() == Some(id) {
                     when.enabled_when = c.text("enabledWhen").map(String::from);
                     when.disabled_reason = c.text("disabledReason").map(String::from);
                 }
@@ -343,12 +381,25 @@ impl<'a> Exchange<'a> {
         }
     }
 
+    /// One answer of an action's stream, drawn.
+    pub async fn frame(&self, frame: Frame) -> Result<Increment, ActionError> {
+        let mut drawing = self.drawing();
+        let (page, state) = match frame {
+            Frame::View(page) => (page, false),
+            Frame::State(page) => (page, true),
+        };
+        self.with_lists(&mut drawing, &*page).await?;
+        Ok(if state { state_only(&drawing, &*page, self.rq) } else { drawing.page_answer(&*page, self.rq) })
+    }
+
     /// What an action answered, for the browser.
     pub fn answer(&self, drawing: &Drawing, page: &dyn Model, effect: Effect) -> Increment {
         let rq = self.rq;
         match effect {
             Effect::None => Increment::default(),
             Effect::Refresh => drawing.page_answer(page, rq),
+            Effect::State => state_only(drawing, page, rq),
+            Effect::Stream(answers) => Increment { streams: vec![Streamed::new(rq.clone(), answers)], ..Increment::default() },
             Effect::Message(message) => {
                 let mut wire = message.wire();
                 for name in ["title", "text"] {
@@ -377,6 +428,7 @@ impl<'a> Exchange<'a> {
                 ..Increment::default()
             },
             Effect::Show(mut component) => {
+                self.mateu.warn_of_unknown_actions(page.meta(), std::iter::once(&component));
                 let drawing = &drawing.over(page);
                 let is_panel = component.wire_type() == "ActionPanel";
                 if is_panel {
@@ -441,13 +493,37 @@ impl<'a> Exchange<'a> {
 }
 
 /// Gives the fields of a page these values.
-pub fn assign(page: &mut dyn Model, values: &Json) {
-    for (name, value) in values {
-        if let Some(field) = page.field_mut(name) {
-            field.assign(value);
+/// Writes values the server says, by field name. Answers the names of the ones their field could not take.
+pub fn assign(page: &mut dyn Model, values: &Json) -> Vec<String> {
+    values.iter().filter(|(name, value)| !restore(page, name, value, 0)).map(|(name, _)| name.clone()).collect()
+}
+
+/// One of them, a struct and a list of structs included, which `from_wire` does not make. `false`: the field has it
+/// not, and keeps what it had.
+fn restore(page: &mut dyn Model, name: &str, value: &Value, depth: usize) -> bool {
+    let Some(meta) = page.meta().field(name) else { return true };
+    let Some(field) = page.field_mut(name) else { return true };
+    match value {
+        Value::Object(inner) if meta.nested().is_some() && depth < MAX_NESTED_VALUES => {
+            let Some(nested) = field.model_mut() else { return false };
+            inner.iter().fold(true, |all, (name, value)| restore(nested, name, value, depth + 1) && all)
         }
+        Value::Array(rows) if meta.row().is_some() && depth < MAX_NESTED_VALUES => {
+            let mut all = true;
+            field.set_rows(&vec![None; rows.len()], &mut |i, row| {
+                for (name, value) in rows[i].as_object().into_iter().flatten() {
+                    all = restore(row, name, value, depth + 1) && all;
+                }
+            });
+            all
+        }
+        // A struct that is not there.
+        Value::Null if meta.nested().is_some() => true,
+        value => field.assign(value),
     }
 }
+
+const MAX_NESTED_VALUES: usize = 8;
 
 fn part<'m>(page: &'m dyn Model, path: &[String]) -> Option<&'m dyn Model> {
     path.iter().try_fold(page, |at, field| at.field(field)?.model())

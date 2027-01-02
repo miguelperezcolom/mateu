@@ -1,4 +1,5 @@
 import {customElement, property, state} from "lit/decorators.js";
+import { takeSplitMove } from '@infra/ui/splitRecord.ts'
 import {css, html, LitElement, nothing} from "lit";
 import { stripRoutePrefix } from '@infra/ui/routePrefix.ts'
 import {appData, appState} from "@domain/state";
@@ -23,6 +24,7 @@ import { nextHistoryUrl, routeTargetUrl, isScreenChange, isListingMove } from '.
 import { keyed } from 'lit/directives/keyed.js'
 import { applyUiLanguage } from '@infra/ui/chromeTexts.ts'
 import { installLiveReload } from '@infra/dev/liveReload.ts'
+import { leavePage, returnToPage } from '@infra/ui/pageScroll.ts'
 import { installPrintSupport } from '@infra/ui/documents.ts'
 import { unclaimedActionWarning } from '@infra/ui/unclaimedAction.ts'
 import { trustRootBaseUrl } from '@infra/http/credentialScope.ts'
@@ -136,6 +138,10 @@ export class MateuUi extends LitElement {
                 // with different filters is a different destination. See nextHistoryUrl.
                 const next = nextHistoryUrl(window.location, targetUrl)
                 if (next) {
+                    // another page (not the same one with other filters) starts at its top
+                    if (new URL(next, window.location.origin).pathname !== window.location.pathname) {
+                        leavePage(this, window.location.href)
+                    }
                     window.history.pushState({},"", next);
                     this._lastUrl = window.location.href
                     announceUrlChange()
@@ -230,6 +236,13 @@ export class MateuUi extends LitElement {
                 announceUrlChange()
                 return
             }
+            // Back/forward within a split list (@SplitCrud): only its record's pane changes, the list
+            // keeps its place
+            if (takeSplitMove(moved.from.href, w.location.pathname)) {
+                this._lastUrl = w.location.href
+                announceUrlChange()
+                return
+            }
             // Back/forward to another screen is a fresh load: rebuild the tree instead of letting
             // the top-level ux keep a nested screen whose URL it never knew (see isScreenChange).
             if (isScreenChange(this._lastUrl, w.location)) {
@@ -237,6 +250,7 @@ export class MateuUi extends LitElement {
             }
             this.loadUrl(w)
             announceUrlChange()
+            returnToPage(this, w.location.href, moved.from.href)
         };
         // Only the TOP mateu-ui owns the browser's history, and it LISTENS rather than taking
         // window.onpopstate: an embedded widget used to replace the host page's own handler and

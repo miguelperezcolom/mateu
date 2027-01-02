@@ -6,6 +6,158 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
+## [3.13.0] - 2027-01-02
+Building whole applications with Mateu — a hotel's front desk, rates, mail, a code host, a task board, an AI assistant —
+and closing what was missing or wrong on the way.
+
+**Before you upgrade:**
+
+- **A plain enum or date in the `Filters` of a navigable listing is now one value**, as the docs said and as the other
+  languages did. For several values declare a `Set<Status>`; for a range of dates, a `DateRange`.
+- **A navigable listing respects `searchesOnOpening()` and `bulkBar()`.** If your class already answers `false` or `true`
+  there, the listing changes to what it says.
+- **A `@ListToolbarButton` that acts on rows brings the boxes to check them**, in every layout.
+- **A section whose fields are all hidden is hidden too**, title included.
+- **Files of a `file` field go to `/upload` as `multipart/form-data` again**, as documented. Since the change to Vaadin 25
+  they went as the raw body: if you adapted your endpoint to that, go back to the one in the docs.
+
+### Added
+
+- A fluent tree `Grid` can start `expanded`, and its open rows stay open when the rows come again (Vaadin).
+- **Review a change with `Code`**: `sideBySide` shows a difference in two columns whose lines face each other, and `notes` draw
+  any component under the lines they talk about. Shift+click or Shift+Enter picks several lines, and the action gets
+  `_endLine`. In the five languages. The docs have the whole screen, "Review a change". In the React renderers and Redwood too; the
+  mobile app and IntelliJ show the notes under their lines, in one column (IntelliJ draws no difference and no clickable lines).
+- A reference of components and supplier interfaces for Python, C#, TypeScript and Rust, in their manuals and skills, written from
+  their sources.
+- **A chart answers**: `Chart.actionId` runs an action when a point, a bar or a slice is pressed, with the mouse or the
+  keyboard, and tells it which one.
+- **The server can say which field is wrong**: `Message.invalid("email", "That email is already used")`. The field says it
+  in its place, as the form's own rules do, until it is edited or the form is sent again.
+- **A conversation: `MessageList` with an `input`.** Messages on each side, what each one holds (any component), its own
+  buttons, an answer that appears as it is written, Stop, and files picked, dropped or pasted. It takes the height of the
+  page and stays at the last message.
+- **A planning board by hours**: `PlanningBoard` with `slotMinutes` puts vehicles, rooms or people against the clock of a day;
+  what is at the same time goes one under another.
+- `SplitLayout` with `masterLabel`: on a phone the master folds behind a button with that name. `masterWidth` is the width it
+  starts with.
+- **`Code`**: a file or a snippet in colour, with line numbers, Copy, the difference from another version and an action on a
+  line. In Markdown, a block that says its language has its colours and a Copy button, and `- [x]` is drawn as a box.
+- Markdown takes the page's values: `${state.answer}`.
+- Figma UI Kit: `Code` and `Conversation`, the name and width of a side panel in `SplitView`, the hours of a
+  `PlanningBoard` and the action of a `Chart`. Republish your copy of the kit to have them.
+- The IntelliJ plugin does not yet do everything above: a conversation shows its messages without the box, a planning
+  board by hours is drawn by days, a side panel has no name to fold behind, and a chart does not answer a press.
+- `infiniteScrolling()` in a listing class, and in the list and cards layouts.
+- `UICommand.focus` sends the user to a field. `@AllowCustomValue` accepts in a combobox what is typed in it.
+- `@SplitCrud` on a navigable listing.
+- `@NotCreatable` and `@NotDeletable` on a list field: its rows are all there are.
+- `@AppContext(defaultValue = …)`, and a limit on a Kanban column.
+- A tree's rows can have an action, and the tree answers to the arrow keys and Enter. Shift checks the rows in between.
+- A record's page shows its banners and its own buttons.
+- Java: `@UI("/orders/:id")` works outside an app on the five adapters (it was a 404): the page, its deep links and its
+  actions live at `/orders/7`, and the field `id` takes the value. A literal `@UI("/orders/new")` wins.
+
+### Changed
+- A page that draws its own components and declares only a `@Title` shows that title, in the five languages. It was drawn
+  nowhere. A page whose components already name it does not change.
+- On a phone (Vaadin), a listing or `Crud` with no layout of its own is drawn as cards, with a "Sort by". One that is edited in
+  its rows, has totals, groups or a detail per row, or declares `table`, stays a table.
+
+### Fixed
+
+- TypeScript: a `@ui` route with a `:parameter` (`/orders/:orderId`) answers and fills the field, instead of "Route not found".
+- **Two people editing the same record in a `Crud`** (TypeScript, Rust): with a version on the record, a save over a newer one opens
+  the reload/overwrite dialog, as it already did in Java, C# and Python.
+- **Two people editing the same record**, in the five languages: a `@Version` in the editor of an `Editable` listing was not looked at, and
+  the second save replaced the first. It opens the conflict dialog now, as in an `AutoCrud`. The save is your own, so it
+  has to move the version forward; Mateu says so in the log when it stays as it was.
+- (Java) `getComponentState` and the like answer the state of the request your code was handed, also when Mateu prepared
+  it in two steps.
+- **A listing class with capabilities** (`Navigable`, `Editable`…) draws and runs its `@Toolbar`, `@Action` and `@KPI`;
+  `UICommand.runAction("search")` refreshes its rows; `@SplitCrud` is inherited.
+- **The page of a record** draws a `ComponentTreeSupplier` and the buttons of a `ToolbarSupplier`, and keeps its header
+  and its buttons after its own actions.
+- A completed wizard shows its result and does not run again.
+- Vaadin: a table with infinite scrolling could freeze the browser, asking for the same page again and again before it
+  arrived.
+- (Java) The list of shortcuts (`?`) names a listing's actions as their buttons do.
+- React renderers and Redwood: a record of a `@SplitCrud` has a way back to its list, and in Redwood so does any record
+  opened from a listing's row. A `div` `Text` is drawn as sanitized HTML, as on Vaadin.
+- Vaadin: the browser's Back from a record of a split list keeps the list and its place.
+- Redwood: the rows of a tree listing open and close with the arrow keys, and Shift checks a range of rows.
+- **Screens in YAML**: `${state.x}` and `${data.x}` are resolved in the properties of components (`Map.position`, the texts of
+  an `EmptyState`…) and in `confirmationTexts`; the `emptyStateMessage` of a `Listing` shows in every layout; `FormLayout`
+  keeps to its `maxColumns`.
+- **On a phone** (Vaadin): long titles wrap, a page opened from another starts at the top and Back returns to its place, a
+  date refused by the server no longer opens the calendar over its message, and the theme switch shares the line of the
+  application's name.
+- Vaadin: a guided process has Previous and Next under each step; a listing inside a page grows with its rows (up to 60)
+  instead of scrolling inside the page; a button under the fields of a form keeps its distance; a carousel has an
+  accessible name.
+- **Mobile app**: the fields a server's message names are marked; charts have the web's colours and answer a press; a stream
+  no longer moves the screen back to the top; a record of a `@SplitCrud` has a way back to its list; HTML text is drawn
+  without its tags.
+- Redwood: a planning board by hours fits its stacked blocks, and its rows can be read on a phone. UI5: the values of the
+  header are no longer indented on a phone. IntelliJ: the fields a server's message names are marked.
+- Python and C#: a component's action id may be the method's own name (`pick_line`), not only its camelCase form.
+- Python: header badges, options or a grid's page of the wrong type say what was expected; an `Option` and a page given as a
+  dict are accepted.
+- Web: the message of an unknown `Text` container lists the valid ones, and a `StatusList` uses the width it is given.
+- React renderers, Redwood and the mobile app: `${state.x}` in the texts of components and of confirmations shows its value.
+  React and the mobile app: Back keeps the place, and a guided process has Previous and Next. React: `FormLayout` keeps to its
+  `maxColumns`, a carousel has an accessible name, and long titles wrap in SLDS.
+- Redwood: a guided process without a primary button in its toolbar is no longer blank, yes/no fields outside a form are
+  drawn, and the embedded component takes the phone layout from its own width. IntelliJ: `Code` is drawn.
+- `FormField.autofocus` did nothing on Vaadin: the field now takes the focus when its page opens.
+- A menu on top whose tabs do not fit shows that there are more (Vaadin).
+- **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
+  field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
+  the wizard itself, changed.
+- C#: a status in a listing no longer shows `[object Object]`, and `[Hidden]` on a row's property hides its column; the KPIs of
+  a listing, the badges and KPIs of a record's page and its `IToolbarSupplier` are drawn; a listing searches again after a
+  button that answers only a message; `Wizard.Completion()` can answer a route or a view; errors of the browser reach the
+  server's log (`client-log`).
+- **C#: a list of enum values typed in a form was lost**; it is saved now.
+- TypeScript, Python, Rust and C#: a listing's toolbar, options from a source with other names, enum labels and a wizard's
+  title are as in Java. A `?` in a route you navigate to is a query (TypeScript, Python). A plain text is accepted where a
+  component goes (TypeScript, Python).
+- **On a phone**: a `@SplitCrud` shows the list or the record (in Vaadin with a way back to the same place of the list); the
+  values of the header wrap instead of widening the page; in Vaadin a long `Details` summary wraps, and the list of a tree
+  select stays on the screen.
+- An image with an empty source shows nothing. A grid whose rows are fixed has no arrows to move them.
+- React and Redwood: a number edited in a cell lines up with its header.
+- An apostrophe no longer splits a word in a label ("Vehicle's driver").
+- **Charts** (Vaadin, Primer, UI5 and SLDS) have a look of their own: colours that can be told apart with any colour
+  blindness, in light and in dark (`--mateu-chart-1`…`-8` change them), thin lines, the page's letter, and no legend when
+  there is one series. A chart as wide as the page is no longer as high as the screen: 20rem at most, unless you say a height.
+- A `MatrixGrid` cell edited as a number is drawn with the thousands marks of the reader's language from 10,000 on,
+  in every renderer; it is edited and saved as before.
+- A cell of a `MatrixGrid` with a `selectionActionId` opens with a double click: the page no longer waits for that action.
+- Numbers edited in the cells of a grid (Vaadin) line up with their header, like the ones that are only read.
+- Listings (Vaadin): the room left in a table goes to the text columns whose values would be cut, instead of being shared equally with the ones that do not need it.
+- **A decimal typed with a comma lost it**: `12,5` was saved as `125` in the browsers that drop it, in number fields and in
+  price grids. What could be a thousands mark is marked instead of saved.
+- **The second stream of a screen only drew its first piece** (`@Action(sse = true)`).
+- A paste in a price grid goes to the focused cell. Unsaved prices ask before leaving.
+- A field changed while its action runs asks for it once more when it ends, instead of losing the change.
+- `@Hidden` with an expression hides a component too, not only a field.
+- A record opened from a listing asks before leaving with unsaved changes when its class says so.
+- A record whose `view` answers with another address leaves no step in the history: Back reaches the list again.
+- Java: `@UI("orders")`, without its slash, is the same page as `@UI("/orders")`.
+- What only looks like a tag in a title or a text (`List<String>`) is shown; it disappeared.
+- A navigable listing keeps its subtitle, banners, title and groups.
+- A card moved on a board goes back when its action fails. A list that a rule disables can no longer be changed.
+- Shortcuts: a one-letter one leaves what is being typed alone, one repeated quickly is not taken for a loop, and ⌘ works on a
+  Mac where it says `ctrl`.
+- The buttons of a dialog or a drawer that an action answered with run the page's public methods. One opened inside a tab
+  takes the window, not the tab.
+- `hydrate()` also runs on a page opened from the menu. A `Set` of values is a field. An action's banners stay when its view
+  loads again.
+- On a phone a toast goes on top, a grid of cards keeps two or more in a row, and the tabs have a line of their own.
+- A meter has decimals only when it needs them: `53 pts`.
+- Docs and skills: the samples an AI reads are compiled in CI, and fourteen that did not compile are fixed.
+
 ## [3.12.0] - 2027-01-02
 Fixes: accessibility, phones, menus, long dialogs, the visual editor and the Figma kit.
 

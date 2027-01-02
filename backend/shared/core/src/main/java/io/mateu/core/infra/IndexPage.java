@@ -143,6 +143,11 @@ public final class IndexPage {
       return new Spec(path, title, "", List.of(), "", false, null, "");
     }
 
+    /** This page at the concrete address of a path with parameters ({@link MountAddress}). */
+    public Spec withPath(String path) {
+      return new Spec(path, title, favicon, externalScripts, extraHead, debug, uiId, publicBase);
+    }
+
     public Spec withDebug(boolean debug) {
       return new Spec(path, title, favicon, externalScripts, extraHead, debug, uiId, publicBase);
     }
@@ -329,7 +334,14 @@ public final class IndexPage {
    */
   public static String mountUi(String html, String path, boolean debug, String publicBase) {
     var base = PublicBase.normalize(publicBase);
-    var mount = base + (path == null ? "" : path);
+    // @UI("orders") and @UI("/orders") are the same page: without the slash the client had no
+    // address
+    // to put in the bar
+    var mount =
+        base
+            + (path == null || path.isEmpty() || path.startsWith("/")
+                ? (path == null ? "" : path)
+                : "/" + path);
     return mountUi(
         html,
         "<mateu-ui baseUrl=\""

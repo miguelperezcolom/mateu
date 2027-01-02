@@ -5,11 +5,17 @@ import { ChatTurn, applyChatEvent, chatRequestBody, resolveChatUrl, CHAT_TEXTS }
 import { uiEventHooks } from '@rn/core/uiEvents'
 import { Markdown } from '@mr/render/Markdown'
 import { useController } from '@mr/render/ViewHost'
-import { CatalogueProps } from '../types'
+import { CatalogueProps, Dict } from '../types'
 import { list, safeHref, str, useRun, useText } from './shared'
 import { tx } from '@mr/i18n/texts'
-import { Comment } from './MessageList'
-export { MessageList } from './MessageList'
+import { Comment, MessageList as PlainMessageList } from './MessageList'
+import { isConversation, isMessageBox } from '@infra/ui/conversationModel.ts'
+import { Conversation, MessageBox } from './Conversation'
+
+/** MessageList: a plain list keeps the design system's own look; anything only a conversation has makes it one. */
+export function MessageList(props: CatalogueProps) {
+  return isConversation(props.metadata) ? <Conversation {...props} /> : <PlainMessageList {...props} />
+}
 
 export { Timeline } from './Timeline'
 
@@ -53,6 +59,10 @@ export function FileList({ metadata }: CatalogueProps) {
 
 /** MessageInput: a message box whose Send runs the action with `{ message }`. */
 export function MessageInput({ metadata }: CatalogueProps) {
+  return isMessageBox(metadata) ? <MessageBox metadata={metadata} /> : <PlainMessageInput metadata={metadata} />
+}
+
+function PlainMessageInput({ metadata }: { metadata: Dict }) {
   const run = useRun()
   const [value, setValue] = useState('')
   const submit = () => {

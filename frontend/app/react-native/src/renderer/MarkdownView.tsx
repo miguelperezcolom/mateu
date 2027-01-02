@@ -1,5 +1,10 @@
 import React from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { announce } from '../a11y/a11y';
+import { chromeLanguageOf } from '../core/chromeLanguage';
+import { uiLocale } from '../core/money';
+import { chromeCatalogue } from '../shared/mateuLib';
+import { copyText } from './copyText';
 import { Text } from '../ui/Text';
 import { theme, themed } from '../theme';
 import { headingA11y } from '../a11y/a11y';
@@ -41,6 +46,28 @@ function renderSpans(text: string, onRouteLink?: (route: string) => void): React
   });
 }
 
+/** A fenced block, with Copy. */
+function CodeBlock({ text, lang, gap }: { text: string; lang?: string; gap: { marginTop: number } | null }) {
+  const [copied, setCopied] = React.useState(false);
+  const words = chromeCatalogue(chromeLanguageOf(uiLocale()));
+  const copy = async () => {
+    if (!(await copyText(text))) return;
+    setCopied(true);
+    announce(words.agentCodeCopied);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <View style={[styles.codeBlock, gap]}>
+      <ScrollView horizontal contentContainerStyle={styles.codeContent} accessibilityLabel={lang ? `${lang} code` : 'code'}>
+        <Text style={styles.codeText} selectable>{text}</Text>
+      </ScrollView>
+      <Pressable accessibilityRole="button" style={styles.copy} onPress={() => void copy()}>
+        <Text style={styles.copyText}>{copied ? words.agentCodeCopied : words.copy}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Block({ block, first, onRouteLink }: { block: MdBlock; first: boolean; onRouteLink?: (route: string) => void }) {
   const gap = first ? null : styles.gap;
   switch (block.kind) {
@@ -55,11 +82,7 @@ function Block({ block, first, onRouteLink }: { block: MdBlock; first: boolean; 
     case 'rule':
       return <View style={styles.rule} />;
     case 'code':
-      return (
-        <ScrollView horizontal style={[styles.codeBlock, gap]} contentContainerStyle={styles.codeContent} accessibilityLabel={block.lang ? `${block.lang} code` : 'code'}>
-          <Text style={styles.codeText} selectable>{block.text}</Text>
-        </ScrollView>
-      );
+      return <CodeBlock text={block.text} lang={block.lang} gap={gap} />;
     case 'quote':
       return (
         <View style={[styles.quote, gap]}>
@@ -109,6 +132,8 @@ const styles = themed(() => StyleSheet.create({
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border, marginVertical: 10 },
   codeBlock: { backgroundColor: theme.background, borderRadius: theme.radiusSm, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
   codeContent: { padding: 10 },
+  copy: { alignSelf: 'flex-end', minHeight: 32, justifyContent: 'center', paddingHorizontal: 10 },
+  copyText: { fontSize: 12, fontWeight: '600', color: theme.primary },
   codeText: { fontFamily: MONO, fontSize: 12, lineHeight: 18, color: theme.ink },
   quote: { borderLeftWidth: 3, borderLeftColor: theme.border, paddingLeft: 10, paddingVertical: 2 },
   listItem: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 2 },

@@ -32,7 +32,7 @@ import { isEditableView } from "../uidl/editableViews.js";
 import { isWizard } from "../uidl/wizard.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { AUDIT_ISLAND_MARKER, HISTORY_ACTION, isAuditable } from "../uidl/auditTrail.js";
-import { classMarker, metaOf } from "../uidl/meta.js";
+import { metaOf } from "../uidl/meta.js";
 import { camelCase } from "./naming.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { MateuForbiddenException } from "../uidl/messages.js";
@@ -555,7 +555,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         // a sub-resource island (/_subresource/<Host>/<field>): addressed by its type
         const island = islandCrud(registry, rq.route, rq.serverSideType);
         if (island && island[0] === byName) return island;
-        return [byName, "/" + normalizeRoute(classMarker<string>(byName, "ui"))];
+        return [byName, registry.baseOf(byName, rq.route)];
       }
     }
     const pref = registry.resolveByPrefix(rq.route);

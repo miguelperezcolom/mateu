@@ -1,10 +1,14 @@
 import { tileGridOf } from '@rn/core/tileGrid'
+import { filledMarkdown } from '@infra/ui/markdownFill.ts'
 import { trackCount } from '@rn/renderer/wireWidgets'
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ActionList, ActionMenu, Banner, Button, ButtonGroup, Heading, IconButton, Label, Link, ProgressBar, Spinner, Stack, Text } from '@kit'
 import { AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, TriangleDownIcon } from '@kit/icons'
 import { Blankslate, SkeletonText, UnderlinePanels } from '@kit'
 import { interpolate } from '@rn/core/expressions'
+import { resolvedComponent } from '@rn/core/componentTexts'
+import { formColumnsOf } from '@mr/render/formColumns'
+import { StepNav } from './StepNav'
 import { headingLevel, rowJustification } from '@rn/core/uxRules'
 import { shortcutMatches } from '@rn/core/keyShortcuts'
 import { actionScopeOf } from '@rn/core/actionMenus'
@@ -13,6 +17,8 @@ import { tabBadgeOf } from '@rn/core/headerTones'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
 import { tabHoldingField, tabPathIndex, tabPathRoute } from '@rn/core/tabRoutes'
 import { tabPanelDrawn } from '@rn/core/recordEditing'
+import { isHtmlText } from '@infra/ui/htmlText.ts'
+import { sanitizeHtml } from '@mr/render/safeHtml'
 import { modeForWidth } from '@infra/ui/adaptiveTabsMode.ts'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { FieldRenderer } from './FieldRenderer'
@@ -21,6 +27,9 @@ import { CrudRenderer } from './CrudRenderer'
 import { buttonVariantOf, labelVariantOf } from './looks'
 import { IMAGE_STYLE, LAYOUT_STYLE, markdownStyle, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
+import { CodeView } from './CodeView'
+import { isSectionEmptied } from '@infra/ui/hiddenSection.ts'
+import { ruledHidden } from '@rn/core/ruledHidden'
 import { octiconOrGenericOf } from './catalogue/display/shared'
 import { CATALOGUE } from './catalogue'
 import { RenderBoundary } from './RenderBoundary'
@@ -53,6 +62,18 @@ const node = (v: unknown): Dict | null => (v && typeof v === 'object' ? (v as Di
 export function ComponentRenderer({ component, state, data }: Props) {
   if (!component || typeof component !== 'object') return null
   const comp = component as Dict
+  return <Ruled component={comp}><Node component={comp} state={state} data={data} /></Ruled>
+}
+
+/** A node a rule hid (by its id), or a section whose fields are all hidden, draws nothing. */
+function Ruled({ component, children }: { component: Dict; children: React.ReactElement<{ state: Dict; data?: unknown }> }) {
+  const controller = useController()
+  const hidden = ruledHidden(controller.fieldAttributes as never, children.props.state, children.props.data)
+  const id = String(component['id'] ?? '')
+  return (id && id !== 'fieldId' && hidden[`${id}.hidden`]) || isSectionEmptied(component as never, hidden) ? null : children
+}
+
+function Node({ component: comp, state, data }: { component: Dict; state: Dict; data?: unknown }) {
   if (comp['type'] === 'ServerSide') return <Island component={comp} />
   return <ClientSide component={comp} state={state} data={data} />
 }
@@ -78,8 +99,14 @@ interface NodeProps {
 }
 type Draw = (p: NodeProps) => React.ReactNode
 
-function ClientSide({ component, state, data }: { component: Dict; state: Dict; data?: unknown }) {
+/** The types whose drawer here interpolates its own texts too. */
+const INTERPOLATED_AGAIN: ReadonlySet<string> = new Set(['ActionPanel', 'CalloutCard', 'Checklist', 'ComparisonCard',
+  'DashboardPanel', 'Faq', 'FeatureGrid', 'Ledger', 'Meter', 'OfferCard', 'PricingTable', 'ProgressSteps', 'StatusList',
+  'TaskProgress', 'Timeline', 'Tooltip'])
+
+function ClientSide({ component: declared, state, data }: { component: Dict; state: Dict; data?: unknown }) {
   const controller = useController()
+  const component = resolvedComponent(declared, { state, data, appState: controller.session.appState, appData: controller.session.appData }, INTERPOLATED_AGAIN)
   const m = meta(component)
   const type = String(m['type'] ?? '')
   const p: NodeProps = {
@@ -161,7 +188,7 @@ const formLayout: Draw = ({ component, m, state, data }) => {
     <div className={`mateu-fluid-grid${labelsAside ? ' mateu-labels-aside' : ''}`} style={{
       ...(labelsAside && m['itemLabelWidth'] ? { '--mateu-label-width': String(m['itemLabelWidth']) } : {}),
       display: 'grid', gap: 'var(--stack-gap-normal)',
-      gridTemplateColumns: columns > 1 ? `repeat(auto-fit, minmax(min(16rem, 100%), 1fr))` : '1fr',
+      gridTemplateColumns: formColumnsOf(columns),
     }}>
       {childrenOf(component).map((child, i) => (
         <div key={i} style={{ gridColumn: spanOf(child, columns), minWidth: 0 }}>
@@ -274,6 +301,14 @@ const text: Draw = ({ component, m, ctx }) => {
   }
   // variants: b = bold, i = italic
   const variants = (m['variants'] as string[] | undefined) ?? []
+  // a `div` Text is HTML (cleaned with the web's one policy), every other container plain text
+  if (isHtmlText(m['container'], value)) {
+    return (
+      <div className="mateu-html-text"
+        style={{ fontSize: TEXT_FONT[String(m['size'] ?? '')], margin: m['noMargins'] ? 0 : undefined, fontWeight: variants.includes('b') ? 600 : undefined, fontStyle: variants.includes('i') ? 'italic' : undefined, ...own }}
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(value) }} />
+    )
+  }
   return (
     <Text as="p" size={TEXT_SIZE[String(m['size'] ?? '')] ?? 'medium'}
       style={{ margin: m['noMargins'] ? 0 : undefined, fontWeight: variants.includes('b') ? 600 : undefined, fontStyle: variants.includes('i') ? 'italic' : undefined, ...own }}>
@@ -283,6 +318,7 @@ const text: Draw = ({ component, m, ctx }) => {
 }
 const TEXT_STYLE = [...LAYOUT_STYLE, 'margin', 'font-size', 'font-weight', 'letter-spacing', 'line-height', 'text-align']
 const TEXT_SIZE: Record<string, 'large' | 'medium' | 'small'> = { xl: 'large', l: 'large', s: 'small', xs: 'small' }
+const TEXT_FONT: Record<string, string> = { xl: '1.375rem', l: '1.125rem', s: '.875rem', xs: '.8125rem' }
 
 // `${state.vip ? 'VIP' : ''}`: a badge whose text comes out empty is not shown
 const badge: Draw = ({ m, ctx }) => {
@@ -458,8 +494,10 @@ const CORE: Record<string, Draw> = {
   Notice: notice,
   Skeleton: ({ m }) => <SkeletonText lines={Math.max(1, Number(m['count'] ?? 3) || 3)} />,
   Image: image,
-  // never interpolated (a page documenting `${state.x}` shows it as written), a reading measure
-  Markdown: ({ component, m }) => <div style={markdownStyle(styleOf(component))}><Markdown source={String(m['markdown'] ?? m['text'] ?? '')} /></div>,
+  // `${state.x}` outside code takes the page's values (markdownFill.ts); a reading measure
+  Markdown: ({ component, m, ctx }) => <div style={markdownStyle(styleOf(component))}><Markdown source={filledMarkdown(String(m['markdown'] ?? m['text'] ?? ''), ctx as never) ?? ''} /></div>,
+  Code: ({ component, m, state, data }) => <CodeView metadata={m} style={styleOf(component)}
+    content={(note) => <ComponentRenderer component={note} state={state} data={data} />} />,
   BulletedList: ({ component, m }) => <ul className="mateu-bullets" style={styleOf(component)}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
   // no type, only children: a root the core composed (a component-tree archetype's page)
   '': ({ component, kids }) => <Stack direction="vertical" gap="normal" style={styleOf(component)}>{kids()}</Stack>,
@@ -646,6 +684,9 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
         </UnderlinePanels.Panel>
       ))}
     </UnderlinePanels>
+      {component['id'] === 'guided-process' && (
+        <StepNav index={selectedIndex} count={tabs.length} go={(i) => { choose(`t${i}`); box.current?.scrollIntoView({ block: 'nearest' }) }} />
+      )}
     </div>
   )
 }

@@ -19,6 +19,8 @@
     "@primer/react": "^38.46.0",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "dompurify": "^3.5.1",
+    "highlight.js": "^11.13.0",
+    "lit": "^3.3.3",
     "marked": "^18.4.0",
     "nanoid": "^6.0.2",
     "react": "^19.2.3",
@@ -29,7 +31,6 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "lit": "^3.3.3",
     "typescript": "~7.0.2",
     "vite": "^8.4.1"
   }

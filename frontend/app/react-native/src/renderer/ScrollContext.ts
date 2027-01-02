@@ -1,4 +1,26 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo, useRef } from 'react';
+import { isNearEnd } from '../core/infiniteListing';
+
+/**
+ * A listing inside a screen's own scroll cannot see its end arrive: the screen tells it. An infinite
+ * listing subscribes; the ScrollView around it calls `onScroll`.
+ */
+export interface ScrollEnd { subscribe: (listener: () => void) => () => void }
+export const ScrollEndContext = createContext<ScrollEnd | null>(null);
+export const useScrollEnd = (): ScrollEnd | null => useContext(ScrollEndContext);
+export function useScrollEndHost() {
+  const listeners = useRef(new Set<() => void>());
+  const end = useMemo<ScrollEnd>(() => ({
+    subscribe: (listener) => {
+      listeners.current.add(listener);
+      return () => { listeners.current.delete(listener); };
+    },
+  }), []);
+  const onScroll = (e: { nativeEvent: Parameters<typeof isNearEnd>[0] }) => {
+    if (isNearEnd(e.nativeEvent)) listeners.current.forEach((listener) => listener());
+  };
+  return { end, onScroll };
+}
 
 /**
  * Whether a screen's own vertical ScrollView already holds this component. A list inside one must

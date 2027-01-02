@@ -8,11 +8,12 @@ import { nudged, pendingChanged, type PendingChange } from '@infra/ui/planningNu
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts'
 import { inkOn } from '@infra/ui/inkOn.ts'
 import { uiLocale } from '@infra/ui/uiLocale.ts'
+import { planningAxis, stacked, type PlanningAxis } from '@infra/ui/planningAxis.ts'
 
 interface DragState {
     blockId: string
-    duration: number            // days
-    grabOffsetDays: number      // days between the block start and the grabbed day
+    duration: number            // columns
+    grabOffset: number          // columns between the block start and the grabbed one
     originResourceId: string
     originStartIdx: number
     targetResourceId: string
@@ -52,7 +53,8 @@ export const resizedDays = (edge: 'start' | 'end', originStartIdx: number, origi
 
 /**
  * Dependency-free planning board / tape chart: rows = resources (with optional group swimlane
- * captions), columns = days, colored blocks spanning date ranges. Clicking a block dispatches the
+ * captions), columns = days — or, with `slotMinutes`, pieces of the hours of a day (planningAxis.ts) —,
+ * colored blocks spanning date ranges. Clicking a block dispatches the
  * standard action-requested event with the board's selectActionId; dragging a block to another
  * row/day dispatches moveActionId with the new resource and dates (Escape cancels the drag).
  * DS-neutral (Lumo vars with fallbacks), dark-mode aware.
@@ -71,6 +73,16 @@ export class MateuPlanningBoard extends LitElement {
 
     @property()
     to: string | undefined
+
+    /** the minutes of a column: the board goes by hours, from dayStart to dayEnd */
+    @property({ type: Number })
+    slotMinutes: number | undefined
+
+    @property()
+    dayStart: string | undefined
+
+    @property()
+    dayEnd: string | undefined
 
     @property()
     moveActionId: string | undefined
@@ -175,6 +187,8 @@ export class MateuPlanningBoard extends LitElement {
             font-weight: 400;
             line-height: 1.15;
         }
+        .day-head.hour { text-align: start; padding-inline-start: .25rem; font-size: .9em; } /* design-token-ok: relative to the board head */
+        .day-head.hour .num { font-weight: 400; }
         .day-head .dow {
             display: block;
             font-size: .7em;
@@ -301,42 +315,12 @@ export class MateuPlanningBoard extends LitElement {
         }
     `]
 
-    // --- date helpers (all local-time, no UTC conversions) ---------------------------------
+    /** The columns: explicit from/to, or what the blocks need. */
+    private window(): PlanningAxis | undefined { return planningAxis(this, this.blocks) }
 
-    private static parse(date: string): Date {
-        return new Date(date + 'T00:00:00')
-    }
-
-    private static iso(date: Date): string {
-        const pad = (n: number) => String(n).padStart(2, '0')
-        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-    }
-
-    private static addDays(date: Date, days: number): Date {
-        return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
-    }
-
-    private static daysBetween(from: Date, to: Date): number {
-        return Math.round((to.getTime() - from.getTime()) / 86400000)
-    }
-
-    /** The visible window: explicit from/to, or derived from the blocks. */
-    private window(): { from: Date, days: number } | null {
-        if (this.from && this.to) {
-            const from = MateuPlanningBoard.parse(this.from)
-            const days = MateuPlanningBoard.daysBetween(from, MateuPlanningBoard.parse(this.to)) + 1
-            return days > 0 ? { from, days } : null
-        }
-        const dates = this.blocks
-            .flatMap(b => [b.start, b.end])
-            .filter(d => !!d)
-            .map(d => MateuPlanningBoard.parse(d!))
-        if (!dates.length) {
-            return null
-        }
-        const from = new Date(Math.min(...dates.map(d => d.getTime())))
-        const to = new Date(Math.max(...dates.map(d => d.getTime())))
-        return { from, days: MateuPlanningBoard.daysBetween(from, to) + 1 }
+    /** What the actions are told of a block put between these two positions. */
+    private between(axis: PlanningAxis, startIdx: number, endIdx: number) {
+        return { _start: axis.startAt(startIdx), _end: axis.endAt(endIdx) }
     }
 
     // --- drag & drop ------------------------------------------------------------------------
@@ -358,16 +342,15 @@ export class MateuPlanningBoard extends LitElement {
         if (!win) {
             return
         }
-        const start = MateuPlanningBoard.parse(block.start!)
-        const end = MateuPlanningBoard.parse(block.end!)
-        const duration = Math.max(1, MateuPlanningBoard.daysBetween(start, end) + 1)
+        const length = win.endOf(block.end!) - startIdx + 1
+        const duration = win.byHours ? length : Math.max(1, length)
         this.laneRects = [...this.renderRoot.querySelectorAll<HTMLElement>('.lane[data-resource-id]')]
             .map(lane => ({ resourceId: lane.dataset.resourceId!, rect: lane.getBoundingClientRect() }))
-        const grabbedDay = this.dayAt(block.resourceId!, e.clientX) ?? startIdx
+        const grabbed = this.dayAt(block.resourceId!, e.clientX) ?? startIdx
         this.drag = {
             blockId: block.id!,
             duration,
-            grabOffsetDays: grabbedDay - startIdx,
+            grabOffset: grabbed - startIdx,
             originResourceId: block.resourceId!,
             originStartIdx: startIdx,
             targetResourceId: block.resourceId!,
@@ -383,8 +366,8 @@ export class MateuPlanningBoard extends LitElement {
         if (!lane || !win || lane.rect.width === 0) {
             return null
         }
-        const idx = Math.floor((clientX - lane.rect.left) / lane.rect.width * win.days)
-        return Math.max(0, Math.min(win.days - 1, idx))
+        const idx = Math.floor((clientX - lane.rect.left) / lane.rect.width * win.count)
+        return Math.max(0, Math.min(win.count - 1, idx))
     }
 
     private onBlockPointerMove(e: PointerEvent) {
@@ -412,7 +395,7 @@ export class MateuPlanningBoard extends LitElement {
         if (day == null) {
             return
         }
-        const startIdx = Math.max(0, Math.min(win.days - this.drag.duration, day - this.drag.grabOffsetDays))
+        const startIdx = Math.max(0, Math.min(win.count - this.drag.duration, day - this.drag.grabOffset))
         this.drag = { ...this.drag, moved: true, targetResourceId: lane.resourceId, targetStartIdx: startIdx }
     }
 
@@ -443,16 +426,13 @@ export class MateuPlanningBoard extends LitElement {
         if (!win) {
             return
         }
-        const start = MateuPlanningBoard.addDays(win.from, drag.targetStartIdx)
-        const end = MateuPlanningBoard.addDays(start, drag.duration - 1)
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
                 actionId: this.moveActionId,
                 parameters: {
                     _blockId: drag.blockId,
                     _resourceId: drag.targetResourceId,
-                    _start: MateuPlanningBoard.iso(start),
-                    _end: MateuPlanningBoard.iso(end)
+                    ...this.between(win, drag.targetStartIdx, drag.targetStartIdx + drag.duration - 1)
                 }
             },
             bubbles: true,
@@ -511,8 +491,7 @@ export class MateuPlanningBoard extends LitElement {
         this.emit(this.resizeActionId, {
             _blockId: r.blockId,
             _resourceId: r.resourceId,
-            _start: MateuPlanningBoard.iso(MateuPlanningBoard.addDays(win.from, r.startIdx)),
-            _end: MateuPlanningBoard.iso(MateuPlanningBoard.addDays(win.from, r.endIdx)),
+            ...this.between(win, r.startIdx, r.endIdx),
         })
     }
 
@@ -543,18 +522,14 @@ export class MateuPlanningBoard extends LitElement {
         const { startIdx, endIdx } = rangeOf(r.anchorIdx, r.currentIdx)
         this.emit(this.rangeSelectActionId, {
             _resourceId: r.resourceId,
-            _start: MateuPlanningBoard.iso(MateuPlanningBoard.addDays(win.from, startIdx)),
-            _end: MateuPlanningBoard.iso(MateuPlanningBoard.addDays(win.from, endIdx)),
+            ...this.between(win, startIdx, endIdx),
         })
     }
 
     // --- without dragging: keyboard and the tool row (WCAG 2.1.1, 2.5.7) ------------------------
 
-    private blockIdx(block: PlanningBlock, win: { from: Date }) {
-        return {
-            startIdx: MateuPlanningBoard.daysBetween(win.from, MateuPlanningBoard.parse(block.start!)),
-            endIdx: MateuPlanningBoard.daysBetween(win.from, MateuPlanningBoard.parse(block.end!)),
-        }
+    private blockIdx(block: PlanningBlock, win: PlanningAxis) {
+        return { startIdx: win.startOf(block.start!), endIdx: win.endOf(block.end!) }
     }
 
     /** Nudges the active block (starting a pending change on the first nudge). */
@@ -568,7 +543,7 @@ export class MateuPlanningBoard extends LitElement {
             ? this.pending
             : { blockId, mode: n.length ? 'resize' : 'move', resourceId: block.resourceId!, startIdx, endIdx,
                 originResourceId: block.resourceId!, originStartIdx: startIdx, originEndIdx: endIdx }
-        this.pending = nudged(base, n, this.resources.map((r) => r.id!), win.days)
+        this.pending = nudged(base, n, this.resources.map((r) => r.id!), win.count)
     }
 
     /** Sends the pending change (the action the drag would send); false when there is none. */
@@ -582,8 +557,7 @@ export class MateuPlanningBoard extends LitElement {
         this.emit(actionId, {
             _blockId: p.blockId,
             _resourceId: p.resourceId,
-            _start: MateuPlanningBoard.iso(MateuPlanningBoard.addDays(win.from, p.startIdx)),
-            _end: MateuPlanningBoard.iso(MateuPlanningBoard.addDays(win.from, p.endIdx)),
+            ...this.between(win, p.startIdx, p.endIdx),
         })
         return true
     }
@@ -624,9 +598,8 @@ export class MateuPlanningBoard extends LitElement {
         if (!p || !win) return ''
         const block = this.blocks.find((b) => b.id === p.blockId)
         const resource = this.resources.find((r) => r.id === p.resourceId)
-        const day = (i: number) => MateuPlanningBoard.addDays(win.from, i).toLocaleDateString(uiLocale())
         return chromeTextf('planningPending', {
-            block: block?.label ?? p.blockId, resource: resource?.label ?? p.resourceId, start: day(p.startIdx), end: day(p.endIdx),
+            block: block?.label ?? p.blockId, resource: resource?.label ?? p.resourceId, start: win.text(win.startAt(p.startIdx), uiLocale()), end: win.text(win.endAt(p.endIdx), uiLocale()),
         })
     }
 
@@ -640,13 +613,13 @@ export class MateuPlanningBoard extends LitElement {
             <div class="tools" role="toolbar" aria-label="${this.blocks.find((b) => b.id === id)?.label ?? ''}"
                  @focusin="${() => { this.activeBlockId = id }}">
                 ${this.moveActionId ? html`
-                    ${button(chromeText('planningEarlier'), '◀', () => this.nudge(id, { days: -1 }))}
-                    ${button(chromeText('planningLater'), '▶', () => this.nudge(id, { days: 1 }))}
+                    ${button(this.slotMinutes ? chromeText('planningBefore') : chromeText('planningEarlier'), '◀', () => this.nudge(id, { days: -1 }))}
+                    ${button(this.slotMinutes ? chromeText('planningAfter') : chromeText('planningLater'), '▶', () => this.nudge(id, { days: 1 }))}
                     ${button(chromeText('planningRowUp'), '▲', () => this.nudge(id, { rows: -1 }))}
                     ${button(chromeText('planningRowDown'), '▼', () => this.nudge(id, { rows: 1 }))}` : nothing}
                 ${this.resizeActionId ? html`
-                    ${button(chromeText('planningShorter'), '−', () => this.nudge(id, { length: -1 }))}
-                    ${button(chromeText('planningLonger'), '+', () => this.nudge(id, { length: 1 }))}` : nothing}
+                    ${button(this.slotMinutes ? chromeText('planningLess') : chromeText('planningShorter'), '−', () => this.nudge(id, { length: -1 }))}
+                    ${button(this.slotMinutes ? chromeText('planningMore') : chromeText('planningLonger'), '+', () => this.nudge(id, { length: 1 }))}` : nothing}
                 <span class="pending" aria-live="polite">${this.pendingText()}</span>
                 ${pendingChanged(this.pending) ? html`
                     <button type="button" class="apply" @click="${() => this.applyPending()}">${chromeText('apply')}</button>
@@ -661,8 +634,17 @@ export class MateuPlanningBoard extends LitElement {
         window.removeEventListener('keydown', this.onDragKeydown)
     }
 
+    private clock?: ReturnType<typeof setInterval>
+
+    connectedCallback() {
+        super.connectedCallback()
+        // by hours the line of this moment moves
+        this.clock = setInterval(() => { if (this.slotMinutes) this.requestUpdate() }, 60000)
+    }
+
     disconnectedCallback() {
         super.disconnectedCallback()
+        clearInterval(this.clock)
         window.removeEventListener('keydown', this.onDragKeydown)
     }
 
@@ -673,11 +655,8 @@ export class MateuPlanningBoard extends LitElement {
         if (!win || !this.resources.length) {
             return html``
         }
-        const days = [...Array(win.days).keys()].map(i => MateuPlanningBoard.addDays(win.from, i))
-        const now = new Date()
-        const todayIdx = MateuPlanningBoard.daysBetween(
-            win.from, new Date(now.getFullYear(), now.getMonth(), now.getDate()))
-        const todayVisible = todayIdx >= 0 && todayIdx < win.days
+        const nowAt = win.now(new Date())
+        const todayIdx = nowAt == null ? -1 : Math.floor(nowAt / win.perDay)
         const rows: unknown[] = []
         let lastGroup: string | undefined = undefined
         this.resources.forEach(resource => {
@@ -685,14 +664,14 @@ export class MateuPlanningBoard extends LitElement {
                 rows.push(html`<div class="group">${resource.group}</div>`)
             }
             lastGroup = resource.group
-            rows.push(this.renderRow(resource, win, days, todayVisible ? todayIdx : null))
+            rows.push(this.renderRow(resource, win, nowAt))
         })
         return html`
             ${this.renderTools()}
             <span id="planning-keys" class="sr-only">${chromeText('planningKeys')}</span>
-            <div class="frame" tabindex="0" role="region" aria-label="${chromeText('planningBoard')}" style="grid-template-columns: minmax(${8 + 4.5 * this.attributeColumns.length}rem, ${12 + 4.5 * this.attributeColumns.length}rem) repeat(${win.days}, minmax(2.2rem, 1fr));">
+            <div class="frame" tabindex="0" role="region" aria-label="${chromeText('planningBoard')}" style="grid-template-columns: minmax(${8 + 4.5 * this.attributeColumns.length}rem, ${12 + 4.5 * this.attributeColumns.length}rem) repeat(${win.count}, minmax(${win.byHours ? Math.max(1, 3.2 * this.slotMinutes! / 60) : 2.2}rem, 1fr));">
                 <div class="corner"><span class="res-name">${chromeText('resource')}</span>${this.attributeColumns.map(c => html`<span class="attr">${c}</span>`)}</div>
-                ${days.map((day, i) => html`
+                ${win.byHours ? this.renderHourHeads(win, todayIdx) : win.days.map((day, i) => html`
                     <div class="day-head ${this.isWeekend(day) ? 'weekend' : ''} ${i === todayIdx ? 'today' : ''}">
                         <span class="dow">${day.toLocaleDateString(uiLocale(), { weekday: 'short' })}</span>
                         <span class="num">${day.getDate()}</span>
@@ -703,13 +682,31 @@ export class MateuPlanningBoard extends LitElement {
         `
     }
 
+    /** By hours: a line with the days when there are several, and one with the hours of each. */
+    private renderHourHeads(win: PlanningAxis, todayIdx: number) {
+        // "6 AM" where the clock has twelve hours, "06:00" where it has twenty-four
+        const twelve = new Intl.DateTimeFormat(uiLocale(), { hour: 'numeric' }).resolvedOptions().hour12
+        const hour = (minutes: number) => new Date(2000, 0, 1, 0, minutes).toLocaleTimeString(uiLocale(),
+            twelve && minutes % 60 === 0 ? { hour: 'numeric' } : { hour: '2-digit', minute: '2-digit' })
+        return html`
+            ${win.days.length > 1 ? html`${win.days.map((day, i) => html`
+                <div class="day-head day ${i === todayIdx ? 'today' : ''}" style="grid-column: span ${win.perDay};">
+                    <span class="num">${day.toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}</span></div>`)}
+                <div class="corner"></div>` : nothing}
+            ${win.days.map(() => win.hours.map(each => html`
+                <div class="day-head hour" style="grid-column: span ${each.span};"><span class="num">${hour(each.minutes)}</span></div>`))}`
+    }
+
     private isWeekend(day: Date): boolean {
         return day.getDay() === 0 || day.getDay() === 6
     }
 
-    private renderRow(resource: PlanningResource, win: { from: Date, days: number }, days: Date[], todayIdx: number | null) {
-        const pctPerDay = 100 / win.days
+    private renderRow(resource: PlanningResource, win: PlanningAxis, nowAt: number | undefined) {
+        const pctPerDay = 100 / win.count
         const blocks = this.blocks.filter(b => b.resourceId === resource.id && b.start && b.end)
+        const places = blocks.map(block => { const { startIdx, endIdx } = this.blockIdx(block, win); return { start: startIdx, end: endIdx } })
+        // by hours, what is at the same time goes one under another
+        const { line, lines } = win.byHours ? stacked(places) : { line: [], lines: 1 }
         const ghost = this.drag?.moved && this.drag.targetResourceId === resource.id ? this.drag : null
         const pending = this.pending && pendingChanged(this.pending) && this.pending.resourceId === resource.id ? this.pending : null
         return html`
@@ -717,29 +714,30 @@ export class MateuPlanningBoard extends LitElement {
                 <span class="res-name">${resource.icon ? icon(resource.icon) : nothing}${resource.label}</span>
                 ${this.attributeColumns.map((_, i) => html`<span class="attr">${(resource.attributes ?? [])[i] ?? ''}</span>`)}
             </div>
-            <div class="lane" data-resource-id="${resource.id}">
+            <div class="lane" data-resource-id="${resource.id}" style="${lines > 1 ? `min-height: ${lines * 1.75 + .5}rem;` : nothing}">
                 <div class="cells ${this.rangeSelectActionId ? 'selectable' : ''}"
                      @pointerdown="${(e: PointerEvent) => this.onCellsPointerDown(e, resource.id!)}"
                      @pointermove="${(e: PointerEvent) => this.onCellsPointerMove(e)}"
                      @pointerup="${() => this.onCellsPointerUp()}"
                      @pointercancel="${() => this.endDrag()}">
-                    ${days.map(day => html`<div class="cell ${this.isWeekend(day) ? 'weekend' : ''}"></div>`)}
+                    ${win.byHours
+                        ? win.days.map(() => win.hours.map(each => html`<div class="cell" style="grid-column: span ${each.span};"></div>`))
+                        : win.days.map(day => html`<div class="cell ${this.isWeekend(day) ? 'weekend' : ''}"></div>`)}
                 </div>
-                ${todayIdx != null ? html`<div class="today-line" style="left: ${(todayIdx + .5) * pctPerDay}%;"></div>` : nothing}
-                ${blocks.map(block => {
-                    const startIdx = MateuPlanningBoard.daysBetween(win.from, MateuPlanningBoard.parse(block.start!))
-                    const endIdx = MateuPlanningBoard.daysBetween(win.from, MateuPlanningBoard.parse(block.end!))
-                    if (endIdx < 0 || startIdx >= win.days) {
+                ${nowAt != null ? html`<div class="today-line" style="left: ${nowAt * pctPerDay}%;"></div>` : nothing}
+                ${blocks.map((block, index) => {
+                    const { start: startIdx, end: endIdx } = places[index]
+                    if (endIdx <= -1 || startIdx >= win.count) {
                         return nothing
                     }
                     const visibleStart = Math.max(0, startIdx)
-                    const visibleEnd = Math.min(win.days - 1, endIdx)
+                    const visibleEnd = Math.min(win.count - 1, endIdx)
                     const dragging = this.drag?.moved && this.drag.blockId === block.id
                     const resizing = this.resize?.blockId === block.id ? this.resize : null
                     const shownStart = resizing ? Math.max(0, resizing.startIdx) : visibleStart
-                    const shownEnd = resizing ? Math.min(win.days - 1, resizing.endIdx) : visibleEnd
+                    const shownEnd = resizing ? Math.min(win.count - 1, resizing.endIdx) : visibleEnd
                     const tooltip = block.summary
-                        ?? `${block.label ?? ''} · ${block.start} → ${block.end}${block.status ? ` · ${block.status}` : ''}`
+                        ?? `${block.label ?? ''} · ${win.byHours ? `${win.text(block.start!, uiLocale())} → ${win.text(block.end!, uiLocale())}` : `${block.start} → ${block.end}`}${block.status ? ` · ${block.status}` : ''}`
                     return html`
                         <div class="block ${this.selectActionId ? 'clickable' : ''} ${this.moveActionId ? 'draggable' : ''} ${dragging ? 'dragging' : ''}"
                              title="${tooltip}"
@@ -748,7 +746,7 @@ export class MateuPlanningBoard extends LitElement {
                              aria-describedby="${this.moveActionId || this.resizeActionId ? 'planning-keys' : nothing}"
                              @keydown="${(e: KeyboardEvent) => this.onBlockKeydown(e, block)}"
                              @focus="${() => { this.activeBlockId = block.id! }}"
-                             style="left: ${shownStart * pctPerDay}%; width: ${(shownEnd - shownStart + 1) * pctPerDay}%; ${block.color ? `--mateu-planning-block: ${block.color}; ${inkOn(block.color) ? `--mateu-planning-block-ink: ${inkOn(block.color)};` : ''}` : ''}"
+                             style="${lines > 1 ? `top: ${line[index] * 1.75 + 1.125}rem; ` : ''}left: ${shownStart * pctPerDay}%; width: ${(shownEnd - shownStart + 1) * pctPerDay}%; ${block.color ? `--mateu-planning-block: ${block.color}; ${inkOn(block.color) ? `--mateu-planning-block-ink: ${inkOn(block.color)};` : ''}` : ''}"
                              @dblclick="${this.openActionId ? () => this.emit(this.openActionId!, { _blockId: block.id }) : nothing}"
                              @pointerdown="${(e: PointerEvent) => this.onBlockPointerDown(e, block, startIdx)}"
                              @pointermove="${(e: PointerEvent) => this.onBlockPointerMove(e)}"
@@ -773,7 +771,7 @@ export class MateuPlanningBoard extends LitElement {
                 ` : nothing}
                 ${ghost ? html`
                     <div class="ghost"
-                         style="left: ${ghost.targetStartIdx * pctPerDay}%; width: ${Math.min(ghost.duration, win.days - ghost.targetStartIdx) * pctPerDay}%;"></div>
+                         style="left: ${ghost.targetStartIdx * pctPerDay}%; width: ${Math.min(ghost.duration, win.count - ghost.targetStartIdx) * pctPerDay}%;"></div>
                 ` : nothing}
             </div>
         `

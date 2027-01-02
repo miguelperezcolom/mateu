@@ -5,9 +5,9 @@ import { formSectionsOf } from './tree.mjs'
 import { wizardOf } from './archetypes.mjs'
 import { dataProviderFactory, hostContentOf, panelExpanded } from './content.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
-import { chromeText } from '../i18n.mjs'
+import { uiLocale, chromeText } from '../i18n.mjs'
 import { trendArrow, trendLook } from './trendLook.mjs'
-import {
+import { matrixDrawnNumber,
   matrixSelectionModeOf, matrixEditorOf, matrixToneByRules, matrixSelectionFromEntries, matrixRowsMatchingFilter,
   matrixCellKey, matrixSelectionEntries, matrixSelectedCount,
 } from '../matrixModel.mjs'
@@ -128,6 +128,7 @@ export function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
         iconClass: icon.iconClass, iconText: icon.iconText,
       }
       cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+      cell.d = editable ? matrixDrawnNumber(cell.v, editor, uiLocale()) : cell.v
       Object.assign(cell, matrixCellLookOf(cell, toneRules))
       out['c' + i] = cell
     })
@@ -882,6 +883,8 @@ export function chartAtomOf(m, t, interp = (x) => x) {
       id: si + ':' + i,
       // a non-number (NaN) made oj-chart write `<path d="MNaN…">`: a gap instead
       value: Number.isFinite(num) ? num : null,
+      // what the chart's action is told of this point (the web's chartPointParameters)
+      ...(m.actionId ? { point: { _label: labels[i] ?? null, _dataset: d.label ?? null, _index: i, _value: value } } : {}),
       series: pie ? label : (d.label || 'Series ' + (si + 1)),
       group: pie ? (d.label || 'Total') : label,
       ...(color ? { color } : {}),
@@ -905,9 +908,11 @@ export function chartAtomOf(m, t, interp = (x) => x) {
     innerRadius: spec.innerRadius || 0,
     lineType: spec.markersOnly ? 'none' : 'auto',
     markerDisplayed: spec.markersOnly ? 'on' : 'auto',
-    // a Chart names its datasets in a legend even when there is one (Chart.js / the web does);
-    // a TrendChart is a single unnamed line: no legend
-    legend: !trend && (datasets.length > 1 || pie || !!(datasets[0] && datasets[0].label)) ? 'on' : 'off',
+    // a legend only when there is something to tell apart (the web's chartLook)
+    legend: !trend && (datasets.length > 1 || pie) ? 'on' : 'off',
+    // pressing a point runs it: JET's own drilling (pointer and keyboard)
+    drilling: !trend && m.actionId ? 'on' : 'off',
+    actionId: (!trend && m.actionId) || '',
     // a TrendChart is the compact trend line the web draws, not a full chart: no axes, short
     axisRendered: trend ? 'off' : 'on',
     chartStyle: { width: '100%', height: trend ? '7rem' : pie ? '18rem' : '16rem' },
@@ -927,11 +932,11 @@ export const RICH_ATOM_FLAGS = [
   'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
   // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
   // carries fields the generic form wins (it only paints fields) and the atom disappears
-  'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+  'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isCode', 'isMap',
   // the display components of core/display.mjs
   'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
   'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
-  'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isChatComponent', 'isBpmn',
+  'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isMessageBox', 'isMasterFold', 'isChatComponent', 'isBpmn',
   'isWorkflow', 'isCookieConsent', 'isConfirmDialog', 'isBreadcrumbs', 'isCarouselPager',
   'isHero', 'isEmptyStateAtom', 'isProgressBar', 'isCustomSlot',
   // a MicroFrontend embedding a whole app: the app framed (content.mjs withSubresources)
@@ -951,7 +956,7 @@ export const RICH_ATOM_FLAGS = [
  *  children keep the stacked projection), so adding a flag here means "safe to nest one level". */
 export const CELL_ATOM_FLAGS = [
   'isText', 'isHeading', 'isRow', 'isAnchor', 'isBadge', 'isButtons', 'isIcon', 'isImage', 'isAvatar',
-  'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
+  'isMasterFold', 'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
   'isChart', 'isCallout', 'isPropertyRow', 'isEmptyStateAtom', 'isSkeleton', 'isRichText', 'isChecklist', 'isContextMenu',
   // LEFT OUT (each copy costs the page ~1 MB over its 38 surfaces): StatusList, Scoreboard, EntityHeader,
   // Ledger, TaskProgress, CommentThread — a box holding one keeps the stacked projection / column blocks

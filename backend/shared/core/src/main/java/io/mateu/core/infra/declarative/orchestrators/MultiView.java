@@ -9,6 +9,7 @@ import io.mateu.core.domain.out.fragmentmapper.mappers.TriggerMapper;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.dtos.ComponentDto;
 import io.mateu.dtos.ServerSideComponentDto;
+import io.mateu.uidl.annotations.ConfirmOnNavigationIfDirty;
 import io.mateu.uidl.annotations.Internal;
 import io.mateu.uidl.annotations.PageTemplate;
 import io.mateu.uidl.data.UICommand;
@@ -265,7 +266,11 @@ public abstract class MultiView
                         triggers(viewName, httpRequest).stream().map(TriggerMapper::mapTrigger),
                         TriggerMapper.mapTriggers(modelView, httpRequest).stream())
                     .toList())
-            .withConfirmOnNavigationIfDirty(viewName.equals("edit") || viewName.equals("new"))
+            .withConfirmOnNavigationIfDirty(
+                viewName.equals("edit")
+                    || viewName.equals("new")
+                    || MetaAnnotations.isPresent(
+                        modelView.getClass(), ConfirmOnNavigationIfDirty.class))
             .withPageType(pageTypeOfView(viewName, modelView));
     if (RoutedPage.tracks(viewName)) {
       // the record shown: the resolver that rendered it says so, else (a page re-rendered by one

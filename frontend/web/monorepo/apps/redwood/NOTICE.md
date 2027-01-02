@@ -96,6 +96,10 @@ look only appears if the app asks for it with `@App(askLabel, askIcon)`.
   component, because JET has no street map (`oj-thematic-map` paints GeoJSON geography, not tiles).
   Like JET it is **not vendored**: `poc/map.mjs` loads it from cdnjs
   (`cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/`) the first time a screen paints a map.
+- **highlight.js 11.11.1** (BSD-3-Clause, © 2006 Ivan Sagalaev and contributors): the colours of the
+  `Code` component and of code blocks in Markdown. Like Leaflet it is **not vendored**:
+  `poc/codeView.mjs` loads it from cdnjs, with a subresource-integrity hash, the first time there is
+  code on the screen; without it the code reads the same, in one colour.
 - **OpenStreetMap tiles** (`tile.openstreetmap.org`, data © OpenStreetMap contributors, ODbL): the
   same the web renderer's `<mateu-map>` uses, and only the DEFAULT. Their usage policy does not
   allow heavy production traffic; a deployment with real load must point at its own or a

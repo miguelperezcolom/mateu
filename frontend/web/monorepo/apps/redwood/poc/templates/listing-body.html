@@ -97,7 +97,7 @@
                       :data-row-ids="[[ $current.data.rowIds ]]" :data-row-labels="[[ $current.data.rowLabels ]]"
                       start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                       major-axis.scale="[[ $current.data.majorScale || 'weeks' ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
-                      row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                      row-axis.rendered="on" row-axis.width="[[ $current.data.rowAxisWidth ]]" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
                       viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
                       minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                       gridlines.horizontal="visible" gridlines.vertical="visible"
@@ -997,7 +997,7 @@
                        form). The atom brings the data provider ready-made: there are several per
                        page and one variable per table cannot be declared in advance. -->
                   <oj-bind-if test="[[ $current.data.isGrid ]]">
-                    <div class="oj-sm-margin-4x-bottom">
+                    <div :data-list-field="[[ $current.data.fieldId || null ]]" class="oj-sm-margin-4x-bottom">
                       <oj-table class="oj-sm-12" display="list"
                         data="[[ $current.data.adp ]]"
                         columns="[[ $current.data.columns ]]">
@@ -1017,9 +1017,9 @@
                             <oj-button display="icons" chroming="borderless"
                               :data-action-id="[[ $current.row.__editActionId ]]" :data-row-key="[[ $current.row.__rowKey ]]"
                               on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-edit"></span><oj-bind-text value="[[ $application.translations.appBundle.edit ]]"></oj-bind-text></oj-button>
-                            <oj-button display="icons" chroming="borderless"
+                            <oj-bind-if test="[[ !!$current.row.__removeActionId ]]"><oj-button display="icons" chroming="borderless"
                               :data-action-id="[[ $current.row.__removeActionId ]]" :data-row-key="[[ $current.row.__rowKey ]]"
-                              on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $application.translations.appBundle.remove ]]"></oj-bind-text></oj-button>
+                              on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $application.translations.appBundle.remove ]]"></oj-bind-text></oj-button></oj-bind-if>
                           </div>
                         </template>
                         <!-- a tree Grid: the first column carries the indentation and the disclosure -->
@@ -1043,8 +1043,8 @@
                         </div>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.rowEditable ]]">
-                        <oj-button class="oj-sm-margin-2x-top" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
-                          on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button>
+                        <oj-bind-if test="[[ !!$current.data.addActionId ]]"><oj-button class="oj-sm-margin-2x-top" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
+                          on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button></oj-bind-if>
                       </oj-bind-if>
                     </div>
                   </oj-bind-if>
@@ -1407,7 +1407,7 @@
                           <section class="mateu-kanban-col oj-panel" role="listitem">
                             <div :class="[[ $current.data.headerClass ]]" :style="[[ $current.data.headerStyle ]]">
                               <span class="oj-typography-subheading-xs"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></span>
-                              <span class="oj-badge oj-badge-neutral oj-badge-subtle"><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text></span>
+                              <span :class="[[ $current.data.countClass ]]"><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text></span>
                             </div>
                             <oj-bind-for-each data="[[ $current.data.cards ]]">
                               <template>
@@ -2158,7 +2158,7 @@
                    control inside a button is out of reach for a screen reader) -->
               <oj-bind-if test="[[ $application.variables.mateuListing.rowsSelectionEnabled ]]">
                 <oj-checkboxset class="mateu-listing-card-select" label-edge="none"
-                  label-hint="[[ card.data.title ]]" value="[[ [] ]]"
+                  label-hint="[[ card.data.title ]]" value="[[ card.data.checked || [] ]]"
                   :data-row-key="[[ card.data.key ]]"
                   on-value-changed="[[ $listeners.mateuCardSelected ]]">
                   <oj-option value="selected"><span class="oj-helper-hidden-accessible"><oj-bind-text value="[[ card.data.title ]]"></oj-bind-text></span></oj-option>
@@ -2381,6 +2381,14 @@
             </div>
           </template>
         </oj-bind-for-each>
+      </div>
+    </oj-bind-if>
+    <!-- INFINITE SCROLLING: pressed by itself on coming into view (tables.mjs installMoreRows) -->
+    <oj-bind-if test="[[ $application.variables.mateuListing.moreRows ]]">
+      <div class="oj-sm-padding-4x-top">
+        <oj-button class="mateu-more-rows" chroming="borderless" data-page="more"
+          :data-rows="[[ $application.variables.mateuListingRows.length ]]"
+          on-oj-action="[[ $listeners.mateuListingPage ]]"><oj-bind-text value="[[ $application.variables.mateuListing.moreLabel ]]"></oj-bind-text></oj-button>
       </div>
     </oj-bind-if>
     <!-- PAGINATION (the server's Page: pageNumber/pageSize/totalElements, projected in

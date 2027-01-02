@@ -551,6 +551,8 @@ test('the view binds only names the component defines: no VB context name surviv
   const methods = pageFunctionsOf(view)
   assert.ok(methods.includes('serverSorted'))
   let Module
+  // its bridge is the component's own: 'resources/js/…' is the VB app's path and resolves to nothing
+  assert.match(files['mateu-ui-functions.js'], /define\(\['\.\/mateu-ui-bridge'\]/)
   new Function('define', files['mateu-ui-functions.js'])((deps, f) => { Module = f() })
   for (const m of methods) assert.ok(typeof Module.prototype[m] === 'function' || SHELL_FUNCTIONS.includes(m), '$functions.' + m)
   // the viewModel provides every one of the names
@@ -919,5 +921,22 @@ for (const [name, fn] of tests) {
     console.error(e)
     process.exit(1)
   }
+}
+{
+  const { watchNarrowElement } = await import('./viewport.mjs')
+  let report, off = false
+  class FakeObserver { constructor(cb) { report = cb } observe() {} disconnect() { off = true } }
+  const element = { getBoundingClientRect: () => ({ width: 360 }) }
+  const said = []
+  const stop = watchNarrowElement(element, (n) => said.push(n), FakeObserver)
+  report([{ contentRect: { width: 900 } }])
+  report([{ contentRect: { width: 0 } }]) // hidden: no width is not a phone
+  report([{ contentRect: { width: 599 } }])
+  stop()
+  assert.deepEqual([said, off], [[true, false, true], true])
+  const viewModel = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../embedded/mateu-ui/mateu-ui-viewModel.js'), 'utf-8')
+  assert.match(viewModel, /watchNarrowElement\(this\._element[\s\S]*mateuNarrow/)
+  passed++
+  console.log('  ✓ embedded: the phone layouts follow the width of the component, not of the window')
 }
 console.log(`${passed} embedded tests OK`)

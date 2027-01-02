@@ -31,6 +31,7 @@ import org.reactivestreams.Publisher;
 @Slf4j
 public abstract class Wizard
     implements ActionHandler,
+        io.mateu.core.domain.HasStepOnScreen,
         RouteHandler,
         ComponentTreeSupplier,
         StateSupplier,
@@ -552,6 +553,12 @@ public abstract class Wizard
       }
     }
     return count;
+  }
+
+  @Override
+  public Object stepOnScreen() {
+    var step = getStep();
+    return step instanceof Class<?> ? null : step;
   }
 
   public Object getStep() {

@@ -92,6 +92,13 @@ class MatrixModelConformanceTest : TestCase() {
                 MatrixModel.pasteEdits(rows, columns, ref(c.path("anchor")), c.path("text").asText(), edits(c.path("edits"))),
             )
         }
+        for (c in corpus.path("anchor")) {
+            val selected = c.path("selected").map { e -> MatrixModel.SelectionEntry(e.path("rowId").asText(), e.path("columnIds").map { it.asText() }) }
+            check(
+                failures, "anchor: ${c.path("name").asText()}", c.get("expected").takeUnless { it.isNull }?.let(::ref),
+                MatrixModel.pasteAnchor(selected, c.get("focus").takeUnless { it.isNull }?.let(::ref)),
+            )
+        }
         for (c in corpus.path("edit")) {
             check(
                 failures, "edit: ${c.path("name").asText()}", edits(c.path("expected")),

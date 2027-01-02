@@ -337,6 +337,52 @@ public final class ParityConformanceFixtures {
     public void join() {}
   }
 
+  // ── what a wizard's step declares ───────────────────────────────────────────────────────────
+
+  public static class CaseKindStep implements WizardStep {
+    public String kind = "";
+
+    @jakarta.validation.constraints.NotEmpty
+    @io.mateu.uidl.annotations.Hidden("state.kind != 'x'")
+    public String reason = "";
+
+    @io.mateu.uidl.annotations.Disabled("state.kind == 'x'")
+    public String code = "";
+
+    public io.mateu.uidl.data.Button check =
+        io.mateu.uidl.data.Button.builder().label("Check it").actionId("checkIt").build();
+
+    public io.mateu.uidl.data.Message checkIt() {
+      return io.mateu.uidl.data.Message.success("Checked " + kind);
+    }
+  }
+
+  /**
+   * A wizard whose first step declares a conditional hidden (and required) field, a conditional
+   * disabled one and a fluent button naming a method of the step, and which has a toolbar button of
+   * its own.
+   */
+  @UI("/conformance/wizard-rules")
+  @Title("Rules")
+  public static class RulesWizard extends Wizard {
+    public CaseKindStep first;
+    public CityStep where;
+    public ThanksStep thanks;
+
+    @io.mateu.uidl.annotations.Toolbar
+    public io.mateu.uidl.data.Message help() {
+      return io.mateu.uidl.data.Message.success("Help is on the way");
+    }
+
+    @Override
+    protected Object beforeStepNavigate(String fromStep, String toStep, HttpRequest httpRequest) {
+      return first != null && "stay".equals(first.kind) ? this : null;
+    }
+
+    @WizardCompletionAction
+    public void join() {}
+  }
+
   // ── island-data ─────────────────────────────────────────────────────────────────────────────
 
   /** A view embedded in another page: its lookup label travels WITH the island. */

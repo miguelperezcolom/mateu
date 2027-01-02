@@ -108,7 +108,9 @@ The way back is an in-app navigation in both — the same one a menu click makes
 
 ## Notes
 
-- The Java backend only for now: the C# and Python ports still answer an error for a missing record.
+- The other backends answer the same page for a record their listing or crud does not have: a `view`
+  that answers nothing (or, in Python and TypeScript, raises `RecordNotFound`; in C#, throws
+  `KeyNotFoundException`).
 - Tests: `NotFoundPageSyncTest` (backend), `notFoundRenderer.test.ts` (Vaadin), the `not found`
   cases of the Redwood contract tests (`poc/test.mjs`), and `e2e/tests/shared/not-found.spec.ts`
   against every adapter.

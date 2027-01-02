@@ -131,7 +131,7 @@ pub(crate) async fn for_type(exchange: Exchange<'_>, page: &'static TypeMeta) ->
     if !completes && !MOVES.contains(&id) {
         return Ok(Some(match exchange.run(&mut drawing, &mut made).await? {
             Outcome::Answer(answer) => answer,
-            Outcome::Effect(effect) => after(exchange, &drawing, &made, effect, step),
+            Outcome::Effect(effect) => over(exchange, &drawing, &made, effect, step),
         }));
     }
     if completes { complete(exchange, &drawing, made, step).await } else { travel(exchange, &drawing, made, step).await }.map(Some)
@@ -143,6 +143,29 @@ fn at(exchange: Exchange, drawing: &Drawing, made: &Made, step: i64) -> Incremen
     drawing.step = Some(step);
     let component = drawing.wizard(&*made.page, exchange.rq);
     drawing.fragment(&*made.page, component, exchange.rq)
+}
+
+/// What a method of the wizard answered, on the wizard: nothing redraws it with what the method left in it, and a
+/// message is said over it (Java's WizardActionDispatcher).
+fn over(exchange: Exchange, drawing: &Drawing, made: &Made, effect: Effect, step: i64) -> Increment {
+    if !is_only_messages(&effect) {
+        return after(exchange, drawing, made, effect, step);
+    }
+    let (again, rest) = effect.without_refresh();
+    let mut page = at(exchange, drawing, made, step);
+    // Only messages: the page did not change its name.
+    if !again && !matches!(rest, Effect::None) {
+        page.commands.clear();
+    }
+    page.and(exchange.answer(drawing, &*made.page, rest))
+}
+
+fn is_only_messages(effect: &Effect) -> bool {
+    match effect {
+        Effect::None | Effect::Refresh | Effect::Message(_) => true,
+        Effect::Many(effects) => effects.iter().all(is_only_messages),
+        _ => false,
+    }
 }
 
 /// What an effect does; the page drawn again is the page at its step.
@@ -184,14 +207,35 @@ async fn complete(exchange: Exchange<'_>, drawing: &Drawing<'_>, mut made: Made,
         return Ok(after(exchange, drawing, &made, veto, step));
     }
     let outcome = exchange.run_own(&mut made, action).await?;
-    Ok(match outcome {
-        Effect::Message(message) if message.is_error() => after(exchange, drawing, &made, Effect::Message(message), step),
-        Effect::None | Effect::Refresh | Effect::Message(_) => {
-            let result = at(exchange, drawing, &made, steps.total);
-            result.and(exchange.answer(drawing, &*made.page, outcome.without_refresh().1))
+    // Done: nothing, or a message that is no error or the wizard itself with nothing else to look at first (an error, a
+    // dialog, a page). Commands go along with it (Java's WizardActionDispatcher). Anything else is the answer, and the
+    // wizard stays on its step.
+    if !matches!(outcome, Effect::None) && !is_completed(&outcome) {
+        return Ok(after(exchange, drawing, &made, outcome, step));
+    }
+    let mut result = at(exchange, drawing, &made, steps.total);
+    let said = outcome.without_refresh().1;
+    // Something is said with it: the page did not change its name (Java's wire).
+    if !matches!(said, Effect::None) {
+        result.commands.clear();
+    }
+    Ok(result.and(exchange.answer(drawing, &*made.page, said)))
+}
+
+/// Whether what the completion answered says that it is done.
+fn is_completed(answer: &Effect) -> bool {
+    fn scan(answer: &Effect, done: &mut bool) -> bool {
+        match answer {
+            Effect::Refresh => *done = true,
+            Effect::Message(message) if !message.is_error() => *done = true,
+            Effect::Command(_) | Effect::None => {}
+            Effect::Many(all) => return all.iter().all(|a| scan(a, done)),
+            _ => return false,
         }
-        other => after(exchange, drawing, &made, other, step),
-    })
+        true
+    }
+    let mut done = false;
+    scan(answer, &mut done) && done
 }
 
 /// Keeps what there is, and leaves if that is what was asked.

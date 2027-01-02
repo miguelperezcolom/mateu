@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 from typing import (
+    TYPE_CHECKING,
     Any,
     Literal,
     TYPE_CHECKING,
 )
 
-from pydantic import Field
+from pydantic import Field, model_serializer
 
 from .base import Wire
+
+if TYPE_CHECKING:
+    from .components import Component
 
 if TYPE_CHECKING:
     from .components import Component
@@ -26,6 +30,47 @@ class ProgressBarMetadata(Wire):
     value_key: str | None = None
     text: str | None = None
     theme: str | None = None
+
+
+class CodeNoteRecord(Wire):
+    """Something about some lines of a Code, drawn under the last one of them (mirrors ``CodeNoteDto``).
+    ``end_line`` only when it is another line; without ``content`` the lines are only marked."""
+
+    line: int = 0
+    end_line: int | None = None
+    side: str | None = None
+    content: "Component | None" = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unsaid(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if v is not None}
+        return data
+
+
+class CodeMetadata(Wire):
+    """A piece of code, or the difference between two versions of it (mirrors ``CodeDto``). Everything but
+    ``code`` is OMITTED while it says nothing; an empty ``before`` (a new file) is something."""
+
+    type: Literal["Code"] = "Code"
+    code: str = ""
+    language: str | None = None
+    file_name: str | None = None
+    before: str | None = None
+    line_numbers: bool = False
+    first_line: int | None = None
+    wrap_lines: bool = False
+    line_action_id: str | None = None
+    side_by_side: bool = False
+    notes: list[CodeNoteRecord] | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unsaid(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if v is not None and v is not False}
+        return data
 
 
 class MarkdownMetadata(Wire):
@@ -91,6 +136,8 @@ class ChartMetadata(Wire):
     chart_type: str | None = None
     chart_data: ChartDataRecord | None = None
     chart_options: dict | None = None
+    #: The action that runs when a point, a bar or a slice is pressed.
+    action_id: str | None = None
 
 
 class BpmnMetadata(Wire):
@@ -305,6 +352,17 @@ class SplitLayoutMetadata(Wire):
     orientation: str | None = None
     variant: str | None = None
     full_width: bool = False
+    master_width: str | None = None
+    master_label: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unsaid(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            for key in ("master_width", "masterWidth", "master_label", "masterLabel"):
+                if key in data and data[key] is None:
+                    del data[key]
+        return data
 
 
 class BreadcrumbRecord(Wire):

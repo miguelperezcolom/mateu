@@ -96,7 +96,7 @@ internal sealed partial class ReflectionMapper
             Validations = MapValidations(modelType, instance: model as IValidationSupplier ?? view as IValidationSupplier),
             PageType = mode == "edit" ? "form" : "detail",
             // the editor guards what was typed, like any create/edit form
-            ConfirmOnNavigationIfDirty = mode == "edit",
+            ConfirmOnNavigationIfDirty = mode == "edit" || modelType.Find<ConfirmOnNavigationIfDirtyAttribute>() != null,
         };
     }
 

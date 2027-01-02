@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from mateu_ui.dtos import UICommand, UIIncrement
-from mateu_ui.uidl import Draftable, Label, Message, MessageVariant, Required, Step, Wizard
+from mateu_ui.uidl import Draftable, Hidden, Label, Message, MessageVariant, Required, Step, Wizard
 from mateu_ui.uidl.progress import LongTaskRun
 
 from ..reflection import view_fields
@@ -69,7 +69,7 @@ class WizardHandlerMixin(MixinBase):
                 return refused
             veto = wizard.before_step_navigate(step, total)
             if veto is not None:
-                return self.map_result(veto, rq)
+                return self._vetoed(type_, wizard, veto, route, step, rq)
             fn = getattr(wizard, completion[0])
             action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id)
             outcome = awaited(fn())
@@ -79,24 +79,32 @@ class WizardHandlerMixin(MixinBase):
                 # so it shows whatever the work set while it ran. A task that reports an error
                 # stays on the step (Java's WizardActionDispatcher).
                 return self._long_task(outcome, rq, then=lambda: self.fragment_response(
-                    self.title(type_), self.mapper.map_wizard(type_, wizard, route, total), rq
+                    self.record_title(type_, wizard), self.mapper.map_wizard(type_, wizard, route, total), rq
                 ))
-            if outcome is not None and not (
-                isinstance(outcome, Message) and outcome.variant != MessageVariant.ERROR
-            ):
-                # The completion did not complete: an error Message — or any other answer but a
-                # success/info Message — is the response, and the wizard stays on its step (Java's
-                # WizardActionDispatcher: only null or a non-error Message lands on the result step).
+            # Done: nothing, or a message that is no error or the wizard itself with nothing else to look at
+            # first (an error, a dialog, a page). Commands and routes go along with it (Java's
+            # WizardActionDispatcher). Anything else is the answer, and the wizard stays on its step.
+            said = [] if outcome is None else (
+                list(outcome) if isinstance(outcome, (list, tuple)) else [outcome])
+
+            def succeeded(a) -> bool:
+                return a is wizard or (isinstance(a, Message) and a.variant != MessageVariant.ERROR)
+
+            if said and not (any(succeeded(a) for a in said)
+                             and all(succeeded(a) or isinstance(a, UICommand) for a in said)):
                 return self.map_result(outcome, rq)
             response = self.fragment_response(
-                self.title(type_), self.mapper.map_wizard(type_, wizard, route, total), rq
+                self.record_title(type_, wizard), self.mapper.map_wizard(type_, wizard, route, total), rq
             )
-            if outcome is not None:
-                extra = self.map_result(outcome, rq)
+            rest = [a for a in said if a is not wizard]
+            if rest:
+                extra = self.map_result(rest, rq)
+                # something is said with it: the page did not change its name (Java's wire)
+                kept = [c for c in response.commands if c.type != "SetWindowTitle"]
                 response = response.model_copy(
                     update={
                         "messages": list(response.messages) + list(extra.messages),
-                        "commands": list(response.commands) + list(extra.commands),
+                        "commands": kept + list(extra.commands),
                     }
                 )
             return response
@@ -104,7 +112,7 @@ class WizardHandlerMixin(MixinBase):
             type_, wizard, total
         ):
             # a completion wizard never reaches its result step by Next: only the action leads there
-            return self.fragment_response(self.title(type_), self.mapper.map_wizard(type_, wizard, route, step), rq)
+            return self.fragment_response(self.record_title(type_, wizard), self.mapper.map_wizard(type_, wizard, route, step), rq)
         if rq.action_id == "skip":
             # the user leaves this step for later: keep what was typed (already bound), require
             # nothing — only on a skippable step whose Skip is enabled (enforced server-side too)
@@ -117,7 +125,7 @@ class WizardHandlerMixin(MixinBase):
                 if target is not None:
                     veto = wizard.before_step_navigate(step, target)
                     if veto is not None:
-                        return self.map_result(veto, rq)
+                        return self._vetoed(type_, wizard, veto, route, step, rq)
                     wizard.on_next(step, target)
                     step = target
         elif rq.action_id in ("saveDraft", "saveAndClose"):
@@ -130,7 +138,7 @@ class WizardHandlerMixin(MixinBase):
             if target is not None:
                 veto = wizard.before_step_navigate(step, target)
                 if veto is not None:
-                    return self.map_result(veto, rq)
+                    return self._vetoed(type_, wizard, veto, route, step, rq)
                 step = target
         elif rq.action_id == "next" and (
             missing := self._required_missing(type_, wizard, step)
@@ -144,7 +152,7 @@ class WizardHandlerMixin(MixinBase):
             veto = wizard.before_step_navigate(step, target)
             if veto is not None:
                 # cancelled: the answer is the response, the wizard stays where it was
-                return self.map_result(veto, rq)
+                return self._vetoed(type_, wizard, veto, route, step, rq)
             wizard.on_next(step, target)
             step = target
         elif rq.action_id == "goToStep":
@@ -158,9 +166,58 @@ class WizardHandlerMixin(MixinBase):
             ):
                 veto = wizard.before_step_navigate(step, target)
                 if veto is not None:
-                    return self.map_result(veto, rq)
+                    return self._vetoed(type_, wizard, veto, route, step, rq)
                 step = target
-        return self.fragment_response(self.title(type_), self.mapper.map_wizard(type_, wizard, route, step), rq)
+        elif rq.action_id:
+            fn = self._wizard_method(type_, wizard, rq.action_id, step)
+            if fn is not None:
+                action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, wizard)
+                method = fn.__get__(wizard, type_)
+                result = awaited(method(*self._build_arguments(method, rq)))
+                return self._answer_over(type_, wizard, result, route, step, rq)
+        return self.fragment_response(self.record_title(type_, wizard), self.mapper.map_wizard(type_, wizard, route, step), rq)
+
+    def _wizard_method(self, type_, wizard, action_id: str, step: int):
+        """The wizard's own method an action of its bars, triggers or step buttons runs, or None."""
+        on_step = [f for f in view_fields(type_) if (f.marker(Step).step if f.has(Step) else 1) == step]
+        return action_guard.resolve_action(
+            type_, action_id,
+            lambda: action_guard.advertised_ids(self.mapper, type_, wizard)
+            | set(self.mapper.step_button_ids(wizard, on_step)),
+        )
+
+    def _vetoed(self, type_, wizard, veto, route: str, step: int, rq: RunActionRq) -> UIIncrement:
+        """What ``before_step_navigate`` answered instead of moving: the wizard itself (alone or among
+        others) is drawn again with its new state; anything else is the answer as it is, so a message
+        leaves the screen as the user has it (Java's WizardActionDispatcher)."""
+        if veto is wizard or (isinstance(veto, (list, tuple)) and any(item is wizard for item in veto)):
+            return self._answer_over(type_, wizard, veto, route, step, rq)
+        return self.map_result(veto, rq)
+
+    def _answer_over(self, type_, wizard, result, route: str, step: int, rq: RunActionRq) -> UIIncrement:
+        """What a method of the wizard answered, on the wizard: nothing or the wizard itself redraws
+        it with its new state, a Message is said over it (Java's WizardActionDispatcher)."""
+
+        def redrawn() -> UIIncrement:
+            return self.fragment_response(
+                self.record_title(type_, wizard), self.mapper.map_wizard(type_, wizard, route, step), rq
+            )
+
+        if result is None or result is wizard:
+            return redrawn()
+        items = list(result) if isinstance(result, (list, tuple)) else [result]
+        rest = [item for item in items if item is not wizard]
+        if not all(isinstance(item, Message) for item in rest) and len(rest) == len(items):
+            return self.map_result(result, rq)
+        page = redrawn()
+        if len(rest) == len(items):
+            # only messages: the page did not change its name
+            page = page.model_copy(update={"commands": [c for c in page.commands if c.type != "SetWindowTitle"]})
+        extra = self.map_result(rest, rq)
+        return page.model_copy(update={
+            "messages": list(page.messages) + list(extra.messages),
+            "commands": list(page.commands) + list(extra.commands),
+        })
 
     def _required_missing(self, type_, wizard, step: int) -> UIIncrement | None:
         """An error naming the step's required fields left empty, or None. A step is left forward
@@ -171,6 +228,9 @@ class WizardHandlerMixin(MixinBase):
         missing = []
         for f in view_fields(type_):
             if (f.marker(Step).step if f.has(Step) else 1) != step or not f.has(Required):
+                continue
+            # a hidden field (the expression may show it only on the client) never stops the step
+            if f.has(Hidden):
                 continue
             if not self.mapper.visible(f) or not editable(self.mapper, type_, f):
                 continue

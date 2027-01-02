@@ -1,0 +1,50 @@
+{
+  "commands" : [ {
+    "data" : "Side panel",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "ask"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Trip to Rome",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "actionId" : "ask",
+              "text" : "Where is it?",
+              "type" : "MessageInput"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "masterLabel" : "Conversations",
+            "masterWidth" : "18rem",
+            "type" : "SplitLayout"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Side panel page",
+          "pageType" : "form",
+          "title" : "Side panel",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

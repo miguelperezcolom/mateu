@@ -77,7 +77,9 @@ public final class RequestOverride {
         };
     return (HttpRequest)
         Proxy.newProxyInstance(
-            HttpRequest.class.getClassLoader(), new Class<?>[] {HttpRequest.class}, handler);
+            HttpRequest.class.getClassLoader(),
+            new Class<?>[] {HttpRequest.class},
+            new Layer(httpRequest, handler));
   }
 
   /**
@@ -109,10 +111,30 @@ public final class RequestOverride {
         };
     return (HttpRequest)
         Proxy.newProxyInstance(
-            HttpRequest.class.getClassLoader(), new Class<?>[] {HttpRequest.class}, handler);
+            HttpRequest.class.getClassLoader(),
+            new Class<?>[] {HttpRequest.class},
+            new Layer(httpRequest, handler));
   }
 
+  /** A request over another one: says which, or a second narrowing was not seen (see below). */
+  private record Layer(HttpRequest under, InvocationHandler answers) implements InvocationHandler {
+    @Override
+    public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args)
+        throws Throwable {
+      return answers.invoke(proxy, method, args);
+    }
+  }
+
+  /**
+   * Whether the ADAPTER implements {@code method} itself. A proxy declares every method, the
+   * default ones too: asked of the layer under, each looked like the adapter's own, and {@code
+   * getComponentState} then read the state of the first narrowing and not of the last.
+   */
   private static boolean overriddenBy(HttpRequest httpRequest, java.lang.reflect.Method method) {
+    while (Proxy.isProxyClass(httpRequest.getClass())
+        && Proxy.getInvocationHandler(httpRequest) instanceof Layer layer) {
+      httpRequest = layer.under();
+    }
     try {
       return httpRequest
               .getClass()

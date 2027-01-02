@@ -225,5 +225,5 @@ listing!(
 
 #[test]
 fn a_split_is_of_a_crud() {
-    assert!(refused(Mateu::new().page::<Split>()).contains("split_crud is of a Crud"));
+    assert!(refused(Mateu::new().page::<Split>()).contains("split_crud is of a Crud or a Navigable list"));
 }

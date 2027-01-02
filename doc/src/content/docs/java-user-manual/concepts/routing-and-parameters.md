@@ -37,6 +37,10 @@ routes:
 
 Navigating to `/products/abc-123` sets `id = "abc-123"` before any action runs.
 
+A page that belongs to no app can declare the parameter in its own `@UI`: `@UI("/products/:id")` answers
+`/products/abc-123` (and any deep link under it) with `id = "abc-123"`. A literal path next to it, such as
+`@UI("/products/new")`, wins. A value that is not a plain path segment (a quote, an encoded slash) answers 404.
+
 ---
 
 ## Query parameters

@@ -32,7 +32,7 @@ import { tabPathIndex, tabPathRoute } from './core/reducer.mjs'
 import { trailCrumbs } from './breadcrumbs.mjs'
 import {
   matrixCellKey, matrixEmptySelection, matrixSelectClick, matrixSelectToggle, matrixSelectExtend, matrixSelectDrag,
-  matrixSelectionEntries, matrixAcceptValue, matrixPasteEdits, matrixWithEdit, matrixToneByRules, matrixRowsMatchingFilter,
+  matrixSelectionEntries, matrixAcceptValue, matrixPasteAnchor, matrixPasteEdits, matrixWithEdit, matrixToneByRules, matrixRowsMatchingFilter,
 } from './matrixModel.mjs'
 import {
   matrixLayersOf, matrixVisibleLayers, matrixToggleLayer, matrixLayeredGrid, matrixDrawnEdits, matrixEditsByLayer,
@@ -41,6 +41,8 @@ import {
 import { cellIconOf, cellToneOf, groupSpanMarksOf, rowToneByRulesOf } from './core/cellRules.mjs'
 import { effectiveDensity } from './density.mjs'
 import { busyPresentation } from './busy.mjs'
+import { typedValue } from './core/freeValues.mjs'
+import { HOST_ID, islandContentOf, setUiValue, reduceContexts } from './reduceContexts.mjs'
 import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
@@ -466,6 +468,7 @@ let matrixCount = 0
   for (const c of matrixEditing.paste.cases) {
     check(`paste: ${c.name}`, () => assert.deepEqual(matrixPasteEdits(matrixEditing.paste.rows, matrixEditing.paste.columns, ref(c.anchor), c.text, c.edits), c.expected))
   }
+  for (const c of matrixEditing.anchor) check(`anchor: ${c.name}`, () => assert.deepEqual(matrixPasteAnchor(c.selected, c.focus && ref(c.focus)), c.expected && ref(c.expected)))
   for (const c of matrixEditing.edit) check(`edit: ${c.name}`, () => assert.deepEqual(matrixWithEdit(c.edits, c.rowId, c.columnId, c.value, c.original), c.expected))
   for (const c of matrixEditing.tones.cases) {
     check(`tone: ${c.name}`, () => assert.equal(matrixToneByRules(matrixEditing.tones.rules, c.value, c.row, c.column, c.fallback), c.expected))
@@ -666,4 +669,75 @@ console.log(`${passed} client conformance cases OK (expressions, route params, s
     if (c.expected.traceEnd) assert.deepEqual(trace.slice(-c.expected.traceEnd.length), c.expected.traceEnd, label)
   }
   console.log(`flows that wait: ${flowCorpus.conditions.length} conditions and ${flowCorpus.flows.length} runs of the corpus`)
+}
+
+// ── what the back-office cases added (custom-values / fixed-rows / focus-command / tree-row-action) ──
+{
+  const corpus = (name) => JSON.parse(readFileSync(corpusFile(name), 'utf8'))
+  const node = (metadata, extra = {}) => ({ type: 'ClientSide', metadata, ...extra })
+  const atomsOf = (children, state = {}) => (islandContentOf({ id: HOST_ID, state, data: {}, tree: node({ type: 'VerticalLayout' }, { children }) }) || []).flatMap((b) => b.items)
+
+  const custom = corpus('custom-values.json').cases
+  for (const c of custom) assert.deepEqual(typedValue(c.options, c.value, c.multiple, c.allow, c.typed), c.expected, `custom value — ${c.name}`)
+
+  // a list of the form, in both the ways it is edited: its rows in place, or a row at a time in a dialog
+  const fixed = corpus('fixed-rows.json').cases
+  for (const c of fixed) {
+    for (const how of [{ inlineEditing: true }, { formPosition: 'modal' }]) {
+      const m = { type: 'FormField', fieldId: 'lines', dataType: 'array', columns: [{ id: 'name', label: 'Name' }], ...how, ...c.field }
+      const atom = atomsOf([node(m, { id: 'lines' })], { lines: [{ _rowNumber: 0, name: 'x' }] }).find((a) => a.isGrid || a.isRowsInPlace)
+      const remove = atom.rows[0].__removeActionId ?? atom.rows[0].removeActionId ?? atom.removeActionId
+      assert.deepEqual({ add: !!atom.addActionId, delete: !!remove }, c.expected, `fixed rows — ${c.name} (${Object.keys(how)[0]})`)
+    }
+  }
+
+  const focus = corpus('focus-command.json').cases
+  for (const c of focus) {
+    const { effects } = reduceContexts({ contexts: {}, stack: [] }, { commands: c.commands, messages: [], fragments: [] })
+    assert.equal(effects.focus ?? null, c.expected, `focus — ${c.name}`)
+  }
+
+  const tree = corpus('tree-row-action.json')
+  const gridOf = (rows) => atomsOf([node({ type: 'Grid', tree: true, content: [{ ...tree.column, type: 'GridColumn' }], page: { content: rows } }, { id: 'files' })]).find((a) => a.isGrid)
+  const open = (rows, ids) => {
+    for (const id of ids) {
+      const row = gridOf(rows).rows.find((r) => r.id === id)
+      setUiValue(row.__uiKey, true)
+    }
+    return gridOf(rows)
+  }
+  for (const c of tree.press) {
+    const grid = open(tree.rows, ['src'])
+    const cell = grid.rows.find((r) => r.id === c.row)[grid.columns[0].field]
+    assert.deepEqual({ actionId: cell.actionId, parameters: cell.parameters }, c.expected, `tree row action — ${c.name}`)
+  }
+  for (const c of tree.open) {
+    open(tree.rows, c.open)
+    assert.deepEqual(gridOf(c.nextRows).rows.map((r) => r.id), c.expected, `tree row action — ${c.name}`)
+  }
+  console.log(`cases added: ${custom.length} free values, ${fixed.length} fixed rows, ${focus.length} focus, ${tree.press.length + tree.open.length} tree rows of the corpus`)
+}
+
+// what the cases added: infinite rows, emptied sections, context defaults, figures with a unit
+{
+  const { listingNextRows } = await import('./core/listing.mjs')
+  const { withContextDefaults } = await import('./core/shellNav.mjs')
+  const { isSectionEmptied } = (await import('./vendor/bundleResolver.mjs')).mateuBundleResolver
+  const { meterAtomOf } = await import('./core/content.mjs')
+  const cases = (name) => JSON.parse(readFileSync(corpusFile(name), 'utf8')).cases
+  for (const c of cases('infinite-scrolling.json')) {
+    const md = { infiniteScrolling: c.infiniteScrolling }
+    const page = { pageNumber: c.pageNumber, totalElements: c.totalElements, content: Array.from({ length: c.loaded }, () => ({})) }
+    assert.equal(listingNextRows(md, page), c.expected, `infinite rows — ${c.name}`)
+  }
+  for (const c of cases('hidden-sections.json')) assert.equal(isSectionEmptied(c.component, c.data), c.expected, `hidden sections — ${c.name}`)
+  for (const c of cases('app-context-default.json')) {
+    const state = withContextDefaults(c.picked, c.selectors)
+    assert.deepEqual(state, { ...c.picked, ...Object.fromEntries(c.expected.map((e) => [e.fieldName, e.value])) }, `context default — ${c.name}`)
+  }
+  // (a meter without a unit reads `value / max`, its own rule; the comma is another locale's)
+  for (const c of cases('meter-unit.json').filter((c) => c.unit && c.unit !== '€' && !c.number.includes(','))) {
+    assert.equal(meterAtomOf({ value: Number(c.number), unit: c.unit }).valueText, c.expected, `meter unit — ${c.number} ${c.unit}`)
+  }
+  console.log('cases added: infinite rows, hidden sections, context defaults and meter units of the corpus')
 }

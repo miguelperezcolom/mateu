@@ -16,7 +16,7 @@ import { viewOverrides, overridesOf } from './overrides'
  *    own structure (viewOverrides) and `@app/` naming the app's own modules from an override;
  *  - libs/mateu's pure rules (`@infra`, `@mateu`), its offline client (a lazy chunk + an ES module
  *    worker with SQLite's wasm — only for an app that works offline) and the built-in sign-in, whose chooser is the
- *    shared React one (Lit never reaches the bundle);
+ *    shared React one; Lit only comes in the lazy chunk of <mateu-code>, the one element hosted as it is;
  *  - the dev server proxying everything but vite's own paths to MATEU_BACKEND (a page load stays
  *    here, so a deep link boots the renderer);
  *  - the build: assets named mateu-<name>* (apart from the Vaadin jar's), lazy chunks and their
@@ -60,7 +60,7 @@ export function rendererConfig({ appDir, name, port, react, kit = { index: 'inde
     },
     resolve: {
       // ONE copy of each: the shared tree has no install of its own
-      dedupe: ['react', 'react-dom', 'dompurify', 'marked'],
+      dedupe: ['react', 'react-dom', 'dompurify', 'marked', 'highlight.js', 'lit', 'lit-html', 'lit-element', '@lit/reactive-element'],
       alias: [
         { find: 'react-native', replacement: resolve(mrSrc, 'shims/react-native.ts') },
         { find: 'expo-web-browser', replacement: resolve(mrSrc, 'shims/expo-web-browser.ts') },

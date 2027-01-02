@@ -8,6 +8,7 @@ import { groupRowCellText, type AggregatableColumn, type GroupRow } from '@rn/co
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
 import { columnDefsOf, emptyMessageOf, firstRowAction, pagingOf, type ColDef } from '@rn/renderer/crudListing'
 import { publishDragSelection } from '@infra/ui/dragAndDrop.ts'
+import { useShiftChecks } from '@mr/listing/useShiftChecks'
 import { useController } from '@mr/render/ViewHost'
 import { ComponentRenderer } from './ComponentRenderer'
 import { ROW_ACTION_TYPES, rowKeyOf, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
@@ -35,6 +36,7 @@ import { ListingTable } from './ListingTable'
 import { ListingPager, useLoadedRows } from './ListingPager'
 import { ListingFrame } from './ListingFrame'
 import { tx } from '@mr/i18n/texts'
+import { togglePick } from '@mr/listing/picks'
 import { pageOfRows, rowIdOf } from '@rn/core/collectionMemory'
 import { rowPressOf as pressOf } from '@rn/core/rowOpen'
 import { focusReturnedRow, restoreScrollAround, scrollOffsetAround, webCollectionKey, webCollections, RETURNED_ROW_CLASS } from './listing/collections'
@@ -129,6 +131,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
   const columnPrefs = useColumnPrefs(scope, m.defs)
   const defs = columnPrefs.visible
   const selection = useSelection(m, controller, metadata)
+  const shiftChecks = useShiftChecks()
   const paging = pagingOf(listing.live)
   const bodyRef = useRef<HTMLDivElement>(null)
   const back = useReturn(m, controller, scope, paging.rows as Row[], bodyRef)
@@ -200,12 +203,14 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
           // keep the same distance from the toolbar above them
           <div ref={bodyRef} className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }}>
             {summaryBand && !summaryAtBottom(metadata) && summaryBand}
+            <div style={{ display: 'contents' }} {...shiftChecks}>
             <ListingBody key={selection.epoch}
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
               openRow={openRow} opensRow={opensRow} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
               clearConditions={listing.clearConditions}
             />
+            </div>
             {summaryBand && summaryAtBottom(metadata) && summaryBand}
           </div>
         )}
@@ -392,7 +397,9 @@ export interface BodyProps {
 
 /** The rows, in the layout the listing declares. */
 function ListingBody(p: BodyProps) {
-  const { m, defs, rows, cellOf } = p
+  const { m, defs, rows, cellOf, selection } = p
+  // row boxes in the layouts drawn without a table (the table has its own)
+  const pick = selection.enabled ? { picked: selection.rows, toggle: (r: Row) => selection.change(togglePick(selection.rows, rows, r)) } : undefined
   const narrow = useMediaQuery(NARROW_SHELL)
   if (p.restError) return <Flash variant="danger" style={{ gridArea: 'table' }}>The rows could not be loaded: {p.restError}</Flash>
   if (rows.length === 0) {
@@ -410,8 +417,8 @@ function ListingBody(p: BodyProps) {
   const metaOf = (fieldId: string) => m.columnMetas.find((cm) => String(cm['id'] ?? '') === fieldId)
   const ordered = m.layout === 'auto' || m.layout === 'table' ? defs : defsByLine(defs, metaOf)
   switch (m.layout) {
-    case 'cards': return <Cards rows={rows} defs={ordered} cellOf={cellOf} />
-    case 'list': return <List rows={rows} defs={ordered} onOpen={(r) => (p.opensRow(r) ? p.openRow(r) : undefined)} opens={p.opensRow} selected={p.selectedRow} label={m.title || m.subtitle || tx('rows')} />
+    case 'cards': return <Cards rows={rows} defs={ordered} cellOf={cellOf} pick={pick} />
+    case 'list': return <List pick={pick} rows={rows} defs={ordered} onOpen={(r) => (p.opensRow(r) ? p.openRow(r) : undefined)} opens={p.opensRow} selected={p.selectedRow} label={m.title || m.subtitle || tx('rows')} />
     case 'masterDetail': return <MasterDetail rows={rows} defs={ordered} cellOf={cellOf} />
     case 'tree':
       return <TreeListing rows={rows} defs={ordered} label={m.title || m.subtitle || tx('rows')} onOpen={p.openRow} opens={p.opensRow} selected={p.selectedRow} selectLabel={m.selector ? tx('select') : undefined} />
@@ -419,7 +426,7 @@ function ListingBody(p: BodyProps) {
       // a multi-line table (@Line) on a narrow screen: the card list from the same declaration
       if (narrow && !m.detailPath) {
         const split = splitDefs(defs, metaOf)
-        if (split.multiLine) return <LinesCards rows={rows} first={split.first} extra={split.extra} cellOf={cellOf} metaOf={metaOf} actionsOf={actionsOf} />
+        if (split.multiLine) return <LinesCards rows={rows} first={split.first} extra={split.extra} cellOf={cellOf} metaOf={metaOf} actionsOf={actionsOf} pick={pick} />
       }
       if (m.detailPath) {
         return <DetailsTable rows={rows} defs={defs} metaOf={metaOf} detailPath={m.detailPath} cellOf={cellOf} actionsOf={actionsOf} labelledBy={m.title ? p.titleId : undefined} state={p.state} data={p.data} />

@@ -69,6 +69,8 @@ class MoreComponentsPage implements ComponentTreeSupplier {
           ],
           page: { content: [{ name: "Ada", adults: 2, children: 1 }], totalElements: 1 },
           rowStripes: true,
+          tree: true,
+          expanded: true,
         }),
         new fl.Chat({ sseUrl: "/chat/sse" }),
         new fl.MessageList({ id: "messages", items: [{ text: "Hello", userName: "Ada" }] }),

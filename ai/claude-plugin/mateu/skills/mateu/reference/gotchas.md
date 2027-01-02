@@ -59,13 +59,90 @@ Read this before generating; each line is a trap and its fix.
 
 - **Selects whose options come from data use `@Lookup`, not free text.** Declare
   `@Lookup(search = MyOptionsSupplier.class, label = MyLabelSupplier.class)`; suppliers
-  implement `LookupOptionsSupplier` / `LookupLabelSupplier`. Enums need nothing: they render as a
+  implement `LookupOptionsSupplier` / `LookupLabelSupplier`. A page implementing `OptionsSupplier` is
+  asked for EVERY field with options, enums included: override `supports(fieldType, fieldName, formType)`
+  to name the ones it answers for (an empty list also leaves the enum's own). Enums need nothing: they render as a
   select (radio buttons when ≤ 4 constants under `@AutoLayout`), labels humanized from the
   constant name (`CHECK_OUT` → "Check out"; `@Label` on a constant overrides).
 
 - **Actions that mutate fields must return `new State(this)`.** Mutating a ViewModel field
   and returning only a `Message` does **not** refresh the client — return
   `List.of(new Message("…"), new State(this))`. Same applies to `@OnRowSelected` handlers.
+
+- **`new State(this)` sends values; `this` draws the screen again.** A `Callable<Component>` or
+  `Component` field, a description or a read-only state that depends on what the action changed stays
+  as it was with `new State(this)`: return `this` (or `List.of(new Message("…"), this)`). The screen then
+  loads again: its `OnLoad` action runs too, so it must not read over what the person is typing.
+
+- **A component tree of your own inside a `Drawer` / `Dialog` is passed as it is; a class with fields
+  (a form) goes in `new ModelViewComponent(new MyForm())`.**
+
+- **A `Navigable` listing opens its records at `<listing route>/:id`.** Don't give the detail page a
+  second `@UI` address of its own.
+
+- **`@KPI` goes to the page header, wherever the field is.** For a figure inside a form section use
+  `@PlainText`, or a `MetricCard`.
+
+- **A page opened from the menu has no `@UI` of its own.** Its address is the menu's: with a second
+  `@UI("/board")` a link straight to `/board` draws the page alone, without the app's menu and header. Keep
+  `@UI` for the app (and for screens meant to stand alone).
+
+- **`OptionsSupplier` is two methods:** `supports(Class<?> fieldType, String fieldName, Class<?> formType)` and
+  `List<Option> options(String fieldName, HttpRequest httpRequest)`.
+
+- **`confirm = "Delete it?"` belongs to `@Toolbar`/`@ListToolbarButton`;** on `@Action` it is
+  `confirmationRequired = true` with `confirmationMessage`.
+
+- **A hidden field that must travel is `@Hidden("true")`; `@Hidden("!state.urgent")` follows a field.**
+  It works on components too, and a section whose fields are all hidden hides its title.
+
+- **`@AutoSave` sends the whole form:** an old tab puts back what somebody else changed. Keep a hidden
+  revision and refuse the save when it is not the record's.
+
+- **An uploaded file without a `FileStorage` is a data URI with its name:**
+  `data:application/pdf;name=offer.pdf;base64,…`.
+
+- **`Text` is HTML in its default container (`div`).** For data somebody typed or sent name another:
+  `Text.builder().container(TextContainer.span).text(subject)`, or a `@PlainText` field.
+
+- **A tab in the address: `@Tab(value = "Commits", key = "commits")`** (and `Tab.key` in the fluent API). Without a
+  `key` a reload comes back to the first tab.
+
+- **An assistant or a chat is one `MessageList` with an `input`**: bubbles (`mine`), what a message holds
+  (`content`), its buttons (`actions`), `writing`, Stop, files. Its height, its scroll and the box at the bottom
+  are its own. `MessageInput.text` puts a question back in the
+  box. The list of conversations goes beside it: a `SplitLayout` with `masterLabel("Conversations")` and
+  `masterWidth("18rem")`, which folds behind a button on a phone; in the app's menu if it is only a list of links.
+
+- **A page built with components is as narrow as a form;** two panels or a conversation want
+  `@Style(StyleConstants.FULL_WIDTH_WITH_PADDING)`.
+
+- **Who does what at what time is a `PlanningBoard` with `slotMinutes(30)`** (`dayStart`, `dayEnd`; each block its
+  `startTime` and `endTime`): a row per vehicle, room or person, one more for what is to be assigned. Without
+  `slotMinutes` its columns are days.
+
+- **The person can open something else while an answer is written.** The stream goes on with the object of its own
+  request, so its last `this` brings the page back to where it was. Keep each conversation's text in the store, stop
+  the old stream when another is opened (a flag both see), and end a stopped one with nothing.
+
+- **Text that is being written: one `@Action(sse = true)` returning a `Flux` of `new State(this)`**, with
+  `Markdown` or `Text` showing `${state.answer}`. Emit `this` only when the structure changes. Do not chain an
+  action that returns `UICommand.runAction` of itself: the browser cuts an identical request repeated a dozen
+  times in four seconds ("request loop detected").
+
+- **A file or a snippet goes in `Code`, not in a `Text` or a Markdown fence**; with `before`, the difference.
+
+- **Comments on lines are `notes` of the `Code`**, never cards below it: `new CodeNote(line, endLine, side, content)`,
+  with a `CommentThread` or a form as `content`, drawn under `endLine`. The `lineActionId` action gets `_line`, `_endLine`
+  (Shift+click picks several) and, in a difference, `_side` (`before`/`after`): keep them in the page's state, draw the
+  form as one more note and answer `List.of(this, UICommand.focus("comment"))`. Comments kept and sent together are a list
+  in the page's state. Complete class: https://mateu.io/java-ui-definition/components/code/#recipe-review-a-change.
+  Every web renderer draws `notes` and `sideBySide`; the mobile app and IntelliJ draw `notes`, and not two columns.
+
+- **A clicked Kanban card arrives whole** as the parameter `_clickedCard`; a moved one as `_cardId`,
+  `_toColumnId`, `_toIndex`. Throw in the move action to refuse it: the card goes back.
+
+- **The option an `@AppContext` selector starts with is its `defaultValue`.**
 
 - **Don't make a view model a bean.** A `@UI` class is instantiated fresh on every request
   (its `@Autowired`/`@Inject` fields are still injected). If you do register it as a bean

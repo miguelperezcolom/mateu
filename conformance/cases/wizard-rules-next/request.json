@@ -1,0 +1,9 @@
+{
+  "route": "/conformance/wizard-rules",
+  "actionId": "next",
+  "componentState": {
+    "position": 0,
+    "__step": 1,
+    "kind": ""
+  }
+}

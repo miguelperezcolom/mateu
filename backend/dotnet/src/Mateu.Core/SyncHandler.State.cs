@@ -108,6 +108,7 @@ internal sealed partial class SyncHandler
         var chosen = Chosen.Value;
         foreach (var p in ReflectionMapper.EditableProperties(instance.GetType()))
         {
+            if (RowButtons.Is(p)) continue; // the server's, never the request's
             Chosen.Value = chosen || p.Find<LookupAttribute>() is not null;
             // A list (or a routed view) the page embeds is an island: the page says what it is about, and
             // the island posts its own requests — nothing of it comes from the page's.
@@ -363,6 +364,11 @@ internal sealed partial class SyncHandler
         return bool.Parse(text);
     }
 
+    private static readonly JsonSerializerOptions EnumsByName = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+    };
+
     /// <summary>An enum by the NAME of one of its members, as the wire writes it. Enum.Parse also
     /// reads a number — any number, "99" for an enum of three members — and a comma-separated
     /// list, OR-ed together: a value the enum does not have, bound into the view. Java's
@@ -408,6 +414,8 @@ internal sealed partial class SyncHandler
                 || target == typeof(System.Numerics.BigInteger))
                 return TemporalWire.Parse(el.ValueKind == JsonValueKind.String ? el.GetString()! : el.GetRawText(), target);
             if (target.IsEnum) return ParseEnum(el.GetString() ?? "", target);
+            // a list or set of enum constants travels by their names
+            if (ReflectionMapper.ElementEnum(target) is not null) return el.Deserialize(target, EnumsByName);
             // Complex values (grid row lists…) arrive with camelCase keys — bind them as the web wire.
             return el.Deserialize(target, WebJson);
         }

@@ -612,6 +612,9 @@
     }, {
       "name" : "chartOptions",
       "type" : "ChartOptions"
+    }, {
+      "name" : "actionId",
+      "type" : "string"
     } ]
   }, {
     "type" : "Chat",
@@ -635,6 +638,43 @@
     }, {
       "name" : "items",
       "type" : "list of ChecklistItem"
+    } ]
+  }, {
+    "type" : "Code",
+    "description" : "A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button.",
+    "attributes" : [ {
+      "name" : "id",
+      "type" : "string"
+    }, {
+      "name" : "code",
+      "type" : "string"
+    }, {
+      "name" : "language",
+      "type" : "string"
+    }, {
+      "name" : "fileName",
+      "type" : "string"
+    }, {
+      "name" : "before",
+      "type" : "string"
+    }, {
+      "name" : "lineNumbers",
+      "type" : "boolean"
+    }, {
+      "name" : "firstLine",
+      "type" : "integer"
+    }, {
+      "name" : "wrapLines",
+      "type" : "boolean"
+    }, {
+      "name" : "lineActionId",
+      "type" : "string"
+    }, {
+      "name" : "sideBySide",
+      "type" : "boolean"
+    }, {
+      "name" : "notes",
+      "type" : "list of CodeNote"
     } ]
   }, {
     "type" : "CommentThread",
@@ -802,6 +842,9 @@
     "type" : "CustomField",
     "description" : "A form field slot that holds an arbitrary component with a label.",
     "attributes" : [ {
+      "name" : "id",
+      "type" : "string"
+    }, {
       "name" : "label",
       "type" : "string"
     }, {
@@ -1402,6 +1445,15 @@
       "name" : "tones",
       "type" : "object"
     }, {
+      "name" : "allowCustomValue",
+      "type" : "boolean"
+    }, {
+      "name" : "rowsNotCreatable",
+      "type" : "boolean"
+    }, {
+      "name" : "rowsNotDeletable",
+      "type" : "boolean"
+    }, {
       "name" : "fieldType",
       "type" : "string",
       "description" : "The id of a field type of the app's catalogue (specs/ui/types.yaml): its attributes are this field's defaults, and what the field declares itself wins."
@@ -1571,6 +1623,9 @@
     }, {
       "name" : "vaadinGridCellPadding",
       "type" : "string"
+    }, {
+      "name" : "expanded",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "GridColumn",
@@ -2134,23 +2189,44 @@
     } ]
   }, {
     "type" : "MessageInput",
-    "description" : "A chat-style message input.",
+    "description" : "Where a message is written.",
     "attributes" : [ {
       "name" : "id",
       "type" : "string"
     }, {
       "name" : "actionId",
       "type" : "string"
+    }, {
+      "name" : "placeholder",
+      "type" : "string"
+    }, {
+      "name" : "attachments",
+      "type" : "boolean"
+    }, {
+      "name" : "busy",
+      "type" : "boolean"
+    }, {
+      "name" : "stopActionId",
+      "type" : "string"
+    }, {
+      "name" : "text",
+      "type" : "string"
     } ]
   }, {
     "type" : "MessageList",
-    "description" : "A read-only chat-style list of MessageListItems (the Vaadin message list).",
+    "description" : "A conversation: a list of MessageListItems.",
     "attributes" : [ {
       "name" : "id",
       "type" : "string"
     }, {
       "name" : "items",
       "type" : "list of MessageListItem"
+    }, {
+      "name" : "input",
+      "type" : "Component"
+    }, {
+      "name" : "emptyText",
+      "type" : "string"
     } ]
   }, {
     "type" : "Meter",
@@ -2447,6 +2523,15 @@
     }, {
       "name" : "rangeSelectActionId",
       "type" : "string"
+    }, {
+      "name" : "slotMinutes",
+      "type" : "integer"
+    }, {
+      "name" : "dayStart",
+      "type" : "any"
+    }, {
+      "name" : "dayEnd",
+      "type" : "any"
     } ]
   }, {
     "type" : "Popover",
@@ -2674,6 +2759,12 @@
     }, {
       "name" : "fullWidth",
       "type" : "boolean"
+    }, {
+      "name" : "masterWidth",
+      "type" : "string"
+    }, {
+      "name" : "masterLabel",
+      "type" : "string"
     } ]
   }, {
     "type" : "Stat",

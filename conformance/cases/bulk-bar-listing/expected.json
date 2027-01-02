@@ -63,13 +63,14 @@
             "filtersLayout" : "inline",
             "gridLayout" : "auto",
             "pageSize" : 10,
+            "rowsSelectionEnabled" : true,
             "searchOnEnter" : true,
             "searchable" : false,
             "toolbar" : [ {
               "actionId" : "archive",
               "disabledReason" : "Select at least one row",
               "enabledWhen" : "selectionCount >= 1",
-              "label" : "archive",
+              "label" : "Archive",
               "rowsSelectedRequired" : true,
               "type" : "Button"
             } ],
@@ -87,7 +88,7 @@
             "actionId" : "archive",
             "disabledReason" : "Select at least one row",
             "enabledWhen" : "selectionCount >= 1",
-            "label" : "archive",
+            "label" : "Archive",
             "rowsSelectedRequired" : true,
             "type" : "Button"
           } ],

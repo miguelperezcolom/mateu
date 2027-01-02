@@ -1,0 +1,48 @@
+{
+  "commands" : [ {
+    "data" : "Planning by hours",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "move"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "blocks" : [ {
+              "end" : "2027-01-04T08:55",
+              "label" : "Transfer",
+              "resourceId" : "v1",
+              "start" : "2027-01-04T08:10"
+            } ],
+            "dayEnd" : "22:00",
+            "dayStart" : "06:00",
+            "from" : "2027-01-04",
+            "moveActionId" : "move",
+            "resources" : [ {
+              "group" : "Vans",
+              "label" : "Van 1"
+            } ],
+            "slotMinutes" : 30,
+            "type" : "PlanningBoard"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "pageTitle" : "Planning hours page",
+          "pageType" : "form",
+          "title" : "Planning by hours",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

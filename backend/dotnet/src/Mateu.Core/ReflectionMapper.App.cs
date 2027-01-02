@@ -392,12 +392,12 @@ internal sealed partial class ReflectionMapper
             var attribute = property.Find<AppContextAttribute>();
             if (attribute is null || !property.PropertyType.IsEnum || !ReadableValues.MayRead(property)) continue;
             var options = Enum.GetNames(property.PropertyType)
-                .Select(name => new OptionDto(name, EnumLabel(property.PropertyType, name)))
+                .Select(name => new OptionDto(name, T(EnumLabel(property.PropertyType, name))))
                 .ToList();
             selectors.Add(new AppContextSelectorDto(
                 Naming.CamelCase(property.Name),
                 attribute.Label != "" ? T(attribute.Label) : Naming.Humanize(property.Name),
-                options));
+                options) { DefaultValue = Blank(attribute.DefaultValue) });
         }
         foreach (var method in appType.GetMethods())
         {
@@ -416,7 +416,7 @@ internal sealed partial class ReflectionMapper
             selectors.Add(new AppContextSelectorDto(
                 Naming.CamelCase(method.Name),
                 attribute.Label != "" ? T(attribute.Label) : Naming.Humanize(method.Name),
-                options));
+                options) { DefaultValue = Blank(attribute.DefaultValue) });
         }
         return selectors;
     }

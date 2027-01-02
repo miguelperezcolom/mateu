@@ -142,6 +142,26 @@ def answers(type_, of_a_list: bool = False) -> Iterator[tuple[str, Any, bool]]:
             yield name, val, hasattr(val, VIEW_ACTION_MARKER)
 
 
+def user_method(type_, name: str | None):
+    """The application's own method ``name`` (camelCase) of a class, never the framework's."""
+    for member, val, klass in _members(type_):
+        if camel_case(member) == name and inspect.isfunction(val) and not _is_framework_class(klass):
+            return val
+    return None
+
+
+def resolve_record_action(type_, name: str | None, toolbar: bool):
+    """The method of a record's class a button of its page runs: ``@toolbar`` (``action-on-view-{name}``)
+    or ``@button`` (its own name); nothing else of it."""
+    fn = user_method(type_, name) if name and not name.startswith("_") else None
+    if fn is None:
+        return None
+    if toolbar:
+        return fn if hasattr(fn, "__mateu_toolbar__") else None
+    plain = hasattr(fn, "__mateu_button__") and not hasattr(fn, "__mateu_toolbar__")
+    return fn if plain and not getattr(fn, "__mateu_for_grid__", None) else None
+
+
 def resolve_view_action(type_, name: str | None):
     """The ``@view_toolbar_button`` function an ``action-on-view-{name}`` may invoke, or None —
     never any other method of the crud (the id is wire input)."""
@@ -305,6 +325,12 @@ def advertised_ids(mapper, type_, instance, layout_override=None) -> set[str]:
     from .mapper.decorations import triggered_action_ids
 
     ids.update(triggered_action_ids(type_))
+    # the buttons a listing supplies for its toolbar may name its methods
+    from mateu_ui.uidl import Listing
+    from mateu_ui.uidl.suppliers import ToolbarSupplier
+
+    if isinstance(instance, Listing) and isinstance(instance, ToolbarSupplier):
+        ids.update(getattr(b, "action_id", "") for b in (instance.toolbar() or []))
     # Section(add_action / edit_action / view_more_action) affordance buttons
     from .mapper.layout import section_affordance_ids
 
@@ -333,6 +359,10 @@ def advertised_ids(mapper, type_, instance, layout_override=None) -> set[str]:
     # an app's menu: a rule leaf's RunAction names a method of the app (the shell dispatches it on
     # the app-level rail, like a header action) — Java's MenuRuleActions
     collect(lambda: mapper.map_app(type_) if "__mateu_app__" in getattr(type_, "__dict__", {}) else None)
+    # a component may name an action as the method is written (action_names): the wire's id is advertised too
+    from .action_names import aliases, named
+
+    ids.update([named(aliases(type_), i) for i in ids])
     return ids
 
 

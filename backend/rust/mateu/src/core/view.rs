@@ -12,6 +12,7 @@ use super::state::{SEAL, flattened};
 use crate::component::Json;
 use crate::definitions::{for_the_client, is_proxied};
 use crate::meta::{ActionMeta, FieldMeta, Kind, TypeMeta};
+use crate::row_actions::is_row_action;
 use crate::{Component, Model};
 use serde_json::{Value, json};
 
@@ -47,6 +48,20 @@ impl Offered {
     fn plain(&mut self, id: &str) {
         self.add(obj(json!({"id": id, "validationRequired": false})));
     }
+}
+
+/// Whether a list field offers the row action of this suffix (`not_creatable` / `not_deletable`).
+pub fn rows_allow(field: &FieldMeta, suffix: &str) -> bool {
+    match suffix {
+        "_add" | "_create" | "_create-and-stay" => !field.not_creatable,
+        "_remove" => !field.not_deletable,
+        _ => true,
+    }
+}
+
+/// Whether a form (not a list) has a list whose rows carry buttons.
+pub fn has_row_buttons(page: &TypeMeta) -> bool {
+    !page.is_list() && page.fields.iter().any(|f| f.row().is_some_and(|row| row.fields.iter().any(|c| is_row_action(&c.kind))))
 }
 
 pub fn wire_action(id: &str, meta: Option<&ActionMeta>, validates: bool) -> Json {
@@ -101,6 +116,49 @@ fn types_inside(page: &'static TypeMeta, out: &mut Vec<&'static TypeMeta>) {
             types_inside(nested, out);
         }
     }
+}
+
+/// Whether something in a drawn tree names the page (Java's SelfNamingTree).
+fn names_the_page(node: &Value, depth: usize) -> bool {
+    let meta = &node["metadata"];
+    let said = |key: &str| meta[key].as_str().is_some_and(|s| !s.trim().is_empty());
+    let own = match meta["type"].as_str() {
+        Some("HeroSection" | "EntityHeader") => true,
+        Some("Page" | "Form" | "Crud") => said("title"),
+        Some("Text") => {
+            node["id"].as_str().is_some_and(|id| id.ends_with("title")) || (matches!(meta["container"].as_str(), Some("h1" | "h2")) && said("text"))
+        }
+        _ => false,
+    };
+    // an island (a server-side component inside the tree) names only itself
+    node["type"] != "ServerSide" && depth <= 6 && (own || node["children"].as_array().into_iter().flatten().any(|c| names_the_page(c, depth + 1)))
+}
+
+fn opens_with_hero(node: &Value, depth: usize) -> bool {
+    depth < 6 && !node.is_null() && (node["metadata"]["type"] == "HeroSection" || opens_with_hero(&node["children"][0], depth + 1))
+}
+
+/// The page around a tree drawn by hand (Java's `withPageBars`): its bars and the header pieces the page declares, or
+/// the title nothing else would draw. None when there is neither: the tree goes as it is.
+fn composed_page(head: Value, tree: &[Value], titled: bool) -> Option<serde_json::Map<String, Value>> {
+    let some = |v: &Value| !v.is_null() && v.as_array().is_none_or(|a| !a.is_empty());
+    let hero = tree.first().is_some_and(|node| opens_with_hero(node, 0));
+    let names_itself = tree.iter().any(|node| names_the_page(node, 0));
+    let mut kept = serde_json::Map::new();
+    for key in ["toolbar", "buttons", "subtitle", "overline", "timestamp", "peerNav", "switcher", "badges", "kpis", "banners"] {
+        if some(&head[key]) && !(hero && matches!(key, "subtitle" | "overline")) {
+            kept.insert(key.into(), head[key].clone());
+        }
+    }
+    let title = (!names_itself && some(&head["title"])).then(|| head["title"].clone());
+    if kept.is_empty() && !(titled && title.is_some()) {
+        return None;
+    }
+    if let Some(title) = title {
+        kept.insert("title".into(), title);
+        kept.insert("titleIsText".into(), head["titleIsText"].clone());
+    }
+    Some(metadata("Page", Value::Object(kept)))
 }
 
 fn components(page: &dyn Model) -> impl Iterator<Item = Option<&Component>> {
@@ -164,6 +222,30 @@ impl Drawing<'_> {
         inside.view_inside(page)
     }
 
+    /// The components of a page that holds nothing else, each drawn as it is: no form to lay out. None when it has any
+    /// data, or a field says how it goes in one.
+    fn bare_components(&self, page: &dyn Model) -> Option<Vec<Value>> {
+        let fields = &page.meta().fields;
+        let bare = |f: &FieldMeta| {
+            matches!(f.kind, Kind::Component)
+                && f.label.is_none()
+                && f.hidden.is_none()
+                && f.colspan.is_none()
+                && f.field_style.is_none()
+                && f.div_style.is_none()
+                && f.section.is_none()
+                && f.tab.is_none()
+                && f.panel.is_none()
+                && f.content_slot.is_none()
+                && !(f.widget || f.page_header || f.page_footer || f.page_avatar)
+        };
+        if fields.is_empty() || !fields.iter().all(bare) {
+            return None;
+        }
+        let seen = fields.iter().filter(|f| self.visible(f));
+        Some(seen.filter_map(|f| Some(self.map_component(page.field(f.id)?.component()?))).collect())
+    }
+
     fn view_inside(&self, page: &dyn Model) -> Value {
         let (meta, hooks) = (page.meta(), page.hooks());
         let title = self.title_of(page);
@@ -189,7 +271,9 @@ impl Drawing<'_> {
             actions.plain(crate::definitions::REST_FETCH);
         }
         let of_the_layout = authored.map(|a| a.action_ids()).unwrap_or_default();
-        for id in tree.iter().flat_map(Component::action_ids).chain(of_the_layout).chain(triggered(meta)) {
+        self.mateu.warn_of_unknown_actions(meta, tree.iter().chain(components(page).flatten()));
+        let of_the_tree = tree.iter().flat_map(Component::action_ids).map(|id| self.mateu.action_named(&id).unwrap_or(id));
+        for id in of_the_tree.chain(of_the_layout).chain(triggered(meta)) {
             if self.offered(meta, |a| a.id == id).next().is_some() {
                 actions.plain(&id);
             }
@@ -197,7 +281,7 @@ impl Drawing<'_> {
         let mut children = match (&tree, authored) {
             (_, Some(authored)) => vec![self.drawn_by(authored, page)],
             (Some(tree), _) => vec![self.map_component(tree)],
-            _ => self.form_cards(page, false),
+            _ => self.bare_components(page).unwrap_or_else(|| self.form_cards(page, false)),
         };
         if let Some(banner) = meta.welcome_banner.as_ref().filter(|_| authored.is_none()) {
             let hero = super::forms::hero(json!({
@@ -208,35 +292,44 @@ impl Drawing<'_> {
         }
         let page_type = authored.and_then(|a| a.page_type.as_deref()).unwrap_or_else(|| page_type(page));
         let page_width = meta.page_width.clone().or_else(|| hooks.page_width());
+        let crumbs = || {
+            let breadcrumbs = hooks.breadcrumbs().unwrap_or_else(|| meta.breadcrumbs.clone());
+            breadcrumbs.iter().map(|(text, link)| json!({"text": text, "link": link})).collect::<Vec<_>>()
+        };
+        let head_of = || {
+            json!({
+                "title": (!self.island && !self.already_says(&title)).then_some(&title), "pageTitle": self.t(&tab_title(page)),
+                "subtitle": self.opt_t(hooks.subtitle().or(meta.subtitle.clone()).as_deref()), "toolbar": toolbar, "buttons": buttons,
+                "toc": on(meta.toc), "banners": self.banners(page), "badges": self.badges(page), "kpis": self.key_figures(page), "fabs": fabs,
+                "pageType": page_type, "pageWidth": page_width, "favicon": meta.favicon, "timestamp": self.timestamp(page),
+                "overline": self.opt_t(hooks.overline().or(meta.overline.clone()).as_deref()),
+                "titlePlaceholder": self.opt_t(hooks.title_placeholder().or(meta.title_placeholder.clone()).as_deref()),
+                "titleIsText": on(titled_by_data(page)), "noBreadcrumbs": on(meta.no_breadcrumbs), "breadcrumbs": crumbs(),
+                "avatar": self.avatar(page), "header": self.blocks(page, hooks.header(), |f| f.page_header),
+                "footer": self.blocks(page, hooks.footer(), |f| f.page_footer), "peerNav": hooks.peers(),
+            })
+        };
         let (children, style) = if authored.is_some() {
             (children, None)
         } else if tree.is_some() {
             let own = if hooks.component().is_some() { hooks.component_style() } else { meta.style.clone() };
-            (children, own)
+            // its page bars and declared header pieces wrap the tree in a page; so does a title nothing else
+            // would draw (the browser writes it for a dashboard, a collection and a detail page)
+            let titled = page_type == "form" && !self.island && (meta.title.is_some() || hooks.title().is_some());
+            match composed_page(head_of(), &children, titled) {
+                Some(head) => (vec![Node::around(head).children(children).done()], own),
+                None => (children, own),
+            }
         } else {
-            let breadcrumbs = hooks.breadcrumbs().unwrap_or_else(|| meta.breadcrumbs.clone());
-            let breadcrumbs: Vec<_> = breadcrumbs.iter().map(|(text, link)| json!({"text": text, "link": link})).collect();
-            let head = metadata(
-                "Page",
-                json!({
-                    "title": (!self.island && !self.already_says(&title)).then_some(&title), "pageTitle": self.t(&tab_title(page)),
-                    "subtitle": self.opt_t(hooks.subtitle().or(meta.subtitle.clone()).as_deref()), "toolbar": toolbar, "buttons": buttons,
-                    "toc": on(meta.toc), "banners": self.banners(page), "badges": self.badges(page), "kpis": self.key_figures(page), "fabs": fabs,
-                    "pageType": page_type, "pageWidth": page_width, "favicon": meta.favicon, "timestamp": self.timestamp(page),
-                    "overline": self.opt_t(hooks.overline().or(meta.overline.clone()).as_deref()),
-                    "titlePlaceholder": self.opt_t(hooks.title_placeholder().or(meta.title_placeholder.clone()).as_deref()),
-                    "titleIsText": on(titled_by_data(page)), "noBreadcrumbs": on(meta.no_breadcrumbs), "breadcrumbs": breadcrumbs,
-                    "avatar": self.avatar(page), "header": self.blocks(page, hooks.header(), |f| f.page_header),
-                    "footer": self.blocks(page, hooks.footer(), |f| f.page_footer), "peerNav": hooks.peers(),
-                }),
-            );
+            let head = metadata("Page", head_of());
             let style = if meta.compact { Some(format!("{COMPACT}{}", meta.style.as_deref().unwrap_or_default())) } else { meta.style.clone() };
             let head = Node::around(head).children(children).set("style", style).set("cssClasses", meta.css_classes.clone());
             (vec![head.done()], None)
         };
         let mut initial = self.state_of(page);
         if tree.is_some() {
-            initial.retain(|k, v| !k.starts_with('_') && !v.is_array() && !v.is_object());
+            // plain values, and the page's lists of its own data (what a conversation said)
+            initial.retain(|k, v| !k.starts_with('_') && !v.is_object() && (!v.is_array() || meta.field(k).is_some()));
         }
         if let Some(seal) = self.sealed(page) {
             initial.insert(SEAL.into(), seal.into());
@@ -279,7 +372,7 @@ impl Drawing<'_> {
     }
 
     /// The buttons of the header and of the foot, and what they start.
-    fn page_actions(&self, page: &dyn Model) -> (Vec<Value>, Vec<Value>, Offered) {
+    pub(crate) fn page_actions(&self, page: &dyn Model) -> (Vec<Value>, Vec<Value>, Offered) {
         let (meta, hooks) = (page.meta(), page.hooks());
         let mut actions = Offered::default();
         if hooks.toolbar().is_some() || hooks.buttons().is_some() {
@@ -316,6 +409,10 @@ impl Drawing<'_> {
             }
         }
         self.field_actions(page.meta()).0.into_iter().for_each(|a| out.add(a));
+        // The row buttons of its own lists: unadvertised, the browser drops the click.
+        if has_row_buttons(page.meta()) {
+            out.plain("action-on-row-*");
+        }
         out
     }
 
@@ -332,6 +429,9 @@ impl Drawing<'_> {
             let constrained = |c: &&FieldMeta| c.required || c.min.is_some() || c.max.is_some() || c.length.is_some() || c.pattern.is_some();
             let columns = field.row().map(|r| r.fields.iter().filter(constrained).map(|c| c.id).collect::<Vec<_>>().join(",")).unwrap_or_default();
             for suffix in LIST_ACTIONS {
+                if !rows_allow(field, suffix) {
+                    continue;
+                }
                 let validates = VALIDATING.contains(&suffix);
                 out.add(obj(json!({
                     "id": format!("{}{suffix}", field.id), "validationRequired": validates,

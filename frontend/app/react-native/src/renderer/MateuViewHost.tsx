@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { usePagePlace } from './usePagePlace';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { Text } from '../ui/Text';
@@ -6,9 +7,10 @@ import { buttonA11y, headingA11y } from '../a11y/a11y';
 import { loadFailureMessage } from '../core/uxRules';
 import { MateuSession, NavTarget, OverlayOpenerContext } from '../core/MateuSession';
 import { MateuViewController, RenderedView } from '../core/MateuViewController';
-import { BarTitle, EmbeddedChrome, FIT_CONTENT, InsideVerticalScroll, useFitsContent, ScreenHasBack } from './ScrollContext';
+import { ScrollEndContext, useScrollEndHost, BarTitle, EmbeddedChrome, FIT_CONTENT, InsideVerticalScroll, useFitsContent, ScreenHasBack } from './ScrollContext';
 import { ComponentRenderer } from './ComponentRenderer';
 import { firstComponentFragment } from '../core/chatStream';
+import { splitBackOf } from '../core/splitBack';
 import { theme, themed } from '../theme';
 import { MateuButton } from '../ui/controls';
 import { FAB } from 'react-native-paper';
@@ -103,6 +105,10 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
   }, [session]);
   const fits = useFitsContent();
   const [view, setView] = useState<RenderedView>(controller.rendered);
+  const scrollEnd = useScrollEndHost();
+  const hostScroll = React.useRef<ScrollView>(null);
+  const place = usePagePlace(hostScroll);
+  const hasBack = React.useContext(ScreenHasBack);
   const windowlessView = !!embedded || !!serverSideNode;
 
   useEffect(() => {
@@ -113,6 +119,8 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
       kept.release = undefined;
     }
     controller.onRender = (v) => setView({ ...v });
+    // a part of a stream is drawn where the screen is: no remount under a scrolling finger
+    controller.keepsPlaceOnStream = true;
     controller.windowless = !!embedded || !!serverSideNode;
     controller.embeddedChrome = chrome ?? undefined;
     controller.detailOpener = onOpenDetail ?? null;
@@ -201,8 +209,21 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
       'type'
     ] as string | undefined;
   const selfScrolling = rootType === 'Page' || rootType === 'Form' || rootType === 'Crud';
+  // a @SplitCrud is one pane at a time here: a record has a way back to its list
+  const splitBack = windowlessView ? null : splitBackOf(session.splitLists, controller.currentRoute, hasBack);
   const content = (
     <>
+      {!!splitBack && (
+        <MateuButton
+          label="Back"
+          icon="arrow-left"
+          accessibilityLabel="Back to the list"
+          style={styles.splitBack}
+          onPress={() => void session.confirmDiscard().then((leave) => {
+            if (leave) void controller.navigate(splitBack.route, splitBack.route, splitBack.serverSideType);
+          })}
+        />
+      )}
       {/* record presence (@App(presence)): only on a routed screen, never an island or an overlay */}
       {!windowlessView && !overlaid && session.presence.enabled && (
         <PresenceChip controller={controller} route={controller.currentRoute} view={controller.currentServerSideType} />
@@ -224,10 +245,10 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
       {((serverSideNode || embedded) && !overlaid) || selfScrolling ? (
         content
       ) : (
-        <ScrollView style={fits ? FIT_CONTENT : styles.host} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
-          <InsideVerticalScroll.Provider value>
+        <ScrollView style={fits ? FIT_CONTENT : styles.host} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled" ref={hostScroll} {...place} onScroll={(e) => { place.onScroll(e); scrollEnd.onScroll(e); }} scrollEventThrottle={64}>
+          <InsideVerticalScroll.Provider value><ScrollEndContext.Provider value={scrollEnd.end}>
           {content}
-          </InsideVerticalScroll.Provider>
+          </ScrollEndContext.Provider></InsideVerticalScroll.Provider>
         </ScrollView>
       )}
       {!windowlessView && <AppFabs controller={controller} pageFabs={pageFabCount(view.component)} />}
@@ -310,6 +331,7 @@ function AppFabs({ controller, pageFabs }: { controller: MateuViewController; pa
 }
 
 const styles = themed(() => StyleSheet.create({
+  splitBack: { alignSelf: 'flex-start', margin: 8 },
   skeletonScreen: { flex: 1, padding: 16 },
   skeletonEmbedded: { padding: 8, minHeight: 48 },
   appFabs: { position: 'absolute', right: FAB_MARGIN, gap: 12, alignItems: 'flex-end', zIndex: 40 },

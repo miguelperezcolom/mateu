@@ -5,6 +5,8 @@
 // entry keeps the labels so the picker can show the current selection even when it isn't among
 // the currently loaded options (e.g. it was found through a remote search).
 
+import { appContextDefaultsOf, DefaultableSelector } from './ui/appContextDefaults.ts'
+
 const KEY = 'mateu-app-context'
 const LABELS_KEY = 'mateu-app-context-labels'
 
@@ -40,6 +42,17 @@ export const writeAppContext = (fieldName: string, value: unknown, label?: strin
     }
     write(KEY, context)
     write(LABELS_KEY, labels)
+}
+
+/**
+ * A selector with a default and nothing picked takes the default, as if the user had picked it: the
+ * header shows it and every request carries it. Done as the shell arrives, before its first screen
+ * is asked for.
+ */
+export const takeAppContextDefaults = (selectors: DefaultableSelector[] | undefined) => {
+    for (const { fieldName, value, label } of appContextDefaultsOf(selectors, readAppContext())) {
+        writeAppContext(fieldName, value, label)
+    }
 }
 
 // Cross-tab sync: when ANOTHER tab of the same origin changes the context, reload so this tab

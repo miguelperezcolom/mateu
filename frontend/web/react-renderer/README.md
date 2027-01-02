@@ -18,7 +18,7 @@ It is source, not a package: no `package.json`, no install. The consuming app
 - aliases `@mr` to this folder in its `vite.config.ts` and its `tsconfig.json` `paths`, and adds it
   to `include` and to `server.fs.allow`;
 - resolves this tree's bare imports from ITS OWN install: `resolve.dedupe: ['react', 'react-dom',
-  'dompurify', 'marked']` in vite, `paths` for `react`, `react/*`, `react-dom`, `dompurify`, `marked`
+  'dompurify', 'marked', 'highlight.js']` in vite, `paths` for `react`, `react/*`, `react-dom`, `dompurify`, `marked`
   in tsconfig — so there is ONE React;
 - aliases `react-native`, `expo-web-browser`, `expo-file-system` to `@mr/shims/*` (the two RN core
   modules that import them get web versions);
@@ -52,7 +52,7 @@ system (SLDS blueprints, UI5 web components).
 app's typecheck of the shared views against ITS kit is the full check (names and props).
 
 - `@kit` (48): `ActionList`, `ActionMenu`, `AnchoredOverlay`, `Avatar`, `Banner`, `BaseStyles`, `Blankslate`, `Breadcrumbs`, `Button`, `ButtonGroup`, `Checkbox`, `CheckboxGroup`, `CounterLabel`, `DataTable`, `Dialog`, `Flash`, `FormControl`, `Heading`, `IconButton`, `Label`, `Link`, `NavList`, `PageHeader`, `PageLayout`, `ProgressBar`, `Radio`, `RadioGroup`, `SegmentedControl`, `Select`, `SelectPanel`, `SelectPanelItemInput`, `SkeletonText`, `Spinner`, `Stack`, `Table`, `Text`, `TextInput`, `Textarea`, `ThemeProvider`, `Timeline`, `ToggleSwitch`, `Token`, `Tooltip`, `TreeView`, `UnderlineNav`, `UnderlinePanels`, `VisuallyHidden`, `useConfirm`
-- `@kit/icons` (141 Octicon-named icons, `<Name>Icon`): the list in `views/kit-contract.json`. A kit
+- `@kit/icons` (142 Octicon-named icons, `<Name>Icon`): the list in `views/kit-contract.json`. A kit
   maps each to its design system's icon (or draws nothing), keeping the name.
 
 **Contract tokens** — the views' stylesheets are written in Primer's primitives' CSS custom

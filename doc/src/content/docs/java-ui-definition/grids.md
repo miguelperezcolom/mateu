@@ -78,6 +78,28 @@ selects that row (`ctrl+shift+1` → first row … up to the ninth; top-row digi
 List<GuestData> guests;
 ```
 
+## A button in every row
+
+A component of type `ColumnAction` draws a button in the row. Pressing it runs the method of the page with that name, and the row is its parameter. It works the same in a listing and in a list inside a form:
+
+```java
+@UI("/account")
+public class Account {
+
+    public record Line(String id, String concept, ColumnAction move) {}
+
+    @ReadOnly
+    List<Line> lines = List.of(new Line("1", "Bar", new ColumnAction("move", "Move")));
+
+    @Action
+    Message move(Line line) {
+        return new Message("Moved " + line.concept());
+    }
+}
+```
+
+`ColumnActionGroup` draws several behind one menu button.
+
 ## Editing the rows of a list: in the row or in a form
 
 An editable list inside a form (a `List<Row>` field) is edited **in its rows** or in a **detail
@@ -99,6 +121,18 @@ cell held. A cell whose constraint fails (`@NotEmpty`, `@Min`…) shows its mess
 the form's save is refused until it is fixed. A row added and left completely empty is dropped when
 the form is saved. Where the cells do not fit side by side (a phone), every row is shown as a small
 stacked form with its labels.
+
+**A list with the rows it has.** `@NotCreatable` on the list takes away "+" (and Enter on the last row
+adds none); `@NotDeletable` takes away the remove button. Use them where the number of rows is decided
+elsewhere: the two guests of a booking, the lines of a count, a checklist.
+
+```java
+@NotCreatable @NotDeletable
+List<GuestData> guests;
+```
+
+They say what the screen offers; check in the backend what the save brings. Vaadin and Redwood follow
+them; in YAML and the fluent `FormField` they are `rowsNotCreatable` and `rowsNotDeletable`.
 
 **Any explicit choice wins.** To keep a list in a form, declare it:
 
@@ -150,7 +184,7 @@ action that reads the list) — there is no per-cell save.
 
 ## Choosing the layout (`gridLayout()`)
 
-A declarative listing (a `Listing<Row>` class) can force how its rows are laid out by overriding `gridLayout()`. By default (`GridLayout.auto`) a listing is a plain **table** at any width — the layout never changes on its own with the window size or the number of columns. Return `GridLayout.list`, `cards`, `masterDetail` or `tree` to get another layout (or `table` to say so explicitly):
+A declarative listing (a `Listing<Row>` class) can force how its rows are laid out by overriding `gridLayout()`. By default (`GridLayout.auto`) a listing is a plain **table**, whatever the number of columns; only on a phone are its rows drawn as [cards](/java-user-manual/build/listing-layout/), unless it needs its columns or says `table`. Return `GridLayout.list`, `cards`, `masterDetail` or `tree` to get another layout (or `table` to say so explicitly):
 
 ```java
 @UI("/arrivals")

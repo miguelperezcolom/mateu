@@ -3,6 +3,7 @@
 // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
 // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
 
+import { forgetServerRefusals } from './a11y.mjs'
 import { actionFailed, actionSucceeded } from './polling.mjs'
 import { answerOutcomeOf } from './actionOutcome.mjs'
 import { heldAppState, reduceContexts, mediatorOf, HOST_ID, formLookupsOf, markLookupsLoaded, actionTransportOf, splitNestedApps, onLoadTriggers, listingOf, pendingSubresourcesOf, withSubresources, withInitialValues, inlineIslandOf, withoutWindowCommands, returnedConfirmDialogsOf, findByType, pageListingNodeOf } from './reduceContexts.mjs'
@@ -25,6 +26,13 @@ import { actionOriginOf } from './actionOrigin.mjs'
 import { viaOffline, afterFirstContent, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
 import { offlineIdentityOf } from './offlineIdentity.mjs'
 import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, unconfirmedStepUpAnswer, unconfirmedStepUpOf } from './stepUp.mjs'
+
+/** Where a load that draws nothing sends the person, else null (a browser path or a route). */
+export function redirectOfLoad(increment) {
+  if (((increment && increment.fragments) || []).some((f) => f && f.component)) return null
+  const data = ((increment && increment.commands) || []).find((c) => c && c.type === 'NavigateTo')?.data
+  return typeof data === 'string' && data && !/^https?:/.test(data) ? data : null
+}
 
 /** An absolute base url on another origin than the page's (false outside a browser). */
 export function isForeignBase(base) {
@@ -399,6 +407,8 @@ export function runMateuAction(base, ctx, route, actionId, componentState, extra
   const initiator = (ctx && ctx.tree && ctx.tree.id) || (ctx && ctx.id) || ''
   const exclusive = !isIdempotentAction(actionId, extra && extra.idempotent) && actionId !== '__restdata__'
   const key = pendingActions.key(initiator, actionId, extra && extra.parameters)
+  // sent again: what the server refused the last time goes (a11y.mjs)
+  if (exclusive) forgetServerRefusals()
   if (exclusive && !pendingActions.begin(key)) {
     // Duplicate: dropped BEFORE building the request; answered with an increment that changes nothing
     return Promise.resolve(duplicateAnswer())
@@ -520,6 +530,7 @@ export async function runMateuActionSse(base, ctx, route, actionId, componentSta
   const exclusive = view !== null && !isIdempotentAction(actionId, bodyExtra && bodyExtra.idempotent)
   const key = pendingActions.key(initiatorId, actionId, bodyExtra && bodyExtra.parameters)
   if (exclusive && !pendingActions.begin(key)) return duplicateStream()
+  if (exclusive) forgetServerRefusals()
   try {
     return await streamMateuAction(base, ctx, route, actionId, componentState, { onIncrement, view, recover, bodyExtra })
   } finally {
@@ -768,6 +779,10 @@ export async function loadRouteInto(base, reg, route, targetId = '', extra = {})
   if (queryAt >= 0) route = String(route).slice(0, queryAt)
   const loadRoute = (b, r, t, e) => loadRouteWithQuery(b, r, t, e, urlQuery)
   let firstIncrement = await loadRoute(base, route, targetId, extra)
+  // a page that only sends somewhere else (a record's route whose view returns a URI): the shell
+  // goes there in its place, leaving no step in the history (onMateuNavigate)
+  const redirect = targetId === '' ? redirectOfLoad(firstIncrement) : null
+  if (redirect) return { ...reg, redirect }
   const ctxId = targetId === '' ? HOST_ID : targetId
   let outbound = { route, consumedRoute: '', serverSideType: undefined, baseUrl: base }
   // The route CHAIN (P1): a record whose tabs are pages arrives as one or more NESTED Apps

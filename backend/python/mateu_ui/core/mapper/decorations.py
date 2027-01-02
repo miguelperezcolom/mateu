@@ -124,9 +124,17 @@ class DecorationMapperMixin(MixinBase):
         if isinstance(instance, HeaderBadgesSupplier):
             # the badges the page supplies in code win over HeaderBadge() fields; a blank one is
             # skipped (Java's PageMetadataExtractor.getBadges)
+            supplied = list(instance.header_badges() or [])
+            for b in supplied:
+                if b is not None and not hasattr(b, "text"):
+                    hint = " (HeaderBadge() marks a field, it is not a component)" if isinstance(b, HeaderBadge) else ""
+                    raise TypeError(
+                        f"{type(instance).__name__}.header_badges() must return Badge(text, color) components, "
+                        f"got {type(b).__name__}{hint}"
+                    )
             return [
                 Badge(text=b.text, color=b.color or "normal", pill=bool(b.pill))
-                for b in (instance.header_badges() or [])
+                for b in supplied
                 if b is not None and b.text and b.text.strip()
             ]
         out = []

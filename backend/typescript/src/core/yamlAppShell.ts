@@ -218,6 +218,7 @@ export class YamlAppShell {
         .filter((o) => o && typeof o === "object")
         .map((o) => ({ value: String(o["value"]), label: this.mapper.T(String(o["label"] ?? o["value"])) })),
       optionsSource: source ? forTheClient(source) : undefined,
+      defaultValue: s["defaultValue"] ?? undefined,
     });
   }
 

@@ -5,7 +5,8 @@
  *  - COMPACT columns fit their content and do not grow: identifiers, numbers, amounts, dates and
  *    times, booleans, statuses, enums (a column with value labels), row actions and buttons;
  *  - TEXT columns (string, primary, anything else) grow and share what is left, each by its
- *    `weight` (default 1: `weight: 2` grows twice as much);
+ *    `weight` (`weight: 2` grows twice as much); when they all weigh the same, each by what its
+ *    values lack (`sizingByValues`), so that none is cut while another has room to spare;
  *  - a declared `width` or `flexGrow` wins, exactly as before (an explicit `autoWidth` keeps its
  *    meaning: start from the content, and grow unless `flexGrow: "0"` says otherwise).
  *  - when NO column grows, the compact ones share the width instead of leaving a gap.
@@ -65,6 +66,27 @@ export const textColumnStartWidth = (label: string | null | undefined, link = fa
     return `max(${link ? 8 : 6}rem, calc(${chars * 0.625}rem + 3rem))`
 }
 
+const headerRem = (label: string | null | undefined): number => Math.min(40, String(label ?? '').trim().length) * 0.625 + 3
+
+/** What the values of a text column need to be read whole, in rem. A very long value asks for no
+ *  more than a long name does: it does not take the room of the others. */
+const valuesRem = (c: { id?: string }, rows: readonly unknown[]): number => {
+    const longest = rows.reduce<number>((max, row) => {
+        const cell = (row as Record<string, unknown> | null)?.[c.id ?? '']
+        return typeof cell === 'string' || typeof cell === 'number' ? Math.max(max, String(cell).length) : max
+    }, 0)
+    return Math.min(40, longest) * 0.55 + 2
+}
+
+/** Where a text column starts and how much it grows, once its values are known: short values take
+ *  what they need (never less than the header), and the rest goes to the ones that lack it. */
+export const sizingByValues = (c: ColumnLike & { id?: string }, rows: readonly unknown[]): { start: number, grow: number } => {
+    const needs = Math.ceil(valuesRem(c, rows) * 2) / 2
+    const least = Math.max(headerRem(c.label), 5)
+    const start = Math.max(least, Math.min(needs, isLinkColumn(c) ? 8 : 6))
+    return { start, grow: Math.max(1, Math.ceil((needs - start) * 2)) }
+}
+
 /** A column edited in place is not measured: as wide as its editor, and never less than its header. */
 export const editorColumnWidth = (editorRem: number, label: string | null | undefined): string => {
     const chars = Math.min(40, String(label ?? '').trim().length)
@@ -95,22 +117,28 @@ const memoized = (n: ColumnNode, mode: string, make: () => ColumnNode): ColumnNo
  * for the same wire nodes); the wire's are untouched.
  */
 // N is any wire node (ClientSideComponent…): its metadata is read as a column's, whatever it is typed as
-export const withDefaultColumnSizing = <N extends object>(columns: N[]): N[] => {
+export const withDefaultColumnSizing = <N extends object>(columns: N[], rows: readonly unknown[] = []): N[] => {
     const nodes = (columns ?? []) as ColumnNode[]
     const leaves = (ns: ColumnNode[]): (ColumnMeta | undefined)[] => ns.flatMap(n => isGroup(n) ? leaves(n.metadata?.columns ?? []) : [n?.metadata])
     const grows = (c: ColumnLike | undefined) => !!c && String(c.flexGrow ?? '1') !== '0'
     // nothing would grow: the compact DEFAULTS share the width (from their content), the declared stay
     const share = !leaves(nodes).some(c => c && grows(declaresSizing(c) ? c : defaultSizingOf(c)))
     const mode = share ? 'share' : 'size'
+    // the server estimates a weight for every column, the same for every text: only when they differ
+    // did somebody choose them
+    const texts = leaves(nodes).filter(c => c && !declaresSizing(c) && !isCompactColumn(c))
+    const weighted = new Set(texts.map(c => c?.weight ?? 1)).size > 1
     const sizeLeaf = (n: ColumnNode): ColumnNode => {
         const meta = n?.metadata
         if (!meta) return n
-        return memoized(n, mode, () => {
+        const byValues = rows.length && !weighted && !share && !declaresSizing(meta) && !isCompactColumn(meta) ? sizingByValues(meta, rows) : undefined
+        return memoized(n, mode + (byValues ? byValues.start + '/' + byValues.grow : ''), () => {
+            if (byValues) return { ...n, metadata: { ...meta, autoWidth: false, width: byValues.start + 'rem', flexGrow: String(byValues.grow) } }
             const sized = defaultSizingOf(meta)
             return { ...n, metadata: share && !declaresSizing(meta) ? { ...sized, flexGrow: '1' } : sized }
         })
     }
     return nodes.map(n => isGroup(n)
-        ? memoized(n, mode, () => ({ ...n, metadata: { ...n.metadata, columns: (n.metadata?.columns ?? []).map(sizeLeaf) } }))
+        ? memoized(n, mode + (rows.length && !weighted ? (n.metadata?.columns ?? []).map(c => c.metadata ? Object.values(sizingByValues(c.metadata, rows)).join('/') : '').join() : ''), () => ({ ...n, metadata: { ...n.metadata, columns: (n.metadata?.columns ?? []).map(sizeLeaf) } }))
         : sizeLeaf(n)) as unknown as N[]
 }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { dialogTexts } from '@rn/core/componentTexts'
 import { Dialog, IconButton } from '@kit'
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon, ScreenFullIcon, ScreenNormalIcon } from '@kit/icons'
 import './overlays.css'
@@ -59,17 +60,18 @@ function OverlayLayer({ entry, session: fallback, onLeave, onContent }: { entry:
   }
 
   if (type === 'ConfirmDialog') {
+    const said = dialogTexts(meta, { state: entry.state, appState: session.appState, appData: session.appData })
     const press = (actionId: unknown) => {
       onClose()
       if (typeof actionId === 'string' && actionId && opener) void opener.runAction(actionId)
     }
     const footer = [
-      ...(meta['canCancel'] ? [{ content: declineLabelOf(meta, document.documentElement.lang), onClick: () => press(meta['cancelActionId']) }] : []),
-      ...(meta['canReject'] ? [{ content: String(meta['rejectText'] ?? tx('no')), onClick: () => press(meta['rejectActionId']) }] : []),
-      { content: String(meta['confirmText'] ?? tx('ok')), buttonType: 'primary' as const, onClick: () => press(meta['confirmActionId']) },
+      ...(meta['canCancel'] ? [{ content: declineLabelOf(said, document.documentElement.lang), onClick: () => press(meta['cancelActionId']) }] : []),
+      ...(meta['canReject'] ? [{ content: String(said['rejectText'] ?? tx('no')), onClick: () => press(meta['rejectActionId']) }] : []),
+      { content: String(said['confirmText'] ?? tx('ok')), buttonType: 'primary' as const, onClick: () => press(meta['confirmActionId']) },
     ]
     return (
-      <Dialog title={interpolate(String(meta['header'] ?? ''), { state: entry.state }) || tx('confirm')} onClose={onClose} footerButtons={footer}>
+      <Dialog title={String(said['header'] ?? '') || tx('confirm')} onClose={onClose} footerButtons={footer}>
         {((entry.component as Dict)?.['children'] as unknown[] | undefined ?? []).map((n, i) => <React.Fragment key={i}>{onOpener(n)}</React.Fragment>)}
         {onOpener(meta['content'])}
       </Dialog>

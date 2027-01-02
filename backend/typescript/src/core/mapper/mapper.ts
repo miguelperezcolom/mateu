@@ -1,6 +1,8 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { isRowActionType } from "../rowButtons.js";
+import { ColumnAction, ColumnActionGroup } from "../../uidl/rowActions.js";
 import type { LinkSupplier } from "../../uidl/components.js";
 import { declaredSource, sourceForClient } from "../declaredSources.js";
 import { Exporters } from "../export.js";
@@ -31,15 +33,15 @@ import {
 } from "../subresources.js";
 import { routedTabKey, shows } from "../routedTabs.js";
 import { HOST_SAVE_MARKER, isLazyTab, LEVEL_MARKER, participatesInHostSave } from "../recordEditing.js";
-import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../../dtos/build.js";
+import { client, meta, newId, stripUndefined, type ComponentDto, type Json, codeMembers, messageInputMembers, messageListMembers, planningBoardMembers } from "../../dtos/build.js";
 import type { AccessGate, SectionMarker } from "../../uidl/decorators.js";
-import { Button, Component, HorizontalLayout } from "../../uidl/components.js";
+import { Button, Component, HorizontalLayout, Text } from "../../uidl/components.js";
 import { supplier } from "../../uidl/suppliers.js";
 import type { PageBanner } from "../../uidl/messages.js";
 import { classMarker, metaOf } from "../../uidl/meta.js";
-import { camelCase, humanize, humanizeConstant } from "../naming.js";
+import { camelCase, humanize } from "../naming.js";
 import {
-  enumMembers,
+  enumLabel, enumMembers,
   FieldInfo,
   isComponent,
   methodsWith,
@@ -321,7 +323,7 @@ export class Mapper {
     const e = f.type.kind === "enum" ? f.type.enum : f.type.kind === "list" && f.type.of.kind === "enum" ? f.type.of.enum : undefined;
     if (!e) return [];
     const labels = (f.marker<Record<string, string>>("enumLabels") ?? {}) as Record<string, string>;
-    return enumMembers(e).map((m) => ({ value: m.name, label: this.T(labels[m.name] ?? humanizeConstant(m.name)) }));
+    return enumMembers(e).map((m) => ({ value: m.name, label: this.T(labels[m.name] ?? enumLabel(m.name, m.value)) }));
   }
 
   asOption(o: unknown): Json {
@@ -434,6 +436,7 @@ export class Mapper {
       multiline: multiline || undefined,
       options: this.fieldOptions(f, instance),
       treeLeavesOnly: f.marker<{ leavesOnly: boolean }>("treeSelect")?.leavesOnly || undefined,
+      allowCustomValue: f.has("allowCustomValue") || undefined,
       stepButtonsVisible: f.type.kind === "integer" || undefined,
       colspan: suppliedColspan > 0 ? suppliedColspan : (f.marker<number>("colspan") ?? 1),
       description: suppliedDescription ? suppliedDescription : f.has("help") ? this.T(f.marker<string>("help")!) : undefined,
@@ -728,7 +731,7 @@ export class Mapper {
   valueLabelsOf(t: FieldType): Json | undefined {
     if (t.kind !== "enum") return undefined;
     const out: Json = {};
-    for (const m of enumMembers(t.enum)) out[m.name] = humanizeConstant(m.name);
+    for (const m of enumMembers(t.enum)) out[m.name] = this.T(enumLabel(m.name, m.value));
     return out;
   }
 
@@ -745,7 +748,7 @@ export class Mapper {
       if (!this.visible(c)) continue;
       if (c.marker("hidden") === true) continue;
       if (c.type.kind === "list") continue;
-      const editable = inline && !(c.has("readOnly") || c.has("hiddenInEditor") || c.has("generatedValue"));
+      const editable = inline && !isRowActionType(c.type) && !(c.has("readOnly") || c.has("hiddenInEditor") || c.has("generatedValue"));
       const supplied = editable ? this.fieldOptions(c, instance).filter(() => c.type.kind !== "enum") : [];
       const primary = c.marker<{ caption?: string; leading?: string }>("primaryColumn");
       const dataType = listingDataType(c.type);
@@ -794,6 +797,8 @@ export class Mapper {
       columns,
       itemIdPath: "_rowNumber",
       inlineEditing: inline || undefined,
+      rowsNotCreatable: (!readOnly && f.has("notCreatable")) || undefined,
+      rowsNotDeletable: (!readOnly && f.has("notDeletable")) || undefined,
       // the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
       attributes: checks.length ? [{ key: VALIDATIONS_ATTRIBUTE, value: checks }] : undefined,
       colspan: f.marker<number>("colspan") ?? 1,
@@ -840,8 +845,9 @@ export class Mapper {
     let value = (instance as Json)[f.name];
     if (typeof value === "function") value = (value as () => unknown).call(instance);
     if (value === null || value === undefined) return null;
-    return client(meta("CustomField", { content: this.mapComponent(value as Component), colspan: f.marker<number>("colspan") ?? 1 }), {
-      id: f.name,
+    return client(meta("CustomField", { label: this.T(f.marker<string>("label") ?? humanize(f.name)), content: this.mapComponent(value as Component), colspan: f.marker<number>("colspan") ?? 1 }), {
+      // the field's name when a rule of the view can hide it (`@hidden("…")`), which is what the rule says
+      id: typeof f.marker("hidden") === "string" ? f.name : "fieldId",
     });
   }
 
@@ -894,12 +900,27 @@ export class Mapper {
 
   // ── Layout ────────────────────────────────────────────────────────────────────────────────
 
+  /** The components of a view that holds nothing else: every field a component, with no marker of its own. Null
+   *  when the view has any data, so it is a form. */
+  bareComponents(cls: Function, instance: object): ComponentDto[] | null {
+    const fields = viewFields(cls);
+    if (!fields.length || !fields.every((f) => f.type.kind === "component" && Object.keys(f.markers).length === 0)) return null;
+    const out: ComponentDto[] = [];
+    for (const f of fields) {
+      let value = this.permitted(f) ? (instance as Json)[f.name] : undefined;
+      if (typeof value === "function") value = (value as () => unknown).call(instance);
+      if (value) out.push(this.mapComponent(value as Component));
+    }
+    return out;
+  }
+
   formCards(cls: Function, instance: object, readOnly = false, columnWidth?: string): ComponentDto[] {
     // the record shown read-only by a page that asked for it (a crud's view page, an editable view
     // in view mode) — not a class merely declaring readOnly: @foldoutDetail only draws record views
     const recordView = readOnly;
     readOnly = readOnly || classMarker<boolean>(cls, "readOnly") === true;
-    const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")));
+    // a row's buttons are not a field of its editor
+    const fields = viewFields(cls).filter((f) => this.visible(f) && (readOnly || !f.has("version")) && !isRowActionType(f.type));
     // a form WITHOUT sections is one tab strip; with sections, a tab groups the fields of ITS
     // section only (Java's SectionFormRenderer → FormLayoutBuilder per section)
     if (!fields.some((f) => f.has("section")) && fields.some((f) => f.has("tab") || isSubresource(f))) {
@@ -1321,6 +1342,11 @@ export class Mapper {
     for (const c of viewFields(rowType)) {
       if (!mayReadIn((item as object | null)?.constructor, c)) continue;
       const v = (item as Json | null)?.[c.name];
+      // a row's buttons travel as they are
+      if (v instanceof ColumnAction || v instanceof ColumnActionGroup) {
+        out[c.name] = { ...v };
+        continue;
+      }
       out[c.name] = c.type.kind === "class" && v ? this.formInitialData(c.type.cls, v as object) : readable(this, c.type, v, (w) => rowCell(c.type, w));
     }
     return out;
@@ -1430,23 +1456,28 @@ export class Mapper {
     return undefined;
   }
 
-  mapRules(cls: Function, instance: object): Json[] {
+  mapRules(cls: Function, instance: object, fields: FieldInfo[] = viewFields(cls)): Json[] {
     const rules: Json[] = [...(classMarker<Json[]>(cls, "rules") ?? [])];
-    for (const f of viewFields(cls)) {
+    // in Java's order: what is disabled, then what is hidden
+    for (const f of fields) {
       const disabled = f.marker("disabled");
       if (disabled !== undefined || !leftEnabled(f)) {
-        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
-      }
-      const hidden = f.marker("hidden");
-      if (typeof hidden === "string" && hidden) {
-        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "hidden", expression: hidden, result: "Continue" });
+        // @disabled("state.x == 'y'") disables while the expression holds
+        const expression = typeof disabled === "string" && disabled ? disabled : "true";
+        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression, result: "Continue" });
       }
     }
     // fields the form disables for this request (Java's DisabledSupplier → a disabled rule)
     const disabledBy = supplier<(n: string) => boolean>(instance, "isDisabled");
     if (disabledBy) {
-      for (const f of viewFields(cls)) {
+      for (const f of fields) {
         if (disabledBy(f.name)) rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
+      }
+    }
+    for (const f of fields) {
+      const hidden = f.marker("hidden");
+      if (typeof hidden === "string" && hidden) {
+        rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "hidden", expression: hidden, result: "Continue" });
       }
     }
     const ruleSupplier = instance as { rules?: () => Json[] };
@@ -1529,6 +1560,8 @@ export class Mapper {
   hostRoute = "_empty";
 
   mapComponent(c: Component | ComponentDto): ComponentDto {
+    // a text written where a component goes (a Card's title) is that Text
+    if (typeof c === "string") return this.mapComponent(new Text({ text: c }));
     const anyC = c as unknown as Json;
     if ((c as Component).wireType === "EmbeddedView" && this.embed) return this.embed((c as unknown as { view: object }).view, this.hostRoute);
     if (anyC["type"] === "ClientSide" || anyC["type"] === "ServerSide") return c as ComponentDto;
@@ -1547,7 +1580,7 @@ export class Mapper {
         if (v !== undefined && v !== null) children = [...children, ...(Array.isArray(v) ? v : [v]).map((x) => this.mapComponent(x as Component))];
         continue;
       }
-      props[k] = this.mapProp(v, k);
+      props[k] = typeof v === "string" && COMPONENT_SLOTS[wireType]?.includes(k) ? this.mapComponent(v as unknown as Component) : this.mapProp(v, k);
     }
     if ((wireType === "Dialog" || wireType === "Drawer") && "bind" in props) this.bindOverlay(props);
     const special = this.specialMetadata(wireType, c as Component, props, children);
@@ -1701,6 +1734,14 @@ export class Mapper {
       }
       case "TaskQueue":
         return { metadata: meta("TaskQueue", props), children };
+      case "Code":
+        return { metadata: meta("Code", codeMembers(props)), children };
+      case "MessageList":
+        return { metadata: meta("MessageList", messageListMembers(props)), children };
+      case "PlanningBoard":
+        return { metadata: meta("PlanningBoard", planningBoardMembers(props)), children };
+      case "MessageInput":
+        return { metadata: meta("MessageInput", messageInputMembers(props)), children };
       case "Badge":
         // an unset colour is "normal", as Java's Badge.color() answers (and as the header badges
         // already send — the page-suppliers corpus case)
@@ -1978,6 +2019,14 @@ function matrixGridMetadata(props: Json): Json {
     windowLabel: blankToNull(props["windowLabel"]),
   };
 }
+
+/** The properties that hold a component, where a plain string stands for a Text. */
+const COMPONENT_SLOTS: Record<string, string[]> = {
+  Card: ["content", "title", "subtitle", "media", "headerPrefix", "header", "headerSuffix", "footer"],
+  Dialog: ["header", "content", "footer"],
+  Drawer: ["header", "content", "footer"],
+  ConfirmDialog: ["content"],
+};
 
 const CHILD_KEYS: Record<string, string[]> = {
   Form: ["content"],

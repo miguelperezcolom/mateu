@@ -218,13 +218,15 @@ export function fieldListOf(tree, state, data) {
     // (bridge.loadLookups) when the screen opens, like the row editor's
     const widget = fieldWidgetOf(f, data, { lookups: true, value: raw, textWhenEmpty: true })
     let value = raw == null ? null : (widget.isSelect ? plainValueOf(raw) : raw)
-    if (widget.isMultiSelect || widget.isCheckboxSet)
+    if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet)
       value = Array.isArray(raw) ? raw.map((v) => plainValueOf(v)) : (raw == null || raw === '' ? [] : String(raw).split(','))
     else if (widget.isMoney) {
       // an Amount travels as {currency, value, locale}: the input shows its number
       const n = raw != null && typeof raw === 'object' && !Array.isArray(raw) ? raw.value : raw
       value = n == null || n === '' || Number.isNaN(Number(n)) ? null : Number(n)
     }
+    // the page's `:value` is an attribute: a `file` field's list travels as JSON
+    else if (widget.captureMode === 'files') value = JSON.stringify(Array.isArray(raw) ? raw : [])
     // a label is a template like a section title (`Price per night (${state.currency})`)
     const label = typeof widget.label === 'string' && widget.label.includes('${')
       ? interpolate(widget.label, s, { data: data || {} }) : widget.label

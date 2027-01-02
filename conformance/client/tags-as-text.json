@@ -1,0 +1,13 @@
+{
+  "comment": "Data put into markup: what only looks like a tag is text. Only a `<` that opens no known tag is escaped; markup with a drawing (svg, math) is left to the sanitiser.",
+  "cases": [
+    { "input": "List<String>", "expected": "List&lt;String>" },
+    { "input": "a <b2> b", "expected": "a &lt;b2> b" },
+    { "input": "<jane@mirador.test>", "expected": "&lt;jane@mirador.test>" },
+    { "input": "<b>bold</b> and <br>", "expected": "<b>bold</b> and <br>" },
+    { "input": "<mateu-icon></mateu-icon>", "expected": "<mateu-icon></mateu-icon>" },
+    { "input": "Map<K, V></V>", "expected": "Map&lt;K, V>&lt;/V>" },
+    { "input": "1 < 2", "expected": "1 < 2" },
+    { "input": "<svg viewBox=\"0 0 1 1\"><path d=\"\"/></svg>", "expected": "<svg viewBox=\"0 0 1 1\"><path d=\"\"/></svg>" }
+  ]
+}

@@ -3,6 +3,9 @@ title: "Rust (preview)"
 description: "Build Mateu apps with a Rust server — a struct is a screen, its fields are the form and its methods are the actions."
 ---
 
+
+Every component and supplier interface, with its names, types and defaults: [components and suppliers](/rust-user-manual/components/).
+
 Mateu has a **Rust server-side implementation** — the fifth, after Java (the reference),
 [C#](/csharp-user-manual/), [Python](/python-user-manual/) and [TypeScript](/typescript-user-manual/).
 You declare structs, and the **existing renderers** (web and native) draw them with **no frontend
@@ -173,6 +176,16 @@ action, with a `UserError`.
 it can. In the form of a stored record (a `Crud`, an editable view) a number nobody touched keeps its
 value. One that is typed, or that is in a page with nothing stored, is rounded, and so is an `id`: the
 record it opens is another one, or none. **Make those ids a `String`.**
+
+- `UiCommand::focus("amount")`, returned by an action, moves the focus to that field.
+- `#[field(stereotype = "combobox", allow_custom_value)]`: what is typed is a value too.
+- `#[field(not_creatable, not_deletable)]` on a list field: the rows it has are all there are.
+- A record page shows the record's banners and, when there is no edit form, its buttons.
+- `ListLook { infinite_scrolling: true, .. }` brings the next page at the end of the rows; `waits_for_search: true` makes the list wait for the query.
+- `#[field(hidden = "…")]` on a `Component` field hides it too.
+- `#[app_context(label = "Hotel", default_value = "palma")]` is the option taken while the user has picked none.
+- `wire::KanbanColumnDto::new().limit(5)` says how many cards the column should hold.
+- `Code::new(source).before(old).line_action_id("comment")` shows code, or the difference between two versions, with an action on a line.
 
 ### Live updates
 
@@ -402,6 +415,191 @@ Several instances must share `.step_up_secret(…)` or `MATEU_STEP_UP_SECRET`. M
 Use `UiCommand::announce("Saved")` for routine screen reader updates. Reserve
 `UiCommand::announce_assertive("Connection lost")` for urgent messages that should interrupt speech.
 
+### A conversation with an assistant
+
+A `MessageList` with an `input` is a whole conversation: it takes the height left on the page and the box stays
+at the bottom. An `#[action(sse = true)]` answering `Effect::stream` streams: `out.view(&view)` draws the page,
+`out.state(&view)` sends only the state (`Effect::State` does that for a plain action). The work outlives the
+action, so it runs on a copy of the page.
+Its items, box and properties are the same as in Java: see [MessageList](/java-ui-definition/components/message-list/).
+
+```rust
+use mateu::prelude::*;
+use serde_json::Value;
+use std::time::Duration;
+
+#[model]
+#[derive(Default, Clone)]
+struct Said {
+    mine: bool,
+    text: String,
+}
+
+#[ui("/assistant")]
+#[derive(Default, Clone)]
+struct Assistant {
+    said: Vec<Said>,
+    answer: String,
+    busy: bool,
+}
+
+impl Page for Assistant {
+    fn component(&self) -> Option<Component> {
+        let mut items: Vec<_> =
+            self.said.iter().map(|s| MessageListItem::new(&s.text, if s.mine { "You" } else { "Assistant" }).mine(s.mine)).collect();
+        if self.busy {
+            items.push(MessageListItem::new("${state.answer}", "Assistant").writing(true));
+        }
+        Some(
+            MessageList::new(items)
+                .empty_text("Ask about a booking, a rate or a guest.")
+                .input(MessageInput::new("send").placeholder("Ask the assistant").busy(self.busy))
+                .into(),
+        )
+    }
+}
+
+#[actions]
+impl Assistant {
+    #[action(sse = true)]
+    fn send(&mut self, call: &Call) -> Effect {
+        let message = call.parameters.get("message").and_then(Value::as_str).unwrap_or_default();
+        self.said.push(Said { mine: true, text: message.into() });
+        self.answer.clear();
+        self.busy = true;
+        let mut view = self.clone();
+        Effect::stream(|out| async move {
+            out.view(&view).await; // the question, and the answer's place
+            for piece in ["There are ", "three rooms ", "left."] {
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                view.answer.push_str(piece);
+                out.state(&view).await; // only the text: the page is not drawn again
+            }
+            view.said.push(Said { mine: false, text: view.answer.clone() });
+            view.busy = false;
+            out.view(&view).await;
+            Ok(())
+        })
+    }
+}
+```
+
+## The request, the address and what a page starts with
+
+`Page::opened` loads what a page needs. Like Java's `Hydratable`, it runs on **every request**: when the page is loaded
+and again before each action, after the fields are filled with what the browser holds. What it writes on a field the user
+can change overwrites what they picked: write it only when `request.is_load()`, or only while the field is empty.
+
+`RequestContext` says what is asked:
+
+| | |
+|---|---|
+| `route` | The path, with no query: `report/Coast`. |
+| `query` | The parameters after the `?`. |
+| `action_id` | The action being run; empty on a load (`is_load()`). |
+| `app_state` | The values of the `#[app_context]` selectors, by the method's name in camelCase. |
+
+A field takes its value from, in this order: the route (`/report/:company`), what the browser holds, the query
+(`?year=2025`), and what `Default` gives. A route or a query writes an enum as its wire value (`COAST`) or as the variant
+is written in Rust (`Coast`). A value that a field cannot take is said in the log, and the field keeps the one it had.
+
+An `#[app_context]` method goes in the `#[actions]` of the struct with `app`: it returns the enum whose variants are the
+options. A trigger with `on = "OnValueChange"` runs an action when a field changes, and `on = "OnLoad"` when the page
+opens.
+
+```rust
+use mateu::prelude::*;
+use serde_json::Value;
+
+#[derive(Debug, Clone, Copy, Default, Choices)]
+enum Company {
+    #[default]
+    Coast,
+    City,
+}
+
+#[derive(Choices)]
+enum Hotel {
+    Palma,
+    Madrid,
+}
+
+#[ui("", app = "Finance")]
+#[derive(Default)]
+struct Shell {}
+
+#[actions]
+impl Shell {
+    #[app_context(label = "Hotel", default_value = "PALMA")]
+    fn hotel(&self) -> Hotel {
+        Hotel::Palma
+    }
+}
+
+#[ui(
+    "/report/:company",
+    title = "Report",
+    trigger(on = "OnLoad", action = "load_figures"),
+    trigger(on = "OnValueChange", action = "load_figures", property_name = "company")
+)]
+#[derive(Default)]
+struct Report {
+    company: Option<Company>,
+    year: Option<i32>,
+    #[field(read_only)]
+    hotel: String,
+    #[field(read_only)]
+    figures: String,
+    cards: Component,
+    chart: Component,
+}
+
+impl Page for Report {
+    fn opened(&mut self, request: &RequestContext) {
+        // Runs for a load and before every action: what the user may change is set on a load, or only while empty.
+        if request.is_load() {
+            self.year.get_or_insert(2026);
+        }
+        self.hotel = request.app_state.get("hotel").and_then(Value::as_str).unwrap_or("PALMA").into();
+        self.cards = MetricCard::new("Revenue", "1.2M").action_id("load_figures").into();
+        let chart = wire::ChartDto::new()
+            .chart_type(wire::ChartTypeDto::Bar)
+            .chart_data(wire::ChartDataDto::new().labels(["May".to_string(), "June".to_string()]))
+            .chart_options(wire::ChartOptionsDto::new().maintain_aspect_ratio(false));
+        // A chart keeps its proportions unless its options say otherwise: then it takes this height.
+        self.chart = Component::from(chart).style("height: 320px");
+    }
+}
+
+#[actions]
+impl Report {
+    #[action]
+    fn load_figures(&mut self) -> Effect {
+        self.figures = format!("{:?} in {:?}", self.company, self.year);
+        Effect::State
+    }
+}
+```
+
+### Action ids
+
+On the wire an action is its method in camelCase (`load_figures` is `loadFigures`). Wherever you name one, in a
+component (`action_id`, `cell_action_id`…), a trigger or a `UiCommand`, write the method as you wrote it: the server
+sends the right id. An id that no method has does nothing; the log says it, once, when a component or a trigger names it.
+
+## Components
+
+A field of type `Component` holds a component. Those with a builder are in the prelude: `Text`, `Button`,
+`VerticalLayout`, `HorizontalLayout`, `Card`, `Badge`, `MetricCard`, `Scoreboard`, `Notice`, `Drawer`, `Dialog`,
+`Grid`, `GridColumn`, `Calendar`, `Gantt`, `TaskQueue`, `MessageList`, `Code`, `Listing` and more; the list is
+[`component.rs`](https://github.com/miguelperezcolom/mateu/blob/master/backend/rust/mateu/src/component.rs). The matrix
+is `mateu::matrix::MatrixGrid`. Any other component of the wire is a type `wire::<Name>Dto` (`wire::ChartDto`,
+`wire::KanbanDto`, `wire::CommentThreadDto`), and `Component::from` or `.into()` makes a component of it; find the names
+and their members in
+[`wire/generated.rs`](https://github.com/miguelperezcolom/mateu/blob/master/backend/rust/mateu/src/wire/generated.rs).
+What each component does is the same in every backend: see [the components](/java-ui-definition/components/).
+`#[field(div_style = "…")]` styles the box of a component, and `Component::style` the component itself.
+
 ## The `Page` trait
 
 What a screen decides while it runs goes in `impl Page`. Every method has a default.
@@ -499,6 +697,12 @@ What else a list can do:
 `impl List` when your code does the searching. Its filters are a `#[model]` (`NoFilters` for none),
 and it says what else it does by implementing `Navigable` (a row opens its detail), `Editable`,
 `Creatable` or `Deletable`.
+
+For two people editing the same record, give the `Editable`'s editor a `#[field(version)]`: a save over a newer
+record than `edit(id)` now answers opens the reload/overwrite dialog, and `save` gets the stored version and
+must move it forward (or let its store do it).
+On the record of a `Crud` the framework does both: it compares on save and moves the version forward before
+your `save(record)`, which stores what it is given and must not add to it.
 
 ```rust
 use mateu::prelude::*;
@@ -736,6 +940,18 @@ impl SignUp {
 
 With `impl Draftable`, the wizard can be saved half-way: `save_draft` keeps it, and `resume_step` says where it opens the
 next time. The buttons **Save** and **Save and close** are added to every step.
+
+`step_applies(step)` passes a step over, both ways. `before_step(from, to)` runs before every move: `None` lets it
+happen; to refuse, answer `Some(Message::error("No seats left").into())`, which leaves the screen as the user has it. A
+refusal, here or in any action, is a message with the error variant, not an `Err`. The wizard's `#[toolbar]` and
+`#[button]` methods run on the step as it is. The rules on a step's fields (hidden, disabled, required) apply as in any form, and a required field that is hidden does not stop the step.
+
+A route with parameters (`#[ui("/orders/:orderId")]`) fills the field called `order_id` from the address; a query is not
+part of the route. Who is asking is an `Option<mateu::Identity>` parameter of the action, or what `Page::opened` is given.
+
+Names travel in camelCase, so an expression says `state.birthDate`, not `state.birth_date`; one that names a field as the
+source does is logged once, with the name it should have. `options(field)` is asked with the wire name and, if that
+answers nothing, with the source name.
 
 An **editable view** shows a record and edits it: you write how it is loaded and saved.
 

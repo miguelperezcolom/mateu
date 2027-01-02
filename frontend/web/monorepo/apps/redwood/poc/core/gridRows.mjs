@@ -131,13 +131,14 @@ export function rowsInPlaceAtomOf(field, rows, interp = (s) => s) {
       key: rowKey(row, index),
       fieldId,
       number: String(index + 1),
-      removeActionId: fieldId + '_remove',
+      // '' = its rows stay (@NotDeletable on the list)
+      removeActionId: field.rowsNotDeletable ? '' : fieldId + '_remove',
       removeLabel: chromeText('remove') + ' ' + (index + 1),
       cells: columns.map((c) => cellOf(fieldId, row, index, c, interp)),
     })),
     isEmpty: list.length === 0,
     emptyText: emptyTextOf(interp(field.label || '')),
-    addActionId: fieldId + '_add',
+    addActionId: field.rowsNotCreatable ? '' : fieldId + '_add',
     addLabel: chromeText('addRow'),
   }
 }

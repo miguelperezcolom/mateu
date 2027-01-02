@@ -22,6 +22,7 @@ public class KanbanMapper {
                                     .id(column.id())
                                     .title(column.title())
                                     .color(column.color())
+                                    .limit(column.limit())
                                     .cards(
                                         column.cards() != null
                                             ? column.cards().stream()

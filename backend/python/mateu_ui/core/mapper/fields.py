@@ -36,7 +36,7 @@ from typing import (
     get_origin,
 )
 
-from mateu_ui.dtos import Action, AppMetadata, CustomFieldMetadata, ServerSideComponent, TextMetadata
+from mateu_ui.dtos import Action, AppMetadata, ButtonMetadata, CustomFieldMetadata, ServerSideComponent, TextMetadata
 from mateu_ui.dtos import CardMetadata, DivMetadata, FormLayoutMetadata, PageMetadata, VerticalLayoutMetadata
 from mateu_ui.dtos import (
     Button,
@@ -78,6 +78,9 @@ from mateu_ui.uidl import (
     Signature,
     Stereotype,
     TreeSelect,
+    AllowCustomValue,
+    NotCreatable,
+    NotDeletable,
     UseRadioButtons,
     Version,
 )
@@ -134,6 +137,14 @@ def is_list_field(f) -> bool:
     return f.type is list or get_origin(f.type) is list
 
 
+def rows_allow(f, suffix: str) -> bool:
+    """Whether a list field offers the row action of this suffix (``NotCreatable`` /
+    ``NotDeletable``, Java's RowsOfField)."""
+    if suffix in ("_add", "_create", "_create-and-stay"):
+        return not f.has(NotCreatable)
+    return suffix != "_remove" or not f.has(NotDeletable)
+
+
 def is_component_list(f) -> bool:
     """A list of UI components (``list[Badge]``, ``list[Component]``): display, never rows to
     edit — it answers no row-editing actions (Java's FieldActionCollector.isComponentList)."""
@@ -148,6 +159,13 @@ _MAX_NESTED_FORM_DEPTH = 6
 
 #: What a list may hold besides the built-in types without its items being rows of a grid.
 _PLAIN = (date, datetime, time, Decimal, UUID, Any)
+
+
+def _ruled_id(f) -> str:
+    """The id of a component holder: the field's name when a rule of the view can hide it (``Hidden("…")``),
+    which is what the rule says (Java's ReflectionFormFieldMapper.ruledId). Without one no rule names it."""
+    hidden = f.marker(Hidden)
+    return camel_case(f.name) if hidden is not None and hidden.value else "fieldId"
 
 
 class FieldMapperMixin(MixinBase):
@@ -177,6 +195,8 @@ class FieldMapperMixin(MixinBase):
                     else ""
                 )
                 for suffix in LIST_FIELD_ACTION_SUFFIXES:
+                    if not rows_allow(f, suffix):
+                        continue
                     validating = suffix in _VALIDATING_SUFFIXES
                     add(
                         Action(
@@ -359,7 +379,7 @@ class FieldMapperMixin(MixinBase):
                     if editable else None
                 ),
                 editor_options=(
-                    (supplied or ([Option(value=m.name, label=enum_label(m)) for m in c.type]
+                    (supplied or ([Option(value=m.name, label=self.T(enum_label(m))) for m in c.type]
                                   if is_enum(c.type) else None))
                     if editable else None
                 ),
@@ -371,7 +391,7 @@ class FieldMapperMixin(MixinBase):
                 leading_path=self.leading_path_of(c),
                 # no fixed width → the column sizes to its content (Java's GridColumnMapper)
                 auto_width=True,
-                value_labels=value_labels_of(c.type),
+                value_labels=value_labels_of(c.type, self.T),
             )))
         # The per-row "Edit" button opens the row editor; inline editing replaces it.
         if not read_only and not inline:
@@ -400,6 +420,8 @@ class FieldMapperMixin(MixinBase):
             columns=columns,
             item_id_path="_rowNumber",
             inline_editing=inline,
+            rows_not_creatable=not read_only and f.has(NotCreatable),
+            rows_not_deletable=not read_only and f.has(NotDeletable),
             # the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
             attributes=(
                 [PairRecord(key=row_editing.VALIDATIONS_ATTRIBUTE,
@@ -559,7 +581,7 @@ class FieldMapperMixin(MixinBase):
             # Enum options: value = the member name, label = enum_label (Java's enumLabel rule).
             choices = t if is_enum(t) else element_enum(t)
             options = (
-                [Option(value=m.name, label=enum_label(m)) for m in choices] if choices is not None else []
+                [Option(value=m.name, label=self.T(enum_label(m))) for m in choices] if choices is not None else []
             )
         value = getattr(instance, f.name, None)
 
@@ -611,6 +633,7 @@ class FieldMapperMixin(MixinBase):
             multiline=multiline,
             options=options,
             tree_leaves_only=bool(getattr(f.marker(TreeSelect), "leaves_only", False)) if f.has(TreeSelect) else False,
+            allow_custom_value=f.has(AllowCustomValue),
             # An integer field shows the +/- step buttons; a textarea spans both columns (Java
             # parity). initialValue is NOT emitted per field — the values ride in initialData/state.
             step_buttons_visible=(t is int),
@@ -790,7 +813,7 @@ class FieldMapperMixin(MixinBase):
                     content=self.map_adapted(value, adapter, ""),
                     colspan=f.marker(Colspan).value if f.has(Colspan) else 1,
                 ),
-                id="fieldId",
+                id=_ruled_id(f),
                 children=[],
                 style="width: 100%;",
             )
@@ -812,11 +835,15 @@ class FieldMapperMixin(MixinBase):
             return None
         label = self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
         content = self.map_component(value)
+        # a button a field holds is "normal"-coloured when it declares no colour, as Java's
+        meta = getattr(content, "metadata", None)
+        if isinstance(meta, ButtonMetadata) and not meta.color:
+            content = content.model_copy(update={"metadata": meta.model_copy(update={"color": "normal"})})
         return ClientSideComponent(
             metadata=CustomFieldMetadata(
                 label=label, content=content, colspan=f.marker(Colspan).value if f.has(Colspan) else 1
             ),
-            id="fieldId",
+            id=_ruled_id(f),
             children=[],
             style=getattr(value, "style", None),
         )
@@ -1324,7 +1351,14 @@ class FieldMapperMixin(MixinBase):
         if not callable(supplier):
             return []
         try:
-            raw = supplier(field_id) or []
+            raw = supplier(field_id)
+            if not raw:
+                # the name as the code declares it, when the screen calls it another way
+                source = next(
+                    (f.name for f in view_fields(type(instance)) if camel_case(f.name) == field_id), field_id
+                )
+                raw = supplier(source) if source != field_id else raw
+            raw = raw or []
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             _log.warning("_supplied_options failed, falling back (%s)", e)
             return []

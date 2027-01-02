@@ -215,7 +215,8 @@ globalSearch:
 ```
 
 - **`contextSelectors`** — `fieldName`, `label` (default: the field name, humanized) and either
-  static `options` or an `optionsSource`. The picked value is kept by the browser and sent in the
+  static `options` or an `optionsSource`. `defaultValue` is the option taken
+  while the user has picked none. The picked value is kept by the browser and sent in the
   app state of every request, exactly like an `@AppContext` picker (a Java server reads it with
   `HttpRequest.appContext(fieldName)`). The value comes from the browser: the code or the service
   that uses it to choose data must check that this user may use it (see

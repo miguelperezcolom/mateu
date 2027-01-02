@@ -56,4 +56,34 @@ describe('timed OnLoad triggers', () => {
         vi.advanceTimersByTime(60)
         expect(fired).toEqual([])
     })
+
+    it('keeps one round waiting however many times the view is drawn again', () => {
+        const { el, fired } = element('a', 'b')
+        for (let i = 0; i < 4; i++) {
+            el.component = { ...el.component, triggers: [{ ...poll },
+                { type: 'OnSuccess', actionId: 'refresh', calledActionId: 'refresh', timeoutMillis: 50 }] }
+            el.triggerOnLoad()
+        }
+        vi.advanceTimersByTime(60)
+        expect(fired).toEqual(['refresh'])
+        const answered = () => el.handleBackendSucceeded(new CustomEvent('backend-call-succeeded', { detail: { actionId: 'refresh' } }))
+        answered()
+        el.component.triggers[0].triggered = false
+        el.triggerOnLoad()
+        vi.advanceTimersByTime(60)
+        expect(fired).toEqual(['refresh', 'refresh'])
+    })
+
+    it('a one-letter shortcut leaves the letter to the field it is written in', () => {
+        const { el, fired } = element('a', 'b')
+        el.component = { ...el.component, triggers: [], actions: [{ id: 'archive', shortcut: 'e' }] }
+        const input = document.body.appendChild(document.createElement('input'))
+        input.focus()
+        const press = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }))
+        press()
+        expect(fired).toEqual([])
+        input.blur()
+        press()
+        expect(fired).toEqual(['archive'])
+    })
 })

@@ -59,6 +59,7 @@ import '@ui5/webcomponents-icons/dist/slim-arrow-left.js'
 import '@ui5/webcomponents-icons/dist/slim-arrow-right.js'
 import '@ui5/webcomponents-icons/dist/slim-arrow-up.js'
 import '@ui5/webcomponents-icons/dist/stop.js'
+import '@ui5/webcomponents-icons/dist/stop.js'
 import '@ui5/webcomponents-icons/dist/sys-enter-2.js'
 import '@ui5/webcomponents-icons/dist/table-column.js'
 import '@ui5/webcomponents-icons/dist/table-view.js'
@@ -248,6 +249,7 @@ export const UnfoldIcon = sapIcon('expand')
 export const UploadIcon = sapIcon('upload')
 export const XCircleFillIcon = sapIcon('error')
 export const XIcon = sapIcon('decline')
+export const SquareFillIcon = sapIcon('stop')
 // the rest of the Octicon names the shared views name (views/kit-contract.json), as SAP icons
 export const AppsIcon = sapIcon('grid')
 export const ArchiveIcon = sapIcon('inbox')

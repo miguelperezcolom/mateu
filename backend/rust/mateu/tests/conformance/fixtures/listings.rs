@@ -72,7 +72,7 @@ enum ProductStatus {
     Discontinued,
 }
 
-#[model]
+#[model(confirm_on_navigation_if_dirty)]
 #[derive(Default)]
 struct Product {
     id: String,
@@ -236,6 +236,101 @@ impl Navigable for NavigableBooks {
     type Detail = Book;
     async fn view(&self, _: &str) -> Result<Option<Book>, ActionError> {
         Ok(books().into_iter().next())
+    }
+}
+
+#[ui("/conformance/listing-own-actions", title = "Books")]
+struct OwnActionBooks {
+    #[field(kpi = "On loan")]
+    on_loan: i64,
+}
+impl Default for OwnActionBooks {
+    fn default() -> Self {
+        Self { on_loan: 2 }
+    }
+}
+listing_over!(OwnActionBooks, Book, NoFilters, all books());
+impl Navigable for OwnActionBooks {
+    type Detail = Book;
+    async fn view(&self, _: &str) -> Result<Option<Book>, ActionError> {
+        Ok(books().into_iter().next())
+    }
+}
+#[actions]
+impl OwnActionBooks {
+    #[toolbar]
+    fn stocktake(&self) -> Message {
+        Message::success("Counted")
+    }
+}
+
+#[model]
+struct OverdueStay {
+    id: String,
+    guest: String,
+}
+fresh!(OverdueStay { id = "1", guest = "Ann" });
+impl std::fmt::Display for OverdueStay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Stay {}", self.id)
+    }
+}
+impl Page for OverdueStay {
+    fn banners(&self) -> Option<Vec<PageBanner>> {
+        Some(vec![PageBanner::new("WARNING", "Overdue").description("Since May")])
+    }
+}
+
+#[actions]
+impl OverdueStay {
+    #[button]
+    fn pay(&self) -> Message {
+        Message::new(format!("paid {}", self.guest))
+    }
+    #[toolbar]
+    fn send(&self) -> Message {
+        Message::new(format!("sent {}", self.guest))
+    }
+}
+
+#[ui("/conformance/record-page-banner-buttons", title = "Stays")]
+#[derive(Default)]
+struct OverdueStays;
+listing_over!(OverdueStays, Book, NoFilters, all books());
+impl Navigable for OverdueStays {
+    type Detail = OverdueStay;
+    async fn view(&self, _: &str) -> Result<Option<OverdueStay>, ActionError> {
+        Ok(Some(OverdueStay::default()))
+    }
+}
+
+#[ui("/conformance/split-listing", title = "Books", split_crud)]
+#[derive(Default)]
+struct SplitBooks;
+listing_over!(SplitBooks, Book, NoFilters, all books());
+impl Navigable for SplitBooks {
+    type Detail = Book;
+    async fn view(&self, _: &str) -> Result<Option<Book>, ActionError> {
+        Ok(books().into_iter().next())
+    }
+}
+
+#[ui("/conformance/listing-navigable-header", title = "Books")]
+#[derive(Default)]
+struct NavigableBooksWithHeader;
+listing_over!(NavigableBooksWithHeader, Book, NoFilters, all books());
+impl Navigable for NavigableBooksWithHeader {
+    type Detail = Book;
+    async fn view(&self, _: &str) -> Result<Option<Book>, ActionError> {
+        Ok(books().into_iter().next())
+    }
+}
+impl Page for NavigableBooksWithHeader {
+    fn subtitle(&self) -> Option<String> {
+        Some("Two on loan".into())
+    }
+    fn banners(&self) -> Option<Vec<PageBanner>> {
+        Some(vec![PageBanner::new("INFO", "Stocktaking").description("On Friday")])
     }
 }
 
@@ -855,6 +950,8 @@ mod matrices {
 }
 
 cases! {
+    "record-page-banner-buttons" => OverdueStays,
+    "split-listing" => SplitBooks,
     "crud" => ProductsCrud,
     "crud-new" => ProductsCrud,
     "crud-view" => ProductsCrud,
@@ -869,6 +966,8 @@ cases! {
     "bulk-bar-listing" => BulkBarBooks,
     "bulk-actions-unlabeled" => UnlabeledBulkBooks,
     "listing-navigable" => NavigableBooks,
+    "listing-navigable-header" => NavigableBooksWithHeader,
+    "listing-own-actions" => OwnActionBooks,
     "listing-columns" => MeasurementsListing,
     "crud-grouped" => SalesCrud,
     "crud-hidden-in" => EmployeesCrud,

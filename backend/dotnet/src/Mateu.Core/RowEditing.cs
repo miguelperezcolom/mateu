@@ -44,7 +44,7 @@ internal static class RowEditing
         foreach (var p in ReflectionMapper.EditableProperties(rowType))
         {
             var hidden = p.Find<HiddenAttribute>();
-            if (hidden is not null && string.IsNullOrEmpty(hidden.Value)) continue;
+            if (hidden is not null && string.IsNullOrEmpty(hidden.Value) || RowButtons.Is(p)) continue;
             if (hidden is not null || NeedsForm(p)) return false;
             if (p.Find<ReadOnlyAttribute>() is not null) continue;
             if (!IsPlainInput(p)) return false;
@@ -60,7 +60,7 @@ internal static class RowEditing
         || p.Find<DetailsAttribute>() is not null
         || p.Find<EditableOnlyWhenCreatingAttribute>() is not null
         || p.Find<GeneratedValueAttribute>() is not null
-        || p.Find<DisabledAttribute>() is not null
+        || p.Find<DisabledAttribute>() is { Value.Length: 0 }
         || p.Find<DisabledUnlessAttribute>() is not null
         || p.Find<ReadOnlyUnlessAttribute>() is not null
         || p.Find<EyesOnlyAttribute>() is not null;

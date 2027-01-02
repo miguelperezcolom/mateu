@@ -2237,6 +2237,8 @@ class WireConformanceTest {
                       1,
                       List.of(java.util.Map.of("name", "Ada", "adults", 2, "children", 1))))
               .rowStripes(true)
+              .tree(true)
+              .expanded(true)
               .build(),
           new io.mateu.uidl.data.Chat("/chat/sse", null, null, null),
           new io.mateu.uidl.data.MessageList(
@@ -2907,6 +2909,7 @@ class WireConformanceTest {
    * The starters' Product: an id, a text, a number and an enum — and, like the starters', a {@code
    * toString()} that names the record, so its record pages are titled after it in every port.
    */
+  @io.mateu.uidl.annotations.ConfirmOnNavigationIfDirty
   public record Product(String id, String name, double price, ProductStatus status)
       implements io.mateu.uidl.interfaces.Identifiable {
     @Override
@@ -3037,6 +3040,275 @@ class WireConformanceTest {
     }
   }
 
+  /** A tree that declares nothing but its title: the title is not dropped. */
+  @UI("/conformance/tree-title")
+  @Title("Stock room")
+  public static class TreeTitlePage implements ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return new io.mateu.uidl.data.Text("note", "Counted on Monday.");
+    }
+  }
+
+  /** Code as it is written, and the difference between two versions of it. */
+  @UI("/conformance/code")
+  @Title("Code")
+  public static class CodePage {
+    Component file =
+        io.mateu.uidl.data.Code.builder()
+            .id("file")
+            .fileName("src/rates.json")
+            .code("{\n  \"hotel\": \"${state.hotel} <b>\"\n}\n")
+            .lineNumbers(true)
+            .firstLine(41)
+            .lineActionId("comment")
+            .build();
+
+    Component change =
+        io.mateu.uidl.data.Code.builder()
+            .id("change")
+            .language("yaml")
+            .before("rooms: 120\n")
+            .code("rooms: 125\n")
+            .wrapLines(true)
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public Message comment() {
+      return Message.success("ok");
+    }
+  }
+
+  /**
+   * A change under review: side by side, with a discussion and a form under the lines they are of.
+   */
+  @UI("/conformance/code-review")
+  @Title("Code review")
+  public static class CodeReviewPage implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    public String comment = "Why?";
+
+    @Override
+    public Component component(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+      return io.mateu.uidl.data.Code.builder()
+          .id("change")
+          .before("rooms: 120\nbar: true\n")
+          .code("rooms: 125\nbar: true\nspa: true\n")
+          .sideBySide(true)
+          .lineActionId("note")
+          .notes(
+              List.of(
+                  io.mateu.uidl.data.CodeNote.builder()
+                      .line(2)
+                      .endLine(3)
+                      .side("after")
+                      .content(
+                          io.mateu.uidl.data.CommentThread.builder()
+                              .id("thread")
+                              .comments(
+                                  List.of(
+                                      io.mateu.uidl.data.Comment.builder()
+                                          .author("Ana")
+                                          .text("Since when?")
+                                          .build()))
+                              .build())
+                      .build(),
+                  io.mateu.uidl.data.CodeNote.builder()
+                      .line(1)
+                      .endLine(1)
+                      .side("before")
+                      .content(
+                          io.mateu.uidl.data.VerticalLayout.builder()
+                              .id("draft")
+                              .content(
+                                  List.of(
+                                      io.mateu.uidl.data.FormField.builder()
+                                          .id("comment")
+                                          .label("Comment")
+                                          .dataType(io.mateu.uidl.data.FieldDataType.string)
+                                          .stereotype(io.mateu.uidl.data.FieldStereotype.textarea)
+                                          .build(),
+                                      new io.mateu.uidl.data.Button("Add", "add")))
+                              .build())
+                      .build(),
+                  io.mateu.uidl.data.CodeNote.builder().line(1).build()))
+          .build();
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Object note() {
+      return this;
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Object add() {
+      return this;
+    }
+  }
+
+  /** A chart that answers: its action is told the point that was pressed. */
+  @UI("/conformance/chart")
+  @Title("Chart")
+  public static class ChartPage {
+    Component byAge =
+        io.mateu.uidl.data.Chart.builder()
+            .chartType(io.mateu.uidl.data.ChartType.bar)
+            .chartData(
+                io.mateu.uidl.data.ChartData.builder()
+                    .labels(List.of("Not due", "Late"))
+                    .datasets(
+                        List.of(
+                            io.mateu.uidl.data.ChartDataset.builder()
+                                .label("Owed")
+                                .data(List.of(1400.0, 300.5))
+                                .build()))
+                    .build())
+            .actionId("open")
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public Message open() {
+      return Message.success("ok");
+    }
+  }
+
+  /** A planning board by hours: what is assigned to each vehicle, against the clock of a day. */
+  @UI("/conformance/planning-hours")
+  @Title("Planning by hours")
+  public static class PlanningHoursPage {
+    Component board =
+        io.mateu.uidl.data.PlanningBoard.builder()
+            .id("board")
+            .from(LocalDate.of(2027, 1, 4))
+            .slotMinutes(30)
+            .dayStart(java.time.LocalTime.of(6, 0))
+            .dayEnd(java.time.LocalTime.of(22, 0))
+            .resources(List.of(new io.mateu.uidl.data.PlanningResource("v1", "Van 1", "Vans")))
+            .blocks(
+                List.of(
+                    io.mateu.uidl.data.PlanningBlock.builder()
+                        .id("t1")
+                        .resourceId("v1")
+                        .start(LocalDate.of(2027, 1, 4))
+                        .startTime(java.time.LocalTime.of(8, 10))
+                        .endTime(java.time.LocalTime.of(8, 55))
+                        .label("Transfer")
+                        .build()))
+            .moveActionId("move")
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public void move() {}
+  }
+
+  /** A side panel beside a page: its width, and the name that folds it where there is no room. */
+  @UI("/conformance/side-panel")
+  @Title("Side panel")
+  public static class SidePanelPage {
+    Component split =
+        io.mateu.uidl.data.SplitLayout.builder()
+            .id("split")
+            .masterWidth("18rem")
+            .masterLabel("Conversations")
+            .master(new io.mateu.uidl.data.Text("Trip to Rome"))
+            .detail(
+                io.mateu.uidl.data.MessageInput.builder()
+                    .id("box")
+                    .actionId("ask")
+                    .text("Where is it?")
+                    .build())
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public void ask() {}
+  }
+
+  /** A conversation: whose each message is, what it holds, and the box to write the next one. */
+  @UI("/conformance/conversation")
+  @Title("Conversation")
+  public static class ConversationPage {
+    Component talk =
+        io.mateu.uidl.data.MessageList.builder()
+            .id("talk")
+            .emptyText("Ask me")
+            .items(
+                List.of(
+                    io.mateu.uidl.data.MessageListItem.builder()
+                        .id("q1")
+                        .text("Plan my week")
+                        .userName("You")
+                        .mine(true)
+                        .actions(List.of(new io.mateu.uidl.data.Button("Edit", "edit")))
+                        .build(),
+                    io.mateu.uidl.data.MessageListItem.builder()
+                        .text("${state.answer}")
+                        .userName("Assistant")
+                        .content(List.of(new io.mateu.uidl.data.Text("A chart")))
+                        .writing(true)
+                        .build()))
+            .input(
+                io.mateu.uidl.data.MessageInput.builder()
+                    .actionId("send")
+                    .placeholder("Ask")
+                    .attachments(true)
+                    .busy(true)
+                    .stopActionId("stop")
+                    .build())
+            .build();
+
+    @io.mateu.uidl.annotations.Action
+    public Message send() {
+      return Message.success("ok");
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message stop() {
+      return Message.success("ok");
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message edit() {
+      return Message.success("ok");
+    }
+  }
+
+  /** The option an application context selector starts with. */
+  @UI("/conformance/app-context-default")
+  @Title("Context default")
+  public static class ContextDefaultApp {
+    public enum City {
+      palma,
+      madrid
+    }
+
+    @io.mateu.uidl.annotations.AppContext(defaultValue = "madrid")
+    City city;
+
+    @io.mateu.uidl.annotations.Menu String home = "/";
+  }
+
+  /** A board whose column says how many cards it should hold. */
+  @UI("/conformance/kanban-column-limit")
+  @Title("Board")
+  public static class LimitedBoard {
+    Component board =
+        io.mateu.uidl.data.Kanban.builder()
+            .id("board")
+            .columns(
+                List.of(
+                    io.mateu.uidl.data.KanbanColumn.builder()
+                        .id("doing")
+                        .title("Doing")
+                        .limit(1)
+                        .cards(List.of())
+                        .build(),
+                    io.mateu.uidl.data.KanbanColumn.builder()
+                        .id("done")
+                        .title("Done")
+                        .cards(List.of())
+                        .build()))
+            .build();
+  }
+
   /**
    * A plain listing whose bulk method declares no {@code @Label}: Java labels the button with the
    * bare method name (not humanised), in the listing's toolbar and in the page header's.
@@ -3071,6 +3343,167 @@ class WireConformanceTest {
     @Override
     public Book view(String id, HttpRequest httpRequest) {
       return books().page().content().get(0);
+    }
+  }
+
+  /** A result step that says it is read only (the ports draw every result step so). */
+  public static class ReadOnlyDoneStep
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    @io.mateu.uidl.annotations.ReadOnly public String reference;
+  }
+
+  /** A listing with capabilities that has a figure and a button of its own. */
+  @UI("/conformance/listing-own-actions")
+  @Title("Books")
+  public static class OwnActionBooks extends NavigableBooks {
+    @io.mateu.uidl.annotations.KPI public int onLoan = 2;
+
+    @io.mateu.uidl.annotations.Toolbar
+    public Message stocktake() {
+      return Message.success("Counted");
+    }
+  }
+
+  /** A wizard whose completion says two things: it is done all the same. */
+  @UI("/conformance/wizard-completed")
+  @Title("Sign up")
+  public static class CompletedSignUpWizard
+      extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public AccountStep account;
+    public PlanStep plan;
+    public ReadOnlyDoneStep done;
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    public List<Message> signUp() {
+      return List.of(Message.success("Welcome"), Message.warning("Confirm your email"));
+    }
+  }
+
+  /** An action that sends the user to a field. */
+  @UI("/conformance/focus-command")
+  @Title("Till")
+  public static class FocusTill {
+    public String product = "Coffee";
+    public int amount = 1;
+
+    @io.mateu.uidl.annotations.Action
+    public Object addLine() {
+      return java.util.List.of(
+          Message.success("Line added"), io.mateu.uidl.data.UICommand.focus("amount"));
+    }
+  }
+
+  /** Comboboxes whose options are suggestions: what is typed is a value too. */
+  @UI("/conformance/allow-custom-value")
+  @Title("Mail")
+  public static class Mail {
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.combobox)
+    @io.mateu.uidl.annotations.AllowCustomValue
+    public String subject = "Hello";
+
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.combobox)
+    public String closed = "Hello";
+  }
+
+  /** A guest of a stay. */
+  public record Lodger(String name) {}
+
+  /** A list field whose rows are all there are, beside one that takes more. */
+  @UI("/conformance/fixed-rows-field")
+  @Title("Stay")
+  public static class FixedRows {
+    @io.mateu.uidl.annotations.NotCreatable @io.mateu.uidl.annotations.NotDeletable
+    public java.util.List<Lodger> guests = java.util.List.of(new Lodger("Ann"));
+
+    public java.util.List<Lodger> visitors = java.util.List.of(new Lodger("Bob"));
+  }
+
+  /** A record with a banner and buttons of its own, and no edit form. */
+  public static class OverdueStay implements io.mateu.uidl.interfaces.BannerSupplier {
+    public String id = "1";
+    public String guest = "Ann";
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.PageBanner> banners() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.PageBanner(
+              io.mateu.uidl.data.BannerTheme.WARNING, "Overdue", "Since May"));
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Message pay() {
+      return Message.success("paid " + guest);
+    }
+
+    @io.mateu.uidl.annotations.Toolbar
+    public Message send() {
+      return Message.success("sent " + guest);
+    }
+
+    @Override
+    public String toString() {
+      return "Stay " + id;
+    }
+  }
+
+  @UI("/conformance/record-page-banner-buttons")
+  @Title("Stays")
+  public static class OverdueStays
+      implements io.mateu.uidl.interfaces.Listing<Book>,
+          io.mateu.uidl.interfaces.Navigable<OverdueStay, String> {
+    @Override
+    public io.mateu.uidl.data.ListingData<Book> search(
+        io.mateu.uidl.data.SearchRequest request, HttpRequest httpRequest) {
+      return books();
+    }
+
+    @Override
+    public OverdueStay view(String id, HttpRequest httpRequest) {
+      return new OverdueStay();
+    }
+  }
+
+  /** A record opened beside its list: its page offers no way back to it. */
+  @UI("/conformance/split-listing")
+  @Title("Books")
+  @io.mateu.uidl.annotations.SplitCrud
+  public static class SplitBooks extends NavigableBooks {}
+
+  /** What a listing says over its rows is said when it is navigable too: subtitle and banner. */
+  @UI("/conformance/listing-navigable-header")
+  @Title("Books")
+  public static class NavigableBooksWithHeader extends NavigableBooks
+      implements io.mateu.uidl.interfaces.SubtitleSupplier,
+          io.mateu.uidl.interfaces.BannerSupplier {
+    @Override
+    public String subtitle() {
+      return "Two on loan";
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.PageBanner> banners() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.PageBanner(
+              io.mateu.uidl.data.BannerTheme.INFO, "Stocktaking", "On Friday"));
+    }
+  }
+
+  /** A charge with a button of its own. */
+  public record Charge(String id, String concept, io.mateu.uidl.data.ColumnAction move) {}
+
+  /** A form whose own list has a button per row: it runs the form's method with the row. */
+  @UI("/conformance/form-grid-row-action")
+  @Title("Account")
+  public static class AccountForm {
+    @io.mateu.uidl.annotations.ReadOnly
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.grid)
+    java.util.List<Charge> charges =
+        java.util.List.of(
+            new Charge("1", "Bar", new io.mateu.uidl.data.ColumnAction("move", "Move")));
+
+    @io.mateu.uidl.annotations.Action
+    public io.mateu.uidl.data.Message move(Charge charge) {
+      return new io.mateu.uidl.data.Message("moved " + charge.concept());
     }
   }
 
@@ -3454,6 +3887,21 @@ class WireConformanceTest {
     }
   }
 
+  /** A rule only the server knows: the message names the fields that are wrong. */
+  @SuppressWarnings("unused")
+  @UI("/conformance/field-errors")
+  @Title("Field errors")
+  public static class FieldErrorsPage {
+    public String email = "ada@example.com";
+    public String code = "X1";
+
+    @io.mateu.uidl.annotations.Action
+    public Object create() {
+      return io.mateu.uidl.data.Message.invalid("email", "That email is already used")
+          .withFieldError("code", "Unknown code");
+    }
+  }
+
   /**
    * An action that fails unexpectedly: the error boundary answers "Something went wrong" with a
    * reference id (normalised away, it is per request) and never the exception.
@@ -3665,12 +4113,16 @@ class WireConformanceTest {
           java.util.Map.entry("view-toolbar-button", ProductsWithViewButton.class),
           java.util.Map.entry("rejected-save", RejectedSaveForm.class),
           java.util.Map.entry("error-boundary", FailingActionPage.class),
+          java.util.Map.entry("field-errors", FieldErrorsPage.class),
           java.util.Map.entry("wizard-step-2", SignUpWizard.class),
           java.util.Map.entry("wizard-accordion", AccordionSignUpWizard.class),
           java.util.Map.entry("wizard-accumulative", AccumulativeSignUpWizard.class),
           java.util.Map.entry("crud-new", ProductsCrud.class),
           java.util.Map.entry("crud-edit", ProductsCrud.class),
           java.util.Map.entry("crud-view", ProductsCrud.class),
+          java.util.Map.entry("focus-command", FocusTill.class),
+          java.util.Map.entry("record-page-banner-buttons", OverdueStays.class),
+          java.util.Map.entry("split-listing", SplitBooks.class),
           java.util.Map.entry("page-back-link-chain", BackLinkChainTab.class),
           java.util.Map.entry("page-back-link-chain-nested", BackLinkChainDeliveryTab.class),
           java.util.Map.entry("page-back-link-code-shell", BackLinkChainTab.class),
@@ -3685,6 +4137,7 @@ class WireConformanceTest {
           java.util.Map.entry(
               "audit-history-search", ParityConformanceFixtures.AuditedPrices.class),
           java.util.Map.entry("wizard-completion-error", RefusedSignUpWizard.class),
+          java.util.Map.entry("wizard-completed", CompletedSignUpWizard.class),
           java.util.Map.entry("routed-tabs-master", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-master-on-tab", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-hidden-tab", RtCustomerMaster.class),
@@ -3710,6 +4163,10 @@ class WireConformanceTest {
           java.util.Map.entry("crud-generated-new", ParityConformanceFixtures.CasesCrud.class),
           java.util.Map.entry("crud-generated-edit", ParityConformanceFixtures.CasesCrud.class),
           java.util.Map.entry("wizard-labels", ParityConformanceFixtures.LabelledWizard.class),
+          java.util.Map.entry("wizard-rules-next", ParityConformanceFixtures.RulesWizard.class),
+          java.util.Map.entry("wizard-rules-veto", ParityConformanceFixtures.RulesWizard.class),
+          java.util.Map.entry("wizard-step-button", ParityConformanceFixtures.RulesWizard.class),
+          java.util.Map.entry("wizard-toolbar-run", ParityConformanceFixtures.RulesWizard.class),
           java.util.Map.entry(
               "listing-mapped-values", ParityConformanceFixtures.TicketsListing.class),
           java.util.Map.entry(
@@ -3746,6 +4203,11 @@ class WireConformanceTest {
 
   private static final List<String> CASES =
       List.of(
+          "focus-command",
+          "allow-custom-value",
+          "fixed-rows-field",
+          "record-page-banner-buttons",
+          "split-listing",
           "simple-form",
           "page-header",
           "tabs",
@@ -3793,6 +4255,8 @@ class WireConformanceTest {
           "crud",
           "listing-filters",
           "listing-navigable",
+          "listing-navigable-header",
+          "form-grid-row-action",
           "crud-grouped",
           "listing-columns",
           "peer-nav",
@@ -3808,6 +4272,7 @@ class WireConformanceTest {
           "action-panel-overlay",
           "rejected-save",
           "error-boundary",
+          "field-errors",
           "wizard-step-2",
           "wizard-accordion",
           "wizard-accumulative",
@@ -3831,6 +4296,15 @@ class WireConformanceTest {
           "dense-header-bulk-bar-action",
           "dense-header-bulk-bar-refused",
           "bulk-bar-listing",
+          "code",
+          "code-review",
+          "conversation",
+          "tree-title",
+          "side-panel",
+          "planning-hours",
+          "chart",
+          "app-context-default",
+          "kanban-column-limit",
           "triggers",
           "field-help",
           "field-hints",
@@ -3892,6 +4366,13 @@ class WireConformanceTest {
           "audit-history-search",
           "bulk-actions-unlabeled",
           "wizard-completion-error",
+          "wizard-completed",
+          "listing-own-actions",
+          "wizard-rules",
+          "wizard-rules-next",
+          "wizard-rules-veto",
+          "wizard-step-button",
+          "wizard-toolbar-run",
           "crud-nested-form",
           "crud-nested-form-action",
           "inline-form-rules",
@@ -3993,6 +4474,11 @@ class WireConformanceTest {
                 new RoutedTabsRoutes(),
                 new ConformanceFlags(),
                 new ParityConformanceFixtures.TicketNumbers()),
+            FocusTill.class,
+            Mail.class,
+            FixedRows.class,
+            OverdueStays.class,
+            SplitBooks.class,
             SimpleForm.class,
             PageHeader.class,
             Tabs.class,
@@ -4040,6 +4526,8 @@ class WireConformanceTest {
             InPlaceProductsCrud.class,
             FilteredBooks.class,
             NavigableBooks.class,
+            NavigableBooksWithHeader.class,
+            AccountForm.class,
             SalesCrud.class,
             MeasurementsListing.class,
             PeerNavPage.class,
@@ -4053,6 +4541,7 @@ class WireConformanceTest {
             DrawerPage.class,
             RejectedSaveForm.class,
             FailingActionPage.class,
+            FieldErrorsPage.class,
             GenericComponentsPage.class,
             ButtonGroupsPage.class,
             MatrixConformanceFixtures.InventoryStripPage.class,
@@ -4062,6 +4551,15 @@ class WireConformanceTest {
             ActionTreePage.class,
             DenseHeaderOrder.class,
             BulkBarBooks.class,
+            CodePage.class,
+            CodeReviewPage.class,
+            TreeTitlePage.class,
+            ConversationPage.class,
+            SidePanelPage.class,
+            PlanningHoursPage.class,
+            ChartPage.class,
+            ContextDefaultApp.class,
+            LimitedBoard.class,
             TriggersForm.class,
             FieldHelpForm.class,
             FieldActionsForm.class,
@@ -4094,6 +4592,8 @@ class WireConformanceTest {
             BulkBooks.class,
             UnlabeledBulkBooks.class,
             RefusedSignUpWizard.class,
+            CompletedSignUpWizard.class,
+            OwnActionBooks.class,
             InlineFormRules.class,
             PurchaseOrdersCrud.class,
             ParityConformanceFixtures.PageDecorationsPage.class,
@@ -4106,6 +4606,7 @@ class WireConformanceTest {
             ParityConformanceFixtures.TicketsListing.class,
             ParityConformanceFixtures.CasesCrud.class,
             ParityConformanceFixtures.LabelledWizard.class,
+            ParityConformanceFixtures.RulesWizard.class,
             ParityConformanceFixtures.IslandDataPage.class,
             ParityConformanceFixtures.FabApp.class,
             ParityConformanceFixtures.StyledFabPage.class,
@@ -4346,6 +4847,8 @@ class WireConformanceTest {
           "crud", ProductsCrud.class,
           "crud-grouped", SalesCrud.class,
           "listing-navigable", NavigableBooks.class,
+          "listing-navigable-header", NavigableBooksWithHeader.class,
+          "listing-own-actions", OwnActionBooks.class,
           "crud-hidden-in", EmployeesCrud.class,
           "bulk-actions", BulkProductsCrud.class);
 
@@ -4362,6 +4865,12 @@ class WireConformanceTest {
           "wizard-accordion",
           "wizard-accumulative",
           "wizard-labels",
+          "wizard-rules",
+          "wizard-rules-next",
+          "wizard-rules-veto",
+          "wizard-step-button",
+          "wizard-toolbar-run",
+          "wizard-completed",
           "crud-generated-new",
           "crud-generated-edit",
           "crud-new",
@@ -4370,6 +4879,8 @@ class WireConformanceTest {
           "routed-tabs-crud-listing",
           "crud-edit",
           "crud-view",
+          "record-page-banner-buttons",
+          "split-listing",
           "record-edit-in-place",
           "crud-hidden-in-edit",
           "crud-hidden-in-new",
@@ -4643,6 +5154,8 @@ class WireConformanceTest {
    */
   static final Set<String> MEDIATED_FORMS =
       Set.of(
+          "record-page-banner-buttons",
+          "split-listing",
           "crud-generated-new",
           "crud-generated-edit",
           "crud-new",

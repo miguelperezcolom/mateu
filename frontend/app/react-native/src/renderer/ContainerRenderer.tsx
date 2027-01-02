@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { stepNavOf } from '../core/stepNav';
+import { chromeCatalogue } from '../shared/mateuLib';
+import { chromeLanguageOf } from '../core/chromeLanguage';
+import { uiLocale } from '../core/money';
+import { dialogTexts } from '../core/componentTexts';
+import { Modal, Pressable, ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { accordionLook, drawsNothing, segmentsFit, tabLayoutLook } from './patternGaps';
 import { Text } from '../ui/Text';
@@ -203,6 +208,9 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
   // a lone tab, or tabs carrying badges: the underlined tab bar (a lone segment is a full-width
   // pill, and a segment has no room for a badge)
   const segments = !badges.some(Boolean) && segmentsFit(labels, width);
+  // a guided process goes on from the foot of its step too, not only from the strip above it
+  const steps = stepNavOf((component as Dict)?.['id'], selected, tabs.length);
+  const stepWords = chromeCatalogue(chromeLanguageOf(uiLocale()));
   return (
     <View style={look.bordered ? styles.tabsBordered : null} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {segments ? (
@@ -255,6 +263,12 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
           ) : null,
         )}
       </View>
+      {!!steps && (
+        <View style={styles.stepNav}>
+          {steps.previous !== null ? <MateuButton label={stepWords.previous} onPress={() => setSelected(steps.previous!)} /> : <View />}
+          {steps.next !== null && <MateuButton label={stepWords.next} buttonStyle="primary" onPress={() => setSelected(steps.next!)} />}
+        </View>
+      )}
     </View>
   );
 }
@@ -320,6 +334,12 @@ export function SplitRenderer({ component, state }: { component: unknown; state:
   const box = cssToRn(((component as Dict)?.['style'] as string) ?? '', SPLIT_BOX);
   const bounded = typeof box['height'] === 'number';
   const panes = childrenOf(component);
+  // a named side panel (masterLabel) has no room beside the other on a phone: it folds behind a button
+  const label = declaredVertical ? '' : String(meta(component)['masterLabel'] ?? '');
+  if (label && width < 720 && panes.length > 1) {
+    return <FoldedSplit label={label} master={panes[0]} detail={panes[1]} state={state} />;
+  }
+  const masterW = vertical ? undefined : cssToRn(`width: ${String(meta(component)['masterWidth'] ?? '')}`, new Set(['width']))['width'];
   return (
     <View style={[styles.split, { flexDirection: vertical ? 'column' : 'row' }, box, vertical && bounded && !declaredVertical ? { height: undefined } : null]}>
       {panes.map((c, i) => (
@@ -334,10 +354,37 @@ export function SplitRenderer({ component, state }: { component: unknown; state:
               <ComponentRenderer component={c} state={state} />
             </ScrollView>
           ) : (
-            <View style={[styles.flex1, styles.splitPane]}><ComponentRenderer component={c} state={state} /></View>
+            <View style={[i === 0 && masterW !== undefined ? { width: masterW as number } : styles.flex1, styles.splitPane]}><ComponentRenderer component={c} state={state} /></View>
           )}
         </React.Fragment>
       ))}
+    </View>
+  );
+}
+
+/** The side panel of a split layout behind a button with its name; an answer to something chosen in it
+ *  draws the view anew, which closes it. */
+function FoldedSplit({ label, master, detail, state }: { label: string; master: unknown; detail: unknown; state: Dict }) {
+  const [open, setOpen] = useState(false);
+  const { session } = useViewController();
+  // something chosen in the panel runs an action: the panel has done its part
+  useEffect(() => session.activity.subscribeActions(() => setOpen(false)), [session]);
+  return (
+    <View style={styles.split}>
+      <TouchableOpacity {...buttonA11y({ label })} accessibilityState={{ expanded: open }} style={styles.splitOpen} onPress={() => setOpen(true)}>
+        <Text style={styles.splitOpenText}>☰  {label}</Text>
+      </TouchableOpacity>
+      <View style={styles.splitPane}><ComponentRenderer component={detail as never} state={state} /></View>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View style={styles.drawerRow}>
+          <View style={styles.drawer} accessibilityViewIsModal accessibilityLabel={label}>
+            <ScrollView contentContainerStyle={styles.splitPane} keyboardShouldPersistTaps="handled">
+              <ComponentRenderer component={master as never} state={state} />
+            </ScrollView>
+          </View>
+          <Pressable style={styles.backdrop} accessibilityRole="button" accessibilityLabel={`Close ${label}`} onPress={() => setOpen(false)} />
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -438,7 +485,7 @@ export function PopoverRenderer({ component, state }: { component: unknown; stat
 export function ConfirmDialogRenderer({ metadata, state }: { metadata: Dict; state: Dict }) {
   const controller = useViewController();
   const runAction = (actionId: string) => void controller.runAction(actionId);
-  const m = metadata;
+  const m = dialogTexts(metadata, { state, appState: controller.session.appState, appData: controller.session.appData });
   return (
     <View style={styles.dialog}>
       {!!m['header'] && <PaperText variant="headlineSmall" style={styles.dialogTitle}>{m['header'] as string}</PaperText>}
@@ -457,12 +504,18 @@ export function ConfirmDialogRenderer({ metadata, state }: { metadata: Dict; sta
 }
 
 const styles = themed(() => StyleSheet.create({
+  stepNav: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 16 },
   card: { backgroundColor: theme.surface, borderColor: theme.border, borderRadius: theme.radiusMd, marginBottom: 16 },
   cardContent: { gap: 10, paddingTop: 16, paddingBottom: 16 },
   cardTitle: { color: theme.ink, fontWeight: '600', marginBottom: 2 },
   cardElevated: { borderWidth: 0 },
   split: { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border, borderRadius: theme.radiusSm, overflow: 'hidden' },
   splitPane: { padding: 10 },
+  splitOpen: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, margin: 4, borderWidth: 1, borderColor: theme.border, borderRadius: theme.radiusSm },
+  splitOpenText: { fontSize: 14, fontWeight: '600', color: theme.ink },
+  drawerRow: { flex: 1, flexDirection: 'row' },
+  drawer: { width: '88%', maxWidth: 352, backgroundColor: theme.white, paddingTop: 44 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
   splitDividerV: { width: 1, backgroundColor: theme.border },
   splitDividerH: { height: 1, backgroundColor: theme.border },
   flex1: { flex: 1 },

@@ -61,7 +61,7 @@ const refuse = (url: unknown) => {
  * (`noopener,noreferrer`). Pass `newTab: true` to always open a new tab (e.g. an "open link" icon).
  * Returns false when the URL was refused.
  */
-export const safeNavigate = (url: unknown, options: { newTab?: boolean } = {}): boolean => {
+export const safeNavigate = (url: unknown, options: { newTab?: boolean, replace?: boolean } = {}): boolean => {
     // mailto:/tel: — what the same value as an <a href> opens (safeHref): the mail or phone app,
     // the page stays. A row click used to refuse what the row's own link opened.
     const contact = contactHref(url)
@@ -77,7 +77,8 @@ export const safeNavigate = (url: unknown, options: { newTab?: boolean } = {}): 
         return false
     }
     if (safe.sameOrigin && !options.newTab) {
-        window.location.assign(safe.href)
+        if (options.replace) window.location.replace(safe.href)
+        else window.location.assign(safe.href)
     } else {
         window.open(safe.href, '_blank', 'noopener,noreferrer')
     }

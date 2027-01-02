@@ -253,7 +253,8 @@ On the wire the conditions still travel as flat state keys (`created_from=…&cr
 `search(...)` runs they are assembled back into the typed instances (`FilterStateAssembler`), with
 open bounds as nulls. `DateRange`/`NumberRange` bring `contains(...)` and `isEmpty()` helpers for
 in-memory application; against a database, translate the bounds into the query. Fields of other
-types keep the classic single-value widgets.
+types (a plain enum, a `LocalDate`) filter by **one** value, which arrives in its field. On a listing
+with a detail, a number with `@RangeFilter` is a range too: its bounds arrive in `request.criteria()`.
 
 ## Export
 

@@ -21,6 +21,8 @@ const cell = async (page: Page, name: string | RegExp) => {
   const renderer = rendererOf(test.info());
   return renderer.matrixCell ? renderer.matrixCell(page, name) : page.getByRole('gridcell', { name }).first();
 };
+/** The open cell's editor: a text box where the browser would drop what it does not take as a number. */
+const cellEditor = (page: Page, name: RegExp) => page.getByRole('spinbutton').or(page.getByRole('textbox', { name })).first();
 const toast = (page: Page, text: string | RegExp) => expect(page.getByText(text).first()).toBeVisible({ timeout: 15000 });
 
 test.describe('ux tasks: date matrices (any renderer)', () => {
@@ -64,7 +66,7 @@ test.describe('ux tasks: date matrices (any renderer)', () => {
     await open(page, '/matrix-editor');
     const target = await cell(page, /^Allotment, Tue 12: 10\b/);
     await target.dblclick();
-    const editor = page.getByRole('spinbutton').first();
+    const editor = cellEditor(page, /^Allotment, Tue 12/);
     await editor.fill('12');
     await editor.press('Enter');
     await expect(await cell(page, /^Allotment, Tue 12: 12\b.*changed/)).toBeVisible();
@@ -75,7 +77,7 @@ test.describe('ux tasks: date matrices (any renderer)', () => {
   test('an overbooking below zero turns red before saving', async ({ page }) => {
     await open(page, '/matrix-editor');
     await (await cell(page, /^Overbooking, Wed 13: 1\b/)).dblclick();
-    const editor = page.getByRole('spinbutton').first();
+    const editor = cellEditor(page, /^Overbooking, Wed 13/);
     await editor.fill('-2');
     await editor.press('Enter');
     await expect(await cell(page, /^Overbooking, Wed 13: -2\b/)).toBeVisible();

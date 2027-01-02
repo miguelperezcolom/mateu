@@ -98,7 +98,7 @@ class BulkBarRenderTest : RenderTestCase() {
         val bar = bar(pane)
         assertFalse(bar.isVisible)
         // drawn once: in the bar, neither in the listing's toolbar nor in the page's
-        assertEquals(1, buttons(pane).count { it.text == "archive" })
-        assertTrue(buttons(bar).any { it.text == "archive" })
+        assertEquals(1, buttons(pane).count { it.text == "Archive" })
+        assertTrue(buttons(bar).any { it.text == "Archive" })
     }
 }

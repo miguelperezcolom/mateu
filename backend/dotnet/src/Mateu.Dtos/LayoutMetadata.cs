@@ -121,6 +121,42 @@ public record ProgressBarMetadataDto(double Value) : ComponentMetadataDto
 /// <summary>Formatted text from Markdown (mirrors Java's MarkdownDto).</summary>
 public record MarkdownMetadataDto(string? Markdown) : ComponentMetadataDto;
 
+/// <summary>A piece of code, or the difference between two versions of it (mirrors Java's CodeDto). Everything but
+/// Code is omitted while it says nothing; an empty Before (a new file) is something.</summary>
+public record CodeMetadataDto(string Code) : ComponentMetadataDto
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? FileName { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Before { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LineNumbers { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? FirstLine { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WrapLines { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LineActionId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SideBySide { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<CodeNoteDto>? Notes { get; init; }
+}
+
+/// <summary>Something about some lines of a Code, drawn under the last one of them (mirrors Java's CodeNoteDto).
+/// EndLine only when it is another line; without Content the lines are only marked.</summary>
+public record CodeNoteDto(int Line)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? EndLine { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Side { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? Content { get; init; }
+}
+
 /// <summary>An image by url or data URI (mirrors Java's ImageDto).</summary>
 public record ImageMetadataDto(string? Src) : ComponentMetadataDto
 {
@@ -150,7 +186,11 @@ public record ChartDatasetDto(string? Label, IReadOnlyList<double> Data);
 public record ChartDataDto(IReadOnlyList<string> Labels, IReadOnlyList<ChartDatasetDto> Datasets);
 
 /// <summary>A chart (mirrors Java's ChartDto).</summary>
-public record ChartMetadataDto(string? ChartType, ChartDataDto? ChartData, object? ChartOptions = null) : ComponentMetadataDto;
+public record ChartMetadataDto(string? ChartType, ChartDataDto? ChartData, object? ChartOptions = null) : ComponentMetadataDto
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ActionId { get; init; }
+}
 
 /// <summary>A BPMN diagram from its XML (mirrors Java's BpmnDto).</summary>
 public record BpmnMetadataDto(string? Xml) : ComponentMetadataDto;
@@ -209,7 +249,13 @@ public record DetailsMetadataDto(ComponentDto? Summary, ComponentDto? Content, b
 
 /// <summary>Two panes with a splitter; master and detail travel as the two children (mirrors
 /// SplitLayoutDto). Orientation: horizontal | vertical; variant: small | minimal.</summary>
-public record SplitLayoutMetadataDto(string? Orientation, string? Variant, bool FullWidth) : ComponentMetadataDto;
+public record SplitLayoutMetadataDto(string? Orientation, string? Variant, bool FullWidth) : ComponentMetadataDto
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MasterWidth { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MasterLabel { get; init; }
+}
 
 /// <summary>One breadcrumb link (mirrors BreadcrumbDto).</summary>
 public record BreadcrumbDto(string? Text, string? Link);

@@ -437,7 +437,11 @@ impl Drawing<'_> {
             } else {
                 offered.iter().map(|c| json!({"value": c.value, "label": c.label.map_or_else(|| humanize_constant(c.value), String::from)})).collect()
             };
-            json!({"fieldName": action.id, "label": label.map_or_else(|| humanize(action.id), |l| self.t(l)), "options": options})
+            let mut out = json!({"fieldName": action.id, "label": label.map_or_else(|| humanize(action.id), |l| self.t(l)), "options": options});
+            if let Some(chosen) = action.app_context.as_ref().and_then(|c| c.default_value.as_deref()).filter(|v| !v.is_empty()) {
+                out["defaultValue"] = chosen.into();
+            }
+            out
         };
         self.offered(app, |a| a.app_context.is_some()).map(one).collect()
     }

@@ -9,7 +9,7 @@ Mateu.NET emits the **same wire** as the Java server (`POST /mateu/v3/sync/{rout
 `UIIncrement` JSON), so the stock renderers (Vaadin web, Redwood, React Native, IntelliJ) draw a
 C# backend unchanged. You write plain classes; **never** write controllers, DTOs or frontend code
 for the UI. Java (`@UI`) → skill `mateu`; YAML pages/routes → skill `mateu-yaml`; Python →
-`mateu-python`.
+`mateu-python`; TypeScript → `mateu-typescript`; Rust → `mateu-rust`.
 
 ## Setup
 
@@ -90,6 +90,7 @@ JSON action id is the camelCased method name.
 | `void` / `null` | nothing changes on screen |
 | `this` (or another routed `[UI]` view) | re-render in place with the new state |
 | `new Message("…")` / any other `string` | toast (`MessageVariant.Error` etc. for variants) |
+| `Message.Invalid("email", "Already used")` | a field is wrong and only the server can tell: it says so in its place |
 | `"/route"` (string starting with `/`) | navigate |
 | `Drawer` / `Dialog` | open an overlay; close with `UICommandDto` commands |
 | `PageBanner(s)` | banner(s) on the page |
@@ -108,8 +109,27 @@ JSON action id is the camelCased method name.
 - Mateu does not authenticate: identity comes from `HttpContext.User` (your ASP.NET auth).
 - Mixing `using System.ComponentModel;` with `Mateu.Uidl` makes `[ReadOnly]` ambiguous — don't.
 
+## Also
+
+- Route parameters: `[UI("/hotels/:hotelId/rooms")]` fills the `HotelId` property.
+- Record page of an `INavigable` listing: the detail's `[Toolbar]` / `[Button]` methods are its buttons.
+- Row buttons in a form's list: a settable property of the row, `public ColumnAction Move { get; set; } =
+  new("MoveLine", "Move");`, runs the form's `MoveLine(Line row)`.
+- `MatrixGrid` (rows × dates): columns, sections and `EditActionId`; editable cells send `_rowId`,
+  `_columnId`, `_value`.
+- A record that does not exist: answer `null` (or throw `KeyNotFoundException`) from `View` — the not-found page.
+- Page width: `[PageWidth(PageWidthStyle.Fixed | FullWidth | EdgeToEdge)]`.
+- A wide field in a form: `[Colspan(2)]`.
+- Editable listing: `[Hidden, Version] int Version` on the editor stops one user overwriting another (reload/overwrite dialog); `Save` gets the stored version and must increment it.
+- Over selected rows: `[ListToolbarButton] Message Assign(List<Row> rows)`. Per-state buttons: `IToolbarSupplier` (`new Button("Start", "start")` runs `Start()`); title: `ITitleSupplier`.
+- Refused field: `Message.Invalid("room", "Closed").WithFieldError("from", "Too late")`. Upload: `[FileUpload(".pdf")] string`. Enum value labels: `[Label("Euro")]` on the member.
+- `IOptionsSupplier.Options(fieldName)` answers `[]` for fields it does not feed.
+- `[Hidden]` on a row property hides its column. A wizard's Finish may answer a route: override `Completion()`.
+
 ## References (read on demand)
 
+- [components.md](reference/components.md) — every component and supplier: names, types, defaults,
+  closed lists (generated from the sources). Search it before guessing a keyword.
 - [views-and-actions.md](reference/views-and-actions.md) — field attributes, layout, validation,
   actions, overlays, events, page decorations.
 - [crud-and-listings.md](reference/crud-and-listings.md) — `Crud<T>`, capability listings,

@@ -1,0 +1,18 @@
+{
+  "cases": [
+    { "name": "every field hidden: the section and its title go", "data": { "a.hidden": true, "b.hidden": true },
+      "component": { "metadata": { "type": "Card" }, "children": [ { "metadata": { "type": "VerticalLayout" }, "children": [
+        { "metadata": { "type": "Text" } }, { "id": "a", "metadata": { "type": "FormField" } }, { "id": "b", "metadata": { "type": "CustomField" } } ] } ] },
+      "expected": true },
+    { "name": "one field still shows", "data": { "a.hidden": true },
+      "component": { "metadata": { "type": "FormSection" }, "children": [ { "id": "a", "metadata": { "type": "FormField" } }, { "id": "b", "metadata": { "type": "FormField" } } ] },
+      "expected": false },
+    { "name": "content slot of a card", "data": { "a.hidden": true },
+      "component": { "metadata": { "type": "Card", "content": { "metadata": { "type": "FormLayout" }, "children": [ { "id": "a", "metadata": { "type": "FormField" } } ] } } },
+      "expected": true },
+    { "name": "nothing hidden: an empty section is drawn", "data": {},
+      "component": { "metadata": { "type": "Card" }, "children": [] }, "expected": false },
+    { "name": "a layout is not a section", "data": { "a.hidden": true },
+      "component": { "metadata": { "type": "VerticalLayout" }, "children": [ { "id": "a", "metadata": { "type": "FormField" } } ] }, "expected": false }
+  ]
+}

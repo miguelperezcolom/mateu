@@ -12,7 +12,8 @@ import { labelVariantOf } from '../looks'
 import { PlusIcon, TrashIcon } from '@kit/icons'
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
 import { tx } from '@mr/i18n/texts'
-import { readOnlyColumnMinWidth } from './gridColumnWidth'
+import { columnAlign } from '@infra/ui/columnAlign'
+import { fixedColumnWidth, readOnlyColumnMinWidth } from './gridColumnWidth'
 import { selectAllState, toggledAll, toggledRow } from '@rn/core/bulkBar'
 import { editorWidthRem, newBlankRow, rowKey, rowsStacked } from '@rn/core/gridRows'
 import { enterFrom, withoutRow } from './inRowKeys'
@@ -50,6 +51,8 @@ interface Column {
   aggregate?: string
   /** numbers, money and dates line up at the end, as the wire says */
   align?: string
+  width?: string
+  flexGrow?: string
 }
 
 const NUMERIC = new Set(['integer', 'int', 'long', 'number', 'double', 'float', 'decimal', 'money'])
@@ -72,6 +75,8 @@ export function gridColumnsOf(columns: unknown, rows: Dict[]): Column[] {
       toneWhen: Array.isArray(m['toneWhen']) ? (m['toneWhen'] as ToneRule[]) : null,
       aggregate: typeof m['aggregate'] === 'string' && m['aggregate'] ? String(m['aggregate']) : undefined,
       align: typeof m['align'] === 'string' ? m['align'] : undefined,
+      width: typeof m['width'] === 'string' && m['width'].trim() && m['width'] !== 'auto' ? m['width'] : undefined,
+      flexGrow: m['flexGrow'] === undefined || m['flexGrow'] === null ? undefined : String(m['flexGrow']),
     }))
   const cols = flat.length ? flat : Object.keys(rows[0] ?? {}).map((k) => ({ id: k, label: k }))
   // internal columns (_select — the server-side detail editor's Edit —, _rowNumber…) are wire plumbing, not data
@@ -117,12 +122,14 @@ const cellText = (v: unknown, c?: Column): string => plainText(v, c)
  * (`@InlineEditing`) edit in place, rows are added and removed; `@OnRowSelected` runs its action
  * with `_clickedRow` on a row click (read-only grids too).
  */
-export function GridField({ label, columns, rows, editable, inlineEditing, onChange, onRowSelected, onCellAction, rowSelectionShortcut, selection, onSelectionChange, cellErrors, onAdd }: {
+export function GridField({ label, columns, rows, editable, inlineEditing, onChange, onRowSelected, onCellAction, rowSelectionShortcut, selection, onSelectionChange, cellErrors, onAdd, changes = { add: true, delete: true } }: {
   label: string; columns: Column[]; rows: Dict[]; editable: boolean; inlineEditing: boolean
   /** a refused form action: the broken cells of a grid edited in its rows (row key → column → message) */
   cellErrors?: Record<string, Record<string, string>>
   /** "+" of a grid edited in its rows: the server adds the row, with the defaults of its type */
   onAdd?: () => void
+  /** what the list lets be done with its rows (@NotCreatable / @NotDeletable) */
+  changes?: { add: boolean; delete: boolean }
   onChange: (rows: Dict[]) => void; onRowSelected?: (row: Dict) => void
   /** a button column pressed: its action, the row as the parameters (the web's button cell) */
   onCellAction?: (actionId: string, row: Dict) => void
@@ -157,6 +164,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
   // the server drops it), and its first cell takes the focus
   const box = useRef<HTMLDivElement>(null)
   const add = () => {
+    if (!changes.add) return
     if (inlineEditing) pendingRowFocus = { grid: label, row: rows.length }
     if (inlineEditing && onAdd) return onAdd()
     onChange([...rows, inlineEditing ? newBlankRow(columns) : Object.fromEntries(columns.map((c) => [c.id, null]))])
@@ -260,7 +268,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text weight="semibold" style={{ color: 'var(--fgColor-muted)' }}>{i + 1}</Text>
-                <IconButton icon={TrashIcon} size="small" variant="invisible" aria-label={tx('removeRowN', { n: i + 1 })} onClick={() => remove(i)} />
+                {changes.delete && <IconButton icon={TrashIcon} size="small" variant="invisible" aria-label={tx('removeRowN', { n: i + 1 })} onClick={() => remove(i)} />}
               </div>
               {columns.map((c) => (
                 <div key={c.id} data-row={i} data-col={c.id} {...cellKeys(c, i)} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--base-size-4)' }}>
@@ -271,7 +279,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
             </div>
           ))}
         </div>
-        <div><Button size="small" leadingVisual={PlusIcon} onClick={add}>{tx('addRow')}</Button></div>
+        {changes.add && <div><Button size="small" leadingVisual={PlusIcon} onClick={add}>{tx('addRow')}</Button></div>}
       </div>
     )
   }
@@ -280,7 +288,8 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
   const totals = totalsOfRows(totalled, rows)
   const footers = totals && buildAggregateFooters(totalled, { aggregates: totals }, undefined)
   // a column that is not edited lines up as the wire says; an editor keeps its own alignment
-  const endAligned = (c: Column) => c.align === 'end' && !canEdit(c)
+  // numbers end under their header, typed or read (libs columnAlign, the web renderer's rule)
+  const endAligned = (c: Column) => columnAlign(c.align, c.editorType ?? c.dataType, c.stereotype) === 'end'
   const selects = !!onSelectionChange
   const picked = selection ?? []
   const all = selectAllState(picked, rows)
@@ -304,7 +313,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
               )}
               {columns.map((c) => (
                 <th key={c.id} scope="col" className={endAligned(c) ? 'end' : undefined}
-                  style={canEdit(c) ? (inlineEditing ? { minInlineSize: `${editorWidthRem(c.editorType)}rem` } : undefined) : { minInlineSize: readOnlyColumnMinWidth(c.label, rows.map((r) => r[c.id])) }}>
+                  style={canEdit(c) ? (inlineEditing ? { minInlineSize: `${editorWidthRem(c.editorType)}rem` } : undefined) : { minInlineSize: readOnlyColumnMinWidth(c.label, rows.map((r) => r[c.id])), ...(editable ? null : { width: fixedColumnWidth(c, columns) }) }}>
                   {c.label}
                 </th>
               ))}
@@ -334,7 +343,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
                 {columns.map((c) => <td key={c.id} className={endAligned(c) ? 'end' : undefined} data-row={i} data-col={c.id} {...cellKeys(c, i)}>{cell(c, row, i)}</td>)}
                 {anyEditable && (
                   <td className="actions">
-                    <IconButton icon={TrashIcon} size="small" variant="invisible" aria-label={tx('removeRowN', { n: i + 1 })} onClick={() => remove(i)} />
+                    {changes.delete && <IconButton icon={TrashIcon} size="small" variant="invisible" aria-label={tx('removeRowN', { n: i + 1 })} onClick={() => remove(i)} />}
                   </td>
                 )}
               </tr>
@@ -351,7 +360,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
           )}
         </table>
       </div>
-      {anyEditable && <div><Button size="small" leadingVisual={PlusIcon} onClick={add}>{tx('addRow')}</Button></div>}
+      {anyEditable && changes.add && <div><Button size="small" leadingVisual={PlusIcon} onClick={add}>{tx('addRow')}</Button></div>}
     </div>
   )
 }

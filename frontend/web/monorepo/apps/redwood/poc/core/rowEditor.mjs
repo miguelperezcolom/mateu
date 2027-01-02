@@ -1,4 +1,5 @@
 import { HOST_ID, collectFields } from './tree.mjs'
+import { freeValueOf } from './freeValues.mjs'
 import { RICH_TEXT_STEREOTYPES } from './atoms.mjs'
 import { converterOf, dateConverterOf, heldAppScope, interpolate } from './content.mjs'
 import { bulkFieldOfAction, confirmOfActionIn, selectionOf } from '../actionTree.mjs'
@@ -198,11 +199,16 @@ export function rowFieldsOf(ctx, values, errors) {
       if (nested) out.push(nested)
       continue
     }
-    if (f.dataType === 'array' && !optionsOf(f, ctx.data).length && !hasOptionsSource(f)) continue
+    if (f.dataType === 'array' && !optionsOf(f, ctx.data).length && !hasOptionsSource(f) && !f.allowCustomValue) continue
     const raw = f.dataType === 'array' ? state[f.fieldId] : plainValueOf(state[f.fieldId])
     const widget = fieldWidgetOf(f, ctx.data, { lookups: true, value: raw })
     const error = errors && errors[f.fieldId]
-    if (widget.isMultiSelect || widget.isCheckboxSet) {
+    if (widget.captureMode === 'files') {
+      // the page's `:value` is an attribute: the list travels as JSON
+      out.push({ ...widget, value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!f.readOnly })
+      continue
+    }
+    if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) {
       out.push({
         ...widget,
         value: Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(',')),
@@ -453,6 +459,13 @@ export function layoutFieldOf(md, state, data, columns = 1) {
   // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
   // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
   // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+  if (md.dataType === 'file') {
+    const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
+    // the page's `:value` is an attribute: the list travels as JSON
+    return { ...fieldWidgetOf(md, data, { value: raw }), fieldId, label: fieldLabelOf(md), required: !!md.required, isText: false,
+      value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!md.readOnly, placeholder: '', messagesCustom: [],
+      colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null }
+  }
   if (md.stereotype === 'plainText' || md.propertyCell) {
     const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
     const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
@@ -479,7 +492,7 @@ export function layoutFieldOf(md, state, data, columns = 1) {
   if (widget.isBoolean) value = !!raw
   else if (widget.isSelect) value = value == null ? null : plainValueOf(value)
   else if (widget.isNumber || widget.isMoney || widget.isSlider || widget.isStars) value = value == null || Number.isNaN(Number(value)) ? null : Number(value)
-  else if (widget.isMultiSelect || widget.isCheckboxSet) value = Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(','))
+  else if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) value = Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(','))
   else if (value != null && typeof value === 'object') value = plainValueOf(value)
   if (widget.readonly && value != null) value = shownReadOnlyValueOf(md, value)
   return {
@@ -782,6 +795,11 @@ export function extraWidgetOf(f, options, value) {
   // a text per language (@Multilingual): mateu-multilingual-field, editable or read-only
   const multilingual = multilingualWidgetOf(f, value)
   if (multilingual) return multilingual
+  // a combobox that takes free values (allowCustomValue): oj-combobox-one / -many, with or without
+  // suggestions — a select can only pick what it offers
+  if (f.allowCustomValue && !f.readOnly && (st === 'combobox' || options.length)) {
+    return f.dataType === 'array' ? { isFreeMulti: true } : { isFreeCombo: true }
+  }
   // an editable password is typed into a masked input (oj-input-password): as plain text it
   // showed the secret in clear. A read-only one stays a text value — the fixed mask above.
   if (st === 'password' && !f.readOnly) return { isPassword: true }
@@ -813,6 +831,8 @@ export function extraWidgetOf(f, options, value) {
       converter: converterOf({ type: 'number', options: { style: 'currency', currency, minimumFractionDigits: 2 } }),
     }
   }
+  // a `file` field (List<File>): every file goes to /upload as multipart/form-data
+  if (f.dataType === 'file') return { isCapture: true, captureMode: 'files', accept: f.accept || '', upload: '' }
   // the accept list travels in the field's generic attributes ({key, value} pairs)
   if (CAPTURE_MODES[st]) {
     const declared = ((f.attributes || []).find && (f.attributes || []).find((a) => a && a.key === 'accept')) || {}
@@ -902,6 +922,8 @@ export function isExtraLayoutField(md) {
     || (md.stereotype === 'richText' && !md.readOnly)
     || ((md.stereotype === 'markdown' || md.stereotype === 'html') && !md.readOnly)
     || CAPTURE_MODES[md.stereotype]
+    || md.dataType === 'file'
+    || (md.dataType === 'array' && md.allowCustomValue && md.stereotype === 'combobox')
     || (md.dataType === 'array' && ((md.options || []).length || hasOptionsSource(md))
       && (MULTI_SELECT_STEREOTYPES[md.stereotype] || CHECKBOX_SET_STEREOTYPES[md.stereotype])))
 }
@@ -979,7 +1001,7 @@ function widgetOf(f, data, { lookups, value, textWhenEmpty }) {
       readonly: !!f.readOnly,
       isLookup: false,
       lookupActionId: '',
-      options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet) ? optionsOf(f, data) : [],
+      options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet || extra.isFreeCombo || extra.isFreeMulti) ? optionsOf(f, data) : [],
       ...flags,
       isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
       isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '', min: 0, max: 0, step: 1,
@@ -1164,7 +1186,12 @@ export function confirmationOf(ctx, actionId, lang, state, parameters) {
       { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(own, bulkField) }) : null
     return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
   }
-  return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+  // `${state.x}` / `${data.x}` in what the question says, as on the web
+  const scope = { data: ctx.data || {}, ...heldAppScope() }
+  const one = (v) => (typeof v === 'string' && v.includes('${') ? interpolate(v, st, scope) : v)
+  const texts = action.confirmationTexts
+  return confirmationTextsOf({ ...action, id: actionId, modalTitle: one(action.modalTitle),
+    confirmationTexts: texts && Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, one(v)])) }, asked, lang)
 }
 
 /** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
@@ -1464,4 +1491,16 @@ export function rowEditorOf(reg, opts = {}) {
     }
   }
   return null
+}
+
+/** The state of a form with its free comboboxes' values normalised (freeValueOf): what was typed
+ *  goes trimmed, an option's label as its option, nothing blank or twice. */
+export function withTypedValues(tree, state, data) {
+  let out = state
+  if (!tree) return out
+  for (const f of collectFields(tree)) {
+    if (!f.allowCustomValue || !out || !(f.fieldId in out)) continue
+    out = { ...out, [f.fieldId]: freeValueOf(optionsOf(f, data), f.dataType === 'array', out[f.fieldId]) }
+  }
+  return out
 }

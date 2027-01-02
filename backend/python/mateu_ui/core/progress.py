@@ -24,7 +24,9 @@ unknown one (EXPERIMENTAL for the reattach part).
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import inspect
 import os
 import threading
 import time
@@ -564,3 +566,31 @@ def task_id_of(increment: UIIncrement | None) -> str | None:
         if data is not None and command.type == "Progress" and getattr(data, "task_id", None):
             return data.task_id
     return None
+
+
+class Answers:
+    """The increments of an action that is a generator (Java's ``Flux``), the first one aside: what the
+    SSE endpoint streams after it."""
+
+    def __init__(self, increments: Iterator[UIIncrement]):
+        self.increments = increments
+
+
+def items_of(generator) -> Iterator[Any]:
+    """What a generator yields, an ``async`` one run on a loop of its own (it keeps it across its
+    items). Closing this closes the generator."""
+    if not inspect.isasyncgen(generator):
+        yield from generator
+        return
+    loop = asyncio.new_event_loop()
+    try:
+        while True:
+            try:
+                yield loop.run_until_complete(generator.__anext__())
+            except StopAsyncIteration:
+                return
+    finally:
+        try:
+            loop.run_until_complete(generator.aclose())
+        finally:
+            loop.close()

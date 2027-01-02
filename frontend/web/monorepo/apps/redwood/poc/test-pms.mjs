@@ -55,7 +55,7 @@ import { reduceContexts, islandContentOf, hostContentOf, hostContentShown, summa
 import { localMenuOptionOf, isSentinelHome } from './navTree.mjs'
 import { loadMenuRouteInto, terminalMenuRouteOf, bootstrapHasApp, mediatorConsumedRoute, mediatorBaseOf, composeInnerRoute } from './transport.mjs'
 import { fileDownloadOf, triggerDownload, applyDomEffects, documentUrlOf, noteDocumentBase, PRINT_CSS } from './files.mjs'
-import { evaluateExpression, evaluateTemplate, computeRules, fieldFlagsOf, valueChangeActionOf } from './rules.mjs'
+import { evaluateExpression, evaluateTemplate, computeRules, fieldFlagsOf, valueChangeActionOf, runValueChange } from './rules.mjs'
 import { describeFileValue, isImageValue, captureTexts } from './inputs.mjs'
 import { wireElementEvents, serializeElementEvent, setElementEventSink, elementModuleUrl, remoteOriginOf } from './elements.mjs'
 import { foldoutOf } from './core/archetypes.mjs'
@@ -621,6 +621,27 @@ test('reglas: SetStateValue, RunAction y Stop', () => {
     { filter: 'true', action: 'SetDataValue', fieldName: 'never', fieldAttribute: 'hidden', value: true },
   ], { state: { qty: 12 } })
   assert.deepEqual(r, { state: { discount: 24 }, data: {}, actions: ['refresh'] })
+})
+
+test('a field changed while its action runs asks for it once more, in the same view only', async () => {
+  let ctx = { tree: { serverSideType: 'x.Quote' }, outbound: { route: '/quote' } }
+  const waits = []
+  const run = () => new Promise((done) => waits.push(done))
+  const settle = async () => { waits.at(-1)(); await new Promise((r) => setTimeout(r)) }
+  const first = runValueChange(() => ctx, 'work-out', run)
+  void runValueChange(() => ctx, 'work-out', run)
+  void runValueChange(() => ctx, 'work-out', run)
+  assert.equal(waits.length, 1)
+  await settle()
+  assert.equal(waits.length, 2, 'once more, not twice')
+  await settle()
+  await first
+  assert.equal(waits.length, 2)
+  void runValueChange(() => ctx, 'work-out', run)
+  void runValueChange(() => ctx, 'work-out', run)
+  ctx = { tree: { serverSideType: 'x.Other' }, outbound: { route: '/other' } }
+  await settle()
+  assert.equal(waits.length, 3, 'the view it was asked from is gone')
 })
 
 test('reglas: cableado — contexto tras cada reducción y tras navegar, OnValueChange en las chains', () => {
@@ -3660,6 +3681,28 @@ test('a page that DECLARES the Guided process template → oj-sp-guided-process 
   assert.deepEqual([gp.primaryId, gp.cancelId, gp.cancelRoute], ['create', 'cancel-new', 'starships'])
 })
 
+test('a guided process with no primary button in its toolbar still gives the template an action object', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'Form', title: 'Booking', template: { type: 'GuidedProcessPage' } }, children: [
+    { type: 'ClientSide', id: 'guided-process', metadata: { type: 'TabLayout' }, children: [
+      { type: 'ClientSide', metadata: { type: 'Tab', label: 'Extras' }, children: [] },
+    ] },
+  ] }
+  const gp = templatedGuidedProcessOf({ state: {}, data: {}, tree })
+  assert.deepEqual(gp.primaryAction, { label: '', display: 'off' })
+})
+
+test('a loose yes / no field of a guided step is drawn', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'Form', template: { type: 'GuidedProcessPage' } }, children: [
+    { type: 'ClientSide', id: 'guided-process', metadata: { type: 'TabLayout' }, children: [
+      { type: 'ClientSide', metadata: { type: 'Tab', label: 'Extras' }, children: [
+        { type: 'ClientSide', id: 'transfer', metadata: { type: 'FormField', fieldId: 'transfer', dataType: 'bool', label: 'Airport transfer' }, children: [] },
+      ] },
+    ] },
+  ] }
+  const items = templatedGuidedProcessOf({ state: {}, data: {}, tree }).steps[0].items
+  assert.equal(items.find((a) => a.isFormLayout).fields[0].fieldId, 'transfer')
+})
+
 test('a YAML DataManagementPage → oj-sp-data-management-page: its docked panels by their title rows (no ✕ action to toggle them)', () => {
   const golden = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)),
     '../../../libs/mateu/src/mateu/ui/infra/expander/__fixtures__/data-management-page.golden.json'), 'utf-8'))
@@ -4131,7 +4174,8 @@ test('matrix model: the edges — no mode, unknown cells, odd entries, blank and
   assert.deepEqual(m.matrixAcceptValue(null, null), { ok: true, value: '' })
   assert.deepEqual(m.matrixAcceptValue({ type: 'text' }, ' hi '), { ok: true, value: 'hi' })
   assert.equal(m.matrixAcceptValue({ type: 'number' }, '1.5').ok, true)
-  assert.equal(m.matrixAcceptValue({ type: 'number' }, '1,5').ok, false)
+  assert.deepEqual(m.matrixAcceptValue({ type: 'number' }, '1,5'), { ok: true, value: '1.5' })
+  assert.equal(m.matrixAcceptValue({ type: 'number' }, '1,500').ok, false)
   assert.equal(m.matrixAcceptValue({ type: 'integer', min: 2 }, '1').ok, false)
   assert.equal(m.matrixAcceptValue({ type: 'integer', max: 2 }, '3').ok, false)
   assert.equal(m.matrixEditorOf({ editor: { type: 'integer' } }, null).type, 'integer')
@@ -4295,4 +4339,22 @@ test('MatrixGrid selection actions: a group is one menu, each entry carries its 
   assert.equal(asked.confirmText, 'Close')
   assert.equal(bbConfirmation({ tree, state: {} }, 'season', 'en', {}, { season: 'high', _selection: selection }), null)
   assert.equal(bbConfirmation({ tree, state: {} }, 'season', 'en', {}, { season: 'low', _selection: selection }).message, 'Low for 3?')
+})
+
+import { confirmationOf as askOf } from './core/rowEditor.mjs'
+
+test('confirmationTexts say the values of the page', () => {
+  const ctx = { state: { fee: '40 EUR', name: 'LB-1' }, data: {}, tree: { type: 'ServerSide', children: [], actions: [{ id: 'cancelBooking', confirmationRequired: true,
+    confirmationTexts: { title: 'Cancel ${state.name}', message: 'It costs ${state.fee}.', confirmationText: 'Pay ${state.fee}', denialText: 'Keep ${state.name}' } }] } }
+  const said = askOf(ctx, 'cancelBooking', 'en', ctx.state)
+  assert.deepEqual([said.title, said.message, said.confirmText], ['Cancel LB-1', 'It costs 40 EUR.', 'Pay 40 EUR'])
+})
+
+test('the props of a component drawn from its metadata say the values of the page', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: [
+    { type: 'ClientSide', metadata: { type: 'Timeline', items: [{ title: 'at ${state.where}', description: '${data.n} nights' }] } }] }
+  const out = JSON.stringify(islandContentOf({ state: { where: 'Dunas' }, data: { n: 3 }, tree }))
+  assert.match(out, /at Dunas/)
+  assert.match(out, /3 nights/)
+  assert.doesNotMatch(out, /\$\{/)
 })

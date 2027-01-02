@@ -6,6 +6,7 @@ import {MateuApiClient, RunActionOptions} from "@domain/MateuApiClient";
 import UIIncrement from "@mateu/shared/apiClients/dtos/UIIncrement";
 import {ComponentState} from "@infra/ui/renderers/types.ts";
 import {loopGuard} from "@infra/ui/loopGuard.ts";
+import {userInputCount} from "@infra/ui/actionOrigin.ts";
 import {awaitBundle, hasBundle, isForeignBaseUrl, isStaticBundleUrl, resolveBundledLoad, resolveRemoteBundledLoad, toSyncPath} from "@infra/http/bundleStore.ts";
 import {queryOf} from "@infra/http/bundleResolver.ts";
 import {classifyRequestFailure} from "@infra/http/requestPolicy.ts";
@@ -47,6 +48,14 @@ let callsInFlight = 0
 export const mateuCallsInFlight = (): number => callsInFlight
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** An answer that changes nothing on screen and says an error: the action was not done. */
+export const onlyAnError = (answer: unknown): boolean => {
+    const { data } = (answer ?? {}) as { data?: unknown }
+    const { fragments, messages } = ((data && typeof data === 'object' ? data : answer) ?? {}) as
+        { fragments?: unknown[], messages?: { variant?: string }[] }
+    return !fragments?.length && !!messages?.some(message => message?.variant === 'error')
+}
 
 export class AxiosMateuApiClient implements MateuApiClient {
 
@@ -175,7 +184,8 @@ export class AxiosMateuApiClient implements MateuApiClient {
                 composed: true,
                 detail: {
                     actionId,
-                    requestId
+                    requestId,
+                    refused: onlyAnError(response)
                 }
             }))
             return response
@@ -367,7 +377,7 @@ export class AxiosMateuApiClient implements MateuApiClient {
         const isLoad = actionId === '__restfetch__' || !!(parameters as { _load?: unknown } | undefined)?._load
         const loopSignature = [baseUrl, route, consumedRoute, serverSideType ?? '', actionId,
             initiatorComponentId, isLoad ? JSON.stringify(parameters ?? {}) : ''].join('')
-        const loop = loopGuard.check(loopSignature)
+        const loop = loopGuard.check(loopSignature, Date.now(), userInputCount())
         if (loop.blocked) {
             this.abortRepetitions(loopSignature)
             if (loop.firstTrip) {

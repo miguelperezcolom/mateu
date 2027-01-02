@@ -103,6 +103,7 @@ export interface AnchorDto {
 }
 
 export interface AppContextSelectorDto {
+  defaultValue?: unknown;
   fieldName?: string;
   label?: string;
   options?: Array<OptionDto>;
@@ -424,6 +425,7 @@ export interface ChartDatasetDto {
 
 export interface ChartDto {
   type: "Chart";
+  actionId?: string;
   chartData?: ChartDataDto;
   chartOptions?: ChartOptionsDto;
   chartType?: ChartTypeDto;
@@ -477,6 +479,27 @@ export interface ClientSideComponentDto {
   style?: string;
 }
 
+export interface CodeDto {
+  type: "Code";
+  before?: string;
+  code?: string;
+  fileName?: string;
+  firstLine?: number;
+  language?: string;
+  lineActionId?: string;
+  lineNumbers?: boolean;
+  notes?: Array<CodeNoteDto>;
+  sideBySide?: boolean;
+  wrapLines?: boolean;
+}
+
+export interface CodeNoteDto {
+  content?: ComponentDto;
+  endLine?: number;
+  line?: number;
+  side?: string;
+}
+
 export interface CommentDto {
   author?: string;
   avatar?: string;
@@ -512,7 +535,7 @@ export interface ComponentEntryDto {
 }
 
 /** Polymorphic: discriminated by 'type'. */
-export type ComponentMetadataDto = AccordionLayoutDto | AccordionPanelDto | ActionPanelDto | AddOnPickerDto | AnchorDto | AppDto | AvatarDto | AvatarGroupDto | BadgeDto | BoardLayoutDto | BoardLayoutItemDto | BoardLayoutRowDto | BpmnDto | BreadcrumbsDto | BulletedListDto | ButtonDto | CalendarDto | CalloutCardDto | CardDto | CarouselLayoutDto | ChartDto | ChatDto | ChecklistDto | CommentThreadDto | ComparisonCardDto | ConfirmDialogDto | ContainerDto | ContentLayoutDto | ContextMenuDto | CookieConsentDto | CrudlDto | CustomComponentDto | CustomFieldDto | DashboardLayoutDto | DashboardPanelDto | DetailsDto | DialogDto | DirectoryDto | DivDto | DrawerDto | DropZoneDto | ElementDto | EmptyStateDto | EntityHeaderDto | FaqDto | FeatureGridDto | FileListDto | FoldoutLayoutDto | FormDto | FormEditorDto | FormFieldDto | FormItemDto | FormLayoutDto | FormRowDto | FormSectionDto | FormSubSectionDto | FullWidthDto | FunnelDto | GanttDto | GridDto | GridColumnDto | GridGroupColumnDto | HeatmapDto | HeroSectionDto | HorizontalLayoutDto | IconDto | ImageDto | KanbanDto | LedgerDto | MapDto | MarkdownDto | MasterDetailLayoutDto | MatrixGridDto | MenuBarDto | MessageInputDto | MessageListDto | MeterDto | MetricCardDto | MicroFrontendDto | NotFoundDto | NoticeDto | NotificationDto | OfferCardDto | OrgChartDto | PageDto | PaymentPickerDto | PlanningBoardDto | PopoverDto | PricingTableDto | ProcessMonitorDto | ProgressBarDto | ProgressStepsDto | RecordMergeDto | ResourceGridDto | ResponsiveGridDto | ScoreboardDto | ScrollerDto | SeparatorDto | SkeletonDto | SplitLayoutDto | StatDto | StatusListDto | TabDto | TabLayoutDto | TaskProgressDto | TaskQueueDto | TestimonialsDto | TextDto | TimelineDto | TooltipDto | TrendChartDto | VerticalLayoutDto | VirtualListDto | WorkflowDto;
+export type ComponentMetadataDto = AccordionLayoutDto | AccordionPanelDto | ActionPanelDto | AddOnPickerDto | AnchorDto | AppDto | AvatarDto | AvatarGroupDto | BadgeDto | BoardLayoutDto | BoardLayoutItemDto | BoardLayoutRowDto | BpmnDto | BreadcrumbsDto | BulletedListDto | ButtonDto | CalendarDto | CalloutCardDto | CardDto | CarouselLayoutDto | ChartDto | ChatDto | ChecklistDto | CodeDto | CommentThreadDto | ComparisonCardDto | ConfirmDialogDto | ContainerDto | ContentLayoutDto | ContextMenuDto | CookieConsentDto | CrudlDto | CustomComponentDto | CustomFieldDto | DashboardLayoutDto | DashboardPanelDto | DetailsDto | DialogDto | DirectoryDto | DivDto | DrawerDto | DropZoneDto | ElementDto | EmptyStateDto | EntityHeaderDto | FaqDto | FeatureGridDto | FileListDto | FoldoutLayoutDto | FormDto | FormEditorDto | FormFieldDto | FormItemDto | FormLayoutDto | FormRowDto | FormSectionDto | FormSubSectionDto | FullWidthDto | FunnelDto | GanttDto | GridDto | GridColumnDto | GridGroupColumnDto | HeatmapDto | HeroSectionDto | HorizontalLayoutDto | IconDto | ImageDto | KanbanDto | LedgerDto | MapDto | MarkdownDto | MasterDetailLayoutDto | MatrixGridDto | MenuBarDto | MessageInputDto | MessageListDto | MeterDto | MetricCardDto | MicroFrontendDto | NotFoundDto | NoticeDto | NotificationDto | OfferCardDto | OrgChartDto | PageDto | PaymentPickerDto | PlanningBoardDto | PopoverDto | PricingTableDto | ProcessMonitorDto | ProgressBarDto | ProgressStepsDto | RecordMergeDto | ResourceGridDto | ResponsiveGridDto | ScoreboardDto | ScrollerDto | SeparatorDto | SkeletonDto | SplitLayoutDto | StatDto | StatusListDto | TabDto | TabLayoutDto | TaskProgressDto | TaskQueueDto | TestimonialsDto | TextDto | TimelineDto | TooltipDto | TrendChartDto | VerticalLayoutDto | VirtualListDto | WorkflowDto;
 
 export interface ConfirmDialogDto {
   type: "ConfirmDialog";
@@ -881,6 +904,7 @@ export interface FormEditorDto {
 
 export interface FormFieldDto {
   type: "FormField";
+  allowCustomValue?: boolean;
   attributes?: Array<PairDto>;
   autocomplete?: string;
   autofocus?: boolean;
@@ -921,6 +945,8 @@ export interface FormFieldDto {
   required?: boolean;
   rightAligned?: boolean;
   rowSelectionShortcut?: string;
+  rowsNotCreatable?: boolean;
+  rowsNotDeletable?: boolean;
   sliderMax?: number;
   sliderMin?: number;
   step?: number;
@@ -1049,6 +1075,7 @@ export interface GridDto {
   columnBorders?: boolean;
   compact?: boolean;
   content?: Array<ComponentDto>;
+  expanded?: boolean;
   noBorder?: boolean;
   noRowBorder?: boolean;
   page?: DataPageDto;
@@ -1164,6 +1191,7 @@ export interface KanbanColumnDto {
   cards?: Array<KanbanCardDto>;
   color?: string;
   id?: string;
+  limit?: number;
   title?: string;
 }
 
@@ -1426,6 +1454,7 @@ export interface MessageActionDto {
 export interface MessageDto {
   actions?: Array<MessageActionDto>;
   duration?: number;
+  fieldErrors?: Record<string, string>;
   key?: string;
   persistence?: MessagePersistenceDto;
   position?: NotificationPositionDto;
@@ -1440,20 +1469,32 @@ export interface MessageDto {
 export interface MessageInputDto {
   type: "MessageInput";
   actionId?: string;
+  attachments?: boolean;
+  busy?: boolean;
+  placeholder?: string;
+  stopActionId?: string;
+  text?: string;
 }
 
 export interface MessageListDto {
   type: "MessageList";
+  emptyText?: string;
+  input?: MessageInputDto;
   items?: Array<MessageListItemDto>;
 }
 
 export interface MessageListItemDto {
+  actions?: Array<ComponentDto>;
+  content?: Array<ComponentDto>;
+  id?: string;
+  mine?: boolean;
   text?: string;
   time?: string;
   userAbbr?: string;
   userColorIndex?: number;
   userImg?: string;
   userName?: string;
+  writing?: boolean;
 }
 
 export type MessagePersistenceDto = "toast" | "sticky" | "inbox";
@@ -1708,6 +1749,8 @@ export interface PlanningBoardDto {
   type: "PlanningBoard";
   attributeColumns?: Array<string>;
   blocks?: Array<PlanningBlockDto>;
+  dayEnd?: string;
+  dayStart?: string;
   from?: string;
   moveActionId?: string;
   openActionId?: string;
@@ -1715,6 +1758,7 @@ export interface PlanningBoardDto {
   resizeActionId?: string;
   resources?: Array<PlanningResourceDto>;
   selectActionId?: string;
+  slotMinutes?: number;
   to?: string;
 }
 
@@ -1973,6 +2017,8 @@ export type SpacingVariantDto = "xs" | "s" | "m" | "l" | "xl";
 export interface SplitLayoutDto {
   type: "SplitLayout";
   fullWidth?: boolean;
+  masterLabel?: string;
+  masterWidth?: string;
   orientation?: OrientationDto;
   variant?: SplitLayoutVariantDto;
 }
@@ -2149,7 +2195,7 @@ export interface UICommandDto {
   type?: UICommandTypeDto;
 }
 
-export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted" | "Flow";
+export type UICommandTypeDto = "CloseModal" | "SetWindowTitle" | "SetFavicon" | "NavigateTo" | "RunAction" | "AddContentToHead" | "AddContentToBody" | "PushStateToHistory" | "DispatchEvent" | "MarkAsDirty" | "MarkAsClean" | "DownloadFile" | "Announce" | "Print" | "UpdateHeaderValue" | "AgentPush" | "Progress" | "NotificationsChanged" | "PresenceChanged" | "StepUpRequired" | "MatrixEditsAccepted" | "Focus" | "Flow";
 
 export type UIFragmentActionDto = "Add" | "Replace" | "ReplaceKeepData";
 

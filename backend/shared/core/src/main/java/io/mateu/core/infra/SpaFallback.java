@@ -1,5 +1,6 @@
 package io.mateu.core.infra;
 
+import io.mateu.core.application.MountPaths;
 import java.util.Collection;
 
 /**
@@ -85,17 +86,32 @@ public final class SpaFallback {
    * (the root UI) — or null for a path under {@code /mateu} that no UI owns (an API call, which
    * must 404 rather than answer a page).
    *
+   * <p>A base URL with parameters ({@code /orders/:id}) owns what is under its concrete address
+   * ({@code /orders/7}), which is the one answered; of two as deep, the literal one wins.
+   *
    * @param baseUrls the base URLs of the UIs served by the app ({@code ""} for the root UI is
    *     ignored, it is the default)
    */
   public static String target(String path, Collection<String> baseUrls) {
     String best = null;
+    int bestDepth = 0;
+    int bestParameters = 0;
     for (String baseUrl : baseUrls) {
       if (baseUrl == null || baseUrl.isEmpty() || "/".equals(baseUrl)) {
         continue;
       }
-      if (path.startsWith(baseUrl + "/") && (best == null || baseUrl.length() > best.length())) {
-        best = baseUrl;
+      int parameters = MountPaths.parameters(baseUrl);
+      var address = parameters == 0 ? baseUrl : MountAddress.of(baseUrl, path, null);
+      if (address == null || !path.startsWith(address + "/")) {
+        continue;
+      }
+      int depth = address.split("/").length;
+      if (best == null
+          || depth > bestDepth
+          || (depth == bestDepth && parameters < bestParameters)) {
+        best = address;
+        bestDepth = depth;
+        bestParameters = parameters;
       }
     }
     if (best != null) {
@@ -107,7 +123,12 @@ public final class SpaFallback {
   /** Whether {@code path} IS the index of one of the UIs (served by its own controller). */
   public static boolean isIndex(String path, Collection<String> baseUrls) {
     for (String baseUrl : baseUrls) {
-      if (baseUrl != null && !baseUrl.isEmpty() && path.equals(baseUrl)) {
+      if (baseUrl != null
+          && !baseUrl.isEmpty()
+          && path.equals(
+              MountPaths.parameters(baseUrl) > 0
+                  ? MountAddress.of(baseUrl, path, null)
+                  : baseUrl)) {
         return true;
       }
     }

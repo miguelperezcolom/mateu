@@ -105,7 +105,7 @@ public class HelloForm {
 
 | Annotation | Use |
 |---|---|
-| `@KPI` | Render field as a KPI tile (dashboard numbers) |
+| `@KPI` | Key figure in the page header (the field leaves the form body) |
 | `@PlainText` | Render field as plain read-only text (no input chrome) |
 | `@Multiline` | Allow `@PlainText` field to wrap instead of truncate |
 | `@Stereotype(FieldStereotype.money)` | Format numeric field as currency amount (read-only/plain-text contexts) |
@@ -137,7 +137,8 @@ public class HelloForm {
 | `URI.create("/path")` | Navigate to URL |
 | `new Message("text")` | Toast notification |
 | Any Java object | Navigate to that object as a new view |
-| `new State(this)` | Push updated state to frontend (no navigation) |
+| `new State(this)` | Push new field values (no navigation; component fields are not built again) |
+| `this` | Draw the whole screen again, `Callable<Component>` fields included |
 | `Flux<?>` (or `LongTask.run(...)`) | Stream a sequence of updates over SSE — returning a `Flux` auto-enables `sse` |
 | `PageBanner` / `List<PageBanner>` | Show dynamic banner on current page (replaces existing) |
 | `PageBanners.append(banner)` | Append banner without replacing existing ones |
@@ -200,11 +201,12 @@ record OrderRow(String id, String customer, double total, String status) {}
 @UI("/customer/:id")
 @Trigger(type = TriggerType.OnLoad, actionId = "load")
 public class CustomerForm {
+    @Hidden String id;   // filled from the address: a field with the name of the :variable
     String name;
     String email;
 
-    Object load(HttpRequest req) {
-        var c = repo.find(req.pathVariable("id"));
+    Object load() {
+        var c = repo.find(id);
         name = c.name(); email = c.email();
         return new State(this);
     }
@@ -259,7 +261,9 @@ public class SalesDashboard extends Dashboard {
 
     // @Panel component fields → titled tiles on a responsive grid
     @Panel(title = "Monthly sales", colSpan = 2)
-    Chart sales = Chart.builder().chartType(ChartType.bar).chartData(...).build();
+    Chart sales = Chart.builder().chartType(ChartType.bar).chartData(ChartData.builder()
+            .labels(List.of("Jan", "Feb"))
+            .datasets(List.of(ChartDataset.builder().label("Sales").data(List.of(12d, 19d)).build())).build()).build();
 
     @Action Object openOrders() { return URI.create("/orders"); }  // metric drill-in
 }

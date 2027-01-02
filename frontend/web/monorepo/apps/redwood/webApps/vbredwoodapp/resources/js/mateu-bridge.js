@@ -84,6 +84,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Hide empty',
       relatedLinks: 'Related',
       showMore: 'Show more',
+      copy: 'Copy',
+      copied: 'Copied',
+      codeLine: 'Line {line}',
+      codeKeys: 'The arrow keys go from line to line. Enter picks one, and Shift+Enter all the lines from the last one picked.',
+      codeMarked: 'Marked',
+      codePrevious: 'previous version',
+      codeNoteLines: 'Note on lines {line} to {endLine}',
+      codeNote: 'Note on line {line}',
+      codeUnchanged: 'Show {count} unchanged lines',
+      codeBlock: 'Code block',
       mapUnavailable: 'The map could not be loaded.',
       surfaceUnavailable: 'This part of the page could not be loaded.',
       // ── shell ──
@@ -233,6 +243,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Move up',
       kanbanMoveDown: 'Move down',
       kanbanMoveFailed: 'The card could not be moved; it is back where it was',
+      kanbanMoved: '{card} moved to {column}, position {position}',
       matrixSelection: 'Selection',
       matrixSelected: '{count} selected',
       matrixClearSelection: 'Clear selection',
@@ -288,6 +299,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Message',
       messageSend: 'Send',
+      attachFiles: 'Attach files',
+      boxStop: 'Stop',
+      messageWriting: 'Writing…',
+      latestMessages: 'Go to the latest',
+      codeCopied: 'Copied',
+      validationErrors: 'There are errors',
       moreActions: 'More actions',
       subheaderMore: 'More',
       moreInformation: 'More information',
@@ -496,6 +513,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Ocultar vacíos',
       relatedLinks: 'Relacionado',
       showMore: 'Ver más',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      codeLine: 'Línea {line}',
+      codeKeys: 'Las flechas van de línea en línea. Intro elige una, y Mayús+Intro todas desde la última elegida.',
+      codeMarked: 'Marcada',
+      codePrevious: 'versión anterior',
+      codeNoteLines: 'Nota en las líneas {line} a {endLine}',
+      codeNote: 'Nota en la línea {line}',
+      codeUnchanged: 'Mostrar {count} líneas sin cambios',
+      codeBlock: 'Bloque de código',
       mapUnavailable: 'No se ha podido cargar el mapa.',
       surfaceUnavailable: 'No se ha podido cargar esta parte de la página.',
       menu: 'Menú',
@@ -634,6 +661,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Subir',
       kanbanMoveDown: 'Bajar',
       kanbanMoveFailed: 'No se pudo mover la tarjeta; ha vuelto a su sitio',
+      kanbanMoved: '{card} movida a {column}, posición {position}',
       matrixSelection: 'Selección',
       matrixSelected: '{count} seleccionadas',
       matrixClearSelection: 'Borrar selección',
@@ -689,6 +717,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'Aceptar',
       message: 'Mensaje',
       messageSend: 'Enviar',
+      attachFiles: 'Adjuntar ficheros',
+      boxStop: 'Parar',
+      messageWriting: 'Escribiendo…',
+      latestMessages: 'Ir a lo último',
+      codeCopied: 'Copiado',
+      validationErrors: 'Hay errores',
       moreActions: 'Más acciones',
       subheaderMore: 'Más',
       moreInformation: 'Más información',
@@ -891,6 +925,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Masquer les vides',
       relatedLinks: 'Éléments liés',
       showMore: 'Afficher plus',
+      copy: 'Copier',
+      copied: 'Copié',
+      codeLine: 'Ligne {line}',
+      codeKeys: 'Les flèches vont de ligne en ligne. Entrée en choisit une, et Maj+Entrée toutes celles depuis la dernière choisie.',
+      codeMarked: 'Marquée',
+      codePrevious: 'version précédente',
+      codeNoteLines: 'Note sur les lignes {line} à {endLine}',
+      codeNote: 'Note sur la ligne {line}',
+      codeUnchanged: 'Afficher {count} lignes inchangées',
+      codeBlock: 'Bloc de code',
       mapUnavailable: "La carte n'a pas pu être chargée.",
       surfaceUnavailable: "Cette partie de la page n'a pas pu être chargée.",
       menu: 'Menu',
@@ -1029,6 +1073,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Monter',
       kanbanMoveDown: 'Descendre',
       kanbanMoveFailed: "La carte n'a pas pu être déplacée ; elle est revenue à sa place",
+      kanbanMoved: '{card} déplacée vers {column}, position {position}',
       matrixSelection: 'Sélection',
       matrixSelected: '{count} sélectionnées',
       matrixClearSelection: 'Effacer la sélection',
@@ -1081,6 +1126,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Message',
       messageSend: 'Envoyer',
+      attachFiles: 'Joindre des fichiers',
+      boxStop: 'Arrêter',
+      messageWriting: 'En train d’écrire…',
+      latestMessages: 'Aller au plus récent',
+      codeCopied: 'Copié',
+      validationErrors: 'Il y a des erreurs',
       moreActions: "Plus d'actions",
       subheaderMore: 'Plus',
       moreInformation: "Plus d'informations",
@@ -1294,6 +1345,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Leere ausblenden',
       relatedLinks: 'Verknüpft',
       showMore: 'Mehr anzeigen',
+      copy: 'Kopieren',
+      copied: 'Kopiert',
+      codeLine: 'Zeile {line}',
+      codeKeys: 'Die Pfeiltasten gehen von Zeile zu Zeile. Die Eingabetaste wählt eine aus, Umschalt+Eingabe alle ab der zuletzt gewählten.',
+      codeMarked: 'Markiert',
+      codePrevious: 'vorherige Version',
+      codeNoteLines: 'Notiz zu den Zeilen {line} bis {endLine}',
+      codeNote: 'Notiz zu Zeile {line}',
+      codeUnchanged: '{count} unveränderte Zeilen anzeigen',
+      codeBlock: 'Codeblock',
       mapUnavailable: 'Die Karte konnte nicht geladen werden.',
       surfaceUnavailable: 'Dieser Teil der Seite konnte nicht geladen werden.',
       menu: 'Menü',
@@ -1432,6 +1493,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Nach oben',
       kanbanMoveDown: 'Nach unten',
       kanbanMoveFailed: 'Die Karte konnte nicht verschoben werden; sie ist wieder an ihrem Platz',
+      kanbanMoved: '{card} nach {column} verschoben, Position {position}',
       matrixSelection: 'Auswahl',
       matrixSelected: '{count} ausgewählt',
       matrixClearSelection: 'Auswahl aufheben',
@@ -1484,6 +1546,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Nachricht',
       messageSend: 'Senden',
+      attachFiles: 'Dateien anhängen',
+      boxStop: 'Anhalten',
+      messageWriting: 'Schreibt…',
+      latestMessages: 'Zum Neuesten',
+      codeCopied: 'Kopiert',
+      validationErrors: 'Es gibt Fehler',
       moreActions: 'Weitere Aktionen',
       subheaderMore: 'Mehr',
       moreInformation: 'Weitere Informationen',
@@ -1697,6 +1765,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Ocultar vazios',
       relatedLinks: 'Relacionado',
       showMore: 'Mostrar mais',
+      copy: 'Copiar',
+      copied: 'Copiado',
+      codeLine: 'Linha {line}',
+      codeKeys: 'As setas vão de linha em linha. Enter escolhe uma, e Shift+Enter todas desde a última escolhida.',
+      codeMarked: 'Marcada',
+      codePrevious: 'versão anterior',
+      codeNoteLines: 'Nota nas linhas {line} a {endLine}',
+      codeNote: 'Nota na linha {line}',
+      codeUnchanged: 'Mostrar {count} linhas sem alterações',
+      codeBlock: 'Bloco de código',
       mapUnavailable: 'Não foi possível carregar o mapa.',
       surfaceUnavailable: 'Não foi possível carregar esta parte da página.',
       menu: 'Menu',
@@ -1835,6 +1913,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Subir',
       kanbanMoveDown: 'Descer',
       kanbanMoveFailed: 'Não foi possível mover o cartão; ele voltou ao lugar',
+      kanbanMoved: '{card} movido para {column}, posição {position}',
       matrixSelection: 'Seleção',
       matrixSelected: '{count} selecionadas',
       matrixClearSelection: 'Limpar seleção',
@@ -1887,6 +1966,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Mensagem',
       messageSend: 'Enviar',
+      attachFiles: 'Anexar arquivos',
+      boxStop: 'Parar',
+      messageWriting: 'Escrevendo…',
+      latestMessages: 'Ir para o mais recente',
+      codeCopied: 'Copiado',
+      validationErrors: 'Há erros',
       moreActions: 'Mais ações',
       subheaderMore: 'Mais',
       moreInformation: 'Mais informações',
@@ -2100,6 +2185,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hideEmpty: 'Nascondi i vuoti',
       relatedLinks: 'Correlati',
       showMore: 'Mostra altro',
+      copy: 'Copia',
+      copied: 'Copiato',
+      codeLine: 'Riga {line}',
+      codeKeys: "Le frecce vanno di riga in riga. Invio ne sceglie una, e Maiusc+Invio tutte dall'ultima scelta.",
+      codeMarked: 'Segnata',
+      codePrevious: 'versione precedente',
+      codeNoteLines: 'Nota alle righe da {line} a {endLine}',
+      codeNote: 'Nota alla riga {line}',
+      codeUnchanged: 'Mostra {count} righe invariate',
+      codeBlock: 'Blocco di codice',
       mapUnavailable: 'Impossibile caricare la mappa.',
       surfaceUnavailable: 'Impossibile caricare questa parte della pagina.',
       menu: 'Menu',
@@ -2238,6 +2333,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       kanbanMoveUp: 'Sposta su',
       kanbanMoveDown: 'Sposta giù',
       kanbanMoveFailed: 'Impossibile spostare la scheda; è tornata al suo posto',
+      kanbanMoved: '{card} spostata in {column}, posizione {position}',
       matrixSelection: 'Selezione',
       matrixSelected: '{count} selezionate',
       matrixClearSelection: 'Cancella selezione',
@@ -2290,6 +2386,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ok: 'OK',
       message: 'Messaggio',
       messageSend: 'Invia',
+      attachFiles: 'Allega file',
+      boxStop: 'Ferma',
+      messageWriting: 'Sta scrivendo…',
+      latestMessages: 'Vai all’ultimo',
+      codeCopied: 'Copiato',
+      validationErrors: 'Ci sono errori',
       moreActions: 'Altre azioni',
       subheaderMore: 'Altro',
       moreInformation: 'Maggiori informazioni',
@@ -4267,6 +4369,304 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // `<mateu-code spec="{…}">`: the Code component — a piece of code as written, with its file name and
+  // Copy, line numbers that are not part of a selection (a button that runs an action when the code says
+  // so; with Shift, for all the lines from the last one), the difference with an earlier version (long
+  // unchanged runs folded, together or in two columns) and colours, from highlight.js on the CDN when there is code on the screen (without it the code reads the same).
+  // The text only ever becomes text nodes, or the highlighter's own escaped HTML: never a template.
+  // The rules (lines, difference, folding, notes) are the web renderer's own (libs/mateu codeText.ts, bundled).
+  // A note's content is drawn by the page, as any other: the code is cut under each noted line into parts,
+  // one <mateu-code> each, and the contents go between them (core/content.mjs).
+
+
+  const HIGHLIGHT_JS = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js'
+  const HIGHLIGHT_JS_INTEGRITY = 'sha512-EBLzUL8XLl+va/zAsmXwS7Z2B1F9HUHkZwyS/VKwh3S7T/U0nF4BaU29EP/ZSf6zgiIxYAnKLu6bJ8dqpmX5uw=='
+  /** Above this size the colours cost more than they help. */
+  const HIGHLIGHT_MOST = 500000
+
+  let highlighterLoading = null
+  /** highlight.js, once; undefined when it cannot be had (offline, a CSP): the next one tries again. */
+  function highlighterOf(win) {
+    if (win.hljs) return Promise.resolve(win.hljs)
+    if (!highlighterLoading) {
+      highlighterLoading = new Promise((resolve) => {
+        const script = win.document.createElement('script')
+        script.src = HIGHLIGHT_JS
+        script.integrity = HIGHLIGHT_JS_INTEGRITY
+        script.crossOrigin = 'anonymous'
+        script.onload = () => resolve(win.hljs)
+        script.onerror = () => { highlighterLoading = null; resolve(undefined) }
+        win.document.head.appendChild(script)
+      })
+    }
+    return highlighterLoading
+  }
+
+  /** The highlighted HTML of a text, or undefined: no such language, too long, or no highlighter. */
+  async function highlightedCode(win, text, language) {
+    if (!language || text.length > HIGHLIGHT_MOST) return undefined
+    const hljs = await highlighterOf(win)
+    if (!hljs || !hljs.getLanguage(language)) return undefined
+    return hljs.highlight(text, { language, ignoreIllegals: true }).value
+  }
+
+  /** A light text around it means a dark page, whatever the theme calls its dark mode. */
+  function codeOnDark(win, el) {
+    const color = win.getComputedStyle ? win.getComputedStyle(el).color : ''
+    const [r, g, b] = (String(color).match(/[\d.]+/g) || ['0', '0', '0']).map(Number)
+    return 0.299 * r + 0.587 * g + 0.114 * b > 140
+  }
+
+  /** Narrower than this (itself, not the window), two columns leave too little of each line. */
+  const TWO_COLUMNS = 700
+  const SIGNS = { same: ' ', added: '+', removed: '−' }
+
+  /**
+   * The whole code laid out, and cut in parts under each noted line. The same however wide: in two columns
+   * the removed and the added lines of a change face each other, together they go one after the other.
+   */
+  function codeLayout(spec, unfolded = new Set()) {
+    const { linesOf, diffRows, placedNotes, codeItems } = mateuBundleResolver
+    const firstLine = Number(spec.firstLine) || 1
+    const now = linesOf(spec.code || '')
+    const old = spec.before == null ? null : linesOf(spec.before)
+    const rows = old ? diffRows(old, now) : now.map((_, after) => ({ kind: 'same', after }))
+    const placed = placedNotes(rows, spec.notes || [], firstLine)
+    const items = codeItems({ rows, notes: placed, folding: !!old, unfolded, sideBySide: !!(spec.sideBySide && old) })
+    const parts = [{ items: [], notes: [] }]
+    for (const item of items) {
+      const part = parts[parts.length - 1]
+      if (item.kind !== 'notes') { part.items.push(item); continue }
+      part.notes = item.notes
+      parts.push({ items: [], notes: [] })
+    }
+    if (parts.length > 1 && !parts[parts.length - 1].items.length) parts.pop()
+    return { firstLine, now, old, placed, parts }
+  }
+
+  function defineCodeView(win = typeof window !== 'undefined' ? window : null) {
+    if (!win || !win.customElements || win.customElements.get('mateu-code')) return
+    const doc = win.document
+    const make = (tag, className, text) => {
+      const el = doc.createElement(tag)
+      if (className) el.className = className
+      if (text != null) el.textContent = text
+      return el
+    }
+    // what a person did with each code, shared by its parts and kept across the redraws
+    const memories = new Map()
+    const everyCode = new Set()
+    class MateuCode extends win.HTMLElement {
+      static get observedAttributes() { return ['spec'] }
+      connectedCallback() {
+        everyCode.add(this)
+        this.refresh()
+        if (!this.sizes && win.ResizeObserver) {
+          this.sizes = new win.ResizeObserver(() => { if (this.spec && this.spec.sideBySide && this.columns !== this.wide()) this.render() })
+          this.sizes.observe(this)
+        }
+      }
+      disconnectedCallback() {
+        everyCode.delete(this)
+        if (this.sizes) { this.sizes.disconnect(); this.sizes = null }
+      }
+      attributeChangedCallback() { if (this.isConnected) this.refresh() }
+      wide() { return this.clientWidth >= TWO_COLUMNS }
+      refresh() {
+        const raw = this.getAttribute('spec') || '{}'
+        if (raw === this.raw) return
+        this.raw = raw
+        let spec = {}
+        try { spec = JSON.parse(raw) } catch (e) { /* nothing to draw */ }
+        this.spec = spec
+        this.group = JSON.stringify([spec.fileName, spec.code, spec.before])
+        if (!memories.has(this.group)) memories.set(this.group, { unfolded: new Set() })
+        this.memory = memories.get(this.group)
+        this.coloured = {}
+        this.copied = false
+        this.render()
+        void this.colour(spec, raw)
+      }
+      async colour(spec, raw) {
+        const language = spec.language || (/\.([a-z0-9]+)$/i.exec(spec.fileName || '') || [])[1]
+        const code = await highlightedCode(win, spec.code || '', language)
+        const before = spec.before == null ? undefined : await highlightedCode(win, spec.before, language)
+        if (code === undefined || raw !== this.raw) return
+        const { htmlLinesOf } = mateuBundleResolver
+        this.coloured = { code: htmlLinesOf(code), before: before === undefined ? undefined : htmlLinesOf(before) }
+        this.render()
+      }
+      /** All the parts of this code on the screen, in order. */
+      siblings() {
+        return [...everyCode].filter((el) => el.group === this.group)
+          .sort((a, b) => (Number(a.spec.part) || 0) - (Number(b.spec.part) || 0))
+      }
+      numbers(side) {
+        return this.siblings().flatMap((el) => [...el.querySelectorAll('.mateu-code-number')]
+          .filter((b) => b.getAttribute('data-side') === side))
+      }
+      pick(to, upTo) {
+        const { rangeTo } = mateuBundleResolver
+        const memory = this.memory
+        const [line, endLine] = upTo ? rangeTo(memory.picked, to) : [to.line, to.line]
+        if (!upTo || (memory.picked && memory.picked.side) !== to.side) memory.picked = to
+        memory.at = to
+        this.dispatchEvent(new win.CustomEvent('codeLine', { bubbles: true, detail: { actionId: this.spec.lineActionId,
+          parameters: { _line: line, _endLine: endLine, ...(this.spec.before != null ? { _side: to.side } : {}) } } }))
+      }
+      onNumberKey(event, button) {
+        const side = button.getAttribute('data-side')
+        const all = this.numbers(side)
+        const across = (of) => button.parentElement.parentElement.querySelector('.mateu-code-number[data-side="' + of + '"]')
+          || button.parentElement.querySelector('.mateu-code-number[data-side="' + of + '"]')
+        const to = event.key === 'ArrowDown' ? all[all.indexOf(button) + 1]
+          : event.key === 'ArrowUp' ? all[all.indexOf(button) - 1]
+          : event.key === 'Home' ? all[0]
+          : event.key === 'End' ? all[all.length - 1]
+          : event.key === 'ArrowLeft' ? across('before')
+          : event.key === 'ArrowRight' ? across('after') : undefined
+        if (to === undefined && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+        event.preventDefault()
+        if (!to) return
+        this.memory.at = { line: Number(to.getAttribute('data-n')), side: to.getAttribute('data-side') }
+        // one stop of the keyboard in each part
+        const owner = this.siblings().find((el) => [...el.querySelectorAll('.mateu-code-number')].includes(to))
+        for (const b of owner.querySelectorAll('.mateu-code-number')) b.setAttribute('tabindex', b === to ? '0' : '-1')
+        to.focus()
+      }
+      render() {
+        const { markOf } = mateuBundleResolver
+        const spec = this.spec
+        const memory = this.memory
+        const { firstLine, now, old, placed, parts } = codeLayout(spec, memory.unfolded)
+        const at = Number(spec.part) || 0
+        const part = parts[at] || { items: [], notes: [] }
+        this.columns = !!(spec.sideBySide && old && this.wide())
+        this.textContent = ''
+        this.classList.add('mateu-code')
+        this.classList.toggle('mateu-code-dark', codeOnDark(win, this.parentElement || this))
+        this.classList.toggle('mateu-code-wrap', !!spec.wrapLines)
+        this.classList.toggle('mateu-code-columns', this.columns)
+
+        if (at === 0) {
+          const header = make('div', 'mateu-code-header')
+          header.appendChild(make('span', 'mateu-code-name', spec.fileName || ''))
+          const copy = make('button', 'mateu-code-copy', chromeText(this.copied ? 'copied' : 'copy'))
+          copy.type = 'button'
+          copy.addEventListener('click', () => this.copy())
+          header.appendChild(copy)
+          this.appendChild(header)
+        }
+
+        const box = make('div', 'mateu-code-scroll')
+        box.setAttribute('tabindex', '0')
+        box.setAttribute('role', 'group')
+        box.setAttribute('aria-label', spec.fileName || chromeText('codeBlock'))
+        if (spec.lineActionId) box.setAttribute('aria-description', chromeText('codeKeys'))
+        const lines = make('div', 'mateu-code-lines')
+        const numbered = !!(spec.lineNumbers || spec.lineActionId)
+        const buttons = []
+        const markOn = (row, side) => (placed.length ? markOf(placed, row, side, firstLine) : undefined)
+        const mark = (row, side) => {
+          const el = make('span', 'mateu-code-mark')
+          const kind = row && markOn(row, side)
+          if (kind) el.setAttribute('data-m', kind)
+          if (kind && !spec.lineActionId && (kind === 'one' || kind === 'start')) {
+            el.setAttribute('role', 'img')
+            el.setAttribute('aria-label', chromeText('codeMarked'))
+          }
+          return el
+        }
+        const number = (row, side) => {
+          const index = row[side]
+          if (index === undefined) return make('span', 'mateu-code-number')
+          const line = index + firstLine
+          if (!spec.lineActionId) return make('span', 'mateu-code-number', String(line))
+          const button = make('button', 'mateu-code-number', String(line))
+          button.type = 'button'
+          button.setAttribute('data-n', String(line))
+          button.setAttribute('data-side', side)
+          button.setAttribute('aria-label', [chromeText('codeLine', { line }),
+            ...(side === 'before' ? [chromeText('codePrevious')] : []),
+            ...(markOn(row, side) ? [chromeText('codeMarked').toLowerCase()] : [])].join(', '))
+          // Shift and a click would select the code between both
+          button.addEventListener('mousedown', (e) => { if (e.shiftKey) e.preventDefault() })
+          button.addEventListener('keydown', (e) => this.onNumberKey(e, button))
+          button.addEventListener('click', (e) => this.pick({ line, side }, !!(e && e.shiftKey)))
+          buttons.push({ button, line, side })
+          return button
+        }
+        const text = (row) => {
+          const removed = row.kind === 'removed'
+          const index = removed ? row.before : row.after
+          const html = removed ? this.coloured.before && this.coloured.before[index] : this.coloured.code && this.coloured.code[index]
+          const el = make('span', 'mateu-code-text')
+          if (html !== undefined) el.innerHTML = html
+          else el.textContent = removed ? old[index] : now[index]
+          return el
+        }
+        const cells = (parent, list) => list.filter(Boolean).forEach((cell) => parent.appendChild(cell))
+        const sign = (row) => make('span', 'mateu-code-sign', SIGNS[row.kind])
+        const marked = () => (placed.length ? true : false)
+        const line = (row) => {
+          const el = make('div', 'mateu-code-line' + (row.kind === 'same' ? '' : ' mateu-code-' + row.kind))
+          cells(el, [marked() && mark(row), ...(numbered ? (old ? [number(row, 'before'), number(row, 'after')] : [number(row, 'after')]) : []),
+            old && sign(row), text(row)])
+          lines.appendChild(el)
+        }
+        const half = (row, side) => {
+          const el = make('div', 'mateu-code-half' + (!row ? ' mateu-code-none' : row.kind === 'same' ? '' : ' mateu-code-' + row.kind))
+          if (row) cells(el, [marked() && mark(row, side), numbered && number(row, side), sign(row), text(row)])
+          return el
+        }
+        // removed and added lines waiting to be written one after the other (two columns asked, no room)
+        let left = []
+        let right = []
+        const flush = () => { left.forEach(line); right.forEach(line); left = []; right = [] }
+        for (const item of part.items) {
+          if (item.kind === 'fold') {
+            flush()
+            const fold = make('button', 'mateu-code-fold', chromeText('codeUnchanged', { count: item.rows.length }))
+            fold.type = 'button'
+            fold.addEventListener('click', () => {
+              for (const row of item.rows) memory.unfolded.add(row)
+              for (const el of this.siblings()) el.render()
+            })
+            lines.appendChild(fold)
+          } else if (item.kind === 'row') line(item.row)
+          else if (this.columns) {
+            const pair = make('div', 'mateu-code-pair')
+            cells(pair, [half(item.left, 'before'), half(item.right, 'after')])
+            lines.appendChild(pair)
+          } else if (item.left && item.left === item.right) { flush(); line(item.left) }
+          else {
+            if (item.left) left.push(item.left)
+            if (item.right) right.push(item.right)
+          }
+        }
+        flush()
+        // the keyboard's stop: where it was, if it is here, or the first number
+        const stop = buttons.find((b) => memory.at && memory.at.line === b.line && memory.at.side === b.side) || buttons[0]
+        for (const b of buttons) b.button.setAttribute('tabindex', b === stop ? '0' : '-1')
+        box.appendChild(lines)
+        this.appendChild(box)
+        for (const note of part.notes) {
+          const label = note.from === note.to ? chromeText('codeNote', { line: note.to })
+            : chromeText('codeNoteLines', { line: note.from, endLine: note.to })
+          this.appendChild(make('span', 'mateu-sr-only', note.side === 'before' ? label + ', ' + chromeText('codePrevious') : label))
+        }
+      }
+      async copy() {
+        try { await win.navigator.clipboard.writeText(this.spec.code || '') } catch (e) { return }
+        this.copied = true
+        this.render()
+        win.setTimeout(() => { this.copied = false; this.render() }, 2000)
+      }
+    }
+    win.customElements.define('mateu-code', MateuCode)
+  }
+
+
 
   // RICH TEXT (P2 #23): a read-only richText/html/markdown field and the Markdown
   // component are painted WITH formatting. VB does not stamp HTML from a binding, so the atom carries the
@@ -4274,6 +4674,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // by ALLOWLIST (text tags; of attributes only a link's href with a safe
   // scheme): no scripts, styles, handlers or iframes. Editing a richText is Spectra's own editor
   // (oj-sp-input-rich-text-2) inside mateu-rich-text-field, which falls back to a small one of its own.
+
 
   const ALLOWED = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'code', 'pre', 'blockquote',
     'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'span', 'div', 'hr', 'table', 'thead',
@@ -4302,6 +4703,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** A wire style (`"font-weight: 600; flex: 1"`) kept to the declarations that can only PRESENT —
    *  the same filter an Element's HTML goes through: known properties, plain values, no url() /
    *  expression(). What is left, as a CSS text. */
+
   function safeStyle(style) {
     const kept = []
     for (const decl of String(style).split(';')) {
@@ -4359,7 +4761,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let depth = 0
     const re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>|[^<]+|</g
     let m
-    const src = String(html == null ? '' : html)
+    // what only looks like a tag (`List<String>`) is text, and is shown
+    const src = mateuBundleResolver.unknownTagsAsText(String(html == null ? '' : html))
     while ((m = re.exec(src))) {
       const token = m[0]
       if (token.startsWith('<!--')) continue
@@ -4391,6 +4794,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // emitted from constants only: nothing of the input reaches the attribute
         const ALIGNS = { left: ' align="left"', right: ' align="right"', center: ' align="center"' }
         if (align) attrs += ALIGNS[align[1].toLowerCase()] || ''
+      }
+      // a fence's language, for its colours: nothing else of the input reaches the attribute
+      if (tag === 'code') {
+        const language = /\bclass\s*=\s*["'](language-[\w+#.-]+)["']/.exec(m[2] || '')
+        if (language) attrs += ' class="' + language[1] + '"'
       }
       out.push('<' + tag + attrs + '>')
     }
@@ -4424,16 +4832,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let list = null // { tag, items }
     let quote = []
     const flushPara = () => { if (para.length) { html.push('<p>' + inline(para.join(' ')) + '</p>'); para = [] } }
-    const flushList = () => { if (list) { html.push('<' + list.tag + '>' + list.items.map((i) => '<li>' + inline(i) + '</li>').join('') + '</' + list.tag + '>'); list = null } }
+    const flushList = () => { if (list) { html.push('<' + list.tag + '>' + list.items.map((i) => '<li>' + inline(i.replace(/^\[( |x|X)\](?=\s)/, (_, mark) => (mark === ' ' ? '☐' : '☑'))) + '</li>').join('') + '</' + list.tag + '>'); list = null } }
     const flushQuote = () => { if (quote.length) { html.push('<blockquote><p>' + inline(quote.join(' ')) + '</p></blockquote>'); quote = [] } }
     const flushAll = () => { flushPara(); flushList(); flushQuote() }
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]
       if (/^\s*```/.test(line)) {
+        const language = (/^\s*```\s*([\w+#.-]+)/.exec(line) || [])[1]
         flushAll()
         const code = []
         while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i])
-        html.push('<pre><code>' + escapeText(code.join('\n')) + '</code></pre>')
+        html.push('<pre><code' + (language ? ' class="language-' + language + '"' : '') + '>' + escapeText(code.join('\n')) + '</code></pre>')
         continue
       }
       if (!line.trim()) { flushAll(); continue }
@@ -4713,16 +5122,56 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     win.customElements.define('mateu-rich-text-field', MateuRichTextField)
   }
 
+  /** The fenced blocks that say their language get their colours (the highlighter's escaped HTML). */
+  function colourFences(win, el) {
+    if (!win || !el.querySelectorAll) return
+    for (const code of el.querySelectorAll('pre code[class^="language-"]')) {
+      highlightedCode(win, code.textContent, code.className.slice('language-'.length)).then((html) => {
+        if (html === undefined) return
+        code.innerHTML = html
+        code.parentElement.classList.add('mateu-code-colours')
+        code.parentElement.classList.toggle('mateu-code-dark', codeOnDark(win, el))
+      })
+    }
+  }
+
   /** Dumps the sanitised HTML of each [data-mateu-html] into its container (and when it changes). */
+  /** A Copy button on each fenced block of a text, as the web renderer's markdown has. */
+  function copyButtons(doc, el) {
+    for (const pre of el.querySelectorAll ? Array.from(el.querySelectorAll('pre')) : []) {
+      if (!pre.parentNode) continue
+      const wrap = doc.createElement('div')
+      wrap.className = 'mateu-code-wrap'
+      const button = doc.createElement('button')
+      button.setAttribute('type', 'button')
+      button.className = 'mateu-copy-code'
+      button.textContent = chromeText('copy')
+      button.addEventListener('click', async () => {
+        const code = pre.querySelector('code') || pre
+        try {
+          await doc.defaultView.navigator.clipboard.writeText(code.textContent)
+          button.textContent = chromeText('codeCopied')
+          setTimeout(() => { button.textContent = chromeText('copy') }, 2000)
+        } catch (e) { /* no clipboard (an insecure origin): nothing is said to be copied */ }
+      })
+      pre.parentNode.insertBefore(wrap, pre)
+      wrap.appendChild(pre)
+      wrap.appendChild(button)
+    }
+  }
+
   function installRichText(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuRichText || typeof MutationObserver === 'undefined') return
     doc.__mateuRichText = true
+    defineCodeView(doc.defaultView)
     const fill = (el) => {
       const html = el.getAttribute('data-mateu-html') || ''
       if (el.__mateuHtml === html) return
       el.__mateuHtml = html
       // the value already comes sanitised from the bridge; it is sanitised again here in case someone writes the attribute
       el.innerHTML = sanitizeHtml(html)
+      colourFences(doc.defaultView, el)
+      copyButtons(doc, el)
     }
     const scan = (root) => {
       if (root.nodeType !== 1) return
@@ -5057,6 +5506,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // ── editing ────────────────────────────────────────────────────────────────────────────────────
 
   const MATRIX_INTEGER = /^-?\d+$/
+  // `12,5` is 12.5; exactly three digits after the comma may be thousands: not guessed
+  /** A number as a cell shows it (libs drawnNumber): from 10,000 on, with the locale's thousands
+   *  marks. What is typed, sent and held stays the bare number. */
+  const matrixDrawnNumber = (value, editor, locale) => {
+    if ((!editor || (editor.type !== 'integer' && editor.type !== 'number')) || !/^-?[1-9]\d{4,14}(\.\d{1,6})?$/.test(value)) return value
+    const decimals = (value.split('.')[1] || '').length
+    try {
+      return new Intl.NumberFormat(locale || undefined, { useGrouping: true, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Number(value))
+    } catch (e) { return value }
+  }
+
+  const MATRIX_DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
   const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 
   /**
@@ -5064,11 +5525,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
    * bound both. Anything else (`text`, no editor) takes the text as typed.
    */
+  /** A number typed with a decimal comma, which JET would read as thousands (12,5 → 125). */
+  const matrixDecimalComma = (text) => typeof text === 'string' && MATRIX_DECIMAL_COMMA.test(text.trim())
+
   function matrixAcceptValue(editor, raw) {
-    const value = String(raw == null ? '' : raw).trim()
-    if (value === '') return { ok: true, value }
+    const typed = String(raw == null ? '' : raw).trim()
+    if (typed === '') return { ok: true, value: typed }
     const type = (editor && editor.type) || 'text'
-    if (type !== 'integer' && type !== 'number') return { ok: true, value }
+    if (type !== 'integer' && type !== 'number') return { ok: true, value: typed }
+    const value = type === 'number' ? typed.replace(MATRIX_DECIMAL_COMMA, '$1.$2') : typed
     if (!(type === 'integer' ? MATRIX_INTEGER : MATRIX_NUMBER).test(value)) return { ok: false, value }
     const n = Number(value)
     if (editor.min != null && n < editor.min) return { ok: false, value }
@@ -5100,6 +5565,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const lines = String(text == null ? '' : text).split(/\r?\n/)
     if (lines.length && lines[lines.length - 1] === '') lines.pop()
     return lines.map((l) => l.split('\t'))
+  }
+
+  /** Where a paste starts: the selection's top-left, unless the keyboard has moved to a cell out of it. */
+  function matrixPasteAnchor(selected, focus) {
+    const first = selected[0]
+    const inside = !focus || selected.some((e) => e.rowId === focus.rowId && e.columnIds.includes(focus.columnId))
+    return first && inside ? { rowId: first.rowId, columnId: first.columnIds[0] } : focus
   }
 
   /**
@@ -6288,13 +6760,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // (bridge.loadLookups) when the screen opens, like the row editor's
       const widget = fieldWidgetOf(f, data, { lookups: true, value: raw, textWhenEmpty: true })
       let value = raw == null ? null : (widget.isSelect ? plainValueOf(raw) : raw)
-      if (widget.isMultiSelect || widget.isCheckboxSet)
+      if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet)
         value = Array.isArray(raw) ? raw.map((v) => plainValueOf(v)) : (raw == null || raw === '' ? [] : String(raw).split(','))
       else if (widget.isMoney) {
         // an Amount travels as {currency, value, locale}: the input shows its number
         const n = raw != null && typeof raw === 'object' && !Array.isArray(raw) ? raw.value : raw
         value = n == null || n === '' || Number.isNaN(Number(n)) ? null : Number(n)
       }
+      // the page's `:value` is an attribute: a `file` field's list travels as JSON
+      else if (widget.captureMode === 'files') value = JSON.stringify(Array.isArray(raw) ? raw : [])
       // a label is a template like a section title (`Price per night (${state.currency})`)
       const label = typeof widget.label === 'string' && widget.label.includes('${')
         ? interpolate(widget.label, s, { data: data || {} }) : widget.label
@@ -7485,6 +7959,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           iconClass: icon.iconClass, iconText: icon.iconText,
         }
         cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+        cell.d = editable ? matrixDrawnNumber(cell.v, editor, uiLocale()) : cell.v
         Object.assign(cell, matrixCellLookOf(cell, toneRules))
         out['c' + i] = cell
       })
@@ -8239,6 +8714,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         id: si + ':' + i,
         // a non-number (NaN) made oj-chart write `<path d="MNaN…">`: a gap instead
         value: Number.isFinite(num) ? num : null,
+        // what the chart's action is told of this point (the web's chartPointParameters)
+        ...(m.actionId ? { point: { _label: labels[i] ?? null, _dataset: d.label ?? null, _index: i, _value: value } } : {}),
         series: pie ? label : (d.label || 'Series ' + (si + 1)),
         group: pie ? (d.label || 'Total') : label,
         ...(color ? { color } : {}),
@@ -8262,9 +8739,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       innerRadius: spec.innerRadius || 0,
       lineType: spec.markersOnly ? 'none' : 'auto',
       markerDisplayed: spec.markersOnly ? 'on' : 'auto',
-      // a Chart names its datasets in a legend even when there is one (Chart.js / the web does);
-      // a TrendChart is a single unnamed line: no legend
-      legend: !trend && (datasets.length > 1 || pie || !!(datasets[0] && datasets[0].label)) ? 'on' : 'off',
+      // a legend only when there is something to tell apart (the web's chartLook)
+      legend: !trend && (datasets.length > 1 || pie) ? 'on' : 'off',
+      // pressing a point runs it: JET's own drilling (pointer and keyboard)
+      drilling: !trend && m.actionId ? 'on' : 'off',
+      actionId: (!trend && m.actionId) || '',
       // a TrendChart is the compact trend line the web draws, not a full chart: no axes, short
       axisRendered: trend ? 'off' : 'on',
       chartStyle: { width: '100%', height: trend ? '7rem' : pie ? '18rem' : '16rem' },
@@ -8284,11 +8763,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
     // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
     // carries fields the generic form wins (it only paints fields) and the atom disappears
-    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isCode', 'isMap',
     // the display components of core/display.mjs
     'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
     'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
-    'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isChatComponent', 'isBpmn',
+    'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isMessageBox', 'isMasterFold', 'isChatComponent', 'isBpmn',
     'isWorkflow', 'isCookieConsent', 'isConfirmDialog', 'isBreadcrumbs', 'isCarouselPager',
     'isHero', 'isEmptyStateAtom', 'isProgressBar', 'isCustomSlot',
     // a MicroFrontend embedding a whole app: the app framed (content.mjs withSubresources)
@@ -8308,7 +8787,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  children keep the stacked projection), so adding a flag here means "safe to nest one level". */
   const CELL_ATOM_FLAGS = [
     'isText', 'isHeading', 'isRow', 'isAnchor', 'isBadge', 'isButtons', 'isIcon', 'isImage', 'isAvatar',
-    'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
+    'isMasterFold', 'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
     'isChart', 'isCallout', 'isPropertyRow', 'isEmptyStateAtom', 'isSkeleton', 'isRichText', 'isChecklist', 'isContextMenu',
     // LEFT OUT (each copy costs the page ~1 MB over its 38 surfaces): StatusList, Scoreboard, EntityHeader,
     // Ledger, TaskProgress, CommentThread — a box holding one keeps the stacked projection / column blocks
@@ -9257,7 +9736,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       subtitle: interpolate(String(md.subtitle || ''), state),
       // Spectra's step objects: { id, title } (the atoms ride along for our own stamp)
       steps,
-      primaryAction: primary ? { label: interpolate(String(primary.label || ''), state) } : null,
+      // never null: oj-sp reads its label as it is built, and the whole page stayed blank (a process
+      // whose last step has its own button declares no primary in the toolbar)
+      primaryAction: primary ? { label: interpolate(String(primary.label || ''), state) } : { label: '', display: 'off' },
       primaryId: primary ? (primary.actionId || '') : '',
       primaryRoute: primary ? (primary.route || '') : '',
       cancelId: cancel ? (cancel.actionId || '') : '',
@@ -9493,6 +9974,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const left = frame.header === 'edgeToEdge' ? '0px' : pageOuterOf(drawerNav)
     return { maxWidth: `min(${frame.body === 'fixed' ? '1408px' : '100%'}, calc(100% - 2 * ${left}))`, margin: '0 auto', padding: '24px' }
   }
+
 
 
 
@@ -9822,6 +10304,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return ''
   }
 
+  /** A context nobody picked yet takes its selector's default, from the first screen's request on. */
+  function withContextDefaults(appState, selectors) {
+    const taken = mateuBundleResolver.appContextDefaultsOf(selectors, appState || {})
+    if (!taken.length) return appState || {}
+    return { ...(appState || {}), ...Object.fromEntries(taken.map((d) => [d.fieldName, d.value])) }
+  }
+
+
+
+
 
 
 
@@ -10108,6 +10600,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const r = String(route == null ? '' : route).trim()
     return /^[a-z][a-z0-9+.-]*:/i.test(r) || r.startsWith('//')
   }
+
+  /** The types whose every text is drawn as it comes: nothing here interpolates them. */
+  const DRAWN_AS_THEY_COME = new Set(['Map', 'AddOnPicker', 'FileList', 'MessageList', 'Meter', 'PaymentPicker', 'ResourceGrid', 'TrendChart'])
 
   function interpolate(text, state, scope = {}) {
     // `${i18n.clave}` is resolved by the server (or the bundle) before it gets here; if it still
@@ -10558,6 +11053,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // reducer from every answer: Return AppState / AppData) — not only `${state.x}`
     const scope = { data: ctx.data || {}, appState: appScope.appState || {}, appData: appScope.appData || {} }
     const interp = (t) => interpolate(t, state, scope)
+    const componentTextOf = (template, type) => {
+      const out = interp(template)
+      return DRAWN_AS_THEY_COME.has(type) || !out.includes('${') ? out : out.replace(/\\/g, '\\\\').replace(/\$\{/g, '\\${')
+    }
     const badgeOf = (b) => ({
       label: b.label,
       badgeClass: BADGE_CLASSES[b.color] || 'oj-badge oj-badge-neutral oj-badge-subtle',
@@ -10721,6 +11220,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // inside a component-holder field (a CustomField whose content is a component, not fields): its
     // atoms are marked, the generic form cannot draw them (hostContentShown)
     let inHolder = 0
+    let holderId = ''
     // a block CUT by a hoisted grid (a column grid nested in a card: see the ResponsiveGrid branch)
     // → the block that carries on after it; what the card still had to say goes there, in order
     const continued = new Map()
@@ -10733,6 +11233,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const atom = (a, container) => {
       stampNode(a)
       if (inHolder && a && typeof a === 'object') a.fromHolder = true
+      if (holderId && a && typeof a === 'object') a.holderId = holderId
       if (container) { live(container).items.push(a); return }
       if (!plain) { plain = { isPlain: true, items: [] }; blocks.push(plain) }
       plain.items.push(a)
@@ -10879,6 +11380,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // are laid one after another inside this one
       const flat = scratch.items.flatMap((a) => (a && a.isCells ? a.cells.flatMap((c) => c.items) : [a]))
       return flat.every((a) => a && CELL_ATOM_FLAGS.some((f) => a[f])) ? flat : null
+    }
+    // a CONVERSATION (conversation.mjs): each message a cell of a column box, so what it holds and
+    // what can be done with it are the page's own atoms; a message whose content no cell can paint
+    // (a grid…) closes the box, its components are stacked and another box goes on
+    const slugOf = (v) => String(v).replace(/[^\w-]/g, '_')
+    const messageBoxAtomOf = (m, boxId, conversationId) => ({
+      isMessageBox: true,
+      boxId: 'mateuBox-' + boxId,
+      conversationId,
+      spec: JSON.stringify({ boxId, conversationId, actionId: m.actionId || '', stopActionId: m.stopActionId || '',
+        placeholder: m.placeholder || '', text: m.text || '', attachments: !!m.attachments, busy: !!m.busy }),
+    })
+    const conversation = (m, node, container) => {
+      const id = slugOf(node.id || 'conversation')
+      const items = mateuBundleResolver.shownMessages(m.items, actionScope)
+      const fits = (item) => (item.content || []).every((c) => fitsInBox(c))
+      const oneBox = !!m.input && items.every(fits)
+      let cells = []
+      let part = 0
+      const style = styleObjectOf(node.style || m.style)
+      const close = () => {
+        if (!cells.length) return
+        atom({ isCells: true, isCellsRich: true, key: 'conversation-' + id + '-' + part++,
+          boxClass: 'mateu-cells-column mateu-conversation mateu-conv-' + id
+            + (oneBox && !mateuBundleResolver.saysHeight(node.style) ? ' mateu-conversation-fill' : '')
+            + (node.cssClasses ? ' ' + node.cssClasses : ''),
+          style, cells }, container)
+        cells = []
+      }
+      const keyed = (atoms) => atoms.map((a, i) => ({ ...a, key: a.key || String(i) }))
+      if (!items.length && m.emptyText) {
+        cells.push({ key: 'empty', cellClass: 'mateu-msg-empty', style: {},
+          items: [{ key: '0', isText: true, text: m.emptyText, cls: 'oj-typography-body-md oj-text-color-secondary' }] })
+      }
+      items.forEach((item, i) => {
+        const who = [item.userName, item.time].filter(Boolean).join(' · ')
+        const head = [
+          ...(item.mine || !who ? [] : [{ isAvatar: true, overflow: '', size: 'xs',
+            avatars: [avatarOf({ name: item.userName, abbreviation: item.userAbbr, image: item.userImg })] }]),
+          ...(who ? [{ isText: true, text: who, cls: 'mateu-msg-who oj-typography-body-sm oj-typography-bold'
+            + (item.mine && !item.time ? ' oj-helper-hidden-accessible' : '') }] : []),
+          ...(item.text ? [{ isRichText: true, label: '', html: richHtmlOf('markdown', item.text) }] : []),
+          ...(item.writing ? [{ isText: true, text: chromeText('messageWriting'), cls: 'mateu-writing' }] : []),
+        ]
+        const content = fits(item) ? atomsInto(item.content || []) : null
+        const actions = atomsInto(item.actions || []) || []
+        const cellClass = 'mateu-msg' + (item.mine ? ' mateu-msg-mine' : '') + (item.writing ? ' mateu-msg-writing' : '')
+        const key = String(item.id ?? i)
+        const of = [...head, ...(content || []), ...(content ? actions : [])]
+        if (of.length) cells.push({ key, cellClass, style: {}, items: keyed(of) })
+        if (!content) {
+          close()
+          for (const child of item.content || []) visit(child, container)
+          if (actions.length) cells.push({ key: key + '-actions', cellClass, style: {}, items: keyed(actions) })
+        }
+      })
+      close()
+      if (m.input) atom(messageBoxAtomOf(m.input, id, id), container)
     }
     // a Card's parts in order: media, header (prefix, title, subtitle, suffix), body, footer
     const cardPartNodes = (m) => {
@@ -11060,7 +11619,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const j = node.metadata.justification
       return { isButtons: true, fromRow: true, buttons, barClass: BAR_JUSTIFY[j] || BAR_JUSTIFY.START }
     }
-    const visit = (node, container) => {
+    const visit = (declared, container) => {
+      // `${state.x}` in the props of the components drawn from their metadata (componentTextProps.ts,
+      // the web's own table); a value holding `${…}` is escaped for the drawers that interpolate again
+      const node = declared && declared.metadata ? mateuBundleResolver.componentWithTexts(declared, componentTextOf) : declared
       const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
       const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
       if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
@@ -11169,9 +11731,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (t === 'SplitLayout') {
         const kids = kidsOf(node).filter(Boolean).slice(0, 2)
         const vertical = String(m.orientation || '').toLowerCase() === 'vertical'
+        // the master's starting width and name (splitFold.mjs): said on an atom of the detail
+        const fold = !vertical && (m.masterWidth || m.masterLabel)
+          ? { isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') }
+          : null
         if (kids.length === 2 && kids.every((k) => fitsInBox(k))) {
           const cells = kids.map((k) => cellOf(k, null))
           if (cells.every(Boolean)) {
+            if (fold) {
+              cells[0] = { ...cells[0], cellClass: ((cells[0].cellClass || '') + ' mateu-split-master').trim() }
+              cells[1] = { ...cells[1], items: [fold, ...cells[1].items] }
+            }
             atom({ isCells: true, boxClass: 'mateu-split' + (vertical ? ' mateu-cells-column mateu-split-vertical' : ''),
               style: { ...styleObjectOf(node.style || m.style) },
               cells: cells.map((c, i) => ({ ...c, key: String(i), cellClass: ((c.cellClass || '') + ' mateu-split-pane').trim(),
@@ -11184,7 +11754,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if ((t === 'MasterDetailLayout' || t === 'SplitLayout') && !container) {
         const kids = (node.children || []).filter(Boolean)
         if (kids.length >= 2 && String(m.orientation || '').toLowerCase() !== 'vertical') {
+          const folds = t === 'SplitLayout' && (m.masterWidth || m.masterLabel)
+          const first = blocks.length
           projectColumns(kids.slice(0, 2), [41.7, 58.3], 'mateu-split-pane')
+          const made = blocks.slice(first)
+          if (folds && made.length === 2 && made[1].items) {
+            made[0].colClass += ' mateu-split-master'
+            made[1].items.unshift({ isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') })
+          }
           return
         }
         for (const kid of kids) visit(kid, container)
@@ -11313,6 +11890,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
               // an enum is read by its label («In house»): the cell reads <id>__labelCell
               if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
+              // a width the column declares is kept; the ones without share what is left
+              Object.assign(def, columnWidthOf(c))
+              // …and its header is read: no sort icon beside it in a column that narrow, unless asked for
+              if (def.width && !c.sortable) def.sortable = 'disabled'
               return def
             })
           if (rowEditable) {
@@ -11339,7 +11920,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               _rowNumber: row._rowNumber == null ? i : row._rowNumber,
               __rowKey: String(row._rowNumber == null ? i : row._rowNumber),
               __editActionId: fieldId + '_select',
-              __removeActionId: fieldId + '_remove',
+              // '' = its rows stay (@NotDeletable on the list)
+              __removeActionId: m.rowsNotDeletable ? '' : fieldId + '_remove',
             }
             : row))
           atom({
@@ -11352,7 +11934,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             adp: dataProviderFactory ? dataProviderFactory(shown) : null,
             isEmpty: rows.length === 0,
             rowEditable,
-            addActionId: rowEditable ? fieldId + '_add' : '',
+            addActionId: rowEditable && !m.rowsNotCreatable ? fieldId + '_add' : '',
             addLabel: chromeText('add'),
             ...(bulkActions.length ? {
               selectionMode: { row: 'multiple' },
@@ -11408,6 +11990,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           const raw = state[fieldId] != null ? state[fieldId] : (ctx.data || {})[fieldId]
           const shown = readOnlyDisplayOf(m, raw, ctx.data)
           atom({ isPropertyRow: true, stacked: true, label: interp(m.label || fieldId), value: shown.text || EMPTY_VALUE, valueClass: shown.badgeClass }, container)
+          return
+        }
+        // a loose yes / no (a YAML step's own field, outside any FormLayout): a form of one, or it
+        // was not drawn at all
+        if (m.dataType === 'bool' || m.dataType === 'boolean') {
+          const field = layoutFieldOf(m, state, ctx.data, 1)
+          if (field) atom({ isFormLayout: true, columns: 1, fields: [field] }, container)
           return
         }
         // editable FLUENT FormField (e.g. the charge search box of the check-out mode):
@@ -11502,7 +12091,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const kids = kidsOf(node)
         const holder = !kids.some((k) => hasFormField(k) || k.type === 'ServerSide')
         if (holder) inHolder++
-        try { for (const child of kids) visit(child, container) } finally { if (holder) inHolder-- }
+        // its id is the member's name: what it brings carries it, so a rule that hides the member
+        // finds it in the page (rules.mjs)
+        const outerHolder = holderId
+        if (holder && node.id && node.id !== 'fieldId') holderId = node.id
+        try { for (const child of kids) visit(child, container) } finally { holderId = outerHolder; if (holder) inHolder-- }
         return
       }
       if (t === 'Element') {
@@ -11680,7 +12273,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'Chart' || t === 'TrendChart') {
-        atom(chartAtomOf(m, t, interp), container)
+        const chart = chartAtomOf(m, t, interp)
+        const said = styleObjectOf(node.style || m.style)
+        atom({ ...chart, chartStyle: { ...chart.chartStyle, ...said } }, container)
         return
       }
       // a Card INSIDE another block (an example card holding cards, a card in a zone): a block cannot
@@ -11870,6 +12465,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               // its LEVEL sets the size (h1 largest … h6), a declared size wins over the level
               ...withTextVariants(m, styledTextOf((HEADING_SIZE_CLASSES[m.size] || HEADING_CLASSES[m.container]) + (notFirst ? ' oj-sm-margin-10x-top' : ''), node.style || m.style)),
             }, container)
+          } else if (mateuBundleResolver.isHtmlText(m.container, text)) {
+            // a `div` Text is HTML (cleaned by the allowlist, images and presentation styles kept);
+            // any other container is plain text
+            const variants = m.variants || []
+            let html = sanitizeHtml(text, { presentation: true })
+            if (variants.includes('b')) html = '<b>' + html + '</b>'
+            if (variants.includes('i')) html = '<i>' + html + '</i>'
+            if (html) atom({ isRichText: true, label: '', html }, container)
           } else {
             atom({ isText: true, text, ...withTextVariants(m, styledTextOf(TEXT_CLASSES[m.size] || 'oj-typography-body-md', node.style || m.style)) }, container)
           }
@@ -12037,13 +12640,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         for (const child of kids) if (!holdsButtons(child)) visit(child, container)
         return
       }
+      if (t === 'Code') {
+        // painted by <mateu-code> (codeView.mjs). NOT interpolated: `${…}` in code is code
+        const words = (v) => (v == null ? undefined : String(v))
+        const notes = mateuBundleResolver.noteKeys(m.notes || [])
+        const spec = {
+          code: String(m.code || ''), before: words(m.before), fileName: words(m.fileName), language: words(m.language),
+          lineNumbers: !!m.lineNumbers, firstLine: m.firstLine || 1, wrapLines: !!m.wrapLines, lineActionId: words(m.lineActionId),
+          ...(m.sideBySide ? { sideBySide: true } : {}),
+          ...(notes.length ? { notes: notes.map(({ key, line, endLine, side, drawn }) => ({ key, line, endLine, side, drawn })) } : {}),
+        }
+        // a note's content is drawn as any other, between the parts of the code cut under its lines
+        const { parts } = codeLayout(spec)
+        parts.forEach((part, at) => {
+          atom({ isCode: true, spec: JSON.stringify(parts.length > 1 || part.notes.length ? { ...spec, part: at } : spec) }, container)
+          for (const note of part.notes) {
+            const content = notes.find((n) => n.key === note.key).content
+            if (content) visit(content, container)
+          }
+        })
+        return
+      }
       if (t === 'Markdown') {
         // Markdown WITH formatting (headings, lists, quotes, code, bold, links…): sanitized HTML
         // that installRichText dumps into its container (VB does not stamp HTML from a binding)
-        // NOT interpolated: a Markdown's text is prose (a description, a code listing) where `${…}`
-        // is content, like the web renderer's mateu-markdown — interpolating it blanked the
-        // expressions out of every Explorer description and showed source code that is not the file
-        const html = richHtmlOf('markdown', String(m.markdown || m.text || ''))
+        // NOT interpolated as a Text is: a Markdown's text is prose (a description, a code listing)
+        // where `${…}` is content. As in the web renderers, only `${state.x}` / `${data.x}` that name a
+        // value and are outside code take it (markdownFill.ts)
+        const html = richHtmlOf('markdown', mateuBundleResolver.filledMarkdown(String(m.markdown || m.text || ''), actionScope))
         if (html) atom({ isRichText: true, label: '', html }, container)
         return
       }
@@ -12068,12 +12692,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const paging = gridPageOf(flat, tree ? 0 : (m.size || 0), uiValueOf(gridKey + ':page', 0))
         // a column's actionId makes its cells LINKS that run it with the row's values (the web's
         // contract); the cell reads <id>__actionCell = {text, actionId, parameters}
-        const actionCols = leafColumns.filter((c) => c.actionId && !(tree && c === leafColumns[0]))
+        const actionCols = leafColumns.filter((c) => c.actionId)
         const rows = labelCellRows(paging.rows, leafColumns).map((r, i) => {
           const out = { ...r, _rowNumber: r._rowNumber == null ? i : r._rowNumber }
           for (const c of actionCols) {
             const values = {}
-            for (const k of Object.keys(r)) if (!k.startsWith('__') && k !== 'children' && !k.endsWith(LABEL_CELL_SUFFIX)) values[k] = r[k]
+            for (const k of Object.keys(r)) if (!k.startsWith('__') && k !== 'children' && !k.endsWith(LABEL_CELL_SUFFIX) && !(tree && k === '_rowNumber')) values[k] = r[k]
             const shown = labelColumn(c) ? out[c.id + LABEL_CELL_SUFFIX] : r[c.id]
             out[c.id + GRID_ACTION_CELL_SUFFIX] = { text: shown == null ? '' : String(shown), actionId: c.actionId, parameters: values }
           }
@@ -12082,7 +12706,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const columns = leafColumns.map((c, i) => {
           // sortable ONLY where declared (every column showed a sort icon)
           const def = { headerText: interp(c.label || c.id), field: c.id, sortable: c.sortable ? 'enabled' : 'disabled' }
-          if (tree && i === 0) def.template = 'cellTreeToggle'
+          if (tree && i === 0 && c.actionId) { def.field = c.id + GRID_ACTION_CELL_SUFFIX; def.template = 'cellTreeAction'; def.sortable = 'disabled' }
+          else if (tree && i === 0) def.template = 'cellTreeToggle'
           else if (c.actionId) { def.field = c.id + GRID_ACTION_CELL_SUFFIX; def.template = 'cellGridAction'; def.sortable = 'disabled' }
           // money formatted in the UI's locale, booleans Yes/No, dates localised (the raw value was shown)
           else if (labelColumn(c)) def.field = c.id + LABEL_CELL_SUFFIX
@@ -12185,8 +12810,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // a RELATIVE path is served by the backend (like an Element's module), not by the VB app
         // …with the component's own style (filtered like a Text's: presentation only) and cssClasses —
         // without them a `max-width: 220px` portrait was drawn as wide as its column
-        if (m.src) {
-          atom({ isImage: true, src: elementModuleUrl(interp(m.src)), alt: interp(m.alt || ''),
+        const source = String((m.src && interp(m.src)) || '').trim()
+        if (source) {
+          atom({ isImage: true, src: elementModuleUrl(source), alt: interp(m.alt || ''),
             style: styleObjectOf(node.style || m.style), cls: String(node.cssClasses || m.cssClasses || '').trim() }, container)
         }
         return
@@ -12483,8 +13109,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (t === 'Icon') { atom(iconAtomOf(m), container); return }
       if (t === 'MenuBar') { atom(menuBarAtomOf(m, interp), container); return }
       if (t === 'Directory') { atom(directoryAtomOf(m, interp), container); return }
-      if (t === 'MessageList') { atom(messageListAtomOf(m, interp), container); return }
-      if (t === 'MessageInput') { atom(messageInputAtomOf(m, node.id), container); return }
+      if (t === 'MessageList') {
+        if (!mateuBundleResolver.isConversation(m)) { atom(messageListAtomOf(m, interp), container); return }
+        conversation(m, node, container)
+        return
+      }
+      if (t === 'MessageInput') {
+        if (!mateuBundleResolver.isMessageBox(m)) { atom(messageInputAtomOf(m, node.id), container); return }
+        atom(messageBoxAtomOf(m, slugOf(node.id || 'box'), ''), container)
+        return
+      }
       if (t === 'Chat') { atom(chatAtomOf(m, node.id), container); return }
       if (t === 'Bpmn') { atom(bpmnAtomOf(m, node.id, node.style), container); return }
       if (t === 'Workflow') { atom(workflowAtomOf(m), container); return }
@@ -12764,10 +13398,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const value = Number(m.value) || 0
     const max = Number(m.max) || 100
     const percent = Math.round(Math.min(Math.max(max > 0 ? value / max : 0, 0), 1) * 100)
-    const num = (v) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(v) || 0)
     const unit = m.unit || ''
     const valueText = unit === '€' ? money(m.value, '€') + ' / ' + money(m.max, '€')
-      : unit ? num(value) + ' ' + unit : String(m.value == null ? '' : m.value) + ' / ' + String(max)
+      : unit
+        // decimals stay with a currency; points or gigabytes are not money (`53 pts`, `12.5 GB`)
+        ? mateuBundleResolver.withUnit(new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value), unit)
+        : String(m.value == null ? '' : m.value) + ' / ' + String(max)
     const thresholds = m.warnAt != null || m.dangerAt != null
     const tone = m.dangerAt != null && value >= m.dangerAt ? 'error'
       : m.warnAt != null && value >= m.warnAt ? 'warning' : 'success'
@@ -14009,6 +14645,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -14209,7 +14846,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const asCards = md.gridLayout === 'cards' || !!md.showCards
     // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
     const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
+    // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
+    // page's own listing does: the table's selection column, or a box on each card
+    const selectable = !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
+    const marked = selectable ? nestedSelectionOf(key) : null
+    const checkedOf = (rowKey) => (marked && (marked.all ? !(marked.except || []).map(String).includes(rowKey)
+      : marked.keys.map(String).includes(rowKey)) ? ['selected'] : [])
     const cards = asCards ? rows.map((row, i) => ({
+      selectable,
+      nestedKey: key,
+      rowKey: String(row._rowNumber != null ? row._rowNumber : i),
+      checked: checkedOf(String(row._rowNumber != null ? row._rowNumber : i)),
       key: String(row._rowNumber != null ? row._rowNumber : i),
       image: imageCol ? text(row[imageCol.id]) : '',
       title: titleCol ? cellOf(row, titleCol) : '',
@@ -14234,9 +14881,6 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       else if (md.rowRoute && c === titleCol) def.template = 'cellNestedLink'
       return def
     })
-    // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
-    // page's own listing does — on a table; a card grid has no selection in Redwood
-    const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
     const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
     const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
       .filter((b) => b && b.actionId)
@@ -14263,7 +14907,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rows: tableRows,
       toolbar,
       hasToolbar: toolbar.length > 0,
-      selectionMode: selectable ? { row: 'multiple' } : { row: 'none' },
+      selectionMode: selectable && !asCards ? { row: 'multiple' } : { row: 'none' },
+      selectable,
       adp: !asCards && dataProviderFactory ? dataProviderFactory(tableRows) : null,
       loaded: !!loaded,
       isEmpty: !!loaded && rows.length === 0,
@@ -14607,6 +15252,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // a tree has no order of its own to change; a collection is in the dataset's order
       if (tree || collection) def.sortable = 'disabled'
       const align = alignOf(c)
+      // a number typed in its cell lines up with its header too
+      if (align && def.template === 'cellEditNumber') {
+        def.className = 'oj-helper-text-align-' + align + ' mateu-cell-' + align
+        def.headerClassName = 'oj-helper-text-align-' + align
+      }
       if (align && (!def.template || def.template === 'cellToned')) {
         def.className = 'oj-helper-text-align-' + align
         def.headerClassName = 'oj-helper-text-align-' + align
@@ -14686,7 +15336,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
-      paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
+      // infinite scrolling: no pager; the next page is added on reaching the end (runMateuSearch)
+      infinite: !!md.infiniteScrolling,
+      moreRows: listingNextRows(md, page) != null,
+      moreLabel: chromeText('showMore'),
+      paging: md.infiniteScrolling
+        ? { ...listingPagingOf(page, pageSize, opts.lang), visible: false, shown: false }
+        : withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
       title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
       // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
@@ -14982,6 +15638,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  /** The page an infinite listing asks for at the end of its rows, or null (every row is there). */
+  function listingNextRows(md, page) {
+    const p = page || {}
+    return mateuBundleResolver.nextRowsPage({ infiniteScrolling: !!(md && md.infiniteScrolling),
+      pageNumber: p.pageNumber || 0, loaded: (p.content || []).length, totalElements: p.totalElements || 0 })
+  }
+
+  /** An infinite listing's next answer, under the rows already there (the registry just reduced). */
+  function appendListingRows(before, after, hostId = '__root__') {
+    const previous = listingDataOf((before.contexts || {})[hostId])
+    const next = listingDataOf((after.contexts || {})[hostId])
+    if (!previous || !previous.page || !next || !next.page || next === previous) return after
+    // only the page that follows: a refresh or a new search replaces what is there
+    if ((next.page.pageNumber || 0) !== (previous.page.pageNumber || 0) + 1) return after
+    next.page = { ...next.page, content: (previous.page.content || []).concat(next.page.content || []) }
+    return after
+  }
+
   /**
    * The page a footer button leads to: 'first' | 'prev' | 'next' | 'last' over the current
    * paging → page number, or null if the button leads nowhere.
@@ -14991,6 +15665,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (which === 'first') return paging.hasPrev ? 0 : null
     if (which === 'prev') return paging.hasPrev ? paging.pageNumber - 1 : null
     if (which === 'next') return paging.hasNext ? paging.pageNumber + 1 : null
+    // an infinite listing's «Show more» (its pager is not shown)
+    if (which === 'more') return paging.hasNext ? paging.pageNumber + 1 : null
     if (which === 'last') return paging.hasLast ? paging.lastPage : null
     const n = Number(which)
     return Number.isInteger(n) && n >= 0 ? n : null
@@ -15153,6 +15829,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (table && table.isConnected === false) return
     if (table) nestedSelectionTables.set(String(key), table)
     const selection = selectionOfKeySet(keySet)
+    if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
+    else nestedSelections.delete(String(key))
+  }
+
+  /** The box of a nested listing's card ticked or cleared (nestedCardSelected). */
+  function toggleNestedSelection(key, rowKey, on) {
+    if (!key) return
+    const before = nestedSelectionOf(key) || { all: false, keys: [], except: [] }
+    const selection = toggleSelectionKey(before, Number.isNaN(Number(rowKey)) ? rowKey : Number(rowKey), on)
     if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
     else nestedSelections.delete(String(key))
   }
@@ -15706,6 +16391,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** The listing selection after a card's checkbox changed: the key added or removed (a «select
    *  all» from the table does not exist in cards, so the selection is always a plain key list). */
+  /** A listing's cards with their boxes as the selection has them: cards drawn again (more rows of an
+   *  infinite listing) keep what is checked. */
+  function withCheckedCards(listing, selection) {
+    if (!listing || !listing.cards || !listing.cards.length) return listing
+    const keys = new Set(((selection && selection.keys) || []).map(String))
+    return { ...listing, cards: listing.cards.map((card) => (keys.has(String(card.key)) ? { ...card, checked: ['selected'] } : card)) }
+  }
+
   function toggleSelectionKey(selection, key, checked) {
     const keys = (selection && !selection.all && Array.isArray(selection.keys) ? selection.keys : [])
       .filter((k) => String(k) !== String(key))
@@ -17050,6 +17743,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the reducer: increments → contexts/stack/shell, mediators, overlays.
 
   /** OnLoad triggers of the context (e.g. the listing fires 'search' on load). */
@@ -17294,6 +17989,36 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * A message's `fieldErrors` against the forms on screen (an open overlay's first): what each field
+   * says, and the notice's text — its title (else «there are errors»), what the message says besides,
+   * and «Label: what is wrong». Null when no form has any of those fields: then it is a message like
+   * any other (its text says it all).
+   */
+  function refusedByTheForm(message, reg) {
+    const errors = message && message.fieldErrors
+    if (!errors || !Object.keys(errors).length || !reg || !reg.contexts) return null
+    const overlays = (reg.stack || []).filter((id) => id !== HOST_ID).reverse()
+    for (const ctxId of [...overlays, ...Object.keys(reg.contexts).filter((id) => !overlays.includes(id))]) {
+      const ctx = reg.contexts[ctxId]
+      if (!ctx || !ctx.tree) continue
+      const labels = {}
+      for (const f of collectFields(ctx.tree)) labels[f.fieldId] = f.label || f.fieldId
+      const ids = Object.keys(labels)
+      const targets = Object.entries(errors).map(([name, said]) => [fieldErrorTargetOf(name, ids), name, String(said)])
+      if (!targets.some(([id]) => id)) continue
+      const messages = {}
+      for (const [id, , said] of targets) if (id) messages[id] = said
+      const besides = message.text && message.text !== Object.values(errors).join('\n') ? message.text : ''
+      const lines = targets.map(([id, name, said]) => (id ? labels[id] : name) + ': ' + said).join('; ')
+      return {
+        text: (message.title || chromeText('validationErrors')) + ' — ' + (besides ? besides + ' — ' : '') + lines,
+        fields: { missing: Object.keys(messages), messages, inOverlay: overlays.includes(ctxId) },
+      }
+    }
+    return null
+  }
+
+  /**
    * THE REDUCER. reg = { contexts, stack, shell }; returns the NEW reg + the effects VB
    * applies. Pure and immutable with structural sharing: only the touched entries change ref.
    * opts.initiator = contextId of the surface that launched the request (for commands without a target,
@@ -17326,7 +18051,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       headerValues: [], // UICommand.updateHeaderValue: [{ id, value }] (appExtras.mjs)
     }
 
-    for (const m of increment.messages || []) {
+    for (let m of increment.messages || []) {
+      // a message naming fields (`fieldErrors`): the form that asked says each in its place
+      // (files.mjs applyDomEffects) and the notice lists them with their labels
+      const refused = refusedByTheForm(m, reg)
+      if (refused) {
+        effects.refused = refused.fields
+        m = { ...m, text: refused.text, title: undefined, variant: m.variant || 'error' }
+      }
       // what the message offers: its `actions` (Undo is one of them, style `undo`); an older server
       // sends only the undo* fields — the same action
       const actions = (Array.isArray(m.actions) ? m.actions : [])
@@ -17547,7 +18279,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (!data) return
       if (typeof data === 'string') effects.events.push({ name: data, detail: null, source })
       // DispatchEventData carries `payload` on the wire; `detail` is the CloseModal's
-      else if (data.eventName) effects.events.push({ name: data.eventName, detail: data.payload ?? data.detail ?? null, source })
+      else if (data.eventName) effects.events.push({ name: data.eventName, detail: eventDetail(data.payload ?? data.detail ?? null), source })
     }
     for (const c of increment.commands || []) {
       const t = c.targetComponentId
@@ -17616,6 +18348,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           if (d.id) effects.headerValues.push({ id: String(d.id), value: d.value == null ? '' : String(d.value) })
           break
         }
+        case 'Focus':
+          // the field or component the server sends the user to (UICommand.focus)
+          if (typeof c.data === 'string' && c.data) effects.focus = c.data
+          break
         case 'Announce': {
           // the Redwood `announcement` slot: polite by default, assertive when the server says so
           const d = c.data && typeof c.data === 'object' ? c.data : { text: c.data }
@@ -17642,6 +18378,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { ...kept, contexts, stack, shell, effects }
   }
 
+  /** An event's payload, the parameters of what it runs: an object as it is, one value as `value` (the web's rule). */
+  const eventDetail = (payload) => (payload == null || (typeof payload === 'object' && !Array.isArray(payload)) ? payload : { value: payload })
+
   /** The detail of a DispatchEvent asking the shell to navigate (`navigation-requested`, its fields in
    *  `payload` — or `detail` — with a route), or null for any other event. */
   function navigationRequestedOf(data) {
@@ -17661,6 +18400,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     return null
   }
+
 
 
 
@@ -17863,11 +18603,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if (nested) out.push(nested)
         continue
       }
-      if (f.dataType === 'array' && !optionsOf(f, ctx.data).length && !hasOptionsSource(f)) continue
+      if (f.dataType === 'array' && !optionsOf(f, ctx.data).length && !hasOptionsSource(f) && !f.allowCustomValue) continue
       const raw = f.dataType === 'array' ? state[f.fieldId] : plainValueOf(state[f.fieldId])
       const widget = fieldWidgetOf(f, ctx.data, { lookups: true, value: raw })
       const error = errors && errors[f.fieldId]
-      if (widget.isMultiSelect || widget.isCheckboxSet) {
+      if (widget.captureMode === 'files') {
+        // the page's `:value` is an attribute: the list travels as JSON
+        out.push({ ...widget, value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!f.readOnly })
+        continue
+      }
+      if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) {
         out.push({
           ...widget,
           value: Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(',')),
@@ -18118,6 +18863,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // read-only currency box), an option by its label; one line cut with an ellipsis unless @Multiline
     // a PROPERTY CELL (@Section(dense = true), FormFieldDto.propertyCell): read-only text the same way —
     // the label above the value, Spectra's read-only form layout (the layout's label-edge is 'top')
+    if (md.dataType === 'file') {
+      const colspan = Math.max(1, Math.min(Math.floor(Number(md.colspan) || 1), columns))
+      // the page's `:value` is an attribute: the list travels as JSON
+      return { ...fieldWidgetOf(md, data, { value: raw }), fieldId, label: fieldLabelOf(md), required: !!md.required, isText: false,
+        value: JSON.stringify(Array.isArray(raw) ? raw : []), readonly: !!md.readOnly, placeholder: '', messagesCustom: [],
+        colspan, colspanAttr: colspan > 1 ? colspan + 'of' + columns : null }
+    }
     if (md.stereotype === 'plainText' || md.propertyCell) {
       const plainBuilt = fieldWidgetOf({ ...md, stereotype: '', dataType: 'string', options: [], readOnly: true }, data, { lookups: false, value: raw, textWhenEmpty: true })
       const text = typeof plainBuilt.label === 'string' && plainBuilt.label.includes('${')
@@ -18144,7 +18896,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (widget.isBoolean) value = !!raw
     else if (widget.isSelect) value = value == null ? null : plainValueOf(value)
     else if (widget.isNumber || widget.isMoney || widget.isSlider || widget.isStars) value = value == null || Number.isNaN(Number(value)) ? null : Number(value)
-    else if (widget.isMultiSelect || widget.isCheckboxSet) value = Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(','))
+    else if (widget.isMultiSelect || widget.isFreeMulti || widget.isCheckboxSet) value = Array.isArray(raw) ? raw.map(plainValueOf) : (raw == null || raw === '' ? [] : String(raw).split(','))
     else if (value != null && typeof value === 'object') value = plainValueOf(value)
     if (widget.readonly && value != null) value = shownReadOnlyValueOf(md, value)
     return {
@@ -18447,6 +19199,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a text per language (@Multilingual): mateu-multilingual-field, editable or read-only
     const multilingual = multilingualWidgetOf(f, value)
     if (multilingual) return multilingual
+    // a combobox that takes free values (allowCustomValue): oj-combobox-one / -many, with or without
+    // suggestions — a select can only pick what it offers
+    if (f.allowCustomValue && !f.readOnly && (st === 'combobox' || options.length)) {
+      return f.dataType === 'array' ? { isFreeMulti: true } : { isFreeCombo: true }
+    }
     // an editable password is typed into a masked input (oj-input-password): as plain text it
     // showed the secret in clear. A read-only one stays a text value — the fixed mask above.
     if (st === 'password' && !f.readOnly) return { isPassword: true }
@@ -18478,6 +19235,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         converter: converterOf({ type: 'number', options: { style: 'currency', currency, minimumFractionDigits: 2 } }),
       }
     }
+    // a `file` field (List<File>): every file goes to /upload as multipart/form-data
+    if (f.dataType === 'file') return { isCapture: true, captureMode: 'files', accept: f.accept || '', upload: '' }
     // the accept list travels in the field's generic attributes ({key, value} pairs)
     if (CAPTURE_MODES[st]) {
       const declared = ((f.attributes || []).find && (f.attributes || []).find((a) => a && a.key === 'accept')) || {}
@@ -18567,6 +19326,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       || (md.stereotype === 'richText' && !md.readOnly)
       || ((md.stereotype === 'markdown' || md.stereotype === 'html') && !md.readOnly)
       || CAPTURE_MODES[md.stereotype]
+      || md.dataType === 'file'
+      || (md.dataType === 'array' && md.allowCustomValue && md.stereotype === 'combobox')
       || (md.dataType === 'array' && ((md.options || []).length || hasOptionsSource(md))
         && (MULTI_SELECT_STEREOTYPES[md.stereotype] || CHECKBOX_SET_STEREOTYPES[md.stereotype])))
   }
@@ -18644,7 +19405,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         readonly: !!f.readOnly,
         isLookup: false,
         lookupActionId: '',
-        options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet) ? optionsOf(f, data) : [],
+        options: (extra.isRadio || extra.isMultiSelect || extra.isCheckboxSet || extra.isFreeCombo || extra.isFreeMulti) ? optionsOf(f, data) : [],
         ...flags,
         isRadio: false, isMultiSelect: false, isCheckboxSet: false, isMoney: false, isCapture: false, isPassword: false,
         isSlider: false, isStars: false, isColor: false, isRichEditor: false, isMarkupEditor: false, markupKind: '', isMultilingual: false, multilingualTexts: '', multilingualAttributes: '', min: 0, max: 0, step: 1,
@@ -18829,7 +19590,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(own, bulkField) }) : null
       return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
     }
-    return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+    // `${state.x}` / `${data.x}` in what the question says, as on the web
+    const scope = { data: ctx.data || {}, ...heldAppScope() }
+    const one = (v) => (typeof v === 'string' && v.includes('${') ? interpolate(v, st, scope) : v)
+    const texts = action.confirmationTexts
+    return confirmationTextsOf({ ...action, id: actionId, modalTitle: one(action.modalTitle),
+      confirmationTexts: texts && Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, one(v)])) }, asked, lang)
   }
 
   /** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
@@ -19131,6 +19897,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return null
   }
 
+  /** The state of a form with its free comboboxes' values normalised (freeValueOf): what was typed
+   *  goes trimmed, an option's label as its option, nothing blank or twice. */
+  function withTypedValues(tree, state, data) {
+    let out = state
+    if (!tree) return out
+    for (const f of collectFields(tree)) {
+      if (!f.allowCustomValue || !out || !(f.fieldId in out)) continue
+      out = { ...out, [f.fieldId]: freeValueOf(optionsOf(f, data), f.dataType === 'array', out[f.fieldId]) }
+    }
+    return out
+  }
+
 
 
 
@@ -19265,13 +20043,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         key: rowKey(row, index),
         fieldId,
         number: String(index + 1),
-        removeActionId: fieldId + '_remove',
+        // '' = its rows stay (@NotDeletable on the list)
+        removeActionId: field.rowsNotDeletable ? '' : fieldId + '_remove',
         removeLabel: chromeText('remove') + ' ' + (index + 1),
         cells: columns.map((c) => cellOf(fieldId, row, index, c, interp)),
       })),
       isEmpty: list.length === 0,
       emptyText: emptyTextOf(interp(field.label || '')),
-      addActionId: fieldId + '_add',
+      addActionId: field.rowsNotCreatable ? '' : fieldId + '_add',
       addLabel: chromeText('addRow'),
     }
   }
@@ -19462,6 +20241,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): planning board, gantt, row tones and listing aggregates/groups.
 
   // ── PlanningBoard (Room Diary) on oj-gantt ────────────────────────────────────────────────────
@@ -19545,7 +20325,77 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The day of the month alone (an oj-gantt axis converter). */
   const DAY_NUMBER = { format: (value) => String(new Date(value).getDate()) }
 
+  /** A wire date-time as the gantt takes it (local, to the second). */
+  const instantOf = (value) => (String(value).length === 16 ? value + ':00' : String(value))
+  const localDateTime = (date) => isoLocalDay(date) + 'T' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')
+  const isoLocalDay = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+
+  /**
+   * A board BY HOURS (`slotMinutes`): the same oj-gantt, whose own time scale reads hours. Blocks keep
+   * their times; those of one resource at the same time are stacked by the gantt. No range drag and no
+   * nudge tool row here (both count in days).
+   */
+  function hourlyPlanningAtomOf(m, id) {
+    const blocks = (m.blocks || []).filter((b) => b && b.start && b.end)
+    const axis = mateuBundleResolver.planningAxis(m, blocks)
+    const from = axis ? axis.startAt(0) : ''
+    const base = planningAtomOf({ ...m, slotMinutes: null, blocks: [], from: from.slice(0, 10), to: axis ? axis.endAt(axis.count - 1).slice(0, 10) : '' }, id)
+    if (!axis) return base
+    const byId = new Map(blocks.map((b) => [b.id, b]))
+    const filled = planningAtomOf({ ...m, slotMinutes: null, from: base.startDay, to: plusDays(base.endDay, -1) }, id)
+    const rows = filled.rows.map((row) => ({
+      ...row,
+      tasks: row.tasks.map((task) => {
+        const b = byId.get(task.id)
+        return { ...task, start: instantOf(b.start), end: instantOf(b.end), shortDesc: b.summary || ((b.label || '') + ' · ' + axis.text(b.start) + ' → ' + axis.text(b.end)) }
+      }),
+    }))
+    const start = instantOf(from)
+    const end = instantOf(axis.endAt(axis.count - 1))
+    return {
+      ...filled,
+      byHours: true,
+      slotMinutes: Number(m.slotMinutes),
+      rows,
+      // blocks at the same time go one under another: their row is that much taller
+      ganttStyle: { height: ganttHeightOf(rows.reduce((n, r) => n + lanesOf(r.tasks), 0)) },
+      rowsProvider: dataProviderFactory ? dataProviderFactory(rows) : null,
+      referenceObjects: [],
+      start,
+      end,
+      viewportStart: undefined,
+      viewportEnd: undefined,
+      majorScale: 'days',
+      minorScale: 'hours',
+      minorConverter: undefined,
+      rangeSelectActionId: '',
+      rangeAction: '',
+      toolsModel: '',
+    }
+  }
+
+  /** As tall as its rows (a fixed 34rem left a large empty area under a short plan). */
+  const ganttHeightOf = (lanes, laneHeight = 48) => Math.max(192, 104 + lanes * laneHeight) + 'px'
+
+  /** How many blocks of a row run at the same time, at most (at least the row itself). */
+  function lanesOf(tasks) {
+    const ends = []
+    for (const t of [...(tasks || [])].sort((a, b) => (a.start < b.start ? -1 : 1))) {
+      const free = ends.findIndex((end) => end <= t.start)
+      if (free < 0) ends.push(t.end)
+      else ends[free] = t.end
+    }
+    return Math.max(1, ends.length)
+  }
+
+  /** The width of the column of row names where the screen is narrow: left to itself oj-gantt keeps
+   *  some 60px there, and «Van 1» and «Van 2» both read «Va…». */
+  const rowAxisWidthOf = (rows) => (globalThis.matchMedia?.('(max-width: 599px)').matches
+    ? Math.min(200, Math.max(88, 34 + 9 * Math.max(0, ...rows.map((r) => String(r.label || '').length)))) + 'px'
+    : null)
+
   function planningAtomOf(m, id) {
+    if (Number(m.slotMinutes) > 0) return hourlyPlanningAtomOf(m, id)
     const dense = appDensity() === 'dense'
     const columns = m.attributeColumns || []
     const blocks = (m.blocks || []).map((b) => {
@@ -19602,8 +20452,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // weekends shaded under the blocks while the axis shows days; today over them
       referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
         { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
-      // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
-      ganttStyle: { height: Math.max(192, 104 + rows.length * (dense ? 25 : 48)) + 'px' },
+      ganttStyle: { height: ganttHeightOf(rows.length, dense ? 25 : 48) },
+      rowAxisWidth: rowAxisWidthOf(rows),
       taskHeight: dense ? 17 : undefined,
       planningId: id || 'planning',
       attributeColumns: columns,
@@ -19742,8 +20592,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * An oj-gantt event → Mateu { actionId, parameters }, or null if there is no action. Dates to
    * days (inclusive end). `kind`: 'move' | 'resize' | 'open' | 'select' | 'range'.
    */
+  /** A move or a resize on a board by hours: by whole slots, so a block keeps its minutes; local date and time. */
+  function hourlyMoveOf(atom, kind, detail) {
+    const actionId = kind === 'move' ? atom.moveActionId : atom.resizeActionId
+    const context = detail && detail.taskContexts && detail.taskContexts[0]
+    const taskId = (context && (context.data ? context.data.id : context.id)) || (detail && detail.taskId)
+    const owner = atom.rows.find((r) => r.tasks.some((t) => String(t.id) === String(taskId)))
+    const task = owner && owner.tasks.find((t) => String(t.id) === String(taskId))
+    if (!actionId || !task) return null
+    const slot = atom.slotMinutes * 60000
+    const moved = (from, to) => (to ? Math.round((new Date(to).getTime() - new Date(from).getTime()) / slot) * slot : 0)
+    const rowId = (detail.rowContext && (detail.rowContext.rowData || detail.rowContext.data) || {}).id || detail.rowId || owner.id
+    if (String(rowId).startsWith(GROUP_ROW_PREFIX)) return null
+    const startShift = kind === 'move' ? moved(task.start, detail.start || detail.value) : 0
+    const endShift = kind === 'move' ? startShift : moved(task.end, detail.end)
+    if (!startShift && !endShift && rowId === owner.id) return null
+    const at = (value, shift) => localDateTime(new Date(new Date(value).getTime() + shift))
+    return { actionId, parameters: { _blockId: task.id, _resourceId: rowId, _start: at(task.start, startShift), _end: at(task.end, endShift) } }
+  }
+
   function planningActionOf(atom, kind, detail) {
     if (!atom) return null
+    if (atom.byHours && (kind === 'move' || kind === 'resize')) return hourlyMoveOf(atom, kind, detail)
     // the gantt returns instants (the exact point where it was dropped, in UTC): they are rounded to
     // the nearest LOCAL day — a stay starts and ends on days, not at 09:38
     const day = (v) => {
@@ -20111,7 +20981,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const from = columns.find((c) => c.id === move.fromColumnId)
     const card = from && (from.cards || []).find((c) => c.id === move.cardId)
     if (!card) return null
+    const to = columns.find((c) => c.id === move.toColumnId)
     return {
+      // what to tell a screen reader once the server takes the move
+      said: { card: card.title || card.id, column: (to && to.title) || move.toColumnId, position: (move.toIndex || 0) + 1 },
       actionId: md.moveActionId,
       parameters: kanbanMoveParametersOf(card, move, md.orderField, kanbanMovedColumns(columns, move)),
       reloadActionId: md.rowsSource ? KANBAN_ACTION + key : '',
@@ -20225,7 +21098,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return {
           columnId: str(col.id),
           title: titleOf(col),
-          countText: String(cards.length),
+          countText: String(cards.length) + (col.limit ? '/' + col.limit : ''),
+          // past its limit the count is a warning, not a neutral figure
+          countClass: 'oj-badge oj-badge-subtle oj-badge-' + (col.limit && cards.length > col.limit ? 'warning' : 'neutral'),
           headerClass: 'mateu-kanban-head' + (tone ? ' mateu-tone-' + tone : ''),
           headerStyle: color ? { borderTopColor: color } : {},
           cards: keyed(cards.map((card, index) => {
@@ -21246,7 +22121,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function flattenTreeRows(rows, isExpanded = () => true, childrenKey = 'children', depth = 0, path = '') {
     const out = []
     ;(rows || []).forEach((row, i) => {
-      const key = path ? path + '.' + i : String(i)
+      // told apart by its id — so the branches the user opened stay open when an answer brings the
+      // rows again — and by its position where rows carry none (core/treeRows.ts)
+      const id = row && row.id
+      const key = id !== undefined && id !== null ? '#' + id : (path ? path + '.' + i : String(i))
       const kids = Array.isArray(row && row[childrenKey]) ? row[childrenKey] : []
       const expanded = kids.length ? isExpanded(key) : false
       const { [childrenKey]: _ignored, ...flat } = row || {}
@@ -22090,6 +22968,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { key: 'l' + i, label, hasLabel: label.trim() !== '', values }
     }).filter((l) => l.values.length || l.hasLabel)
     return out.length ? { lines: out } : null
+  }
+
+
+  // A combobox whose options are suggestions (`allowCustomValue`): what a confirmed text makes of its
+  // value — 1:1 with React Native's core/customValues.ts (conformance/client/custom-values.json).
+
+  /** The value a typed text means: the option with that label (or value), else the text itself where
+   *  the field allows it, else nothing (null). */
+  function typedPickOf(options, allow, typed) {
+    const text = String(typed ?? '').trim()
+    if (!text) return null
+    const lower = text.toLowerCase()
+    const option = (options || []).find((o) => String(o.label ?? o.value).toLowerCase() === lower)
+      ?? (options || []).find((o) => String(o.value) === text)
+    if (option) return String(option.value)
+    return allow ? text : null
+  }
+
+  /** The field's value after `typed`: a list gets one more element, a single value is replaced;
+   *  unchanged where the text means nothing or is there already. */
+  function typedValue(options, value, multiple, allow, typed) {
+    const pick = typedPickOf(options, allow, typed)
+    if (pick === null) return value
+    if (!multiple) return pick
+    const list = Array.isArray(value) ? value : []
+    return list.some((v) => String(v) === pick) ? list : [...list, pick]
+  }
+
+  /** What the combobox holds (free texts as JET leaves them) as the value to send: trimmed, an
+   *  option's label as the option, nothing blank nor twice. */
+  function freeValueOf(options, multiple, raw) {
+    if (!multiple) return raw == null ? raw : typedPickOf(options, true, raw) ?? ''
+    const list = Array.isArray(raw) ? raw : raw == null || raw === '' ? [] : [raw]
+    return list.reduce((value, typed) => typedValue(options, value, true, true, typed), [])
   }
 
 
@@ -25863,6 +26775,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { busy: true, text: label ? (busyLabel || label) : null, announce: busyLabel, veil: 'hidden' }
   }
 
+  /** Actions a control of the renderer's own runs in the background (a matrix's selection, a
+   *  conversation's send and stop): no veil — held, the second press of a double click was lost. */
+  const quietActions = new Set()
+  function runQuietly(actionId) { if (actionId) quietActions.add(String(actionId)) }
+
   /** The action DTO an id names in any of the registry's contexts (host, islands, drawers), or null. */
   function busyActionOf(registry, actionId) {
     if (!actionId || !registry || !registry.contexts) return null
@@ -25870,6 +26787,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // imported: a11y.mjs imports this file, and pulling the core in from there reorders the modules'
     // evaluation (tasks.mjs was read before it was initialized)
     const id = String(actionId)
+    if (quietActions.has(id)) return { id, background: true }
     const all = Object.values(registry.contexts).flatMap((ctx) => (ctx && ctx.tree && ctx.tree.actions) || [])
     return all.find((a) => a && a.id === id)
       || all.find((a) => a && typeof a.id === 'string' && a.id.endsWith('*') && id.startsWith(a.id.slice(0, -1)))
@@ -26471,6 +27389,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * The server's `Focus` command: the field (`data-field-id`) or the element with that id takes the focus and
+   * comes into view, once the answer that may be drawing it is on screen. A drawer's / dialog's own first.
+   */
+  function focusTargetSoon(id, framesLeft = 30) {
+    if (typeof requestAnimationFrame === 'undefined' || typeof document === 'undefined') return
+    requestAnimationFrame(() => {
+      const el = fieldElementsOf(id, true)[0] || fieldElementsOf(id, false)[0] || document.getElementById(String(id))
+      if (!el) {
+        if (framesLeft > 0) focusTargetSoon(id, framesLeft - 1)
+        return
+      }
+      try { el.scrollIntoView({ block: 'nearest' }) } catch (ignored) { /* jsdom */ }
+      const control = el.querySelector && el.querySelector('input, textarea, select, button, [tabindex="0"]')
+      try { (control || el).focus({ preventScroll: true }) } catch (ignored) { /* no box */ }
+    })
+  }
+
+  /**
    * showFieldErrors once what the answer re-drew is on screen: VB binds asynchronously, so marks set
    * right away land on the old elements and are lost when they are replaced. Waits a few frames,
    * then marks; tries again while no field is found yet.
@@ -26719,6 +27655,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     run()
   }
 
+  // ── the server's refusals of a form's fields (a message with fieldErrors) ──
+  // They stay under their field until it is edited (clearFieldError) or an action is sent again; they
+  // are only marks: nothing keeps the form from being sent.
+  let serverRefused = []
+
+  function showServerRefusals(refused) {
+    serverRefused = refused.missing.slice()
+    return showFieldErrorsSoon(refused.missing, null, { messages: refused.messages, inOverlay: refused.inOverlay })
+  }
+
+  function forgetServerRefusals() {
+    if (!serverRefused.length || typeof document === 'undefined') return
+    for (const fieldId of serverRefused) {
+      for (const el of [...fieldElementsOf(fieldId, false), ...fieldElementsOf(fieldId, true)]) clearFieldError(el)
+      clearFieldErrorMarks(fieldId)
+    }
+    serverRefused = []
+  }
+
 
   // The phone breakpoint of JET's drawer layout. Below it, oj-drawer-layout (and so Spectra's
   // oj-sp-data-management-page) stops docking a drawer beside the content and turns it into a
@@ -26750,6 +27705,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const onChange = (e) => listener(!!e.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
+  }
+
+  /**
+   * The same for an embedded component, which is as wide as its host makes it: `listener(narrow)` on
+   * every change of ITS width across the phone breakpoint (a hidden element, width 0, says nothing).
+   * Returns the unsubscribe.
+   */
+  function watchNarrowElement(element, listener, Observer = typeof ResizeObserver !== 'undefined' ? ResizeObserver : null) {
+    let last = null
+    const say = (width) => {
+      if (!width) return
+      const narrow = width <= 599
+      if (narrow === last) return
+      last = narrow
+      listener(narrow)
+    }
+    say(element?.getBoundingClientRect?.().width)
+    if (!Observer) return () => {}
+    const observer = new Observer((entries) => say(entries[entries.length - 1]?.contentRect.width))
+    observer.observe(element)
+    return () => observer.disconnect()
   }
 
   /**
@@ -28629,6 +29605,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // DOM effects the (pure) reducer only DESCRIBES: downloading a file and opening a URL in
   // another tab. Before, `effects.download` was computed and nobody read it — a listing's CSV or
   // a folio's PDF reached the browser and got lost. Each chain that reduces an increment
@@ -28837,6 +29814,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     for (const d of effects.downloads || (effects.download ? [effects.download] : []))
       if (triggerDownload(d, env)) n++
     if (effects.print) printPage(env)
+    if (effects.refused) showServerRefusals(effects.refused)
     // a message with persistence `inbox` also lands in the session's inbox (inbox.mjs)
     for (const t of inboxToastsOf(effects)) ((env && env.mateuInboxMessage) || noteInboxMessage)(t)
     // toasts with actions («Undo»…), sticky or keyed go out through JET's oj-message (notify.mjs),
@@ -28847,6 +29825,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // assertive for what must not be missed). `env.mateuAnnounce` is the test seam.
     const say = (env && env.mateuAnnounce) || announce
     for (const a of effects.announcements || []) say(a.text, { politeness: a.assertive ? 'assertive' : 'polite' })
+    // UICommand.focus: where the server sends the user
+    if (effects.focus) ((env && env.mateuFocusTarget) || focusTargetSoon)(effects.focus)
     // UICommand.updateHeaderValue: the header repaints and the other tabs follow (appExtras.mjs)
     for (const h of effects.headerValues || []) ((env && env.mateuHeaderValue) || updateHeaderValue)(h.id, h.value)
     return n
@@ -29105,6 +30085,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // CAPTURE fields of a form (file, image, signature, camera) for which JET/Redwood has no
   // component: there is no signature pad or camera in oj-*/oj-sp-*, and oj-file-picker only delivers
   // File. Mateu's value is a data URI that travels in the state — or, for a file field whose app
@@ -29243,12 +30224,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
       connectedCallback() { this.render() }
       disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
-      attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
+      attributeChangedCallback(name) {
+        // a value the page sets again replaces the list held here
+        if (name === 'value' && !this.busy && this.getAttribute('value') != null) this.list = null
+        if (this.isConnected && !this.busy) this.render()
+      }
       // a `multiple` file field holds a list: kept as a property (an attribute would flatten it)
       get value() { return this.list ? this.list.slice() : (this.getAttribute('value') || '') }
       set value(v) {
         if (Array.isArray(v)) {
-          this.list = fileValuesOf(v)
+          // a `file` field's entries are {id, name}; an upload field's are references
+          this.list = v.every((x) => x && typeof x === 'object') ? v.slice() : fileValuesOf(v)
           this.removeAttribute('value')
           if (this.isConnected && !this.busy) this.render()
           return
@@ -29388,6 +30374,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         input.click()
       }
 
+      /** A `file` field: its stored files, and the ones picked, sent to /upload one by one. */
+      renderFiles(readonly) {
+        if (!this.list) {
+          try { this.list = JSON.parse(this.getAttribute('value') || '[]') } catch (e) { this.list = [] }
+          if (!Array.isArray(this.list)) this.list = []
+        }
+        const files = this.list.filter((f) => f && typeof f === 'object' && 'id' in f)
+        const box = doc.createElement('div')
+        box.className = 'mateu-capture-box'
+        for (const file of files) {
+          const row = doc.createElement('div')
+          row.className = 'mateu-capture-file'
+          const span = doc.createElement('span')
+          span.className = 'oj-typography-body-md'
+          span.textContent = file.name
+          row.appendChild(span)
+          if (!readonly) {
+            const remove = button(t.remove, 'borderless', () => this.emit((this.list || []).filter((f) => f !== file)))
+            remove.setAttribute('aria-label', t.remove + ' ' + file.name)
+            row.appendChild(remove)
+          }
+          box.appendChild(row)
+        }
+        if (this.error) {
+          const error = doc.createElement('div')
+          error.className = 'mateu-box-status'
+          error.setAttribute('role', 'alert')
+          error.textContent = this.error
+          box.appendChild(error)
+        }
+        if (readonly && !files.length) box.appendChild(doc.createTextNode('—'))
+        this.appendChild(box)
+        if (readonly) return
+        const pick = button(t.upload, 'outlined', () => {
+          const input = doc.createElement('input')
+          input.type = 'file'
+          input.multiple = true
+          input.accept = this.getAttribute('accept') || ''
+          input.addEventListener('change', () => this.sendFiles(Array.from(input.files || [])))
+          input.click()
+        })
+        if (this.sending) { pick.setAttribute('disabled', ''); pick.setAttribute('aria-busy', 'true') }
+        this.appendChild(pick)
+      }
+
+      async sendFiles(picked) {
+        this.sending = true
+        this.error = ''
+        this.render()
+        for (const file of picked) {
+          const id = await uploadMultipart(file)
+          if (id === undefined) this.error = file.name + ': ' + chromeText('uploadFailed')
+          else this.emit([...(this.list || []), { id, name: file.name }])
+        }
+        this.sending = false
+        this.render()
+      }
+
       render() {
         const mode = this.getAttribute('mode') || 'file'
         const readonly = this.hasAttribute('readonly') && this.getAttribute('readonly') !== 'false'
@@ -29395,6 +30439,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         this.stopCamera()
         this.textContent = ''
         this.classList.add('mateu-capture-field')
+        if (mode === 'files') { this.renderFiles(readonly); return }
         const box = doc.createElement('div')
         box.className = 'mateu-capture-box'
         const actions = doc.createElement('div')
@@ -29757,6 +30802,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * that names no `route` of its own gets it from its `data`, so `${route.customerId}` works wherever
    * `${data.x}` does.
    */
+
+
   function withRouteScope(scope) {
     if (!scope || typeof scope !== 'object' || scope.route !== undefined) return scope || {}
     const params = scope.data && typeof scope.data === 'object' ? scope.data._routeParams : undefined
@@ -30060,6 +31107,35 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return t.actionId
   }
 
+  /** The value-change actions running, and whether a field changed meanwhile. */
+  const changeRuns = new Map()
+
+  /**
+   * Runs a value-change action, one at a time per view and action. A field changed while it runs is not
+   * lost: the action runs once more after it, with the last values (the web core's rule).
+   */
+  async function runValueChange(hostOf, actionId, run) {
+    const viewOf = () => {
+      const ctx = hostOf()
+      const out = (ctx && ctx.outbound) || {}
+      return [(ctx && ctx.tree && ctx.tree.serverSideType) || '', out.route || ''].join('|')
+    }
+    const view = viewOf()
+    const key = view + '|' + actionId
+    if (changeRuns.has(key)) {
+      changeRuns.set(key, true)
+      return
+    }
+    try {
+      do {
+        changeRuns.set(key, false)
+        await run()
+      } while (changeRuns.get(key) && viewOf() === view)
+    } finally {
+      changeRuns.delete(key)
+    }
+  }
+
   // ── in the browser: applying the rules to the painted fields ──────────────────────────────────
   //
   // Fields are painted from 22 template copies (atoms, generic form, drawer, island…): instead of one
@@ -30170,11 +31246,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
   }
 
+  /** The titles of the sections whose fields are all hidden, and of the rest (the web's rule). Pure. */
+  function emptiedSectionsOf(tree, data) {
+    const out = new Map()
+    const walk = (n) => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) { n.forEach(walk); return }
+      if (isSectionNode(n)) {
+        const title = String(sectionHeadOf(n).title || '').trim()
+        if (title) out.set(title, mateuBundleResolver.isSectionEmptied(n, data))
+      }
+      for (const [k, v] of Object.entries(n)) {
+        if (k !== 'rules' && k !== 'initialData' && k !== 'validations' && v && typeof v === 'object') walk(v)
+      }
+    }
+    walk(tree)
+    return out
+  }
+
+  /** A section with nothing left to show is not drawn, its title included, nor listed in the index. */
+  function hideEmptiedSections(doc, tree, data, inSurface) {
+    for (const [title, emptied] of emptiedSectionsOf(tree, data)) {
+      for (const el of doc.querySelectorAll('[data-mateu-section="' + attrSelectorValue(title) + '"]')) {
+        if (inSurface(el)) el.style.display = emptied ? 'none' : ''
+      }
+      for (const el of doc.querySelectorAll('.mateu-toc-item')) {
+        if ((el.textContent || '').trim() === title && inSurface(el)) el.style.display = emptied ? 'none' : ''
+      }
+    }
+  }
+
   function applySurface(doc, entry) {
     const { ctx, appState, liveState, surface } = entry
     const result = computeRules(ctx.tree.rules, { state: liveState, data: ctx.data || {}, appState, appData: {}, component: ctx.tree })
     const inSurface = (el) => surfaceOfElement(el) === surface
     let touched = 0
+    hideEmptiedSections(doc, ctx.tree, result.data, inSurface)
     const flags = fieldFlagsOf(result.data)
     for (const fieldId of Object.keys(flags)) {
       for (const el of doc.querySelectorAll('[data-field-id="' + attrSelectorValue(fieldId) + '"]')) {
@@ -30188,6 +31295,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         if ('required' in f && el.required !== f.required) el.required = f.required
         if ('readonly' in f && el.readonly !== f.readonly) el.readonly = f.readonly
         touched++
+      }
+      // a list (its cells, row buttons and "+") is read, not changed, while a rule disables it
+      if ('disabled' in flags[fieldId]) {
+        for (const el of doc.querySelectorAll('[data-list-field="' + attrSelectorValue(fieldId) + '"]')) {
+          if (!inSurface(el)) continue
+          if (flags[fieldId].disabled) el.setAttribute('inert', '')
+          else el.removeAttribute('inert')
+          touched++
+        }
       }
     }
     // a SetStateValue changes another field's value: it is set on the control and the same INTERNAL
@@ -32213,7 +33329,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function shortcutMatches(shortcut, e) {
     const s = typeof shortcut === 'string' ? parseShortcut(shortcut) : shortcut
     if (!s || !e) return false
-    if (!!e.ctrlKey !== s.ctrl || !!e.altKey !== s.alt || !!e.shiftKey !== s.shift || !!e.metaKey !== s.meta) return false
+    // on a Mac, ctrl is also ⌘, the key pressed there
+    const command = typeof navigator !== 'undefined' && /^(Mac|iP)/.test(navigator.platform || '') && e.metaKey && !e.ctrlKey && s.ctrl && !s.meta
+    if ((!command && (!!e.ctrlKey !== s.ctrl || !!e.metaKey !== s.meta)) || !!e.altKey !== s.alt || !!e.shiftKey !== s.shift) return false
     const k = s.key
     const key = String(e.key || '').toLowerCase()
     const code = String(e.code || '')
@@ -32222,11 +33340,43 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const visible = (el) => !!(el && (el.offsetParent || (el.getClientRects && el.getClientRects().length)))
 
+  /**
+   * A number typed with the OTHER decimal mark — 12,5 in English, 12.5 in Spanish — in the mark of `own`:
+   * JET reads the mark that is not the language's as thousands, and both became 125 without a sign.
+   * Exactly three digits after it ARE thousands (1,234 in English), and any other text stays as it is.
+   */
+  function decimalMarkText(text, own) {
+    const other = own === ',' ? '.' : ','
+    const t = String(text == null ? '' : text).trim()
+    const parts = t.split(other)
+    if (parts.length !== 2 || !/^[+-]?\d*$/.test(parts[0]) || !/^\d+$/.test(parts[1])) return text
+    return /^[+-]?[1-9]\d{0,2}$/.test(parts[0]) && parts[1].length === 3 ? text : parts.join(own)
+  }
+
+  /** Installs (once) the rule above on every JET number input of the document. */
+  function installDecimalMarks(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuDecimalMarks) return
+    doc.__mateuDecimalMarks = true
+    const settle = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== 'Tab') return
+      const input = e.target
+      if (!input || input.localName !== 'input' || !input.closest || !input.closest('oj-input-number')) return
+      const own = (1.5).toLocaleString((doc.documentElement && doc.documentElement.lang) || undefined).indexOf(',') > 0 ? ',' : '.'
+      const text = decimalMarkText(input.value, own)
+      if (text === input.value) return
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    // before JET reads the text, whatever makes it do so
+    for (const type of ['keydown', 'change', 'blur']) doc.addEventListener(type, settle, true)
+  }
+
   /** Installs (once) the behaviour of the document's action panels. */
   function installActionPanels(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuActionPanels) return
     doc.__mateuActionPanels = true
     installLinkClouds(doc)
+    installDecimalMarks(doc)
     const dialogOf = (id) => (id ? doc.getElementById(id) : null)
     const open = (id) => {
       const d = dialogOf(id)
@@ -33579,6 +34729,72 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // A listing's tree and its checkboxes by keyboard and Shift, as on Vaadin: Right opens the closed row
+  // the table is on and Left closes the open one (Enter is the row's action, which already opens a group
+  // row); Shift on a row's checkbox checks (or unchecks) the rows in between. Installed by installKeys.
+
+  /** The disclosure button Right / Left press on `row`, or null: only one that has something to do. */
+  function treeToggleFor(row, key, rtl = false) {
+    if (!row || (key !== 'ArrowRight' && key !== 'ArrowLeft')) return null
+    const forward = key === (rtl ? 'ArrowLeft' : 'ArrowRight')
+    const icon = row.querySelector(forward ? '.oj-ux-ico-chevron-right' : '.oj-ux-ico-chevron-down')
+    return icon ? icon.closest('oj-button') : null
+  }
+
+  /** The checkboxes a Shift press from `from` to `to` still has to press so the range matches `to`. */
+  function boxesToPress(boxes, from, to) {
+    if (from < 0 || to < 0 || from >= boxes.length) return []
+    const checked = boxes[to].checked
+    const out = []
+    for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+      if (i !== to && boxes[i].checked !== checked) out.push(boxes[i])
+    }
+    return out
+  }
+
+  const rowsOf = (table) => [...table.querySelectorAll('tbody > tr')]
+
+  function installTableKeys(doc) {
+    if (!doc || doc.__mateuTableKeys) return
+    doc.__mateuTableKeys = true
+    doc.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+      const target = e.target
+      const table = target && target.closest ? target.closest('oj-table') : null
+      // a control inside a cell has the focus: the key is its own
+      if (!table || (target !== table && target.closest('input, textarea, select, oj-button, oj-c-button, a'))) return
+      const at = table.currentRow && table.currentRow.rowIndex
+      const row = target.closest('tr') || (at == null ? null : rowsOf(table)[at])
+      const toggle = treeToggleFor(row, e.key, doc.documentElement && doc.documentElement.dir === 'rtl')
+      if (!toggle) return
+      e.preventDefault()
+      e.stopPropagation()
+      ;(toggle.querySelector('button') || toggle).click()
+    }, true)
+    // Shift (a click, or Space on the box) checks the rows in between
+    const last = new WeakMap()
+    let pressing = false
+    doc.addEventListener('click', (e) => {
+      const box = e.target
+      if (pressing || !box || box.type !== 'checkbox' || !box.closest) return
+      const table = box.closest('oj-table')
+      if (!table || !box.closest('tbody')) return
+      const boxes = rowsOf(table).map((r) => r.querySelector('input[type=checkbox]')).filter(Boolean)
+      const to = boxes.indexOf(box)
+      const from = last.has(table) ? last.get(table) : -1
+      last.set(table, to)
+      if (!e.shiftKey || from < 0) return
+      // after the click has taken effect
+      setTimeout(() => {
+        pressing = true
+        try { boxesToPress(boxes, from, to).forEach((b) => b.click()) } finally { pressing = false }
+      }, 0)
+    }, true)
+  }
+
+
+
 
   // KEYBOARD of the VB shell: the declared shortcuts and the ACCESS KEYS.
   //  - @Action(shortcut) of the current screen: the shortcut launches the action (through the Element
@@ -33759,6 +34975,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!doc || doc.__mateuKeys) return
     doc.__mateuKeys = true
     installEmptySearchEnter(doc)
+    installTableKeys(doc)
     let holdTimer = null
     doc.addEventListener('keydown', (e) => {
       // holding Alt (alone): the keys appear
@@ -34811,6 +36028,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   let matrixSink = null
   /** Who runs the action (the shell reuses the Elements' sink). */
   function setMatrixActionSink(fn) { matrixSink = typeof fn === 'function' ? fn : null }
@@ -34977,6 +36195,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!announce) return
     if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
     if (rt.spec.selectionActionId && matrixSink) {
+      // it does not hold the page: a double click opens the cell
+      runQuietly(rt.spec.selectionActionId)
       matrixSink(rt.spec.selectionActionId, { _selection: entries }, surfaceAtomOf(grid))
     }
   }
@@ -35014,7 +36234,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!span) return
     span.setAttribute('aria-label', cell.label)
     const text = span.querySelector('.mateu-matrix-text')
-    if (text) text.textContent = cell.v
+    if (text) text.textContent = cell.d
     swapMatrixClasses(matrixGridCellOf(span), cell.cls)
   }
 
@@ -35023,6 +36243,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     cell.changed = !!(row && Object.prototype.hasOwnProperty.call(row, cell.columnId))
     cell.v = cell.changed ? String(row[cell.columnId]) : cell.original
     cell.num = cell.v === '' || isNaN(Number(cell.v)) ? null : Number(cell.v)
+    cell.d = cell.editable ? matrixDrawnNumber(cell.v, { type: cell.editorType }, uiLocale()) : cell.v
     Object.assign(cell, matrixCellLookOf(cell, rt.spec.toneRules))
   }
 
@@ -35096,6 +36317,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
   function matrixTypedValueOf(input) {
     const numeric = input.getAttribute('data-mx-numeric') === 'true'
+    if (numeric && matrixDecimalComma(input.rawValue)) return input.rawValue
     if (numeric && typeof input.valid === 'string' && input.valid.indexOf('invalid') === 0) return null
     if (numeric && typeof input.value === 'number') return String(input.value)
     if (input.rawValue != null) return String(input.rawValue)
@@ -35109,16 +36331,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       .map((r) => ({ ...r, cells: r.cells.map((c, i) => ({ ...(c || {}), past: !!((c && c.past) || (rt.spec.columns[i] && rt.spec.columns[i].past)) })) }))
   }
 
-  /** The paste's top-left: the selection's first cell, else the focused one. */
+  /** The paste's top-left: the selection's, unless the keyboard has moved to a cell out of it. */
   function matrixPasteAnchorOf(grid, rt) {
-    const entries = matrixDrawnEntriesOf(rt)
-    if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
-    const current = grid.currentCell
-    const keys = current && current.keys
-    if (!keys) return null
-    const node = rt.nodes.get(keys.row)
-    const i = /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
-    return node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+    const keys = grid.currentCell && grid.currentCell.keys
+    const node = keys && rt.nodes.get(keys.row)
+    const i = keys && /^c\d+$/.test(String(keys.column)) ? Number(String(keys.column).slice(1)) : -1
+    const focus = node && node._rowId != null && rt.spec.columns[i] ? { rowId: node._rowId, columnId: rt.spec.columns[i].id } : null
+    return matrixPasteAnchor(matrixDrawnEntriesOf(rt), focus)
   }
 
   // ── installation ───────────────────────────────────────────────────────────────────────────────
@@ -36039,6 +37258,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (table) clearTableSelection(table)
       if (bar) refreshBulkBar(doc, bar, { values: () => [] })
     }, true)
+  }
+
+  /**
+   * Infinite scrolling: the «Show more» under the rows of a `.mateu-more-rows` is pressed by itself
+   * when it comes into view — once per number of rows, so an answer that is on its way is not asked
+   * for twice. The button stays for who does not scroll (and where there is no IntersectionObserver).
+   */
+  function installMoreRows(doc = typeof document !== 'undefined' ? document : null) {
+    const win = doc && doc.defaultView
+    if (!win || doc.__mateuMoreRows || !win.IntersectionObserver || !win.MutationObserver) return
+    doc.__mateuMoreRows = true
+    const press = (el) => {
+      const rows = el.getAttribute('data-rows') || ''
+      if (el.__mateuAskedAt === rows) return
+      el.__mateuAskedAt = rows
+      const button = el.querySelector('button') || el
+      button.click()
+    }
+    const seen = new win.IntersectionObserver((entries) => {
+      for (const entry of entries) if (entry.isIntersecting) press(entry.target)
+    }, { rootMargin: '0px 0px 300px 0px' })
+    const watch = (root) => {
+      if (!root || root.nodeType !== 1) return
+      const found = root.matches('.mateu-more-rows') ? [root] : [...root.querySelectorAll('.mateu-more-rows')]
+      // (observing again reports again: more rows arrived and the end may still be on screen)
+      for (const el of found) { seen.unobserve(el); seen.observe(el) }
+    }
+    watch(doc.body)
+    new win.MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'attributes') watch(r.target)
+        else r.addedNodes.forEach(watch)
+      }
+    }).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-rows', 'class'] })
   }
 
 
@@ -37866,8 +39119,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
-  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 644251a5bdfd462d8900aabf7448d9978d9ddfa0de6cddaf33ae10a9e2e001a0
+  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts, ui/conversationModel.ts, ui/htmlText.ts, ui/componentTextProps.ts
+  // source sha256 df272a6428b52b1e91fa5ed00abc69c2fcb355f2aebcec823455a52e8672b2f1
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -39393,6 +40646,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           if (type === 'ContextMenu') metadata.menu = contentMenu(metadata.menu)
           if (type === 'MenuBar') metadata.options = contentMenu(metadata.options)
 
+          // CodeMapper: what each note holds is a component
+          if (type === 'Code' && Array.isArray(metadata.notes)) {
+              metadata.notes = (metadata.notes                             ).map(note => 'content' in note ? { ...note, content: expandNested(note.content) } : note)
+          }
+
           let kids               = []
           if (PAIRED_CHILDREN[type]) {
               const { keys, fill } = PAIRED_CHILDREN[type]
@@ -40579,9 +41837,2274 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
     }
 
+    // ── ui/codeText.ts ──
+    __defs["ui/codeText.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "linesOf", { enumerable: true, get: () => linesOf });
+      Object.defineProperty(exports, "htmlLinesOf", { enumerable: true, get: () => htmlLinesOf });
+      Object.defineProperty(exports, "diffRows", { enumerable: true, get: () => diffRows });
+      Object.defineProperty(exports, "foldRows", { enumerable: true, get: () => foldRows });
+      Object.defineProperty(exports, "noteKeys", { enumerable: true, get: () => noteKeys });
+      Object.defineProperty(exports, "placedNotes", { enumerable: true, get: () => placedNotes });
+      Object.defineProperty(exports, "markOf", { enumerable: true, get: () => markOf });
+      Object.defineProperty(exports, "codeItems", { enumerable: true, get: () => codeItems });
+      Object.defineProperty(exports, "rangeTo", { enumerable: true, get: () => rangeTo });
+      /**
+       * The pure half of <mateu-code>: coloured HTML cut into lines, the lines two versions of a text share,
+       * which of them are worth showing, and where each note goes.
+       */
+
+
+
+
+
+
+
+
+      const linesOf = (text        )           => text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n')
+
+      /** Cuts highlighted HTML by line: a colour that spans several (a comment, a text block) is closed at the end of each and opened again in the next. */
+      const htmlLinesOf = (html        )           => {
+          const open           = []
+          return html.replace(/\n$/, '').split('\n').map(line => {
+              const start = open.join('')
+              for (const tag of line.match(/<span[^>]*>|<\/span>/g) ?? []) {
+                  if (tag === '</span>') open.pop()
+                  else open.push(tag)
+              }
+              return start + line + '</span>'.repeat(open.length)
+          })
+      }
+
+      /** Past this many comparisons the middle is shown as replaced: a page must not freeze over a diff. */
+      const MOST_COMPARISONS = 4_000_000
+
+      /** The rows of a diff: the longest run of lines both texts share stays, the rest is removed or added. */
+      const diffRows = (before          , after          )            => {
+          let start = 0
+          while (start < before.length && start < after.length && before[start] === after[start]) start++
+          let end = 0
+          while (end < before.length - start && end < after.length - start
+              && before[before.length - 1 - end] === after[after.length - 1 - end]) end++
+
+          const n = before.length - start - end
+          const m = after.length - start - end
+          const rows            = []
+          for (let i = 0; i < start; i++) rows.push({ kind: 'same', before: i, after: i })
+
+          let i = 0
+          let j = 0
+          if (n > 0 && m > 0 && n * m <= MOST_COMPARISONS) {
+              // shared[i][j]: how many lines the rest of both still shares
+              const shared = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1))
+              for (let a = n - 1; a >= 0; a--) {
+                  for (let b = m - 1; b >= 0; b--) {
+                      shared[a][b] = before[start + a] === after[start + b]
+                          ? shared[a + 1][b + 1] + 1
+                          : Math.max(shared[a + 1][b], shared[a][b + 1])
+                  }
+              }
+              while (i < n && j < m) {
+                  if (before[start + i] === after[start + j]) rows.push({ kind: 'same', before: start + i++, after: start + j++ })
+                  else if (shared[i + 1][j] >= shared[i][j + 1]) rows.push({ kind: 'removed', before: start + i++ })
+                  else rows.push({ kind: 'added', after: start + j++ })
+              }
+          }
+          while (i < n) rows.push({ kind: 'removed', before: start + i++ })
+          while (j < m) rows.push({ kind: 'added', after: start + j++ })
+
+          for (let k = end; k > 0; k--) rows.push({ kind: 'same', before: before.length - k, after: after.length - k })
+          return rows
+      }
+
+      /** Lines kept around each change. */
+      const CONTEXT = 3
+
+      /** Groups the rows: changes and `noted` rows with their surroundings, and the long unchanged runs between them, to be folded. */
+      const foldRows = (rows           , noted              )                                         => {
+          const near = new Array         (rows.length).fill(false)
+          rows.forEach((row, at) => {
+              if (row.kind === 'same' && !noted?.has(at)) return
+              for (let k = Math.max(0, at - CONTEXT); k <= Math.min(rows.length - 1, at + CONTEXT); k++) near[k] = true
+          })
+          const groups                                         = []
+          rows.forEach((row, at) => {
+              const last = groups[groups.length - 1]
+              if (last && last.folded === !near[at]) last.rows.push(row)
+              else groups.push({ folded: !near[at], rows: [row] })
+          })
+          // one or two lines take as much room as the button that hides them
+          return groups.map(g => g.folded && g.rows.length < 3 ? { ...g, folded: false } : g)
+      }
+
+
+
+      /** A note as it is asked for: the lines it talks about, as the code numbers them. */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      /** What tells a note from the rest when the page is drawn again: where it starts and what it holds, not where it ends. */
+      const noteKeys =                                                  (notes     )                                          => {
+          const seen = new Map                ()
+          return notes.map(note => {
+              const content = note.content
+              // a form and what it becomes once sent are two notes, though both are a layout on the same line
+              const types = [content, ...content?.children ?? []].flatMap(it => it?.metadata?.type ?? [])
+              const name = [note.side ?? 'after', note.line, ...types].join('-')
+              const times = seen.get(name) ?? 0
+              seen.set(name, times + 1)
+              return { ...note, key: times ? `${name}.${times}` : name, drawn: note.content != null }
+          })
+      }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const placedNotes = (rows           , notes             , firstLine        )               => {
+          if (!notes.length) return []
+          const places = { before: new Map                (), after: new Map                () }
+          rows.forEach((row, at) => {
+              if (row.before !== undefined) places.before.set(row.before + firstLine, at)
+              if (row.after !== undefined) places.after.set(row.after + firstLine, at)
+          })
+          return notes.map(note => {
+              const column = note.side === 'before' || note.side === 'after' ? note.side : undefined
+              // only a difference has a text before
+              const side = column === 'before' && places.before.size ? 'before' : 'after'
+              const end = note.endLine || note.line
+              const [from, to] = [Math.min(note.line, end), Math.max(note.line, end)]
+              const marked           = []
+              for (const [line, at] of places[side]) if (line >= from && line <= to) marked.push(at)
+              return { key: note.key, drawn: !!note.drawn, from, to, side, column, rows: marked, under: places[side].get(to) ?? rows.length - 1 }
+          })
+      }
+
+
+
+      /** Which part of a note's lines this row is, on one side or on either. */
+      const markOf = (notes              , row         , side           , firstLine = 1)                       => {
+          for (const note of notes) {
+              const index = row[note.side]
+              if (index === undefined || (side && side !== note.side)) continue
+              const line = index + firstLine
+              if (line < note.from || line > note.to) continue
+              return note.from === note.to ? 'one' : line === note.from ? 'start' : line === note.to ? 'end' : 'middle'
+          }
+          return undefined
+      }
+
+      /** What is drawn, from top to bottom. `key` is the same while the code is. */
+
+
+
+
+
+
+      const codeItems = ({ rows, notes, folding, unfolded, sideBySide }
+
+
+
+
+
+
+       )             => {
+          const items             = []
+          const under = new Map                      ()
+          for (const note of notes) if (note.drawn) under.set(note.under, [...under.get(note.under) ?? [], note])
+          const addNotes = (...at                        ) => {
+              const here = at.flatMap(row => row === undefined ? [] : under.get(row) ?? [])
+              if (here.length) items.push({ kind: 'notes', key: `n${at.find(row => row !== undefined)}`, notes: here })
+          }
+          // removed and added lines wait here to be faced
+          let removed           = []
+          let added           = []
+          const pairUp = () => {
+              for (let i = 0; i < Math.max(removed.length, added.length); i++) {
+                  const [left, right] = [removed[i], added[i]]
+                  items.push({ kind: 'pair', key: `p${left ?? right}`, left: left === undefined ? undefined : rows[left], right: right === undefined ? undefined : rows[right] })
+                  addNotes(left, right)
+              }
+              removed = []
+              added = []
+          }
+          let at = 0
+          for (const group of folding ? foldRows(rows, new Set(notes.flatMap(n => n.drawn ? [...n.rows, n.under] : n.rows))) : [{ folded: false, rows }]) {
+              const indexes = group.rows.map(() => at++)
+              if (group.folded && !indexes.some(index => unfolded.has(index))) {
+                  pairUp()
+                  items.push({ kind: 'fold', key: `f${indexes[0]}`, rows: indexes })
+                  continue
+              }
+              for (const index of indexes) {
+                  const row = rows[index]
+                  if (!sideBySide) items.push({ kind: 'row', key: `r${index}`, row })
+                  else if (row.kind === 'removed') { removed.push(index); continue }
+                  else if (row.kind === 'added') { added.push(index); continue }
+                  else {
+                      pairUp()
+                      items.push({ kind: 'pair', key: `p${index}`, left: row, right: row })
+                  }
+                  addNotes(index)
+              }
+          }
+          pairUp()
+          return items
+      }
+
+
+
+      /** The lines from the last one picked to this one; this one alone when there is none on its side. */
+      const rangeTo = (from                        , to            )                   =>
+          from?.side === to.side ? [Math.min(from.line, to.line), Math.max(from.line, to.line)] : [to.line, to.line]
+
+    }
+
+    // ── ui/hiddenSection.ts ──
+    __defs["ui/hiddenSection.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "isSectionEmptied", { enumerable: true, get: () => isSectionEmptied });
+      /**
+       * A form section whose fields are all hidden by rules is not drawn: its title, alone on the page,
+       * announced something that is not there.
+       */
+
+
+
+
+      const CONTAINERS = new Set(['VerticalLayout', 'HorizontalLayout', 'FormLayout', 'FormRow', 'FormSection', 'FormSubSection'])
+
+      /** How many things under `nodes` a rule hid, or null as soon as one of them shows. */
+      const hiddenUnder = (nodes        , data                         )                => {
+          let hidden = 0
+          for (const [index, node] of nodes.entries()) {
+              if (node.id && data[node.id + '.hidden'] === true) {
+                  hidden++
+                  continue
+              }
+              const type = node.metadata?.type
+              // the section's heading comes first, before what it heads
+              if (type === 'Text' && index === 0 && nodes.length > 1) continue
+              if (!type || !CONTAINERS.has(type)) return null
+              const inside = hiddenUnder(node.children ?? [], data)
+              if (inside === null) return null
+              hidden += inside
+          }
+          return hidden
+      }
+
+      const isSectionEmptied = (component                     , data         )          => {
+          const section = component
+          const type = section.metadata?.type
+          if (type !== 'Card' && type !== 'FormSection' && type !== 'FormSubSection') return false
+          const content = section.metadata?.content
+          const inside = [...(content ? [content] : []), ...(section.children ?? [])]
+          return (hiddenUnder(inside, (data ?? {})                           ) ?? 0) > 0
+      }
+
+    }
+
+    // ── ui/infiniteRows.ts ──
+    __defs["ui/infiniteRows.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "nextRowsPage", { enumerable: true, get: () => nextRowsPage });
+      /** The page an infinite listing asks for on reaching the end of its rows (pages from 0); null: there is no more. */
+      const nextRowsPage = (listing                                                                                            )                =>
+          listing.infiniteScrolling && listing.loaded < listing.totalElements ? listing.pageNumber + 1 : null
+
+    }
+
+    // ── ui/appContextDefaults.ts ──
+    __defs["ui/appContextDefaults.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "appContextDefaultsOf", { enumerable: true, get: () => appContextDefaultsOf });
+
+
+
+
+
+
+      /** The selectors with a default and nothing picked, each with the value it takes and that option's label. */
+      const appContextDefaultsOf = (selectors                                          , picked                         ) =>
+          (selectors ?? []).flatMap(({ fieldName, options, defaultValue }) => {
+              if (defaultValue === undefined || defaultValue === null || defaultValue === '') return []
+              if (picked[fieldName] !== undefined && picked[fieldName] !== '') return []
+              return [{ fieldName, value: defaultValue, label: options?.find(o => String(o.value) === String(defaultValue))?.label }]
+          })
+
+    }
+
+    // ── ui/unitFormat.ts ──
+    __defs["ui/unitFormat.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "withUnit", { enumerable: true, get: () => withUnit });
+      /** A currency's symbol or its three-letter code. */
+      const isMoneyUnit = (unit        )          => /\p{Sc}/u.test(unit) || /^[A-Z]{3}$/.test(unit.trim())
+
+      /**
+       * A number already written, with its unit after it. Money keeps its two decimals; anything else only
+       * those it needs: "53.00" pts → "53 pts", "12.50" GB → "12.5 GB". Without a unit it stays as written.
+       */
+      const withUnit = (number        , unit         )         => {
+          if (!unit) return number
+          return `${isMoneyUnit(unit) ? number : number.replace(/[.,]00$|(?<=[.,]\d)0$/, '')} ${unit}`
+      }
+
+    }
+
+    // ── ui/tagsAsText.ts ──
+    __defs["ui/tagsAsText.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "unknownTagsAsText", { enumerable: true, get: () => unknownTagsAsText });
+      // Pure: shared by every renderer that puts data into markup (conformance/client/tags-as-text.json).
+
+      const TAGS = new Set(('a abbr acronym address article aside audio b base bdi bdo big blink blockquote body br button canvas caption center '
+          + 'cite code col colgroup content data datalist dd del details dfn dialog dir div dl dt element em embed fieldset figcaption figure font '
+          + 'footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark '
+          + 'marquee math menu menuitem meta meter nav nobr noframes noscript object ol optgroup option output p param picture plaintext pre '
+          + 'progress q rp rt ruby s samp script search section select shadow slot small source spacer span strike strong style sub summary sup '
+          + 'svg table tbody td template textarea tfoot th thead time title tr track tt u ul var video wbr xmp').split(' '))
+
+      /**
+       * What only looks like markup is text: `List<String>`, `a <b2>`, `<jane@mirador.test>`. A browser takes
+       * any `<name` for a tag and the unknown ones vanished from the screen with their contents intact around
+       * them. Custom elements keep going to the policy, and so does everything when there is a drawing in it
+       * (its tags are SVG's).
+       */
+      const unknownTagsAsText = (html        )         =>
+          /<(svg|math)\b/i.test(html) ? html
+              : html.replace(/<(?=\/?([a-z][^\s/>]*))/gi, (open, name        ) =>
+                  TAGS.has(name.toLowerCase()) || (name.includes('-') && /^[a-z][a-z0-9-]*$/i.test(name)) ? open : '&lt;')
+
+    }
+
+    // ── ui/markdownFill.ts ──
+    __defs["ui/markdownFill.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "filledMarkdown", { enumerable: true, get: () => filledMarkdown });
+      // Pure: shared by every renderer (conformance/client/markdown-values.json).
+      const { templateText } = __mateuRequire("ui/interpolation.ts");
+
+      const PLACEHOLDER = /\$\{\s*(state|data|appState|appData)((?:\.[A-Za-z_]\w*)+)\s*\}/g
+      /** Fenced blocks (an unfinished one too) and code spans: what they say is literal. */
+      const CODE = /(^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\2[`~]*[ \t]*$|(?![\s\S]))|(`+)(?!`)[\s\S]*?[^`]\3(?!`))/m
+
+      /**
+       * The values of the page in its text: `${state.answer}`, as in a Text. Not in code, where a `${…}` is part
+       * of what is shown; one that names nothing stays as it was written. A value is Markdown too.
+       */
+      const filledMarkdown = (text                    , scopes                         )                     => {
+          if (!text?.includes('${')) return text
+          const fill = (part        ) => part.replace(PLACEHOLDER, (written, scope        , path        ) => {
+              const value = path.slice(1).split('.').reduce         ((at, key) =>
+                  at !== null && typeof at === 'object' && Object.hasOwn(at, key) ? (at                           )[key] : undefined, scopes[scope])
+              return value === undefined ? written : value === null ? '' : templateText(value)
+          })
+          let out = ''
+          for (let rest = text; rest;) {
+              const code = CODE.exec(rest)
+              if (!code) return out + fill(rest)
+              out += fill(rest.slice(0, code.index)) + code[0]
+              rest = rest.slice(code.index + code[0].length)
+          }
+          return out
+      }
+
+    }
+
+    // ── ui/interpolation.ts ──
+    __defs["ui/interpolation.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "isMoney", { enumerable: true, get: () => isMoney });
+      Object.defineProperty(exports, "templateText", { enumerable: true, get: () => templateText });
+      Object.defineProperty(exports, "escapeHtml", { enumerable: true, get: () => escapeHtml });
+      Object.defineProperty(exports, "literalText", { enumerable: true, get: () => literalText });
+      Object.defineProperty(exports, "routeScopeOf", { enumerable: true, get: () => routeScopeOf });
+      Object.defineProperty(exports, "interpolate", { enumerable: true, get: () => interpolate });
+      Object.defineProperty(exports, "interpolateFields", { enumerable: true, get: () => interpolateFields });
+      Object.defineProperty(exports, "possiblyHtml", { enumerable: true, get: () => possiblyHtml });
+      Object.defineProperty(exports, "interpolateNested", { enumerable: true, get: () => interpolateNested });
+      Object.defineProperty(exports, "interpolateAndEvaluate", { enumerable: true, get: () => interpolateAndEvaluate });
+      Object.defineProperty(exports, "evaluateExpression", { enumerable: true, get: () => evaluateExpression });
+      Object.defineProperty(exports, "evaluateTemplate", { enumerable: true, get: () => evaluateTemplate });
+      Object.defineProperty(exports, "urlEncode", { enumerable: true, get: () => urlEncode });
+      Object.defineProperty(exports, "encodeCallArgument", { enumerable: true, get: () => encodeCallArgument });
+      Object.defineProperty(exports, "interpolateUrl", { enumerable: true, get: () => interpolateUrl });
+      Object.defineProperty(exports, "templateResolver", { enumerable: true, get: () => templateResolver });
+      // Same shapes as renderers/types.ts, declared here so this file stays platform-free (React Native
+      // loads it through src/shared/mateuLib.ts).
+
+
+      const { evaluate } = __mateuRequire("ui/expression.ts");
+
+      /**
+       * Extra named variables made available to an interpolated expression, besides
+       * `state` and `data` (e.g. `{ appState, appData }`).
+       */
+
+
+      // ---------------------------------------------------------------------------------------------
+      // Template parsing
+      //
+      // SECURITY: a text is NEVER turned into JS source as a whole. It used to be wrapped in backticks
+      // and handed to `new Function`, so a backtick or a `${` anywhere in the text — including in DATA
+      // that an earlier substitution had put there — became code running in every viewer's browser.
+      // Now the text is split into literal segments, copied as plain strings, and `${ expr }`
+      // expression segments; only the expression bodies (which come from the UI definition/metadata,
+      // never from data) are compiled and evaluated. A substituted value is never evaluated again.
+      //
+      // Literal segments: the only escapes recognised are `\${` → a literal `${` (no expression) and
+      // `\\` → `\`. Every other character — including a backtick, a lone `$`, a `}` and any other
+      // backslash sequence such as `\n` — is kept verbatim. (Under the old template-literal evaluation
+      // `\n`, `\t`, `\u…` were cooked into control characters and an unknown escape like `\d` lost its
+      // backslash; a text that relied on that now shows the backslash sequence as written. Put real
+      // newlines in the text instead.)
+      //
+      // Expression segments: the body runs from `${` to the matching `}`, honouring nested braces and
+      // string literals ('…', "…" and `…` with backslash escapes; a `…` literal may itself contain
+      // `${ … }`). Comments and regex literals are not recognised, so a `}` inside one of them ends
+      // the expression early — not a concern for the short expressions labels use.
+      // ---------------------------------------------------------------------------------------------
+
+
+
+      /** `i` is at the opening quote; returns the index just after the closing quote. */
+      const skipQuoted = (s        , i        )         => {
+          const q = s[i]
+          for (let j = i + 1; j < s.length; j++) {
+              const c = s[j]
+              if (c === '\\') { j++; continue }
+              if (c === q) return j + 1
+          }
+          throw new SyntaxError('Unterminated string literal in template expression')
+      }
+
+      /** `i` is at the opening backtick; returns the index just after the closing backtick. */
+      const skipBacktick = (s        , i        )         => {
+          for (let j = i + 1; j < s.length; j++) {
+              const c = s[j]
+              if (c === '\\') { j++; continue }
+              if (c === '`') return j + 1
+              if (c === '$' && s[j + 1] === '{') {
+                  j = findExpressionEnd(s, j + 2) // index of the matching '}', the loop moves past it
+              }
+          }
+          throw new SyntaxError('Unterminated template literal in template expression')
+      }
+
+      /** `i` is just after a `${`; returns the index of the matching `}`. */
+      const findExpressionEnd = (s        , i        )         => {
+          let depth = 0
+          let j = i
+          while (j < s.length) {
+              const c = s[j]
+              if (c === "'" || c === '"') { j = skipQuoted(s, j); continue }
+              if (c === '`') { j = skipBacktick(s, j); continue }
+              if (c === '{') depth++
+              else if (c === '}') {
+                  if (depth === 0) return j
+                  depth--
+              }
+              j++
+          }
+          throw new SyntaxError('Unterminated ${ expression in "' + s + '"')
+      }
+
+      const parseTemplate = (text        )            => {
+          const segments            = []
+          let lit = ''
+          let i = 0
+          while (i < text.length) {
+              const c = text[i]
+              if (c === '\\' && text[i + 1] === '\\') { lit += '\\'; i += 2; continue }
+              if (c === '\\' && text[i + 1] === '$' && text[i + 2] === '{') { lit += '${'; i += 3; continue }
+              if (c === '$' && text[i + 1] === '{') {
+                  const end = findExpressionEnd(text, i + 2)
+                  if (lit) segments.push({ lit })
+                  lit = ''
+                  segments.push({ expr: text.substring(i + 2, end) })
+                  i = end + 1
+                  continue
+              }
+              lit += c
+              i++
+          }
+          if (lit) segments.push({ lit })
+          return segments
+      }
+
+      // ---------------------------------------------------------------------------------------------
+      // Expression evaluation: only metadata-provided expression bodies are ever evaluated, and by
+      // Mateu's own sandboxed evaluator (expression.ts) — never `new Function`/`eval`, so the client
+      // runs under a Content Security Policy without 'unsafe-eval'.
+      // ---------------------------------------------------------------------------------------------
+
+      const evalExpr = (expr        , ctx                      )          => evaluate(expr, ctx)
+
+      /** A money value: what a `dataType: money` field holds (`{value, currency, locale}`). */
+      const isMoney = (v         )                                             =>
+          !!v && typeof v === 'object' && !Array.isArray(v) && 'value' in v && 'currency' in v
+
+      /**
+       * A substituted value as text: null/undefined → nothing, a MONEY value → its amount (its currency
+       * is `${state.price.currency}`), anything else as a template literal converts it. A money value
+       * used to land as "[object Object]" — and in a proxied write body as a Java map's toString. The
+       * server's TemplateInterpolator, the .NET and Python ports and the Redwood core say the same.
+       */
+      const templateText = (v         )         => {
+          if (v === null || v === undefined) return ''
+          if (isMoney(v)) return templateText(v.value)
+          return String(v)
+      }
+
+      /**
+       * Evaluates the `${…}` expressions of a text that is SHOWN and concatenates them with its
+       * literal parts. A null/undefined value renders as nothing: an untagged template literal turned
+       * them into the words "null"/"undefined", so a field left null painted "null" in a label, a
+       * notice or a text — and a {@code @Notice} whose blank value should hide it showed a banner
+       * saying "null". Any other value is converted like a template literal does (`String(value)`).
+       * Throws on a failing expression — callers decide the error behaviour.
+       */
+      const renderDisplayTemplate = (text        , ctx                      , value                        = (v) => v)         => {
+          let out = ''
+          for (const seg of parseTemplate(text)) {
+              if ('lit' in seg) {
+                  out += seg.lit
+                  continue
+              }
+              // `${i18n.key}` is resolved BEFORE the text gets here — by the server, or in bundle mode by
+              // the bundle store from the manifest's catalogue. One that still arrives has no catalogue
+              // behind it: show the key, never a blank or the raw expression.
+              const i18nKey = I18N_KEY.exec(seg.expr)
+              out += value(i18nKey ? i18nKey[1] : templateText(evalExpr(seg.expr, ctx)))
+          }
+          return out
+      }
+
+      /**
+       * `s` as HTML TEXT: `& < > " '` escaped. A substituted value lands in a text that is rendered as
+       * HTML (a page title, a div text): the text around it is the UI definition's markup, the value is
+       * DATA and shows as written — `<b>` in a record name is the four characters, never bold, and a
+       * value can no longer paint a form, a link or a beacon inside the page.
+       */
+      const escapeHtml = (s        )         =>
+          s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] )
+
+      /**
+       * The text a renderer shows for a template it does not evaluate (a window title, a breadcrumb
+       * built before any state exists): the literal escapes the server writes around data
+       * (`Templates.literal`: `\${` → `${`, `\\` → `\`) are resolved, an expression is kept as written.
+       * So the tab title, the breadcrumb and the page heading show the same string.
+       */
+      const literalText = (text                    )                     => {
+          // like the evaluating renderers: only a text carrying the marker is parsed as a template
+          if (!text?.includes('${')) return text
+          return text.replace(/\\(\\|\$\{)/g, (_m, esc        ) => esc === '\\' ? '\\' : '${')
+      }
+
+      /** A display expression that is just an i18n key reference (`i18n.orders.title`). */
+      const I18N_KEY = /^\s*i18n\.([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*$/
+
+      const buildContext = (
+          state                 ,
+          data                ,
+          extra
+      )                       => ({ state: state ?? {}, data: data ?? {}, route: routeScopeOf(data), ...extra })
+
+      /**
+       * The `route` scope: the path parameters of every level of the route a view answers
+       * (`/customers/acme/orders/1234` → `{customerId: 'acme', orderId: '1234'}`), which the server sends
+       * in the view's data under `_routeParams` (RouteParamsData). `${route.customerId}` reads it in any
+       * text, source url, rowRoute or rule; `state` keeps carrying path parameters too.
+       */
+      const routeScopeOf = (data                )                          => {
+          const params = (data                                       )?.['_routeParams']
+          return params && typeof params === 'object' && !Array.isArray(params) ? params                            : {}
+      }
+
+      /**
+       * Single source of truth for `${...}` label/title interpolation.
+       *
+       * Any string attribute that accepts a label or title (tab labels, section titles,
+       * field labels, button labels, column headers, banner texts, KPI titles, …)
+       * supports `${...}` template expressions evaluated against the current component
+       * `state` and `data`. Pass `extra` to expose additional named variables to the
+       * expression (e.g. `{ appState, appData }`).
+       *
+       * Texts without a `${` marker are returned unchanged (no evaluation cost).
+       * A failing expression (syntax error, reference to an undeclared variable, …)
+       * does NOT break rendering: the raw text is returned and a warning is logged.
+       */
+
+
+      function interpolate(
+          text                    ,
+          state                 ,
+          data                ,
+          extra
+      )                     {
+          if (!text?.includes('${')) return text
+          try {
+              return renderDisplayTemplate(text, buildContext(state, data, extra))
+          } catch (e) {
+              console.warn(`Mateu: could not interpolate "${text}":`, e)
+              return text
+          }
+      }
+
+      /**
+       * A copy of a component's metadata with the named text fields interpolated, for the renderers that
+       * draw their texts straight from the metadata (a hero's title, a MetricCard's value, an avatar's
+       * image URL…). Only string values carrying a `${` change; everything else is kept as it is, and the
+       * metadata itself is never mutated (it is the wire component, re-rendered on every state change).
+       */
+      const interpolateFields =                   (
+          metadata   ,
+          keys                      ,
+          state                 ,
+          data                ,
+          extra
+      )    => {
+          let copy
+          for (const key of keys) {
+              const value = metadata[key]
+              if (typeof value === 'string' && value.includes('${')) {
+                  copy ??= { ...metadata }
+                  ;(copy                            )[key] = interpolate(value, state, data, extra)
+              }
+          }
+          return copy ?? metadata
+      }
+
+      /**
+       * Like {@link interpolate} but keeps the historical error behaviour of page
+       * titles/subtitles/KPI texts: on a failing expression the error message is
+       * returned (so the problem is visible in the rendered page). The result is
+       * meant to be rendered as HTML — callers must sanitize it (see `safeHtml`): the text's own
+       * markup is kept, every substituted VALUE is HTML-escaped ({@link escapeHtml}).
+       */
+      const possiblyHtml = (
+          text                    ,
+          state                ,
+          data
+      )                     => {
+          if (text && text.indexOf("${") >= 0) {
+              try {
+                  return renderDisplayTemplate(text, buildContext(state, data), escapeHtml)
+              } catch (e) {
+                  return escapeHtml((e         ).message)
+              }
+          }
+          return text;
+      }
+
+      /**
+       * Interpolation used by text components, notices and dialog/drawer header titles.
+       * Expressions see `state`, `data`, `appState` and `appData`. On a failing
+       * expression a descriptive error message is returned as the content (so the
+       * problem is visible in the rendered page) and the error is logged.
+       *
+       * SINGLE pass. It used to evaluate the result a second time when it still
+       * contained a `${` marker, which executed any `${…}` found in substituted DATA
+       * (stored XSS). A value that itself contains a template is now shown literally.
+       * The name is kept so callers don't change.
+       */
+      const interpolateNested = (
+          text                    ,
+          state                ,
+          data               ,
+          appState                ,
+          appData
+      )                     => {
+          if (!text?.includes('${')) return text
+          const ctx = buildContext(state, data, { appState: appState ?? {}, appData: appData ?? {} })
+          let content = text
+          try {
+              content = renderDisplayTemplate(text, ctx)
+          } catch (e) {
+              content = 'when evaluating ' + text + ' :' + e + ', where data is ' + data
+                  + ' and state is ' + state + ' and app state is ' + appState + ' and app data is ' + appData
+              console.error(e, content, state, data, appState, appData)
+          }
+          return content
+      }
+
+      // ---------------------------------------------------------------------------------------------
+      // interpolateAndEvaluate: substituting values into SOURCE CODE safely
+      // ---------------------------------------------------------------------------------------------
+
+
+
+      /** Lexical state (code, or inside which string literal) after scanning `src` from `state`. */
+      const advanceLexState = (src        , state          )           => {
+          for (let i = 0; i < src.length; i++) {
+              const c = src[i]
+              if (state === 'code') {
+                  if (c === "'" || c === '"' || c === '`') state = c
+              } else if (c === '\\') {
+                  i++
+              } else if (c === state) {
+                  state = 'code'
+              }
+          }
+          return state
+      }
+
+      /** Escapes `s` so it can sit inside any JS string literal ('…', "…" or `…`) as plain text. */
+      const escapeForStringLiteral = (s        )         =>
+          s.replace(/[\\'"`\n\r\u2028\u2029]|\$\{/g, (m) => {
+              switch (m) {
+                  case '\n': return '\\n'
+                  case '\r': return '\\r'
+                  case '\u2028': return '\\u2028'
+                  case '\u2029': return '\\u2029'
+                  case '${': return '\\${'
+                  default: return '\\' + m
+              }
+          })
+
+      /** A JS literal for `v` in code position: it can only ever be a value, never code. */
+      const toCodeLiteral = (v         )         => {
+          if (v === null) return 'null'
+          if (v === undefined) return 'undefined'
+          if (typeof v === 'number' || typeof v === 'boolean') return String(v)
+          if (typeof v === 'bigint') return v + 'n'
+          return JSON.stringify(v) ?? 'undefined'
+      }
+
+      /**
+       * Interpolates `text` and then evaluates the resulting source as a JS expression
+       * (historical `eval(eval(...))` of e.g. the confirm dialog's `openedCondition` and
+       * rule expressions). Expressions see `state`, `data`, `appState` and `appData`,
+       * plus any additional named variables passed in `extra` (e.g. `{ component }` for
+       * rule expressions). Throws on failure — callers decide the error behaviour. The
+       * typed (non-string) result of the final expression is returned as-is.
+       *
+       * SECURITY: the `${…}` values are inserted into the source as LITERALS, never as
+       * code (they used to be pasted in raw, so a data value became code):
+       * - a placeholder inside a string literal of the expression ('${e}', "${e}",
+       *   `…${e}…`) gets the value's text (`String(value)`, as a template literal
+       *   would) escaped for that literal: backslash, quotes, backtick, newlines and
+       *   `${` are escaped;
+       * - elsewhere numbers, booleans, null and undefined are inserted as their
+       *   literal, and anything else (strings, objects, arrays) as `JSON.stringify(value)`.
+       * So `${state.n} > 3` and `component.type == "${state.type}"` behave as before,
+       * but an unquoted string value is now a string, not code (a state value "false"
+       * is the truthy string "false"; "5" + 1 concatenates).
+       */
+      const interpolateAndEvaluate = (
+          text        ,
+          state                ,
+          data               ,
+          appState                 ,
+          appData                ,
+          extra
+      )          => {
+          const ctx = buildContext(state, data, { appState: appState ?? {}, appData: appData ?? {}, ...extra })
+          let source = ''
+          let lex           = 'code'
+          for (const seg of parseTemplate(text)) {
+              if ('lit' in seg) {
+                  source += seg.lit
+                  lex = advanceLexState(seg.lit, lex)
+              } else {
+                  const v = evalExpr(seg.expr, ctx)
+                  source += lex === 'code' ? toCodeLiteral(v) : escapeForStringLiteral(String(v))
+              }
+          }
+          // not cached: the source carries data values
+          return evaluate(source, ctx, { cache: false })
+      }
+
+      /**
+       * Evaluates `expr` as a single JS expression (no template pass) with `state`,
+       * `data` and any `extra` named variables in scope, preserving the expression's
+       * typed result (e.g. a boolean for a trigger condition or a disabled/visible
+       * rule filter). Throws on failure — callers decide the error behaviour.
+       */
+      const evaluateExpression = (
+          expr        ,
+          state                 ,
+          data                ,
+          extra
+      )          => {
+          return evaluate(expr, buildContext(state, data, extra))
+      }
+
+      /**
+       * Evaluates the `${…}` expressions of `text` with `state`, `data` and any
+       * `extra` named variables in scope. Unlike {@link interpolate} it THROWS on a
+       * failing expression instead of falling back to the raw text — for callers
+       * that implement their own error behaviour (e.g. validation messages).
+       */
+      const evaluateTemplate = (
+          text        ,
+          state                 ,
+          data                ,
+          extra
+      )         => renderDisplayTemplate(text, buildContext(state, data, extra))
+
+      // ---------------------------------------------------------------------------------------------
+      // URL templates: values percent-encoded by POSITION
+      // ---------------------------------------------------------------------------------------------
+
+      /**
+       * Percent-encodes everything but the RFC 3986 unreserved characters (`A-Z a-z 0-9 - . _ ~`),
+       * UTF-8, upper-case hex — byte for byte what the server's `TemplateInterpolator.urlEncode`, .NET's
+       * `Uri.EscapeDataString` and Python's `quote(v, safe="")` produce. `encodeURIComponent` leaves
+       * `!'()*` raw, so those are escaped on top.
+       */
+      const urlEncode = (value        )         =>
+          encodeURIComponent(value).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+
+      const ENCODE_CALL = 'encodeURIComponent'
+
+      /**
+       * The argument of an expression that is exactly ONE `encodeURIComponent(…)` call, else undefined
+       * (`encodeURIComponent(a) + encodeURIComponent(b)` is not one). Twin of the server's
+       * `TemplateInterpolator.encodeCallArgument`.
+       */
+      const encodeCallArgument = (expr        )                     => {
+          const e = expr.trim()
+          if (!e.startsWith(ENCODE_CALL)) return undefined
+          const rest = e.substring(ENCODE_CALL.length).trim()
+          if (!rest.startsWith('(') || !rest.endsWith(')')) return undefined
+          let depth = 0
+          let quote = ''
+          for (let i = 0; i < rest.length; i++) {
+              const c = rest[i]
+              if (quote) {
+                  if (c === '\\') i++
+                  else if (c === quote) quote = ''
+                  continue
+              }
+              if (c === "'" || c === '"' || c === '`') quote = c
+              else if (c === '(') depth++
+              else if (c === ')') {
+                  depth--
+                  // the call closes before the end: something follows it
+                  if (depth === 0 && i !== rest.length - 1) return undefined
+              }
+          }
+          return depth === 0 ? rest.substring(1, rest.length - 1) : undefined
+      }
+
+      /**
+       * Interpolates a URL template, encoding every substituted value by where it lands — the browser
+       * twin of the server's `TemplateInterpolator.interpolateUrl`, so a DIRECT call and a PROXIED one
+       * reach the same url (every defect in this area has been the two legs disagreeing):
+       *
+       * - in the ORIGIN (scheme + authority, or a template that starts with `${…}` — a configured base)
+       *   the value is substituted raw, but a `${state…}` there is refused: the client state must not
+       *   choose the host;
+       * - in the PATH it is encoded as a segment (`/` → `%2F`), and a dot segment (`.`/`..`) is refused,
+       *   because URL parsers resolve those even percent-encoded;
+       * - after a literal `?` or `#` it is encoded as a query component.
+       *
+       * Without it an id of `1/../../admin?x=` turned `/people/${state.id}` into a request for `/admin`.
+       * Throws when a value is refused — the fetch fails instead of going somewhere it should not.
+       *
+       * An expression that is exactly one `encodeURIComponent(x)` call — how a value had to be written
+       * before Mateu encoded it, and how existing sources still write it — means `${x}`: encoded ONCE,
+       * here. Encoding its result again sent `Painting%252CPhotograph` for `Painting,Photograph`.
+       */
+      function interpolateUrl(
+          text                    ,
+          state                 ,
+          data                ,
+          extra
+      )                     {
+          if (!text?.includes('${')) return text
+          const ctx = buildContext(state, data, extra)
+          const segments = parseTemplate(text)
+          const first = segments[0]
+          // an absolute url whose scheme is written literally: the origin runs to the first / ? # after ://
+          let originOpen = !!first && 'lit' in first && first.lit.includes('://')
+          let literalSoFar = ''
+          let out = ''
+          segments.forEach((seg, index) => {
+              if ('lit' in seg) {
+                  if (originOpen) {
+                      const from = literalSoFar === '' ? seg.lit.indexOf('://') + 3 : 0
+                      if (/[/?#]/.test(seg.lit.substring(from))) originOpen = false
+                  }
+                  literalSoFar += seg.lit
+                  out += seg.lit
+                  return
+              }
+              const explicitlyEncoded = encodeCallArgument(seg.expr)
+              const valueExpr = explicitlyEncoded ?? seg.expr
+              const value = templateText(evalExpr(valueExpr, ctx))
+              if (originOpen || index === 0) {
+                  if (/^\s*state\b/.test(valueExpr)) {
+                      throw new Error('A client state value cannot choose the origin of a URL: ' + text)
+                  }
+                  out += explicitlyEncoded !== undefined ? urlEncode(value) : value
+              } else if (/[?#]/.test(literalSoFar)) {
+                  out += urlEncode(value)
+              } else if (authorityOpen(out) && /^\s*(state|route)\b/.test(valueExpr)) {
+                  // a configured base that names a host and no path (`${appState.api}${state.x}`,
+                  // `${appState.api}:${state.port}`): what follows it without a `/` is still the authority,
+                  // and path encoding keeps `.evil.example` whole — the client value would pick the host
+                  throw new Error('A client state value cannot choose the origin of a URL: ' + text)
+              } else {
+                  if (value === '.' || value === '..') throw new Error('A dot segment is not a valid path value: ' + value)
+                  out += urlEncode(value)
+              }
+          })
+          return out
+      }
+
+      /** Whether the url written so far is absolute and still inside its authority: no `/ ? #` after `://`. */
+      const authorityOpen = (resolved        )          => {
+          const scheme = resolved.indexOf('://')
+          return scheme >= 0 && !/[/?#]/.test(resolved.substring(scheme + 3))
+      }
+
+      /** A `${…}` resolver for a REST call: interpolates a header/body, and — through `.url` — a url. */
+
+
+
+
+
+
+      /**
+       * The resolver to hand `fetchExternalJson` and friends: plain interpolation for headers and body,
+       * position-aware encoding ({@link interpolateUrl}) for the url. Use it instead of a bare
+       * `(t) => interpolate(t, state, data)`, which would put the values in the url unencoded.
+       */
+      function templateResolver(state                 , data                , extra                       )                   {
+          const resolve                   = (t) => interpolate(t, state, data, extra)
+          resolve.url = (t) => interpolateUrl(t, state, data, extra)
+          resolve.state = (state ?? {})
+          return resolve
+      }
+
+    }
+
+    // ── ui/expression.ts ──
+    __defs["ui/expression.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "ExpressionSyntaxError", { enumerable: true, get: () => ExpressionSyntaxError });
+      Object.defineProperty(exports, "parse", { enumerable: true, get: () => parse });
+      Object.defineProperty(exports, "GLOBALS", { enumerable: true, get: () => GLOBALS });
+      Object.defineProperty(exports, "CONDITION_METHODS", { enumerable: true, get: () => CONDITION_METHODS });
+      Object.defineProperty(exports, "CONDITION_MATH", { enumerable: true, get: () => CONDITION_MATH });
+      Object.defineProperty(exports, "evaluateCondition", { enumerable: true, get: () => evaluateCondition });
+      Object.defineProperty(exports, "evaluate", { enumerable: true, get: () => evaluate });
+      /**
+       * Mateu's own JavaScript-EXPRESSION evaluator: a tokenizer, a precedence-climbing parser and a
+       * tree-walking interpreter for the expression subset rules, conditions and `${…}` templates use.
+       *
+       * WHY: those expressions used to run through `new Function`, which a Content Security Policy
+       * without `'unsafe-eval'` blocks — so a strict CSP broke every rule, every condition and every
+       * interpolated label. Parsing and walking the tree needs no `eval` at all.
+       *
+       * It is also a SANDBOX, which `new Function` never was. An expression sees only:
+       *  - the named context variables (state, data, appState, appData, component, …) and the parameters
+       *    of its own arrow functions;
+       *  - a short allow-list of side-effect-free globals ({@link GLOBALS}: Math, JSON, Number, String,
+       *    Boolean, Array, Object, Date, Intl, parseInt, …) — no window, document, fetch, eval, Function;
+       *  - no access to `constructor`, `__proto__`, `prototype` or `call`/`apply`/`bind`, which closes the
+       *    classic `''.constructor.constructor('code')()` escape; `new` only on allow-listed constructors;
+       *  - no assignment operators, no `++`/`--`, no `delete`, no statements.
+       *
+       * Supported syntax: number/string/boolean/null/undefined literals, template literals, regex
+       * literals, array and object literals (incl. spread and shorthand), member access (`.`, `[]`,
+       * `?.`), calls (incl. `?.()` and spread), `new`, arrow functions with an expression body (for
+       * `.filter(x => …)`, `.some(…)`, `.map(…)`), unary `! - + ~ typeof void`, every binary operator
+       * (`?? || && | ^ & == != === !== < > <= >= in instanceof << >> >>> + - * / % **`), the ternary
+       * and the comma operator. Statements (RunJS, an action's `js`) are NOT expressions; they stay
+       * behind an explicit opt-in (see runJs.ts).
+       */
+
+      // ── tokens ──────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+      const PUNCTUATORS = [
+          '>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '>>>', '&&=', '||=', '??=',
+          '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '**', '<<', '>>',
+          '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=',
+          '{', '}', '(', ')', '[', ']', ';', ',', '<', '>', '+', '-', '*', '/', '%', '&', '|', '^',
+          '!', '~', '?', ':', '=', '.',
+      ]
+
+      const isIdStart = (c        ) => /[A-Za-z_$À-￿]/.test(c)
+      const isIdPart = (c        ) => /[A-Za-z0-9_$À-￿]/.test(c)
+
+      class ExpressionSyntaxError extends SyntaxError {
+          // explicit fields, not parameter properties: the file loads under type stripping (React Native,
+          // node --test), which the offline engine relies on
+                   source
+                   position
+          constructor(message        , source        , position        ) {
+              super(`${message} at ${position} in: ${source}`)
+              this.source = source
+              this.position = position
+              this.name = 'SyntaxError'
+          }
+      }
+
+      const readEscape = (src        , i        )                   => {
+          const c = src[i]
+          switch (c) {
+              case 'n': return ['\n', i + 1]
+              case 't': return ['\t', i + 1]
+              case 'r': return ['\r', i + 1]
+              case 'b': return ['\b', i + 1]
+              case 'f': return ['\f', i + 1]
+              case 'v': return ['\v', i + 1]
+              case '0': return ['\0', i + 1]
+              case 'x': return [String.fromCharCode(parseInt(src.substr(i + 1, 2), 16)), i + 3]
+              case 'u':
+                  if (src[i + 1] === '{') {
+                      const end = src.indexOf('}', i)
+                      return [String.fromCodePoint(parseInt(src.substring(i + 2, end), 16)), end + 1]
+                  }
+                  return [String.fromCharCode(parseInt(src.substr(i + 1, 4), 16)), i + 5]
+              case '\r': return ['', src[i + 1] === '\n' ? i + 2 : i + 1]
+              case '\n': case '\u2028': case '\u2029': return ['', i + 1]
+              default: return [c, i + 1]
+          }
+      }
+
+      /** `i` just after `${` inside a template: index of the matching `}`. */
+      const templateExprEnd = (src        , i        )         => {
+          let depth = 0
+          while (i < src.length) {
+              const c = src[i]
+              if (c === "'" || c === '"') {
+                  const q = c
+                  i++
+                  while (i < src.length && src[i] !== q) i += src[i] === '\\' ? 2 : 1
+                  i++
+                  continue
+              }
+              if (c === '`') {
+                  i++
+                  while (i < src.length && src[i] !== '`') {
+                      if (src[i] === '\\') { i += 2; continue }
+                      if (src[i] === '$' && src[i + 1] === '{') { i = templateExprEnd(src, i + 2) + 1; continue }
+                      i++
+                  }
+                  i++
+                  continue
+              }
+              if (c === '{') depth++
+              if (c === '}') {
+                  if (depth === 0) return i
+                  depth--
+              }
+              i++
+          }
+          throw new ExpressionSyntaxError('Unterminated template expression', src, i)
+      }
+
+      const tokenize = (src        )          => {
+          const out          = []
+          let i = 0
+          const regexAllowed = () => {
+              const prev = out[out.length - 1]
+              if (!prev) return true
+              if (prev.t === 'num' || prev.t === 'str' || prev.t === 'tpl' || prev.t === 're') return false
+              if (prev.t === 'id') return ['typeof', 'void', 'in', 'instanceof', 'new', 'return', 'delete'].includes(prev.v)
+              if (prev.t === 'p') return ![')', ']', '}'].includes(prev.v)
+              return true
+          }
+          while (i < src.length) {
+              const c = src[i]
+              if (/\s/.test(c)) { i++; continue }
+              if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue }
+              if (c === '/' && src[i + 1] === '*') {
+                  const end = src.indexOf('*/', i + 2)
+                  if (end < 0) throw new ExpressionSyntaxError('Unterminated comment', src, i)
+                  i = end + 2
+                  continue
+              }
+              const start = i
+              if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] ?? ''))) {
+                  const m = /^(0[xX][0-9a-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:[0-9][0-9_]*)?\.?[0-9_]*(?:[eE][+-]?[0-9]+)?)(n?)/.exec(src.slice(i))
+                  const text = m[1].replace(/_/g, '')
+                  i += m[0].length
+                  out.push({ t: 'num', v: m[2] ? BigInt(text) : Number(text), s: start })
+                  continue
+              }
+              if (c === "'" || c === '"') {
+                  let v = ''
+                  i++
+                  while (i < src.length && src[i] !== c) {
+                      if (src[i] === '\\') {
+                          const [e, next] = readEscape(src, i + 1)
+                          v += e
+                          i = next
+                      } else {
+                          if (src[i] === '\n') throw new ExpressionSyntaxError('Unterminated string', src, start)
+                          v += src[i++]
+                      }
+                  }
+                  if (i >= src.length) throw new ExpressionSyntaxError('Unterminated string', src, start)
+                  i++
+                  out.push({ t: 'str', v, s: start })
+                  continue
+              }
+              if (c === '`') {
+                  const quasis           = []
+                  const exprs           = []
+                  let q = ''
+                  i++
+                  for (;;) {
+                      if (i >= src.length) throw new ExpressionSyntaxError('Unterminated template literal', src, start)
+                      const ch = src[i]
+                      if (ch === '`') { i++; break }
+                      if (ch === '\\') {
+                          const [e, next] = readEscape(src, i + 1)
+                          q += e
+                          i = next
+                          continue
+                      }
+                      if (ch === '$' && src[i + 1] === '{') {
+                          const end = templateExprEnd(src, i + 2)
+                          quasis.push(q)
+                          q = ''
+                          exprs.push(src.substring(i + 2, end))
+                          i = end + 1
+                          continue
+                      }
+                      q += ch
+                      i++
+                  }
+                  quasis.push(q)
+                  out.push({ t: 'tpl', quasis, exprs, s: start })
+                  continue
+              }
+              if (c === '/' && regexAllowed()) {
+                  let j = i + 1
+                  let inClass = false
+                  while (j < src.length) {
+                      const ch = src[j]
+                      if (ch === '\\') { j += 2; continue }
+                      if (ch === '[') inClass = true
+                      else if (ch === ']') inClass = false
+                      else if (ch === '/' && !inClass) break
+                      else if (ch === '\n') break
+                      j++
+                  }
+                  if (src[j] !== '/') throw new ExpressionSyntaxError('Unterminated regular expression', src, start)
+                  const pattern = src.substring(i + 1, j)
+                  j++
+                  let flags = ''
+                  while (j < src.length && /[a-z]/i.test(src[j])) flags += src[j++]
+                  i = j
+                  out.push({ t: 're', pattern, flags, s: start })
+                  continue
+              }
+              if (isIdStart(c)) {
+                  let j = i + 1
+                  while (j < src.length && isIdPart(src[j])) j++
+                  out.push({ t: 'id', v: src.substring(i, j), s: start })
+                  i = j
+                  continue
+              }
+              const p = PUNCTUATORS.find((x) => src.startsWith(x, i))
+              if (!p) throw new ExpressionSyntaxError(`Unexpected character '${c}'`, src, i)
+              // `?.` followed by a digit is a ternary and a number (a?.5:1)
+              if (p === '?.' && /[0-9]/.test(src[i + 2] ?? '')) {
+                  out.push({ t: 'p', v: '?', s: start })
+                  i += 1
+                  continue
+              }
+              out.push({ t: 'p', v: p, s: start })
+              i += p.length
+          }
+          out.push({ t: 'eof', s: i })
+          return out
+      }
+
+      // ── AST ─────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const BINARY                         = {
+          '??': 1, '||': 2, '&&': 3, '|': 4, '^': 5, '&': 6,
+          '==': 7, '!=': 7, '===': 7, '!==': 7,
+          '<': 8, '>': 8, '<=': 8, '>=': 8, 'in': 8, 'instanceof': 8,
+          '<<': 9, '>>': 9, '>>>': 9,
+          '+': 10, '-': 10,
+          '*': 11, '/': 11, '%': 11,
+          '**': 12,
+      }
+
+      const ASSIGNMENT_OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^=', '&&=', '||=', '??='])
+
+      class Parser {
+                  i = 0
+                           tokens
+                           src
+          constructor(tokens         , src        ) {
+              this.tokens = tokens
+              this.src = src
+          }
+
+                  peek(offset = 0)        { return this.tokens[Math.min(this.i + offset, this.tokens.length - 1)] }
+                  next()        { return this.tokens[this.i++] }
+                  isP(v        , offset = 0) { const t = this.peek(offset); return t.t === 'p' && t.v === v }
+                  isId(v        , offset = 0) { const t = this.peek(offset); return t.t === 'id' && t.v === v }
+                  fail(msg        , tok        = this.peek())        { throw new ExpressionSyntaxError(msg, this.src, tok.s) }
+                  expectP(v        ) {
+              if (!this.isP(v)) this.fail(`Expected '${v}'`)
+              this.i++
+          }
+
+          parseAll()       {
+              const node = this.sequence()
+              if (this.isP(';')) this.i++ // a single trailing semicolon is tolerated
+              if (this.peek().t !== 'eof') {
+                  const t = this.peek()
+                  if (t.t === 'p' && (ASSIGNMENT_OPS.has(t.v) || t.v === '++' || t.v === '--')) this.fail('Assignments are not allowed in expressions')
+                  this.fail('Unexpected token')
+              }
+              return node
+          }
+
+                  sequence()       {
+              const first = this.assignment()
+              if (!this.isP(',')) return first
+              const items = [first]
+              while (this.isP(',')) { this.i++; items.push(this.assignment()) }
+              return { k: 'seq', items }
+          }
+
+          /** An "assignment expression" slot: arrow function or conditional (assignment itself is refused). */
+                  assignment()       {
+              const arrow = this.tryArrow()
+              if (arrow) return arrow
+              const node = this.conditional()
+              const t = this.peek()
+              if (t.t === 'p' && ASSIGNMENT_OPS.has(t.v)) this.fail('Assignments are not allowed in expressions')
+              return node
+          }
+
+                  tryArrow()                   {
+              const t = this.peek()
+              if (t.t === 'id' && this.isP('=>', 1) && !BINARY[t.v]) {
+                  this.i += 2
+                  return { k: 'arrow', params: [t.v], rest: undefined, body: this.arrowBody() }
+              }
+              if (!this.isP('(')) return undefined
+              // ( [id [, id]* [, ...id]] ) =>
+              let j = 1
+              const params           = []
+              let rest
+              if (!this.isP(')', j)) {
+                  for (;;) {
+                      if (this.isP('...', j)) {
+                          const id = this.peek(j + 1)
+                          if (id.t !== 'id') return undefined
+                          rest = id.v
+                          j += 2
+                          break
+                      }
+                      const id = this.peek(j)
+                      if (id.t !== 'id') return undefined
+                      params.push(id.v)
+                      j++
+                      if (this.isP(',', j)) { j++; continue }
+                      break
+                  }
+              }
+              if (!this.isP(')', j) || !this.isP('=>', j + 1)) return undefined
+              this.i += j + 2
+              return { k: 'arrow', params, rest, body: this.arrowBody() }
+          }
+
+                  arrowBody()       {
+              if (this.isP('{')) this.fail('Arrow functions with a block body are not supported; use an expression body')
+              return this.assignment()
+          }
+
+                  conditional()       {
+              const test = this.binary(0)
+              if (!this.isP('?')) return test
+              this.i++
+              // not `then`: an object with a `then` member is a thenable to every Promise consumer
+              const consequent = this.assignment()
+              this.expectP(':')
+              const alternate = this.assignment()
+              return { k: 'cond', test, consequent, alternate }
+          }
+
+                  binaryOp()                     {
+              const t = this.peek()
+              if (t.t === 'p' && BINARY[t.v] !== undefined) return t.v
+              if (t.t === 'id' && (t.v === 'in' || t.v === 'instanceof')) return t.v
+              return undefined
+          }
+
+                  binary(minPrec        )       {
+              let left = this.unary()
+              for (;;) {
+                  const op = this.binaryOp()
+                  if (!op) return left
+                  const prec = BINARY[op]
+                  if (prec < minPrec) return left
+                  this.i++
+                  // ** is right-associative; the rest are left-associative
+                  const right = op === '**' ? this.binary(prec) : this.binary(prec + 1)
+                  left = (op === '&&' || op === '||' || op === '??')
+                      ? { k: 'logic', op, left, right }
+                      : { k: 'bin', op, left, right }
+              }
+          }
+
+                  unary()       {
+              const t = this.peek()
+              if (t.t === 'p' && ['!', '-', '+', '~'].includes(t.v)) {
+                  this.i++
+                  return { k: 'unary', op: t.v, arg: this.unary() }
+              }
+              if (t.t === 'p' && (t.v === '++' || t.v === '--')) this.fail('Assignments are not allowed in expressions')
+              if (t.t === 'id' && (t.v === 'typeof' || t.v === 'void')) {
+                  this.i++
+                  return { k: 'unary', op: t.v, arg: this.unary() }
+              }
+              if (t.t === 'id' && t.v === 'delete') this.fail("'delete' is not allowed in expressions")
+              const node = this.postfix()
+              if (this.isP('++') || this.isP('--')) this.fail('Assignments are not allowed in expressions')
+              return node
+          }
+
+                  args()                                        {
+              this.expectP('(')
+              const args                                        = []
+              while (!this.isP(')')) {
+                  if (this.isP('...')) { this.i++; args.push({ k: 'spread', arg: this.assignment() }) }
+                  else args.push(this.assignment())
+                  if (!this.isP(')')) this.expectP(',')
+              }
+              this.i++
+              return args
+          }
+
+                  postfix()       {
+              let node
+              if (this.isId('new')) {
+                  this.i++
+                  let callee       = this.primary()
+                  while (this.isP('.')) {
+                      this.i++
+                      const name = this.next()
+                      if (name.t !== 'id') this.fail('Expected a property name', name)
+                      callee = { k: 'member', obj: callee, prop: name.v, optional: false }
+                  }
+                  const args = this.isP('(') ? this.args() : []
+                  node = { k: 'new', callee, args }
+              } else {
+                  node = this.primary()
+              }
+              let chained = false
+              for (;;) {
+                  if (this.isP('.')) {
+                      this.i++
+                      const name = this.next()
+                      if (name.t !== 'id') this.fail('Expected a property name', name)
+                      node = { k: 'member', obj: node, prop: name.v, optional: false }
+                  } else if (this.isP('?.')) {
+                      this.i++
+                      chained = true
+                      if (this.isP('(')) {
+                          node = { k: 'call', callee: node, args: this.args(), optional: true }
+                      } else if (this.isP('[')) {
+                          this.i++
+                          const prop = this.sequence()
+                          this.expectP(']')
+                          node = { k: 'member', obj: node, prop, optional: true }
+                      } else {
+                          const name = this.next()
+                          if (name.t !== 'id') this.fail('Expected a property name', name)
+                          node = { k: 'member', obj: node, prop: name.v, optional: true }
+                      }
+                  } else if (this.isP('[')) {
+                      this.i++
+                      const prop = this.sequence()
+                      this.expectP(']')
+                      node = { k: 'member', obj: node, prop, optional: false }
+                  } else if (this.isP('(')) {
+                      node = { k: 'call', callee: node, args: this.args(), optional: false }
+                  } else if (this.peek().t === 'tpl') {
+                      this.fail('Tagged templates are not supported')
+                  } else {
+                      break
+                  }
+              }
+              return chained ? { k: 'chain', expr: node } : node
+          }
+
+                  primary()       {
+              const t = this.next()
+              switch (t.t) {
+                  case 'num': return { k: 'lit', v: t.v }
+                  case 'str': return { k: 'lit', v: t.v }
+                  case 're': return { k: 're', pattern: t.pattern, flags: t.flags }
+                  case 'tpl': return { k: 'tpl', quasis: t.quasis, exprs: t.exprs.map((e) => parse(e)) }
+                  case 'id':
+                      switch (t.v) {
+                          case 'true': return { k: 'lit', v: true }
+                          case 'false': return { k: 'lit', v: false }
+                          case 'null': return { k: 'lit', v: null }
+                          case 'undefined': return { k: 'lit', v: undefined }
+                          case 'this': return { k: 'lit', v: undefined }
+                          case 'function': case 'class': case 'import': case 'await': case 'yield': case 'super':
+                              this.fail(`'${t.v}' is not allowed in expressions`, t)
+                      }
+                      return { k: 'id', name: t.v }
+                  case 'p':
+                      if (t.v === '(') {
+                          const inner = this.sequence()
+                          this.expectP(')')
+                          return inner
+                      }
+                      if (t.v === '[') {
+                          const items                                               = []
+                          while (!this.isP(']')) {
+                              if (this.isP(',')) { this.i++; items.push(null); continue }
+                              if (this.isP('...')) { this.i++; items.push({ k: 'spread', arg: this.assignment() }) }
+                              else items.push(this.assignment())
+                              if (!this.isP(']')) this.expectP(',')
+                          }
+                          this.i++
+                          return { k: 'arr', items }
+                      }
+                      if (t.v === '{') {
+                          const props                                                                       = []
+                          while (!this.isP('}')) {
+                              if (this.isP('...')) {
+                                  this.i++
+                                  props.push({ k: 'spread', arg: this.assignment() })
+                              } else {
+                                  const keyTok = this.next()
+                                  let key
+                                  if (keyTok.t === 'id') key = keyTok.v
+                                  else if (keyTok.t === 'str') key = keyTok.v
+                                  else if (keyTok.t === 'num') key = String(keyTok.v)
+                                  else if (keyTok.t === 'p' && keyTok.v === '[') {
+                                      key = this.assignment()
+                                      this.expectP(']')
+                                  } else this.fail('Unexpected token in object literal', keyTok)
+                                  if (this.isP(':')) {
+                                      this.i++
+                                      props.push({ key, value: this.assignment() })
+                                  } else if (keyTok.t === 'id') {
+                                      props.push({ key, value: { k: 'id', name: keyTok.v } })
+                                  } else this.fail("Expected ':'")
+                              }
+                              if (!this.isP('}')) this.expectP(',')
+                          }
+                          this.i++
+                          return { k: 'obj', props }
+                      }
+              }
+              this.fail('Unexpected token', t)
+          }
+      }
+
+      /** Parses an expression into its tree; throws a SyntaxError on anything outside the subset. */
+      const parse = (source        )       => new Parser(tokenize(source), source).parseAll()
+
+      // ── evaluation ──────────────────────────────────────────────────────────────────────────────
+
+      /** Properties an expression may never read: the routes from a value back to `Function`. */
+      const BLOCKED_PROPERTIES = new Set([
+          'constructor', '__proto__', 'prototype', '__defineGetter__', '__defineSetter__',
+          '__lookupGetter__', '__lookupSetter__',
+      ])
+
+      /** Blocked only ON A FUNCTION (a data field may well be called `call`). */
+      const BLOCKED_FUNCTION_PROPERTIES = new Set(['call', 'apply', 'bind', 'caller', 'arguments'])
+
+      /** The globals an expression may use: side-effect-free values and helpers only. */
+      const GLOBALS                                    = Object.freeze({
+          Math, JSON, Number, String, Boolean, Array, Object, Date, Intl, RegExp, Set, Map,
+          parseInt, parseFloat, isNaN, isFinite,
+          encodeURIComponent, decodeURIComponent, encodeURI, decodeURI,
+          NaN, Infinity,
+      })
+
+      const CONSTRUCTIBLE = new Set         ([Date, RegExp, Set, Map, Array, Number, String, Boolean, Object,
+          Intl.NumberFormat, Intl.DateTimeFormat, Intl.Collator, Intl.PluralRules, Intl.RelativeTimeFormat,
+          Intl.ListFormat])
+
+      /** Functions that would hand an expression arbitrary code execution or global mutation. */
+      const FORBIDDEN_FUNCTIONS = new Set         ([
+          // referenced only to be REFUSED, never called
+          // eslint-disable-next-line no-eval
+          Function, eval,
+          Object.defineProperty, Object.defineProperties, Object.setPrototypeOf, Object.assign,
+          Object.freeze, Object.seal, Object.preventExtensions, Reflect?.set, Reflect?.defineProperty,
+          Reflect?.setPrototypeOf, Reflect?.deleteProperty,
+          // a property DESCRIPTOR hands back what a blocked property holds as a plain `.value`:
+          // Object.getOwnPropertyDescriptor(Object.getPrototypeOf(parseInt), 'constructor').value is Function
+          Object.getOwnPropertyDescriptor, Object.getOwnPropertyDescriptors, Reflect?.getOwnPropertyDescriptor,
+      ].filter(Boolean))
+
+
+
+      const SHORT_CIRCUIT = Symbol('mateu.expression.shortCircuit')
+
+      const propertyKey = (v         )                  => (typeof v === 'symbol' ? v : String(v))
+
+      const checkProperty = (key                 ) => {
+          if (typeof key === 'string' && BLOCKED_PROPERTIES.has(key)) {
+              throw new TypeError(`Access to '${key}' is not allowed in expressions`)
+          }
+      }
+
+      const describe = (node      )         => {
+          if (node.k === 'id') return node.name
+          if (node.k === 'member') return describe(node.obj) + (typeof node.prop === 'string' ? '.' + node.prop : '[…]')
+          if (node.k === 'call') return describe(node.callee) + '(…)'
+          return 'expression'
+      }
+
+      const lookup = (scope       , name        )                                     => {
+          for (let s                    = scope; s; s = s.parent) {
+              if (Object.prototype.hasOwnProperty.call(s.vars, name)) return { found: true, value: s.vars[name] }
+          }
+          if (Object.prototype.hasOwnProperty.call(GLOBALS, name)) return { found: true, value: GLOBALS[name] }
+          return { found: false, value: undefined }
+      }
+
+      const getMember = (obj         , key                 , node      )          => {
+          checkProperty(key)
+          if (typeof obj === 'function' && typeof key === 'string' && BLOCKED_FUNCTION_PROPERTIES.has(key)) {
+              throw new TypeError(`Access to '${key}' is not allowed in expressions`)
+          }
+          if (obj === null || obj === undefined) {
+              throw new TypeError(`Cannot read properties of ${obj} (reading '${String(key)}') in ${describe(node)}`)
+          }
+          return (obj                                    )[key]
+      }
+
+      const evalArgs = (args                                       , scope       )            => {
+          const out            = []
+          for (const a of args) {
+              if (a.k === 'spread') out.push(...(evaluateNode(a.arg, scope)                     ))
+              else out.push(evaluateNode(a, scope))
+          }
+          return out
+      }
+
+      const invoke = (fn         , self         , args           , node      )          => {
+          if (typeof fn !== 'function') throw new TypeError(`${describe(node)} is not a function`)
+          if (FORBIDDEN_FUNCTIONS.has(fn)) throw new TypeError(`${describe(node)} is not allowed in expressions`)
+          // nor handed to another function as a callback (`['1+1'].map(F)` would call it for us)
+          if (args.some(a => FORBIDDEN_FUNCTIONS.has(a))) {
+              throw new TypeError(`${describe(node)}: a forbidden function cannot be passed as an argument`)
+          }
+          return Reflect.apply(fn                                , self, args)
+      }
+
+      const binary = (op        , l         , r         )          => {
+          /* eslint-disable @typescript-eslint/no-explicit-any */
+          const a = l
+          const b = r
+          switch (op) {
+              case '+': return a + b
+              case '-': return a - b
+              case '*': return a * b
+              case '/': return a / b
+              case '%': return a % b
+              case '**': return a ** b
+              case '==': return a == b
+              case '!=': return a != b
+              case '===': return a === b
+              case '!==': return a !== b
+              case '<': return a < b
+              case '>': return a > b
+              case '<=': return a <= b
+              case '>=': return a >= b
+              case '|': return a | b
+              case '^': return a ^ b
+              case '&': return a & b
+              case '<<': return a << b
+              case '>>': return a >> b
+              case '>>>': return a >>> b
+              case 'in': return propertyKey(a) in Object(b)
+              case 'instanceof': return a instanceof b
+          }
+          /* eslint-enable @typescript-eslint/no-explicit-any */
+          throw new SyntaxError('Unknown operator ' + op)
+      }
+
+      const evaluateNode = (node      , scope       )          => {
+          switch (node.k) {
+              case 'lit': return node.v
+              case 're': return new RegExp(node.pattern, node.flags)
+              case 'id': {
+                  const { found, value } = lookup(scope, node.name)
+                  if (!found) throw new ReferenceError(`${node.name} is not defined`)
+                  return value
+              }
+              case 'tpl': {
+                  let out = node.quasis[0]
+                  for (let i = 0; i < node.exprs.length; i++) {
+                      out += String(evaluateNode(node.exprs[i], scope)) + node.quasis[i + 1]
+                  }
+                  return out
+              }
+              case 'arr': {
+                  const out            = []
+                  for (const item of node.items) {
+                      if (item === null) out.length++
+                      else if (item.k === 'spread') out.push(...(evaluateNode(item.arg, scope)                     ))
+                      else out.push(evaluateNode(item, scope))
+                  }
+                  return out
+              }
+              case 'obj': {
+                  const out                                   = {}
+                  for (const p of node.props) {
+                      if ('k' in p && p.k === 'spread') {
+                          Object.assign(out, evaluateNode(p.arg, scope))
+                          continue
+                      }
+                      const prop = p
+                      const key = typeof prop.key === 'string' ? prop.key : propertyKey(evaluateNode(prop.key, scope))
+                      checkProperty(key)
+                      out[key] = evaluateNode(prop.value, scope)
+                  }
+                  return out
+              }
+              case 'chain':
+                  try {
+                      return evaluateNode(node.expr, scope)
+                  } catch (e) {
+                      if (e === SHORT_CIRCUIT) return undefined
+                      throw e
+                  }
+              case 'member': {
+                  const obj = evaluateNode(node.obj, scope)
+                  if (node.optional && (obj === null || obj === undefined)) throw SHORT_CIRCUIT
+                  // in a step's `when:`, `?.` guards the whole rest of its chain: `state.a?.b.c` is the same
+                  // for `a` missing and for `a = {}` (evaluate, for rules, keeps JavaScript's TypeError)
+                  if (absentReads && (obj === null || obj === undefined) && absentReads.softened.has(node)) throw SHORT_CIRCUIT
+                  const key = typeof node.prop === 'string' ? node.prop : propertyKey(evaluateNode(node.prop, scope))
+                  const value = getMember(obj, key, node)
+                  // a step's `when:` counts the reads of a value the browser does not have (evaluateCondition)
+                  if (absentReads && value === undefined && !absentReads.guarded.has(node)) absentReads.count++
+                  return value
+              }
+              case 'call': {
+                  let self
+                  let fn
+                  if (node.callee.k === 'member') {
+                      const callee = node.callee
+                      self = evaluateNode(callee.obj, scope)
+                      if (callee.optional && (self === null || self === undefined)) throw SHORT_CIRCUIT
+                      if (absentReads && (self === null || self === undefined) && absentReads.softened.has(callee)) throw SHORT_CIRCUIT
+                      const key = typeof callee.prop === 'string' ? callee.prop : propertyKey(evaluateNode(callee.prop, scope))
+                      fn = getMember(self, key, callee)
+                  } else {
+                      fn = evaluateNode(node.callee, scope)
+                  }
+                  if (node.optional && (fn === null || fn === undefined)) throw SHORT_CIRCUIT
+                  return invoke(fn, self, evalArgs(node.args, scope), node.callee)
+              }
+              case 'new': {
+                  const ctor = evaluateNode(node.callee, scope)
+                  if (!CONSTRUCTIBLE.has(ctor)) throw new TypeError(`'new ${describe(node.callee)}' is not allowed in expressions`)
+                  return Reflect.construct(ctor                                    , evalArgs(node.args, scope))
+              }
+              case 'unary': {
+                  if (node.op === 'typeof') {
+                      if (node.arg.k === 'id' && !lookup(scope, node.arg.name).found) return 'undefined'
+                      return typeof evaluateNode(node.arg, scope)
+                  }
+                  const v = evaluateNode(node.arg, scope)
+                  switch (node.op) {
+                      case '!': return !v
+                      case '-': return -(v          )
+                      case '+': return +(v          )
+                      case '~': return ~(v          )
+                      case 'void': return undefined
+                  }
+                  throw new SyntaxError('Unknown operator ' + node.op)
+              }
+              case 'logic': {
+                  const l = evaluateNode(node.left, scope)
+                  if (node.op === '&&') return l ? evaluateNode(node.right, scope) : l
+                  if (node.op === '||') return l ? l : evaluateNode(node.right, scope)
+                  return l ?? evaluateNode(node.right, scope)
+              }
+              case 'bin': return binary(node.op, evaluateNode(node.left, scope), evaluateNode(node.right, scope))
+              case 'cond': return evaluateNode(node.test, scope) ? evaluateNode(node.consequent, scope) : evaluateNode(node.alternate, scope)
+              case 'seq': {
+                  let v
+                  for (const item of node.items) v = evaluateNode(item, scope)
+                  return v
+              }
+              case 'arrow': {
+                  const { params, rest, body } = node
+                  return (...args           ) => {
+                      const vars                          = Object.create(null)
+                      params.forEach((p, i) => { vars[p] = args[i] })
+                      if (rest) vars[rest] = args.slice(params.length)
+                      return evaluateNode(body, { vars, parent: scope })
+                  }
+              }
+              case 'spread': throw new SyntaxError('Unexpected spread')
+          }
+      }
+
+      // ── public API ──────────────────────────────────────────────────────────────────────────────
+
+      /**
+       * While {@link evaluateCondition} runs: how many reads gave a value the browser does not have
+       * (undefined: a key it was never sent) and were not guarded. Null when nothing is counting, so a
+       * rule's evaluation only pays one null check per member read.
+       */
+      let absentReads                                                                    = null
+
+      const guardedReadsByTree = new WeakMap              ()
+
+      /**
+       * The member reads of a tree that the author guarded against a missing value: the left side of
+       * `??`, a read through `?.` (the object and the member), a side of `==` or `!=` compared with
+       * null or undefined, a side of `===` or `!==` compared with undefined. Not `=== null` (a missing
+       * value is not null) and not `typeof` (the native renderers do not have it).
+       */
+      const guardedReads = (root      )         => {
+          const known = guardedReadsByTree.get(root)
+          if (known) return known
+          const guarded = new Set      ()
+          const softened = new Set      ()
+          let callbacks = false
+          // the links of an optional chain above its first `?.`: read through it, so guarded too
+          const soften = (chain      ) => {
+              const links         = []
+              for (let n                   = chain; n && (n.k === 'member' || n.k === 'call');) {
+                  links.push(n)
+                  n = n.k === 'member' ? n.obj : n.callee
+              }
+              let optionalAt = -1
+              links.forEach((l, i) => { if ((l.k === 'member' || l.k === 'call') && l.optional) optionalAt = i })
+              for (let i = 0; i < optionalAt; i++) {
+                  const l = links[i]
+                  if (l.k === 'member') { softened.add(l); guarded.add(l) }
+                  // a method call on the way is guarded too: `state.a?.b.includes("x")`
+                  if (l.k === 'call' && l.callee.k === 'member') { softened.add(l.callee); guarded.add(l.callee) }
+              }
+          }
+          const guard = (n                  ) => {
+              if (!n) return
+              if (n.k === 'chain') guard(n.expr)
+              else if (n.k === 'member') guarded.add(n)
+          }
+          const undef = (n      ) => (n.k === 'lit' && n.v === undefined) || (n.k === 'unary' && n.op === 'void')
+          const nullish = (n      ) => undef(n) || (n.k === 'lit' && n.v === null)
+          const visit = (n         )       => {
+              if (!n || typeof n !== 'object') return
+              if (Array.isArray(n)) { n.forEach(visit); return }
+              const node = n
+              if (typeof (node                   ).k === 'string') {
+                  if (node.k === 'arrow') callbacks = true
+                  if (node.k === 'call' && !conditionCallAllowed(node)) callbacks = true
+                  if (node.k === 'chain') soften(node.expr)
+                  if (node.k === 'logic' && node.op === '??') guard(node.left)
+                  // `== null` / `!= null` (also `== undefined`) and `=== undefined` / `!== undefined`;
+                  // `=== null` is no guard: a missing value is not null, so `state.x !== null` is true
+                  if (node.k === 'bin' && (node.op === '==' || node.op === '!=')) {
+                      if (nullish(node.right)) guard(node.left)
+                      if (nullish(node.left)) guard(node.right)
+                  }
+                  if (node.k === 'bin' && (node.op === '===' || node.op === '!==')) {
+                      if (undef(node.right)) guard(node.left)
+                      if (undef(node.left)) guard(node.right)
+                  }
+                  // `?.` guards the whole read: `state.a?.b` is the same for `a` missing and for `a = {}`
+                  if (node.k === 'member' && node.optional) { guard(node.obj); guarded.add(node) }
+                  if (node.k === 'call' && node.optional) guard(node.callee)
+              }
+              for (const value of Object.values(node)) if (value && typeof value === 'object') visit(value)
+          }
+          visit(root)
+          const guards = { guarded, softened, callbacks }
+          guardedReadsByTree.set(root, guards)
+          return guards
+      }
+
+      /**
+       * The calls a step's `when:` may make, the same in the four evaluators: these string methods and
+       * these Math functions. Any other call (`lines.some(Boolean)`, a callback, a global function) makes
+       * the condition unknown — an allowed list is easier to keep equal than a forbidden one.
+       */
+      const CONDITION_METHODS                      = new Set(['includes', 'startsWith', 'endsWith', 'toLowerCase', 'toUpperCase', 'trim'])
+      const CONDITION_MATH                      = new Set(['abs', 'min', 'max', 'round', 'floor', 'ceil'])
+
+      const conditionCallAllowed = (node      )          => {
+          if (node.k !== 'call' || node.callee.k !== 'member' || typeof node.callee.prop !== 'string') return false
+          const callee = node.callee
+          const name = callee.prop
+          if (callee.obj.k === 'id' && callee.obj.name === 'Math') return CONDITION_MATH.has(name)
+          return CONDITION_METHODS.has(name)
+      }
+
+      /** What guardedReads finds in a tree: the guarded reads, the softened chain links, and whether
+       *  it has a callback (`lines.some(l => l.error)`), which a step's `when:` does not support. */
+
+
+      /** What a flow step's `when:` decides: a value, or why there is none. */
+
+
+
+
+      /**
+       * Evaluates a flow step's `when:` — the rules' language, with ONE difference that is the safe side
+       * of a value the browser does not have (a field the user may not see is never sent): a read of a
+       * missing key that nothing guards makes the condition unknown, and the step is skipped. Without it
+       * `!(state.x > 0)` over a hidden `x` is true. A read counts only if it is evaluated: the side of
+       * `&&`, `||`, `??` or `? :` that is not taken reads nothing. An expression that does not parse or
+       * throws is unknown too, and so is one with a callback (`lines.some(l => l.error)`): only the web
+       * has them. `?.` guards the whole rest of its chain. Rules do not use this: they keep {@link evaluate} and its values.
+       * Pinned by conformance/client/flow-steps.json (`conditions`).
+       */
+      const evaluateCondition = (source        , context                          = {})                  => {
+          let node
+          try {
+              node = compiled(source)
+          } catch (error) {
+              return { ok: false, reason: 'error', error }
+          }
+          const vars                          = Object.create(null)
+          for (const key of Object.keys(context)) vars[key] = context[key]
+          const outer = absentReads
+          try {
+              const guards = guardedReads(node)
+              // only CONDITION_METHODS and CONDITION_MATH may be called in a `when:` (callbacks over
+              // lists work only on the web); anything else is unsupported (rules keep them)
+              if (guards.callbacks) return { ok: false, reason: 'unsupported' }
+              absentReads = { count: 0, guarded: guards.guarded, softened: guards.softened }
+              const value = evaluateNode(node, { vars })
+              return absentReads .count > 0 ? { ok: false, reason: 'absent' } : { ok: true, value }
+          } catch (error) {
+              return { ok: false, reason: 'error', error }
+          } finally {
+              absentReads = outer
+          }
+      }
+
+      const MAX_CACHED = 500
+      const cache = new Map              ()
+
+      /** The parsed tree of `source`, cached (expressions come from metadata and repeat a lot). */
+      const compiled = (source        )       => {
+          let node = cache.get(source)
+          if (!node) {
+              node = parse(source)
+              if (cache.size >= MAX_CACHED) cache.delete(cache.keys().next().value )
+              cache.set(source, node)
+          }
+          return node
+      }
+
+      /**
+       * Evaluates a JavaScript expression against named context variables — the CSP-safe, sandboxed
+       * replacement for `new Function(...Object.keys(ctx), 'return (' + source + ')')(...values)`.
+       * Throws a SyntaxError for anything outside the supported subset, a ReferenceError for an unknown
+       * name, a TypeError for a forbidden access — the same kinds of error `new Function` threw.
+       *
+       * `cache: false` for sources that embed data values (they would only pollute the cache).
+       */
+      const evaluate = (source        , context                          = {}, options                      = {})          => {
+          const node = options.cache === false ? parse(source) : compiled(source)
+          const vars                          = Object.create(null)
+          for (const key of Object.keys(context)) vars[key] = context[key]
+          return evaluateNode(node, { vars })
+      }
+
+    }
+
+    // ── ui/planningAxis.ts ──
+    __defs["ui/planningAxis.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "planningAxis", { enumerable: true, get: () => planningAxis });
+      Object.defineProperty(exports, "stacked", { enumerable: true, get: () => stacked });
+      /**
+       * The columns of a planning board: days, or — with `slotMinutes` — pieces of the hours of a day. Pure,
+       * shared by every renderer. A position counts columns from the left and can fall inside one (08:10 in a
+       * board of half hours); `end` is the position of a block's last column, so its width is end - start + 1
+       * in both. Dates are local and read as they are written: no time zones, no daylight saving.
+       */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      const pad = (n        ) => String(n).padStart(2, '0')
+      const dayOf = (value        ) => new Date(value.slice(0, 10) + 'T00:00:00')
+      const isoDay = (date      ) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+      const plusDays = (date      , days        ) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+      const daysBetween = (from      , to      ) => Math.round((to.getTime() - from.getTime()) / 86400000)
+      const minutesOf = (time                           , otherwise        ) => {
+          const match = /(\d{1,2}):(\d{2})/.exec(time ?? '')
+          return match ? Number(match[1]) * 60 + Number(match[2]) : otherwise
+      }
+
+      /** The axis of a board; its window is what it says, or the one its blocks need. Undefined: nothing to show. */
+      const planningAxis = (window                , blocks                                                  )                           => {
+          const said = blocks.flatMap(block => [block.start, block.end]).filter((value)                  => !!value).map(value => value.slice(0, 10)).sort((a, b) => a.localeCompare(b))
+          const both = window.from && window.to
+          const first = both ? window.from  : window.slotMinutes ? window.from ?? window.to ?? said[0] : said[0]
+          const last = both ? window.to  : window.slotMinutes && (window.from || window.to) ? first : said[said.length - 1]
+          if (!first || !last) return undefined
+          const from = dayOf(first)
+          const dayCount = daysBetween(from, dayOf(last)) + 1
+          if (!(dayCount > 0)) return undefined
+          const days = Array.from({ length: dayCount }, (_, i) => plusDays(from, i))
+          const dayAt = (position        ) => isoDay(plusDays(from, position))
+
+          const slot = window.slotMinutes ?? 0
+          if (!(slot > 0)) return {
+              count: dayCount, byHours: false, perDay: 1, days, hours: [],
+              startOf: value => daysBetween(from, dayOf(value)),
+              endOf: value => daysBetween(from, dayOf(value)),
+              startAt: dayAt,
+              endAt: dayAt,
+              text: (value, locale) => dayOf(value).toLocaleDateString(locale),
+              now: at => {
+                  const day = daysBetween(from, new Date(at.getFullYear(), at.getMonth(), at.getDate()))
+                  return day >= 0 && day < dayCount ? day + .5 : undefined
+              },
+          }
+
+          const open = minutesOf(window.dayStart, 0)
+          const close = Math.max(open + slot, minutesOf(window.dayEnd, 1440) || 1440)
+          const perDay = Math.ceil((close - open) / slot)
+          const count = perDay * dayCount
+          /** In a board of several days, what falls in the hours that are not shown goes to their edge. */
+          const place = (day        , minutes        ) =>
+              day * perDay + (dayCount > 1 ? Math.min(perDay, Math.max(0, (minutes - open) / slot)) : (minutes - open) / slot)
+          const of = (value        , otherwise        ) => place(daysBetween(from, dayOf(value)), minutesOf(value.slice(10), otherwise))
+          const at = (position        , day        ) => {
+              const minutes = Math.round(open + (position - day * perDay) * slot)
+              return `${dayAt(day + Math.floor(minutes / 1440))}T${pad(Math.floor(((minutes % 1440) + 1440) % 1440 / 60))}:${pad(((minutes % 60) + 60) % 60)}`
+          }
+          const dayIn = (column        ) => dayCount > 1 ? Math.min(dayCount - 1, Math.max(0, Math.floor(column / perDay))) : 0
+          const hours                                      = []
+          for (let i = 0; i < perDay; i++) {
+              const minutes = open + i * slot
+              const previous = hours[hours.length - 1]
+              if (previous && Math.floor(previous.minutes / 60) === Math.floor(minutes / 60)) previous.span++
+              else hours.push({ minutes, span: 1 })
+          }
+          return {
+              count, byHours: true, perDay, days, hours,
+              startOf: value => of(value, 0),
+              endOf: value => of(value, 1440) - 1,
+              startAt: position => at(position, dayIn(position)),
+              // the end of a day is its last hour, not the first one of the next
+              endAt: position => at(position + 1, dayIn(Math.ceil(position))),
+              text: (value, locale) => new Date(value).toLocaleString(locale, {
+                  ...(dayCount > 1 ? { day: 'numeric', month: 'short' } : {}), hour: '2-digit', minute: '2-digit',
+              }),
+              now: moment => {
+                  const day = daysBetween(from, new Date(moment.getFullYear(), moment.getMonth(), moment.getDate()))
+                  const inDay = (moment.getHours() * 60 + moment.getMinutes() - open) / slot
+                  return day >= 0 && day < dayCount && inDay >= 0 && inDay <= perDay ? day * perDay + inDay : undefined
+              },
+          }
+      }
+
+      /**
+       * The line each block goes in so that none hides another: the first free one, from the earliest block.
+       * Returns the line of each, in the order given, and how many lines there are.
+       */
+      const stacked = (blocks                                  )                                    => {
+          const line           = new Array(blocks.length).fill(0)
+          const free           = []
+          for (const i of blocks.map((_, index) => index).sort((a, b) => blocks[a].start - blocks[b].start || a - b)) {
+              const found = free.findIndex(until => until <= blocks[i].start + 1e-6)
+              line[i] = found < 0 ? free.length : found
+              free[line[i]] = blocks[i].end + 1
+          }
+          return { line, lines: Math.max(1, free.length) }
+      }
+
+    }
+
+    // ── ui/conversationModel.ts ──
+    __defs["ui/conversationModel.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "isConversation", { enumerable: true, get: () => isConversation });
+      Object.defineProperty(exports, "isMessageBox", { enumerable: true, get: () => isMessageBox });
+      Object.defineProperty(exports, "saysHeight", { enumerable: true, get: () => saysHeight });
+      Object.defineProperty(exports, "shownMessages", { enumerable: true, get: () => shownMessages });
+      Object.defineProperty(exports, "NEAR_END", { enumerable: true, get: () => NEAR_END });
+      Object.defineProperty(exports, "followingStart", { enumerable: true, get: () => followingStart });
+      Object.defineProperty(exports, "scrolledTo", { enumerable: true, get: () => scrolledTo });
+      Object.defineProperty(exports, "sendsOnKey", { enumerable: true, get: () => sendsOnKey });
+      // What a conversation is and how it behaves, pure: shared by every renderer
+      // (mateu-conversation.ts is the web one; React renderers and the mobile app draw their own).
+      const { filledMarkdown } = __mateuRequire("ui/markdownFill.ts");
+
+
+
+      /** A list that says something only a conversation draws: the design system's own list keeps the rest. */
+      const isConversation = (metadata                         )          =>
+          !!metadata && (!!metadata['input'] || !!metadata['emptyText']
+              || !!(metadata['items']                      )?.some(item => item['mine'] || item['writing'] || item['content']?.length || item['actions']?.length))
+
+      /** An input that says something only the message box has. */
+      const isMessageBox = (metadata                         )          =>
+          !!metadata && !!(metadata['attachments'] || metadata['busy'] || metadata['stopActionId'] || metadata['placeholder'] || metadata['text'])
+
+      /** Whether a component's style says its height: a conversation then keeps it instead of filling the page. */
+      const saysHeight = (style                           )          => /(^|;)\s*(block-size|height)\s*:/i.test(style ?? '')
+
+      /** The messages as drawn: only what is being written takes the page's values — a message somebody wrote is what it says. */
+      const shownMessages = (items                           , scopes                         )         =>
+          (items ?? []).map(item => item['writing'] ? { ...item, text: filledMarkdown(item['text'], scopes) ?? '' } : item)
+
+      /** How far from the end still counts as being at the end. */
+      const NEAR_END = 64
+
+
+      /** What was seen at the last scroll, and whether the person has gone up to read. */
+
+
+      const followingStart            = { top: 0, height: 0, away: false }
+
+      /**
+       * Only a person going UP leaves the end. What grows below it does not, nor does a message that got shorter
+       * for a moment (the scroll goes up with it) before its components were drawn. `movedByPerson`: a wheel, a
+       * finger or a key just now.
+       */
+      const scrolledTo = (before           , spot            , movedByPerson         )            => {
+          const person = spot.scrollHeight === before.height || movedByPerson
+          const gap = spot.scrollHeight - spot.scrollTop - spot.clientHeight
+          const away = gap <= NEAR_END ? false : spot.scrollTop < before.top && person ? true : before.away
+          return { top: spot.scrollTop, height: spot.scrollHeight, away }
+      }
+
+      /** Enter sends, Shift+Enter starts a line; an Enter that accepts a word of an input method is neither. */
+      const sendsOnKey = (e                                                            )          =>
+          e.key === 'Enter' && !e.shiftKey && !e.isComposing
+
+    }
+
+    // ── ui/htmlText.ts ──
+    __defs["ui/htmlText.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "isHtmlText", { enumerable: true, get: () => isHtmlText });
+      /**
+       * A `Text` in a `div` (the default container, and what an authored definition without one means) is
+       * HTML; in every other container it is plain text (docs: components/text). Only a text with markup
+       * or an entity in it needs drawing as HTML — the rest looks the same either way. Whoever draws it as
+       * HTML sanitizes it first (sanitizePolicy).
+       */
+      const MARKUP = /<[a-z!/]|&(#\d+|#x[0-9a-f]+|[a-z]+);/i
+
+      const isHtmlText = (container         , text        )          =>
+          (container === undefined || container === null || container === '' || container === 'div') && MARKUP.test(text)
+
+    }
+
+    // ── ui/componentTextProps.ts ──
+    __defs["ui/componentTextProps.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "componentWithTexts", { enumerable: true, get: () => componentWithTexts });
+      /**
+       * Which texts of which components are written with `${…}` and resolved before drawing — the table
+       * and the walk, with no import: the web's wrapper is renderers/componentTexts.ts, and React, the
+       * mobile app and Redwood load this same file with their own interpolation.
+       */
+
+      /** The texts of one object: its own, its string lists, and those of the objects it holds. */
+
+
+
+
+
+
+      const of = (...fields          )        => ({ fields })
+
+      /**
+       * The text props of the components whose renderer draws them as they come. A component that
+       * interpolates its own (Text, Button, Image, Avatar, MetricCard, HeroSection…) is NOT listed: a text
+       * is interpolated once, or a value that holds a `${…}` would be evaluated. Nor are Code (a `${` is
+       * part of the code) and what people write (comments, chat messages).
+       */
+      const TEXTS                        = {
+          Map: { fields: ['position', 'zoom'], objects: { markers: of('label', 'description') } },
+          ActionPanel: { fields: ['label'], objects: {
+              categories: { fields: ['title'], objects: { actions: of('label') } },
+          } },
+          AddOnPicker: { fields: ['totalLabel'], objects: { items: of('title', 'description', 'includedLabel') } },
+          Breadcrumbs: { fields: ['text', 'link', 'currentItemText'], objects: { breadcrumbs: of('text', 'link') } },
+          BulletedList: { strings: ['items'] },
+          CalloutCard: of('title', 'description', 'ctaLabel'),
+          Checklist: { fields: ['title'], objects: { items: of('label') } },
+          ComparisonCard: of('title', 'leftLabel', 'leftValue', 'rightLabel', 'rightValue', 'delta'),
+          CookieConsent: of('message', 'learnMore', 'learnMoreLink', 'dismiss'),
+          DashboardPanel: of('title', 'subtitle'),
+          EmptyState: of('title', 'description', 'actionLabel'),
+          Faq: { objects: { items: of('question', 'answer') } },
+          FeatureGrid: { objects: { features: of('title', 'description') } },
+          FileList: { objects: { files: of('name', 'size', 'url') } },
+          Funnel: { objects: { stages: of('label') } },
+          Ledger: { fields: ['totalLabel'], objects: { lines: of('concept', 'includedLabel') } },
+          MessageList: of('emptyText'),
+          Meter: of('label', 'unit', 'caption'),
+          NotFound: of('title', 'message', 'backRoute', 'backLabel'),
+          OfferCard: { fields: ['tag', 'title', 'subtitle', 'image', 'priceLabel', 'actionLabel', 'currentLabel',
+              'addedLabel'], strings: ['features'] },
+          PaymentPicker: { fields: ['contextLabel', 'contextValue', 'confirmLabel'], objects: { methods: of('label') } },
+          PricingTable: { objects: { plans: { fields: ['name', 'price', 'period', 'ctaLabel'], strings: ['features'] } } },
+          ProgressBar: of('text'),
+          ProgressSteps: { fields: ['resultTitle'], objects: { steps: of('title', 'description') } },
+          ResourceGrid: { fields: ['recommendedLabel'], objects: { items: of('title', 'subtitle', 'statusLabel', 'note') } },
+          StatusList: { objects: { items: { fields: ['title', 'description', 'status', 'actionLabel', 'actionLabel2',
+              'actionLabel3'], strings: ['lines'] } } },
+          TaskProgress: of('label', 'actionLabel'),
+          Testimonials: { objects: { items: of('quote', 'author', 'role', 'avatar') } },
+          Timeline: { objects: { items: of('title', 'description', 'timestamp') } },
+          Tooltip: of('text'),
+          TrendChart: { fields: ['title'], strings: ['labels'] },
+      }
+
+
+
+      /** `value` with its texts interpolated, or `value` itself when it holds no template. */
+      const resolveObject = (value     , texts       , text                       )      => {
+          let copy
+          const set = (key        , resolved         ) => {
+              if (resolved === value[key]) return
+              copy ??= { ...value }
+              copy[key] = resolved
+          }
+          const one = (v         ) => typeof v === 'string' && v.includes('${') ? text(v) : v
+          const many = (v         , map                            ) => {
+              if (!Array.isArray(v)) return one(v)
+              const out = v.map(map)
+              return out.every((item, i) => item === v[i]) ? v : out
+          }
+          for (const key of texts.fields ?? []) set(key, one(value[key]))
+          for (const key of texts.strings ?? []) set(key, many(value[key], one))
+          for (const [key, inner] of Object.entries(texts.objects ?? {})) {
+              const item = (v         ) => v && typeof v === 'object' ? resolveObject(v       , inner, text) : v
+              const held = value[key]
+              set(key, Array.isArray(held) ? many(held, item) : item(held))
+          }
+          return copy ?? value
+      }
+
+      const copies = new WeakMap                                        ()
+
+      /**
+       * `component` with its metadata's texts resolved by `text` (which is told the type). The same object
+       * while they resolve the same: an element bound to its metadata keeps its own state by identity.
+       */
+      const componentWithTexts =                   (component   ,
+          text                                            )    => {
+          const metadata = (component                      ).metadata
+          const type = String(metadata?.['type'] ?? '')
+          const texts = metadata && Object.prototype.hasOwnProperty.call(TEXTS, type) ? TEXTS[type] : undefined
+          if (!metadata || !texts) return component
+          const said           = []
+          const resolved = resolveObject(metadata, texts, (s) => {
+              const out = text(s, type)
+              said.push(out)
+              return out
+          })
+          if (resolved === metadata) return component
+          const key = JSON.stringify(said)
+          const last = copies.get(component)
+          if (last && last.said === key) return last.copy
+          const copy = { ...component, metadata: resolved }
+          copies.set(component, { said: key, copy })
+          return copy
+      }
+
+    }
+
     const resolver = __mateuRequire('http/bundleResolver.ts')
     const i18n = __mateuRequire('i18n/translations.ts')
+    const code = __mateuRequire('ui/codeText.ts')
     return Object.freeze({
+      linesOf: code.linesOf,
+      htmlLinesOf: code.htmlLinesOf,
+      diffRows: code.diffRows,
+      foldRows: code.foldRows,
+      noteKeys: code.noteKeys,
+      placedNotes: code.placedNotes,
+      markOf: code.markOf,
+      codeItems: code.codeItems,
+      rangeTo: code.rangeTo,
+      isSectionEmptied: __mateuRequire('ui/hiddenSection.ts').isSectionEmptied,
+      nextRowsPage: __mateuRequire('ui/infiniteRows.ts').nextRowsPage,
+      appContextDefaultsOf: __mateuRequire('ui/appContextDefaults.ts').appContextDefaultsOf,
+      withUnit: __mateuRequire('ui/unitFormat.ts').withUnit,
+      unknownTagsAsText: __mateuRequire('ui/tagsAsText.ts').unknownTagsAsText,
+      filledMarkdown: __mateuRequire('ui/markdownFill.ts').filledMarkdown,
+      planningAxis: __mateuRequire('ui/planningAxis.ts').planningAxis,
+      isHtmlText: __mateuRequire('ui/htmlText.ts').isHtmlText,
+      componentWithTexts: __mateuRequire('ui/componentTextProps.ts').componentWithTexts,
+      ...__mateuRequire('ui/conversationModel.ts'),
       parseBundleManifest: resolver.parseBundleManifest,
       isBundleManifest: resolver.isBundleManifest,
       resolveLoad: resolver.resolveLoad,
@@ -41430,6 +44953,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return true
   }
 
+  /**
+   * A load that only sends somewhere else (`reg.redirect`, transport.mjs): the address says where it
+   * sends in its place — no step left in the history — and what to navigate to is returned, or null.
+   */
+  function redirectNavigationOf(reg, detail, win = typeof window !== 'undefined' ? window : null) {
+    const hops = (detail && detail.redirectHops) || 0
+    if (!reg || !reg.redirect || hops >= 5) return null
+    if (win && !isEmbedded()) win.history.replaceState(win.history.state, '', win.__mateuUrlPathMode ? urlOfRoute(reg.redirect) : '#' + reg.redirect)
+    return { route: reg.redirect, redirectHops: hops + 1 }
+  }
+
 
   // Where an action request came from — the request's `origin` (RunActionRqDto.origin), read on the
   // server as `httpRequest.actionOrigin()`: how it was set off, the control that fired it and the
@@ -41734,6 +45268,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
+  /** Where a load that draws nothing sends the person, else null (a browser path or a route). */
+  function redirectOfLoad(increment) {
+    if (((increment && increment.fragments) || []).some((f) => f && f.component)) return null
+    const data = ((increment && increment.commands) || []).find((c) => c && c.type === 'NavigateTo')?.data
+    return typeof data === 'string' && data && !/^https?:/.test(data) ? data : null
+  }
 
   /** An absolute base url on another origin than the page's (false outside a browser). */
   function isForeignBase(base) {
@@ -42108,6 +45650,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const initiator = (ctx && ctx.tree && ctx.tree.id) || (ctx && ctx.id) || ''
     const exclusive = !isIdempotentAction(actionId, extra && extra.idempotent) && actionId !== '__restdata__'
     const key = pendingActions.key(initiator, actionId, extra && extra.parameters)
+    // sent again: what the server refused the last time goes (a11y.mjs)
+    if (exclusive) forgetServerRefusals()
     if (exclusive && !pendingActions.begin(key)) {
       // Duplicate: dropped BEFORE building the request; answered with an increment that changes nothing
       return Promise.resolve(duplicateAnswer())
@@ -42229,6 +45773,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const exclusive = view !== null && !isIdempotentAction(actionId, bodyExtra && bodyExtra.idempotent)
     const key = pendingActions.key(initiatorId, actionId, bodyExtra && bodyExtra.parameters)
     if (exclusive && !pendingActions.begin(key)) return duplicateStream()
+    if (exclusive) forgetServerRefusals()
     try {
       return await streamMateuAction(base, ctx, route, actionId, componentState, { onIncrement, view, recover, bodyExtra })
     } finally {
@@ -42477,6 +46022,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (queryAt >= 0) route = String(route).slice(0, queryAt)
     const loadRoute = (b, r, t, e) => loadRouteWithQuery(b, r, t, e, urlQuery)
     let firstIncrement = await loadRoute(base, route, targetId, extra)
+    // a page that only sends somewhere else (a record's route whose view returns a URI): the shell
+    // goes there in its place, leaving no step in the history (onMateuNavigate)
+    const redirect = targetId === '' ? redirectOfLoad(firstIncrement) : null
+    if (redirect) return { ...reg, redirect }
     const ctxId = targetId === '' ? HOST_ID : targetId
     let outbound = { route, consumedRoute: '', serverSideType: undefined, baseUrl: base }
     // The route CHAIN (P1): a record whose tabs are pages arrives as one or more NESTED Apps
@@ -45916,6 +49465,383 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The conversation (a MessageList with something only a conversation draws, or with an input):
+  //  · its messages are cell boxes of the atoms template (core/content.mjs), so each one holds the
+  //    page's own components and buttons;
+  //  · the box to write in, and the following of the last message, are mounted here, over the slots the
+  //    template leaves. What is being written (text, files) is kept here, by box: an answer that
+  //    redraws the page does not take it away.
+  // The rules (Enter, when a person has gone up) are the web's own: libs/mateu conversationModel.ts.
+
+
+
+
+
+
+
+  let messageBoxSink = null
+  function setMessageBoxActionSink(fn) { messageBoxSink = typeof fn === 'function' ? fn : null }
+
+  /** One file to `/upload` as multipart/form-data: the id the server answers, or undefined. */
+  async function uploadMultipart(file, fetchImpl = (u, i) => fetch(u, i)) {
+    const body = new FormData()
+    body.append('file', file, file.name)
+    const url = resolveUploadTarget(currentUploadAssetBase(), '/upload')
+    try {
+      const answer = await fetchImpl(url, { method: 'POST', body, headers: storedTokenMayGoTo(url) ? authHeadersOf() : {} })
+      return answer.ok ? await answer.text() : undefined
+    } catch (e) {
+      return undefined
+    }
+  }
+
+  /** What each box holds, by box. */
+  const messageBoxStates = new Map()
+  const messageBoxStateOf = (id) => {
+    if (!messageBoxStates.has(id)) messageBoxStates.set(id, { text: '', files: [], written: undefined, focused: false })
+    return messageBoxStates.get(id)
+  }
+
+  const BOX_ICONS = {
+    attach: 'M12 5v14M5 12h14',
+    send: 'M12 19V5M6 11l6-6 6 6',
+    stop: 'M7 7h10v10H7z',
+  }
+  function boxIconButton(doc, cls, label, icon) {
+    const b = doc.createElement('button')
+    b.setAttribute('type', 'button')
+    b.className = cls
+    b.setAttribute('aria-label', label)
+    b.setAttribute('title', label)
+    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('aria-hidden', 'true')
+    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', BOX_ICONS[icon])
+    svg.appendChild(path)
+    b.appendChild(svg)
+    return b
+  }
+
+  /** Builds (or redraws, when its spec changed) the box in its slot. */
+  function fillMessageBox(doc, el) {
+    const raw = el.getAttribute('data-mateu-message-box') || ''
+    if (!raw || el.__mateuBox === raw) return
+    el.__mateuBox = raw
+    let spec
+    try { spec = JSON.parse(raw) } catch (e) { return }
+    const state = messageBoxStateOf(spec.boxId)
+    // what the page puts in the box replaces what was written, once for each new text it says
+    let put = false
+    if (spec.text !== state.written) {
+      state.written = spec.text
+      if (spec.text) { state.text = spec.text; put = true }
+    }
+    const slotButton = el.__mateuLatest
+    el.textContent = ''
+    const box = doc.createElement('div')
+    box.className = 'mateu-box'
+    const chips = doc.createElement('ul')
+    chips.className = 'mateu-box-files'
+    const line = doc.createElement('div')
+    line.className = 'mateu-box-line'
+    const status = doc.createElement('div')
+    status.className = 'mateu-box-status'
+    status.setAttribute('role', 'alert')
+    const area = doc.createElement('textarea')
+    const name = spec.placeholder || chromeText('message')
+    area.setAttribute('rows', '1')
+    area.setAttribute('aria-label', name)
+    area.setAttribute('placeholder', name)
+    area.value = state.text
+    const stopping = !!(spec.busy && spec.stopActionId)
+    const go = stopping
+      ? boxIconButton(doc, 'mateu-box-go mateu-box-stop', chromeText('boxStop'), 'stop')
+      : boxIconButton(doc, 'mateu-box-go', chromeText('messageSend'), 'send')
+    const sendable = () => !spec.busy && !state.files.some((f) => f.id === undefined) && (state.text.trim() !== '' || state.files.length > 0)
+    const refresh = () => { if (!stopping) go.disabled = !sendable() }
+    const grow = () => {
+      if (!area.style) return
+      area.style.height = 'auto'
+      if (area.scrollHeight) area.style.height = area.scrollHeight + 'px'
+    }
+    const run = (actionId, parameters) => {
+      // an answer is read, and stopped, while it is written: no veil over the page
+      runQuietly(actionId)
+      if (messageBoxSink) messageBoxSink(actionId, parameters, surfaceAtomOf(el))
+    }
+    const paintFiles = () => {
+      chips.textContent = ''
+      for (const file of state.files) {
+        const li = doc.createElement('li')
+        if (file.id === undefined) li.setAttribute('data-waiting', '')
+        const label = doc.createElement('span')
+        label.textContent = file.name
+        li.appendChild(label)
+        const x = doc.createElement('button')
+        x.setAttribute('type', 'button')
+        x.setAttribute('aria-label', chromeText('remove') + ' ' + file.name)
+        x.textContent = '✕'
+        x.addEventListener('click', () => { state.files = state.files.filter((f) => f !== file); paintFiles(); refresh() })
+        li.appendChild(x)
+        chips.appendChild(li)
+      }
+    }
+    const send = () => {
+      if (!spec.actionId || !sendable()) return
+      const parameters = { message: state.text, ...(spec.attachments ? { files: state.files.map(({ id, name }) => ({ id, name })) } : {}) }
+      state.text = ''
+      state.files = []
+      area.value = ''
+      paintFiles(); grow(); refresh()
+      followToEnd(doc, spec.conversationId)
+      run(spec.actionId, parameters)
+    }
+    const attach = async (files) => {
+      for (const file of Array.from(files || [])) {
+        const entry = { name: file.name }
+        state.files = [...state.files, entry]
+        paintFiles(); refresh()
+        const id = await uploadMultipart(file)
+        state.files = state.files.flatMap((f) => (f !== entry ? [f] : id === undefined ? [] : [{ ...entry, id }]))
+        if (id === undefined) status.textContent = file.name + ': ' + chromeText('uploadFailed')
+        // the box may have been rebuilt while it was uploading
+        if (el.__mateuRepaintFiles) el.__mateuRepaintFiles()
+      }
+    }
+    el.__mateuRepaintFiles = () => { paintFiles(); refresh() }
+    area.addEventListener('input', () => { state.text = area.value; grow(); refresh() })
+    area.addEventListener('focus', () => { state.focused = true })
+    area.addEventListener('blur', () => { if (area.isConnected !== false) state.focused = false })
+    area.addEventListener('keydown', (e) => {
+      if (!mateuBundleResolver.sendsOnKey(e)) return
+      e.preventDefault()
+      send()
+    })
+    go.addEventListener('click', () => (stopping ? run(spec.stopActionId, {}) : send()))
+    if (spec.attachments) {
+      const picker = doc.createElement('input')
+      picker.setAttribute('type', 'file')
+      picker.setAttribute('multiple', '')
+      picker.setAttribute('hidden', '')
+      const add = boxIconButton(doc, 'mateu-box-attach', chromeText('attachFiles'), 'attach')
+      add.addEventListener('click', () => picker.click && picker.click())
+      picker.addEventListener('change', () => { void attach(Array.from(picker.files || [])); picker.value = '' })
+      area.addEventListener('paste', (e) => {
+        const files = Array.from((e.clipboardData && e.clipboardData.files) || [])
+        if (!files.length) return
+        e.preventDefault()
+        void attach(files)
+      })
+      const drag = (e) => {
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return
+        e.preventDefault()
+        if (e.type === 'dragover') box.setAttribute('data-dropping', '')
+        else box.removeAttribute('data-dropping')
+        if (e.type === 'drop') void attach(Array.from(e.dataTransfer.files || []))
+      }
+      for (const type of ['dragover', 'dragleave', 'drop']) box.addEventListener(type, drag)
+      line.appendChild(add)
+      line.appendChild(picker)
+    }
+    line.appendChild(area)
+    line.appendChild(go)
+    box.appendChild(chips)
+    box.appendChild(line)
+    box.appendChild(status)
+    el.appendChild(box)
+    if (slotButton) el.appendChild(slotButton)
+    paintFiles()
+    refresh()
+    grow()
+    if ((put || state.focused) && area.focus) area.focus({ preventScroll: !put })
+  }
+
+  // ── following the last message ────────────────────────────────────────────────────────────────
+  /** What was seen of each conversation: kept across the redraws of the page. */
+  const followedConversations = new Map()
+  const conversationIdOf = (el) => {
+    const m = /(?:^|\s)mateu-conv-([\w-]+)/.exec(el.className || '')
+    return m ? m[1] : ''
+  }
+  const conversationBoxSlot = (doc, id) => (doc.querySelector ? doc.querySelector('[data-mateu-conversation-box="' + id + '"]') : null)
+
+  function toConversationEnd(el) {
+    el.scrollTop = el.scrollHeight
+    followedConversations.set(conversationIdOf(el), { top: el.scrollTop, height: el.scrollHeight, away: false })
+  }
+
+  /** The person sends something: the end is followed again. */
+  function followToEnd(doc, conversationId) {
+    if (!conversationId) return
+    followedConversations.delete(conversationId)
+    const el = doc.querySelector && doc.querySelector('.mateu-conv-' + conversationId)
+    if (el) toConversationEnd(el)
+  }
+
+  /** Fills the height left on the page (above the box), stays at the end unless the person went up,
+   *  and shows the way back to it. */
+  function settleConversation(doc, el, win = typeof window !== 'undefined' ? window : null) {
+    const id = conversationIdOf(el)
+    const slot = conversationBoxSlot(doc, id)
+    if (slot && win && el.getBoundingClientRect && el.style && el.className.includes('mateu-conversation-fill')) {
+      const top = el.getBoundingClientRect().top + (win.scrollY || 0)
+      const below = (slot.offsetHeight || 64) + 24
+      const height = Math.max(240, Math.round(win.innerHeight - top - below)) + 'px'
+      if (el.style.height !== height) el.style.height = height
+    }
+    const seen = followedConversations.get(id)
+    if (!seen || !seen.away) toConversationEnd(el)
+    else if (el.scrollTop !== seen.top) el.scrollTop = seen.top
+    paintLatest(doc, el, slot)
+  }
+
+  function paintLatest(doc, el, slot) {
+    if (!slot) return
+    const away = !!(followedConversations.get(conversationIdOf(el)) || {}).away
+    let button = slot.__mateuLatest
+    if (away && !button) {
+      button = doc.createElement('button')
+      button.setAttribute('type', 'button')
+      button.className = 'mateu-box-latest'
+      button.textContent = chromeText('latestMessages')
+      button.addEventListener('click', () => { toConversationEnd(el); paintLatest(doc, el, slot) })
+      slot.__mateuLatest = button
+      slot.appendChild(button)
+    } else if (!away && button) {
+      if (button.remove) button.remove()
+      slot.__mateuLatest = null
+    }
+  }
+
+  function installConversations(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuConversations || typeof MutationObserver === 'undefined') return
+    doc.__mateuConversations = true
+    const win = typeof window !== 'undefined' ? window : null
+    let pending = false
+    const settle = () => {
+      pending = false
+      for (const el of doc.querySelectorAll('[data-mateu-message-box]')) fillMessageBox(doc, el)
+      for (const el of doc.querySelectorAll('.mateu-conversation')) settleConversation(doc, el)
+    }
+    const soon = () => {
+      if (pending) return
+      pending = true
+      if (win && win.requestAnimationFrame) win.requestAnimationFrame(settle)
+      else setTimeout(settle, 0)
+    }
+    new MutationObserver(soon).observe(doc.body || doc.documentElement, { subtree: true, childList: true, characterData: true,
+      attributes: true, attributeFilter: ['data-mateu-message-box', 'data-mateu-html', 'class'] })
+    let movedAt = 0
+    const conversationOf = (target) => target && target.closest && target.closest('.mateu-conversation')
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+      doc.addEventListener(type, (e) => { if (conversationOf(e.target)) movedAt = Date.now() }, { capture: true, passive: true })
+    }
+    doc.addEventListener('scroll', (e) => {
+      const el = conversationOf(e.target)
+      if (!el || el !== e.target) return
+      const id = conversationIdOf(el)
+      const spot = { scrollTop: el.scrollTop, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }
+      followedConversations.set(id, mateuBundleResolver.scrolledTo(followedConversations.get(id) || mateuBundleResolver.followingStart,
+        spot, Date.now() - movedAt < 300))
+      paintLatest(doc, el, conversationBoxSlot(doc, id))
+    }, true)
+    if (win && win.addEventListener) win.addEventListener('resize', soon)
+    soon()
+  }
+
+
+  // A SplitLayout's master with a width and a name (masterWidth / masterLabel): the width is set on it,
+  // and where there is no room for both panes it folds behind a button with its name, as the web's
+  // mateu-split-fold.ts does: the master, which does not move in the DOM, becomes a popover. Choosing
+  // something in it, Escape or a press outside close it.
+
+  /** Narrower than this there is no room for the two panes (the grid's own md breakpoint). */
+  const FOLD_BELOW = 768
+
+  /** The row holding this pane's fold and the master it folds. */
+  function masterOf(el) {
+    for (let n = el; n && n.parentElement; n = n.parentElement) {
+      const master = Array.from(n.parentElement.children).find((c) => c !== n && c.classList.contains('mateu-split-master'))
+      if (master) return master
+    }
+    return null
+  }
+
+  function settleSplitFold(doc, el, narrow) {
+    const master = masterOf(el)
+    if (!master) return
+    const label = el.getAttribute('data-mateu-master-label') || ''
+    const width = el.getAttribute('data-mateu-master-width') || ''
+    const folded = narrow && !!label
+    // (important: the grid's own column classes are)
+    const set = (node, styles) => { for (const [k, v] of Object.entries(styles)) node.style.setProperty(k, v, 'important') }
+    if (width && !narrow) {
+      set(master, { flex: '0 0 ' + width, 'max-width': width, width })
+      const detail = Array.from(master.parentElement.children).find((c) => c !== master)
+      if (detail) set(detail, { flex: '1 1 0', 'max-width': 'none', 'min-width': '0' })
+      master.__mateuSized = true
+    } else if (master.__mateuSized) {
+      for (const k of ['flex', 'max-width', 'width']) if (master.style.removeProperty) master.style.removeProperty(k)
+      master.__mateuSized = false
+    }
+    let button = el.__mateuFoldButton
+    if (!folded) {
+      if (master.hasAttribute('popover')) for (const name of ['popover', 'role', 'aria-label']) master.removeAttribute(name)
+      if (button) { button.remove(); el.__mateuFoldButton = null }
+      return
+    }
+    if (!master.hasAttribute('popover')) {
+      master.setAttribute('popover', 'auto')
+      master.setAttribute('role', 'dialog')
+      master.setAttribute('aria-label', label)
+    }
+    if (!master.__mateuFoldWired) {
+      master.__mateuFoldWired = true
+      // something was chosen with a press (not a field being typed in)
+      master.addEventListener('click', (e) => {
+        if (master.hasAttribute('popover') && e.target && e.target.closest
+          && e.target.closest('button, a[href], oj-button, [role="option"], [role="row"], li[data-mateu-chosen], .mateu-link-row')) {
+          setTimeout(() => { if (master.hidePopover && master.matches(':popover-open')) master.hidePopover() }, 0)
+        }
+      })
+    }
+    if (!button) {
+      button = doc.createElement('button')
+      button.setAttribute('type', 'button')
+      button.className = 'mateu-fold-button'
+      button.setAttribute('aria-haspopup', 'dialog')
+      button.addEventListener('click', () => { const m = masterOf(el); if (m && m.togglePopover) m.togglePopover() })
+      el.__mateuFoldButton = button
+      el.appendChild(button)
+    }
+    const text = '☰ ' + label
+    if (button.textContent !== text) button.textContent = text
+  }
+
+  function installSplitFolds(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuSplitFolds || typeof MutationObserver === 'undefined') return
+    doc.__mateuSplitFolds = true
+    const win = typeof window !== 'undefined' ? window : null
+    let pending = false
+    const settle = () => {
+      pending = false
+      const narrow = !!win && win.innerWidth > 0 && win.innerWidth < FOLD_BELOW
+      for (const el of doc.querySelectorAll('.mateu-master-fold')) settleSplitFold(doc, el, narrow)
+    }
+    const soon = () => {
+      if (pending) return
+      pending = true
+      if (win && win.requestAnimationFrame) win.requestAnimationFrame(settle)
+      else setTimeout(settle, 0)
+    }
+    new MutationObserver(soon).observe(doc.body || doc.documentElement, { subtree: true, childList: true,
+      attributes: true, attributeFilter: ['data-mateu-master-label', 'data-mateu-master-width'] })
+    if (win && win.addEventListener) win.addEventListener('resize', soon)
+    soon()
+  }
+
+
 
   // RE-PROJECTION after a change of CLIENT state (a panel folded, a tab, a carousel slide, a Grid
   // page, tiles reordered): the content is projected again from the registry already in memory —
@@ -46701,6 +50627,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }).observe(root, { subtree: true, childList: true })
   }
 
+  // ── Chart.actionId: a point of a chart drilled (oj-chart's ojItemDrill) runs the chart's action ──
+  let chartActionSink = null
+  function setChartActionSink(fn) { chartActionSink = typeof fn === 'function' ? fn : null }
+
+  function installChartActions(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuChartActions) return
+    doc.__mateuChartActions = true
+    doc.addEventListener('ojItemDrill', (e) => {
+      const chart = e.target && e.target.closest && e.target.closest('[data-mateu-chart-action]')
+      const detail = e.detail || {}
+      const item = detail.itemData || detail.data || {}
+      const point = item.point || (detail.data && detail.data.point)
+      if (!chart || !point || !chartActionSink) return
+      chartActionSink(chart.getAttribute('data-mateu-chart-action'), point, surfaceAtomOf(chart))
+    })
+  }
+
 
 
 
@@ -47385,6 +51328,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // WHAT AN ACTION SENDS, decided before anything leaves (runMateuAction used to decide it inline):
   // the state it carries (the drawer's with its draft, or the host's with the form draft and the
   // listing's selection), whether it may leave at all (rows required, required fields empty, a row
@@ -47410,6 +51354,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ? Object.assign({}, overlay.state, drawerDraft)
       : Object.assign({}, host && host.state, draft)
 
+    // what was typed in a combobox that takes free values, as the value to send
+    componentState = withTypedValues(overlay ? overlaySurfaceOf(reg) || overlay.tree : host && host.tree, componentState, (overlay || host || {}).data)
     // a host action on a listing with selection carries the marked rows (crud_selected_items), as
     // in Vaadin; the drawer's do not (they act on ITS record)
     // …and an action on the toolbar of a listing NESTED in the page (a record's documents) carries
@@ -51658,7 +55604,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
-    'installFieldActions', 'installLevelSwitchers',
+    'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations', 'installSplitFolds', 'installChartActions',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -51666,7 +55612,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'setElementEventSink', 'setRuleActionSink', 'setCalendarActionSink', 'setMatrixActionSink',
     'setMapActionSink', 'setPlanningRangeSink', 'setUndoSink', 'setPollingRunner', 'setDropSink',
     'setKeysActionSink', 'setRecordMergeSink', 'setFactActionSink', 'setScoreboardActionSink', 'setTaskActionSink',
-    'setRowSelectSink', 'setFieldActionSink',
+    'setRowSelectSink', 'setFieldActionSink', 'setMessageBoxActionSink', 'setChartActionSink',
   ])
 
   /** What the standalone shell installs and the component deliberately does NOT, and why. */
@@ -51800,6 +55746,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       reg.shell.menu = await b.expandRemoteMenus(reg.shell.menu, { sections: reg.shell.variant === 'HAMBURGER_SECTIONS' })
     }
     vars.mateuRegistry = reg
+    if (b.withContextDefaults) vars.mateuAppState = b.withContextDefaults(vars.mateuAppState, reg.shell && reg.shell.appContext)
     const nav = b.shellNavOf(reg)
     vars.mateuShellSST = nav.serverSideType || ''
     Object.assign(vars, embeddedShellVarsOf(nav, reg.shell, config))
@@ -52302,7 +56249,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     installStickyHeader,
     installPlanningRange,
     installPlanningTools,
-    installActionPanels,
+    installActionPanels, installDecimalMarks, decimalMarkText,
     // the breadcrumb's level switcher (levelSwitcherPanel.mjs): the ▾ of a record crumb and its panel
     installLevelSwitchers,
     installRecordMerges,
@@ -52350,6 +56297,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     adoptShellSources,
     installTileReorder,
     installRichText,
+    installMoreRows,
+    withContextDefaults,
+    appendListingRows,
+    withCheckedCards,
     setTileReorderSink,
     bannerNotificationOf,
     staleNoticesOf,
@@ -52393,6 +56344,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setRulesContext,
     setRuleActionSink,
     valueChangeActionOf,
+    runValueChange,
     committedValueOf,
     rangeEditOf,
     triggerDownload,
@@ -52484,6 +56436,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     sameRowsInPlace,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    toggleNestedSelection,
     gateNestedToolbar,
     openRowByItsLink,
     surfaceNeedsRows,
@@ -52691,6 +56644,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     mateuBase,
     mateuAssetBase,
     urlOfRoute,
+    redirectNavigationOf,
     pushListingUrl,
     isSelectionPush,
     currentRouteOf,
@@ -52750,6 +56704,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
+    watchNarrowElement,
     watchTableWidth,
     navigatorOpensAt,
     pendingActions,
@@ -52903,6 +56858,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     menuChoiceOf,
     dispatchOf,
     messageSendOf,
+    installConversations,
+    installSplitFolds,
+    installChartActions,
+    setChartActionSink,
+    setMessageBoxActionSink,
     installBpmn,
     installCookieConsent,
     installContextMenus,

@@ -38,6 +38,9 @@ single-type import wins over a wildcard.
 
 All packages above are under `io.mateu.uidl`.
 
+Types people look for in the wrong place: `AppVariant` is in `fluent`; `Drawer`, `Dialog`,
+`ModelViewComponent`, `ResourceGrid`, `ColumnAction` and `MatrixSelectionAction` are in `data`.
+
 ## Names that clash with the JDK
 
 | Mateu type | Clashes with | Tip |

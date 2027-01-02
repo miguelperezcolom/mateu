@@ -8,6 +8,7 @@ import io.mateu.core.infra.declarative.orchestrators.crud.CapabilityCrud;
 import io.mateu.core.infra.declarative.orchestrators.crud.ClientWritableFields;
 import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
 import io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls;
+import io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.ActionOnViewActionHandler;
 import io.mateu.core.infra.security.PageScope;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Listing;
@@ -97,6 +98,26 @@ final class CrudForms {
     // what a button of it may do, its parts may: StoredForm already judged, as for any request,
     // whether the class is of a list closed to the caller
     return null;
+  }
+
+  /**
+   * What an action of a record's own (a button in its content, in a row of a list it holds, a row
+   * selected) answered, drawn on the crud's page when it is the record: drawn on its own, it took
+   * the page's place without its way back to the list.
+   */
+  static Object onItsPage(Object instance, Object result, RunActionCommand command) {
+    var httpRequest = command.httpRequest();
+    if (instance instanceof Crud<?, ?, ?, ?, ?, ?>
+        || NotFoundPage.isLoad(command.actionId())
+        || httpRequest == null
+        || !ActionOnViewActionHandler.isOnARecordPage(httpRequest)
+        || EmbeddedOrchestratorFieldBuilder.isEmbeddedRequest(httpRequest)) {
+      return result;
+    }
+    var crud = crudAt(command);
+    return crud == null || !crud.viewClass().isInstance(instance)
+        ? result
+        : ActionOnViewActionHandler.answerOfTheRecord(instance, result, crud, httpRequest);
   }
 
   private static Form embedded(Object instance, RunActionCommand command) {

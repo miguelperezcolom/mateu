@@ -1,6 +1,9 @@
 import DOMPurify from 'dompurify'
 import { unsafeHTML } from 'lit/directives/unsafe-html.js'
 import { dataHtmlPolicy, installDataHtmlHooks } from './sanitizePolicy'
+import { unknownTagsAsText } from './tagsAsText.ts'
+
+export { unknownTagsAsText }
 
 /**
  * Sanitizes an HTML string that may carry DATA (an interpolated title, a text, a cell or field
@@ -11,7 +14,7 @@ import { dataHtmlPolicy, installDataHtmlHooks } from './sanitizePolicy'
  */
 export const sanitizeHtml = (html: string): string => {
     installDataHtmlHooks(DOMPurify as never)
-    return DOMPurify.sanitize(html, dataHtmlPolicy()) as unknown as string
+    return DOMPurify.sanitize(unknownTagsAsText(html), dataHtmlPolicy()) as unknown as string
 }
 
 /**

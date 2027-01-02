@@ -45,3 +45,10 @@ export function titledByData(cls: Function, instance: object | null | undefined)
   if (!instance || isComponent(instance) || !namesItself(instance)) return false;
   return Boolean(String(instance));
 }
+
+/** Whether the view declares a title: @title, or a TitleSupplier. */
+export function declaresTitle(cls: Function, instance: object | null | undefined): boolean {
+  const actual = instance ? (instance.constructor as Function) : cls;
+  if (classMarker<string>(actual, "title") !== undefined) return true;
+  return Boolean(instance && !isComponent(instance) && supplier(instance, "title"));
+}

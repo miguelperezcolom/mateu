@@ -71,6 +71,10 @@ public record UICommandDto(string TargetComponentId, string Type, object? Data)
     public static UICommandDto DispatchEvent(string eventName, object? detail = null) =>
         new("ux_main", "DispatchEvent", new CustomEventDto(eventName, detail));
 
+    /// <summary>Moves the focus to a field (its id: "amount") or to any component with that id, and
+    /// brings it into view (mirrors Java's UICommand.focus).</summary>
+    public static UICommandDto Focus(string targetId) => new("ux_main", "Focus", targetId);
+
     /// <summary>Announces <paramref name="text"/> to screen readers through the page's POLITE live
     /// region — how to tell a non-sighted user what just happened when nothing takes focus
     /// ("3 rows imported", "Saved"). Nothing is drawn. (Mirrors Java's UICommand.announce.)</summary>
@@ -144,6 +148,11 @@ public record MessageDto(
     /// <summary>Deduplication key: a message with the same key replaces the one on screen (and the
     /// inbox entry). (Mirrors io.mateu.dtos.MessageDto.key.) EXPERIMENTAL.</summary>
     public string? Key { get; init; }
+
+    /// <summary>The fields of the form that are wrong (field → message): a renderer says each in its
+    /// place. (Mirrors io.mateu.dtos.MessageDto.fieldErrors.)</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? FieldErrors { get; init; }
 }
 
 public record UIFragmentDto(

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computePlanningMove, addDaysIso, blockGesture, type PlanningMoveInput } from './planningDrag.ts';
+import { planningAxis } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/planningAxis.ts';
 
 const base: PlanningMoveInput = {
   blockId: 'b1',
@@ -59,4 +60,12 @@ test('a tap on a MOVABLE block still selects it: the gesture is claimed on start
   assert.equal(g.onRelease(40, 0), 'move');
   assert.equal(g.claimsOnMove(1, 1), false);
   assert.equal(blockGesture({ moveEnabled: true, selectEnabled: false }).onRelease(1, 0), 'none');
+});
+
+test('by hours the move says local date and time, and the block keeps its minutes', () => {
+  const axis = planningAxis({ slotMinutes: 30, dayStart: '06:00', dayEnd: '14:00', from: '2027-01-05', to: '2027-01-05' }, [])!;
+  const start = axis.startOf('2027-01-05T08:10');
+  const move = computePlanningMove({ ...base, originStartIdx: start, durationDays: axis.endOf('2027-01-05T09:40') - start + 1,
+    deltaXpx: 64, dayWidthPx: 32, dayCount: axis.count, startAt: axis.startAt, endAt: axis.endAt });
+  assert.deepEqual(move, { _blockId: 'b1', _resourceId: 'r1', _start: '2027-01-05T09:10', _end: '2027-01-05T10:40' });
 });

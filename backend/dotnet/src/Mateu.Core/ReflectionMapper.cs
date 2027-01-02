@@ -212,37 +212,46 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     /// <summary>The class's [AutoSave] (directly or through a composed attribute), else null.</summary>
     internal static AutoSaveAttribute? AutoSaveOf(Type type) => type.Find<AutoSaveAttribute>();
 
+    /// <summary>A list of plain values or of the application's own objects.</summary>
+    private static bool IsDataList(Type type)
+    {
+        if (!type.IsGenericType || !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)
+            || type.GetGenericArguments() is not [var item]) return false;
+        return item == typeof(string) || item.IsPrimitive
+            || (item.IsClass && item != typeof(object) && !typeof(IComponent).IsAssignableFrom(item)
+                && item.Assembly != typeof(IComponent).Assembly);
+    }
+
     /// <summary>The AutoSave trigger on the wire: <c>{type: "AutoSave", actionId, debounceMillis}</c>
     /// (mirrors Java's AutoSaveTriggerDto; debounceMillis always travels — 0 means no debounce).</summary>
     internal static object AutoSaveTrigger(string actionId, int debounceMillis) =>
         new { type = "AutoSave", actionId, debounceMillis };
 
-    public ServerSideComponentDto MapView(Type type, object instance, string route, IComponent? layoutOverride = null,
-        bool embedded = false, bool inline = false)
+    private static MethodInfo[] DeclaredMethods(Type type) =>
+        type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder().ToArray();
+
+    /// <summary>An [EyesOnly] action the caller may not run is refused on invocation (ActionGuard) and not
+    /// advertised either: no button, no action id (Java's Authorizer.isVisible).</summary>
+    private bool Offers(MethodInfo m, object? instance) =>
+        ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
+        // hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+        && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name));
+
+    /// <summary>The header toolbar and button row of a page, and the methods behind them (none of them are the
+    /// page's own when a supplier wins).</summary>
+    private (List<ButtonDto> Toolbar, List<ButtonDto> Buttons, List<MethodInfo> Methods, bool Supplied) PageBars(
+        Type type, object instance)
     {
-        var crudElement = CrudElementType(type);
-        if (crudElement is not null) return MapCrud(type, crudElement, route, instance);
-        if (CapabilityProfile.Of(type) is { } capability) return MapCapabilityListing(capability, route);
-        if (ListingTypes(type) is { } listing) return MapListing(type, listing.Filters, listing.Row, route);
-
-        // the declared [Title], else the record's own name, else the class name (TitleOf)
-        var title = TitleOf(type, instance);
-
-        var declaredMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder().ToArray();
-        // an [EyesOnly] action the caller may not run is refused on invocation (ActionGuard)
-        // and not advertised either: no button, no action id (Java's Authorizer.isVisible)
-        bool Offered(MethodInfo m) => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
-            // hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
-            && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name));
+        var declaredMethods = DeclaredMethods(type);
         // [Toolbar] methods: the header toolbar (Java's @Toolbar); advertised before the buttons
-        var toolbarMethods = declaredMethods.Where(m => m.Find<ToolbarAttribute>() != null && Offered(m))
+        var toolbarMethods = declaredMethods.Where(m => m.Find<ToolbarAttribute>() != null && Offers(m, instance))
             .OrderBy(m => m.Find<ToolbarAttribute>()!.Order).ToList();
         var toolbar = GroupedToolbar(toolbarMethods);
         var buttonMethods = toolbarMethods
-            .Concat(declaredMethods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null && Offered(m)))
+            .Concat(declaredMethods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null && Offers(m, instance)))
             .ToList();
         // a bulk-bar button ([Button(ForGrid)]) is drawn above its grid (the grid field's
-        // bulkActions), not in the page's button row — but it is still advertised below
+        // bulkActions), not in the page's button row — but it is still advertised
         var buttons = GroupedButtons(buttonMethods.Skip(toolbarMethods.Count).Where(m => ForGridOf(m) is null));
         if (instance is IDisabledSupplier disabledSupplier)
         {
@@ -255,11 +264,28 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // an IToolbarSupplier / IButtonsSupplier wins over the [Toolbar] / [Button] methods; the ids
         // its buttons name are advertised when the view has a method for them (Java's
         // TreeActionHarvester over the page's toolbar and buttons)
-        var suppliedBars = instance is IToolbarSupplier || instance is IButtonsSupplier;
         if (instance is IToolbarSupplier toolbarSupplier)
             toolbar = (toolbarSupplier.Toolbar() ?? []).Select(ComponentMapper.FormButton).ToList();
         if (instance is IButtonsSupplier buttonsSupplier)
             buttons = (buttonsSupplier.Buttons() ?? []).Select(ComponentMapper.FormButton).ToList();
+        return (toolbar, buttons, buttonMethods, instance is IToolbarSupplier || instance is IButtonsSupplier);
+    }
+
+    public ServerSideComponentDto MapView(Type type, object instance, string route, IComponent? layoutOverride = null,
+        bool embedded = false, bool inline = false)
+    {
+        var crudElement = CrudElementType(type);
+        if (crudElement is not null) return MapCrud(type, crudElement, route, instance);
+        if (CapabilityProfile.Of(type) is { } capability) return MapCapabilityListing(capability, route);
+        if (ListingTypes(type) is { } listing) return MapListing(type, listing.Filters, listing.Row, route);
+
+        // the declared [Title], else the record's own name, else the class name (TitleOf)
+        var title = TitleOf(type, instance);
+        ExpressionNames.Check(type);
+
+        var declaredMethods = DeclaredMethods(type);
+        bool Offered(MethodInfo m) => Offers(m, instance);
+        var (toolbar, buttons, buttonMethods, suppliedBars) = PageBars(type, instance);
         if (suppliedBars) buttonMethods = [];
         var fabs = Fabs(type);
         // [Button] methods are server-side actions the renderer can invoke; a [RestAction] button
@@ -276,6 +302,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                     && ActionGuard.HandlesTreeAction(type, b.ActionId))
                     actions.Add(WithActionOptions(new ActionDto(b.ActionId, ValidationRequired: false), type, b.ActionId));
         actions.AddRange(FieldActions(type).Where(a => actions.All(x => x.Id != a.Id)));
+        // The row buttons of its lists: unadvertised, the browser drops the click.
+        if (RowButtons.AnyIn(type)) actions.Add(new ActionDto(RowButtons.Prefix + "*", ValidationRequired: false));
         actions.AddRange(buttonMethods.Select(m =>
                 // a bulk-bar action works on its grid's selected rows: no submit of the form
                 WithActionOptions(new ActionDto(Naming.CamelCase(m.Name), ValidationRequired: !IsBulkBarOnly(m))
@@ -351,7 +379,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             var catalogue = MateuCatalogs.Actions;
             bool FromCatalogue(string a) => catalogue.Get(a) is not null && !ActionGuard.HandlesTreeAction(type, a);
             var referenced = treeSupplierView
-                ? ActionGuard.TreeActionIds(tree).Where(a => ActionGuard.HandlesTreeAction(type, a)
+                ? ActionGuard.TreeActionIds(tree).Select(a => ActionNames.Named(type, a)).Where(a => ActionGuard.HandlesTreeAction(type, a)
                     || BuiltinArchetypeActions(instance).Contains(a))
                 : ComponentMapper.CollectActionIds(tree).Where(a => !FromCatalogue(a));
             // a tree supplier's harvested ids carry no client validation (Java's TreeActionHarvester
@@ -359,7 +387,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             actions.AddRange(referenced
                 .Where(a => actions.All(x => x.Id != a))
                 .Select(a => new ActionDto(a, ValidationRequired: !treeSupplierView)));
-            var unresolved = ActionGuard.TreeActionIds(tree).Where(a => actions.All(x => x.Id != a));
+            var unresolved = ActionGuard.TreeActionIds(tree).Select(a => ActionNames.Named(type, a)).Where(a => actions.All(x => x.Id != a));
             // a refused catalogue entry counts as owned: never shipped, never followed
             actions.AddRange(ActionRegistry.ReferencedBy(MateuCatalogs.Actions, unresolved,
                     actions.Select(a => a.Id).Concat(MateuCatalogs.RefusedActions))
@@ -368,10 +396,18 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         else
         {
             // A [ReadOnly] class renders as a display view (fields read-only, tabs inference may apply).
-            content = FormCards(type, instance, type.Find<ReadOnlyAttribute>() != null);
-            content = WrapAside(type, instance, content);
-            // [Inline] island: a single-section form drops its card — the host section frames it
-            if (inline) content = UnwrapSingleSectionCard(content);
+            if (BareComponents(type, instance) is { } parts)
+            {
+                // nothing but components: no form to lay out, each is drawn as it is (Java's FormDetector)
+                content = parts;
+            }
+            else
+            {
+                content = FormCards(type, instance, type.Find<ReadOnlyAttribute>() != null);
+                content = WrapAside(type, instance, content);
+                // [Inline] island: a single-section form drops its card — the host section frames it
+                if (inline) content = UnwrapSingleSectionCard(content);
+            }
         }
 
         // A [WelcomeBanner] prepends a centered HeroSection (id "welcome-banner") to the page
@@ -456,7 +492,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             // switcher) wrap the tree in a page that carries them — titled like the view unless
             // the tree names itself; a view declaring none renders exactly as before. (Mirrors
             // Java's ComponentTreeSupplierMapper.withPageBars.)
-            if (ComposedPageHeader.Of(pageMeta, content) is { } wrapper)
+            // a plain tree draws no heading of its own: a declared title needs the page (the
+            // browser writes it itself for a dashboard, a collection and a detail page)
+            var titled = pageMeta.PageType == "form" && !inline
+                && (instance is ITitleSupplier || type.Find<TitleAttribute>() is not null);
+            if (ComposedPageHeader.Of(pageMeta, content, titled) is { } wrapper)
                 children = [new ClientSideComponentDto(wrapper, null, content, null, null, null)];
             // An explicit [Size] on the view sizes its whole surface (coherence-plan #8): a
             // full-canvas screen that fills the viewport and scrolls internally. Overrides inference.
@@ -489,8 +529,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             {
                 if (!p.CanRead || !p.CanWrite || !ReadableValues.MayRead(p)) continue;
                 var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
-                if (t != typeof(string) && !t.IsPrimitive && !t.IsEnum && t != typeof(decimal)) continue;
-                initialData[Naming.CamelCase(p.Name)] = p.GetValue(instance);
+                // plain values, and a list of the application's own data (what a conversation said)
+                if (IsDataList(t))
+                    initialData[Naming.CamelCase(p.Name)] = ReadableValues.OfForm(p.GetValue(instance), p.PropertyType);
+                else if (t == typeof(string) || t.IsPrimitive || t.IsEnum || t == typeof(decimal))
+                    initialData[Naming.CamelCase(p.Name)] = p.GetValue(instance);
             }
         }
         else if (tree is null)

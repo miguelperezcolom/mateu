@@ -19,7 +19,11 @@ public record AppContextSelectorDto(
      * Where the options come from instead (a data-authored shell's {@code optionsSource:}): a REST
      * source the browser fetches — through the server's {@code _appsource} action when proxied.
      */
-    RestDataSourceDto optionsSource) {
+    RestDataSourceDto optionsSource,
+    /** The option taken while the user has picked none. */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        Object defaultValue) {
 
   public AppContextSelectorDto {
     options = Collections.unmodifiableList(options != null ? options : List.of());

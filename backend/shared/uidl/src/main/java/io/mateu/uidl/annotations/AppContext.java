@@ -25,4 +25,12 @@ public @interface AppContext {
 
   /** Label shown next to the selector on the header; defaults to the humanized field name. */
   String label() default "";
+
+  /**
+   * The option taken while the user has picked none — the active hotel a receptionist starts with:
+   * an enum's constant name, or the value of one of the supplier's options. Every request carries
+   * it, as a picked one. None: the selector starts empty and {@code httpRequest.appContext(…)} is
+   * null.
+   */
+  String defaultValue() default "";
 }

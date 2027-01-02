@@ -169,7 +169,16 @@ export class MateuPage extends LitElement {
     // task, and the reset below must not wipe the banners that came with them.
     private _bannersJustArrived = false
 
+    // The view loads again after an action redraws it (its OnLoad): that second redraw is not
+    // another answer either, and keeps the banners of the action.
+    private _loadsAgain = false
+
+    private _requestHandler = (e: Event) => {
+        this._loadsAgain = !!(e as CustomEvent).detail?.fromOnLoad
+    }
+
     private _bannersHandler = (e: Event) => {
+        this._loadsAgain = false
         this._bannersJustArrived = true
         setTimeout(() => { this._bannersJustArrived = false })
         const detail = (e as CustomEvent).detail
@@ -195,6 +204,7 @@ export class MateuPage extends LitElement {
     connectedCallback() {
         super.connectedCallback()
         document.addEventListener('page-banners-received', this._bannersHandler)
+        document.addEventListener('server-side-action-requested', this._requestHandler)
         window.addEventListener('resize', this._onResize)
         document.addEventListener('keydown', this._onTocKey)
         this.addEventListener('focusin', this._keepFocusVisible)
@@ -203,6 +213,7 @@ export class MateuPage extends LitElement {
     disconnectedCallback() {
         super.disconnectedCallback()
         document.removeEventListener('page-banners-received', this._bannersHandler)
+        document.removeEventListener('server-side-action-requested', this._requestHandler)
         window.removeEventListener('resize', this._onResize)
         document.removeEventListener('keydown', this._onTocKey)
         this.removeEventListener('focusin', this._keepFocusVisible)
@@ -267,10 +278,11 @@ export class MateuPage extends LitElement {
         if (changedProperties.has('_activeToc')) this._revealActiveInBar()
         if (changedProperties.has('component') && changedProperties.get('component') !== undefined) {
             this.dismissedStaticBannerIndices = new Set()
-            if (!this._bannersJustArrived) {
+            if (!this._bannersJustArrived && !this._loadsAgain) {
                 this._clearAllTimers()
                 this.actionBanners = []
             }
+            if (!this._bannersJustArrived) this._loadsAgain = false
         }
         if (changedProperties.has('component')) {
             // Embedded (level>0) pages — e.g. a ModelViewComponent inside a drawer/dialog — sit
@@ -389,6 +401,8 @@ export class MateuPage extends LitElement {
         const cards = this._sectionCards()
         // zone columns / side-by-side sections are never indexed (sectionIndex.ts)
         const entries = indexableSections(cards)
+            // a section whose fields the rules hid is not on the page (hiddenSection.ts)
+            .filter(el => el.style.display !== 'none')
             .map(el => ({ title: this._sectionTitle(el), el }))
             .filter((e): e is { title: string, el: HTMLElement } => !!e.title)
 

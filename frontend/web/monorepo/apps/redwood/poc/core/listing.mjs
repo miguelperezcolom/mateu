@@ -1,4 +1,5 @@
 import { BAR_CELL_SUFFIX, barCellOf, barCellRows } from './barCell.mjs'
+import { mateuBundleResolver } from '../vendor/bundleResolver.mjs'
 import { textPx, withSlack } from './textWidth.mjs'
 import { applyColumnPrefs, chosenGridLayout, gridLayoutScope, listingScope, offeredGridLayouts, readGridLayout } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
@@ -214,7 +215,17 @@ export function nestedListingAtomOf(node, ctx) {
   const asCards = md.gridLayout === 'cards' || !!md.showCards
   // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
   const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
+  // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
+  // page's own listing does: the table's selection column, or a box on each card
+  const selectable = !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
+  const marked = selectable ? nestedSelectionOf(key) : null
+  const checkedOf = (rowKey) => (marked && (marked.all ? !(marked.except || []).map(String).includes(rowKey)
+    : marked.keys.map(String).includes(rowKey)) ? ['selected'] : [])
   const cards = asCards ? rows.map((row, i) => ({
+    selectable,
+    nestedKey: key,
+    rowKey: String(row._rowNumber != null ? row._rowNumber : i),
+    checked: checkedOf(String(row._rowNumber != null ? row._rowNumber : i)),
     key: String(row._rowNumber != null ? row._rowNumber : i),
     image: imageCol ? text(row[imageCol.id]) : '',
     title: titleCol ? cellOf(row, titleCol) : '',
@@ -239,9 +250,6 @@ export function nestedListingAtomOf(node, ctx) {
     else if (md.rowRoute && c === titleCol) def.template = 'cellNestedLink'
     return def
   })
-  // a listing with row selection (a bulk toolbar action: "Delete selected") marks its rows like the
-  // page's own listing does — on a table; a card grid has no selection in Redwood
-  const selectable = !asCards && !!(md.rowsSelectionEnabled || md.multipleRowSelectionEnabled)
   const nestedScope = { state, data: {}, ...heldAppScope(), selection: selectionOf(state, key) }
   const toolbar = flatActionLeavesOf((md.toolbar || []).map((b) => (b && b.metadata) || b), nestedScope)
     .filter((b) => b && b.actionId)
@@ -268,7 +276,8 @@ export function nestedListingAtomOf(node, ctx) {
     rows: tableRows,
     toolbar,
     hasToolbar: toolbar.length > 0,
-    selectionMode: selectable ? { row: 'multiple' } : { row: 'none' },
+    selectionMode: selectable && !asCards ? { row: 'multiple' } : { row: 'none' },
+    selectable,
     adp: !asCards && dataProviderFactory ? dataProviderFactory(tableRows) : null,
     loaded: !!loaded,
     isEmpty: !!loaded && rows.length === 0,
@@ -612,6 +621,11 @@ export function listingBaseOf(ctx, opts = {}) {
     // a tree has no order of its own to change; a collection is in the dataset's order
     if (tree || collection) def.sortable = 'disabled'
     const align = alignOf(c)
+    // a number typed in its cell lines up with its header too
+    if (align && def.template === 'cellEditNumber') {
+      def.className = 'oj-helper-text-align-' + align + ' mateu-cell-' + align
+      def.headerClassName = 'oj-helper-text-align-' + align
+    }
     if (align && (!def.template || def.template === 'cellToned')) {
       def.className = 'oj-helper-text-align-' + align
       def.headerClassName = 'oj-helper-text-align-' + align
@@ -691,7 +705,13 @@ export function listingBaseOf(ctx, opts = {}) {
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
-    paging: withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
+    // infinite scrolling: no pager; the next page is added on reaching the end (runMateuSearch)
+    infinite: !!md.infiniteScrolling,
+    moreRows: listingNextRows(md, page) != null,
+    moreLabel: chromeText('showMore'),
+    paging: md.infiniteScrolling
+      ? { ...listingPagingOf(page, pageSize, opts.lang), visible: false, shown: false }
+      : withPageSizePicker(listingPagingOf(page, pageSize, opts.lang), pageSize, md.pageSize, opts.lang),
     title: interpolate(String(md.title || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     subtitle: interpolate(String(md.subtitle || ''), (ctx && ctx.state) || {}, { data: (ctx && ctx.data) || {} }),
     // the collection's counter («5 hotels»), painted above its rows (the listing page shows its
@@ -987,6 +1007,24 @@ export function listingPagingOf(page, fallbackSize, lang) {
   }
 }
 
+/** The page an infinite listing asks for at the end of its rows, or null (every row is there). */
+export function listingNextRows(md, page) {
+  const p = page || {}
+  return mateuBundleResolver.nextRowsPage({ infiniteScrolling: !!(md && md.infiniteScrolling),
+    pageNumber: p.pageNumber || 0, loaded: (p.content || []).length, totalElements: p.totalElements || 0 })
+}
+
+/** An infinite listing's next answer, under the rows already there (the registry just reduced). */
+export function appendListingRows(before, after, hostId = '__root__') {
+  const previous = listingDataOf((before.contexts || {})[hostId])
+  const next = listingDataOf((after.contexts || {})[hostId])
+  if (!previous || !previous.page || !next || !next.page || next === previous) return after
+  // only the page that follows: a refresh or a new search replaces what is there
+  if ((next.page.pageNumber || 0) !== (previous.page.pageNumber || 0) + 1) return after
+  next.page = { ...next.page, content: (previous.page.content || []).concat(next.page.content || []) }
+  return after
+}
+
 /**
  * The page a footer button leads to: 'first' | 'prev' | 'next' | 'last' over the current
  * paging → page number, or null if the button leads nowhere.
@@ -996,6 +1034,8 @@ export function targetPageOf(paging, which) {
   if (which === 'first') return paging.hasPrev ? 0 : null
   if (which === 'prev') return paging.hasPrev ? paging.pageNumber - 1 : null
   if (which === 'next') return paging.hasNext ? paging.pageNumber + 1 : null
+  // an infinite listing's «Show more» (its pager is not shown)
+  if (which === 'more') return paging.hasNext ? paging.pageNumber + 1 : null
   if (which === 'last') return paging.hasLast ? paging.lastPage : null
   const n = Number(which)
   return Number.isInteger(n) && n >= 0 ? n : null
@@ -1158,6 +1198,15 @@ export function setNestedSelection(key, keySet, table) {
   if (table && table.isConnected === false) return
   if (table) nestedSelectionTables.set(String(key), table)
   const selection = selectionOfKeySet(keySet)
+  if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
+  else nestedSelections.delete(String(key))
+}
+
+/** The box of a nested listing's card ticked or cleared (nestedCardSelected). */
+export function toggleNestedSelection(key, rowKey, on) {
+  if (!key) return
+  const before = nestedSelectionOf(key) || { all: false, keys: [], except: [] }
+  const selection = toggleSelectionKey(before, Number.isNaN(Number(rowKey)) ? rowKey : Number(rowKey), on)
   if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
   else nestedSelections.delete(String(key))
 }
@@ -1711,6 +1760,14 @@ export function listingCardsOf(rows, columns) {
 
 /** The listing selection after a card's checkbox changed: the key added or removed (a «select
  *  all» from the table does not exist in cards, so the selection is always a plain key list). */
+/** A listing's cards with their boxes as the selection has them: cards drawn again (more rows of an
+ *  infinite listing) keep what is checked. */
+export function withCheckedCards(listing, selection) {
+  if (!listing || !listing.cards || !listing.cards.length) return listing
+  const keys = new Set(((selection && selection.keys) || []).map(String))
+  return { ...listing, cards: listing.cards.map((card) => (keys.has(String(card.key)) ? { ...card, checked: ['selected'] } : card)) }
+}
+
 export function toggleSelectionKey(selection, key, checked) {
   const keys = (selection && !selection.all && Array.isArray(selection.keys) ? selection.keys : [])
     .filter((k) => String(k) !== String(key))

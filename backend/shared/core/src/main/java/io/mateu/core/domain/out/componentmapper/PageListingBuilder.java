@@ -6,6 +6,7 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
+import io.mateu.core.infra.declarative.orchestrators.crud.FilterCriteriaBuilder;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.MainFilter;
 import io.mateu.uidl.annotations.Style;
@@ -69,6 +70,9 @@ public class PageListingBuilder {
             .bulkBar(
                 instance instanceof io.mateu.uidl.interfaces.Listing<?> listing
                     && listing.bulkBar())
+            .infiniteScrolling(
+                instance instanceof io.mateu.uidl.interfaces.Listing<?> scrolled
+                    && scrolled.infiniteScrolling())
             .groupBy(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(
                         getRowClass(instance), httpRequest)
@@ -182,7 +186,7 @@ public class PageListingBuilder {
                   io.mateu.core.domain.ActionEnablement.decorate(
                       ToolbarButtons.listToolbarButton(
                           method.getName(),
-                          label != null ? label.value() : method.getName(),
+                          label != null ? label.value() : FieldMetadataExtractor.getLabel(method),
                           MetaAnnotations.find(method, Toolbar.class),
                           MetaAnnotations.find(
                               method, io.mateu.uidl.annotations.ListToolbarButton.class),
@@ -281,16 +285,25 @@ public class PageListingBuilder {
 
   private static boolean isRowSelectionEnabled(Object instance) {
     if (instance instanceof io.mateu.uidl.interfaces.Listing<?> listing) {
-      return listing.selectionEnabled();
+      return listing.selectionEnabled() || hasBulkButton(instance);
     }
     if (instance instanceof ReactiveListing<?> reactiveListing) {
-      return reactiveListing.selectionEnabled();
+      return reactiveListing.selectionEnabled() || hasBulkButton(instance);
     }
     if (instance != null) {
       return getAllMethods(instance.getClass()).stream()
           .anyMatch(method -> MetaAnnotations.isPresent(method, Toolbar.class));
     }
     return false;
+  }
+
+  /** A bulk button works on the checked rows: without the boxes it could never be pressed. */
+  private static boolean hasBulkButton(Object instance) {
+    return getAllMethods(instance.getClass()).stream()
+        .map(
+            method ->
+                MetaAnnotations.find(method, io.mateu.uidl.annotations.ListToolbarButton.class))
+        .anyMatch(button -> button != null && button.rowsSelectedRequired());
   }
 
   private static boolean isSearchable(Object instance) {
@@ -347,15 +360,17 @@ public class PageListingBuilder {
         consumedRoute,
         initiatorComponentId,
         httpRequest,
+        false,
         false);
   }
 
   /**
    * With {@code crudFilterSemantics} (the AutoCrud listing path) filters get the richer widgets
    * whose values travel OUTSIDE the entity-shaped example object: temporals as from/to date ranges,
-   * {@code @RangeFilter} numerics as min/max ranges, enums as multi-selects (IN). Plain declarative
-   * Listings keep the classic single-value widgets — their custom Filters classes are hydrated
-   * as-is and would not survive lists or {@code _from}/{@code _to} keys.
+   * {@code @RangeFilter} numerics as min/max ranges, enums as multi-selects (IN). Declarative
+   * Listings, navigable or not, keep the classic single-value widgets — their custom Filters
+   * classes are hydrated as-is and would not survive lists or {@code _from}/{@code _to} keys.
+   * {@code rangeAnnotations}: the search takes the bounds of a {@code @RangeFilter} as criteria.
    */
   public static Collection<FormField> getFilters(
       Class filtersClass,
@@ -365,7 +380,8 @@ public class PageListingBuilder {
       String consumedRoute,
       String initiatorComponentId,
       HttpRequest httpRequest,
-      boolean crudFilterSemantics) {
+      boolean crudFilterSemantics,
+      boolean rangeAnnotations) {
     return getAllFields(filtersClass).stream()
         .filter(field -> filterFilterField(field, instance, httpRequest))
         .filter(
@@ -392,18 +408,13 @@ public class PageListingBuilder {
                             false,
                             2,
                             0);
-                if (crudFilterSemantics) {
-                  if (io.mateu.core.infra.declarative.orchestrators.crud.FilterCriteriaBuilder
-                      .isTemporal(field.getType())) {
-                    formField = formField.toBuilder().stereotype(FieldStereotype.dateRange).build();
-                  } else if (io.mateu.core.infra.declarative.orchestrators.crud
-                      .FilterCriteriaBuilder.isRangeAnnotatedNumeric(field)) {
-                    formField =
-                        formField.toBuilder().stereotype(FieldStereotype.numberRange).build();
-                  } else if (field.getType().isEnum()) {
-                    formField =
-                        formField.toBuilder().stereotype(FieldStereotype.multiSelect).build();
-                  }
+                if (rangeAnnotations && FilterCriteriaBuilder.isRangeAnnotatedNumeric(field)) {
+                  formField = formField.toBuilder().stereotype(FieldStereotype.numberRange).build();
+                } else if (crudFilterSemantics
+                    && FilterCriteriaBuilder.isTemporal(field.getType())) {
+                  formField = formField.toBuilder().stereotype(FieldStereotype.dateRange).build();
+                } else if (crudFilterSemantics && field.getType().isEnum()) {
+                  formField = formField.toBuilder().stereotype(FieldStereotype.multiSelect).build();
                 }
               }
               var mainFilter = MetaAnnotations.find(field, MainFilter.class);

@@ -72,6 +72,21 @@ describe('mateu-page banners', () => {
         expect(banners(el).map((b) => b.textContent?.trim())).toEqual(['three'])
     })
 
+    it('the banners of an action stay when the view loads again after it, and go with the next action', async () => {
+        const el = await mount(page({ title: 'a' }))
+        const redraw = async () => { el.component = page({ title: 'a' }) as never; await el.updateComplete; await el.updateComplete }
+        const asked = (fromOnLoad: boolean) => document.dispatchEvent(new CustomEvent('server-side-action-requested', { detail: { fromOnLoad } }))
+        document.dispatchEvent(new CustomEvent('page-banners-received', { detail: { banners: [{ theme: 'DANGER', title: 'Refused' }] } }))
+        await redraw()
+        await new Promise((done) => setTimeout(done))
+        asked(true)
+        await redraw()
+        expect(banners(el)).toHaveLength(1)
+        asked(false)
+        await redraw()
+        expect(banners(el)).toHaveLength(0)
+    })
+
     it('a static banner with a timeout dismisses itself', async () => {
         vi.useFakeTimers()
         const el = await mount(page({ banners: [{ theme: 'INFO', title: 'brief', timeoutSeconds: 1, hasCloseButton: false }] }))

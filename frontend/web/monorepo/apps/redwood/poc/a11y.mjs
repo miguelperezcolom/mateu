@@ -485,6 +485,24 @@ export async function showFieldErrors(fieldIds, fallbackMessage, opts = {}) {
 }
 
 /**
+ * The server's `Focus` command: the field (`data-field-id`) or the element with that id takes the focus and
+ * comes into view, once the answer that may be drawing it is on screen. A drawer's / dialog's own first.
+ */
+export function focusTargetSoon(id, framesLeft = 30) {
+  if (typeof requestAnimationFrame === 'undefined' || typeof document === 'undefined') return
+  requestAnimationFrame(() => {
+    const el = fieldElementsOf(id, true)[0] || fieldElementsOf(id, false)[0] || document.getElementById(String(id))
+    if (!el) {
+      if (framesLeft > 0) focusTargetSoon(id, framesLeft - 1)
+      return
+    }
+    try { el.scrollIntoView({ block: 'nearest' }) } catch (ignored) { /* jsdom */ }
+    const control = el.querySelector && el.querySelector('input, textarea, select, button, [tabindex="0"]')
+    try { (control || el).focus({ preventScroll: true }) } catch (ignored) { /* no box */ }
+  })
+}
+
+/**
  * showFieldErrors once what the answer re-drew is on screen: VB binds asynchronously, so marks set
  * right away land on the old elements and are lost when they are replaced. Waits a few frames,
  * then marks; tries again while no field is found yet.
@@ -731,4 +749,23 @@ export function installActionReasons(doc = typeof document !== 'undefined' ? doc
   }
   new MutationObserver(schedule).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'aria-label'] })
   run()
+}
+
+// ── the server's refusals of a form's fields (a message with fieldErrors) ──
+// They stay under their field until it is edited (clearFieldError) or an action is sent again; they
+// are only marks: nothing keeps the form from being sent.
+let serverRefused = []
+
+export function showServerRefusals(refused) {
+  serverRefused = refused.missing.slice()
+  return showFieldErrorsSoon(refused.missing, null, { messages: refused.messages, inOverlay: refused.inOverlay })
+}
+
+export function forgetServerRefusals() {
+  if (!serverRefused.length || typeof document === 'undefined') return
+  for (const fieldId of serverRefused) {
+    for (const el of [...fieldElementsOf(fieldId, false), ...fieldElementsOf(fieldId, true)]) clearFieldError(el)
+    clearFieldErrorMarks(fieldId)
+  }
+  serverRefused = []
 }

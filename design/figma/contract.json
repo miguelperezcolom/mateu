@@ -1065,6 +1065,10 @@
             "path": "detail"
           }
         }
+      },
+      "props": {
+        "masterWidth": "TEXT",
+        "masterLabel": "TEXT"
       }
     },
     {
@@ -2658,7 +2662,10 @@
         "openActionId": "TEXT",
         "rangeSelectActionId": "TEXT",
         "resources": "TEXT",
-        "blocks": "TEXT"
+        "blocks": "TEXT",
+        "slotMinutes": "TEXT",
+        "dayStart": "TEXT",
+        "dayEnd": "TEXT"
       },
       "sketch": [
         {
@@ -2687,7 +2694,9 @@
               "resourceId",
               "start",
               "end",
-              "label"
+              "label",
+              "startTime",
+              "endTime"
             ]
           }
         }
@@ -3453,6 +3462,38 @@
       }
     },
     {
+      "name": "Mateu/Display/Code",
+      "kind": "code",
+      "java": "Code(code, fileName, before)",
+      "csharp": "Code { CodeText, FileName }",
+      "python": "fluent.Code(code=…)",
+      "props": {
+        "fileName": "TEXT",
+        "language": "TEXT",
+        "before": "TEXT",
+        "lineActionId": "TEXT",
+        "lineNumbers": "BOOLEAN",
+        "wrapLines": "BOOLEAN",
+        "sideBySide": "BOOLEAN"
+      },
+      "texts": {
+        "Code": "code"
+      },
+      "sketch": [
+        {
+          "t": "text",
+          "text": "Code"
+        },
+        {
+          "t": "text",
+          "text": "…"
+        }
+      ],
+      "yaml": {
+        "type": "Code"
+      }
+    },
+    {
       "name": "Mateu/Display/Chart",
       "kind": "chart",
       "variants": {
@@ -3464,7 +3505,8 @@
         ]
       },
       "props": {
-        "data": "TEXT"
+        "data": "TEXT",
+        "actionId": "TEXT"
       },
       "sketch": [
         {
@@ -3981,7 +4023,8 @@
             "fields": [
               "userName",
               "text",
-              "time"
+              "time",
+              "mine"
             ]
           }
         }
@@ -3994,7 +4037,10 @@
       "name": "Mateu/Display/MessageInput",
       "kind": "messageInput",
       "props": {
-        "actionId": "TEXT"
+        "actionId": "TEXT",
+        "placeholder": "TEXT",
+        "attachments": "BOOLEAN",
+        "stopActionId": "TEXT"
       },
       "sketch": [
         {
@@ -4014,6 +4060,71 @@
       ],
       "yaml": {
         "type": "MessageInput"
+      }
+    },
+    {
+      "name": "Mateu/Display/Conversation",
+      "kind": "conversation",
+      "java": "MessageList(input=MessageInput)",
+      "csharp": "MessageList { Input }",
+      "python": "fluent.MessageList(input=…)",
+      "sketch": [
+        {
+          "t": "listrow",
+          "icon": "👤",
+          "title": "You",
+          "desc": "Question"
+        },
+        {
+          "t": "listrow",
+          "icon": "👤",
+          "title": "Assistant",
+          "desc": "Answer"
+        },
+        {
+          "t": "row",
+          "items": [
+            {
+              "t": "fieldbox",
+              "text": "Ask…",
+              "w": 260
+            },
+            {
+              "t": "button",
+              "text": "➤"
+            }
+          ]
+        }
+      ],
+      "props": {
+        "items": "TEXT",
+        "actionId": "TEXT",
+        "placeholder": "TEXT",
+        "stopActionId": "TEXT",
+        "attachments": "BOOLEAN",
+        "emptyText": "TEXT"
+      },
+      "yaml": {
+        "type": "MessageList",
+        "set": {
+          "input.type": "MessageInput"
+        },
+        "params": {
+          "items": {
+            "path": "items",
+            "parse": "records",
+            "fields": [
+              "userName",
+              "text",
+              "time",
+              "mine"
+            ]
+          },
+          "actionId": "input.actionId",
+          "placeholder": "input.placeholder",
+          "stopActionId": "input.stopActionId",
+          "attachments": "input.attachments"
+        }
       }
     },
     {

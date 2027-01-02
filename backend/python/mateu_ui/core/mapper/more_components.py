@@ -48,6 +48,13 @@ from .. import held_values
 from ._base import MixinBase
 
 
+def _message_input(c) -> MessageInputMetadata:
+    return MessageInputMetadata(
+        action_id=c.action_id, placeholder=c.placeholder, attachments=c.attachments,
+        busy=c.busy, stop_action_id=c.stop_action_id, text=c.text,
+    )
+
+
 class MoreComponentsMapperMixin(MixinBase):
     def map_more_component(self, c) -> ClientSideComponent | None:
         """The wire component of one of the :mod:`mateu_ui.uidl.more_components` types; None for
@@ -118,10 +125,8 @@ class MoreComponentsMapperMixin(MixinBase):
         if isinstance(c, mc.Grid):
             page = None
             if c.page is not None:
-                page = DataPageRecord(
-                    content=[_jsonable(self.readable(r)) for r in (c.page.content or [])],
-                    total_elements=c.page.total_elements,
-                )
+                rows, total = _page("Grid", c.page)
+                page = DataPageRecord(content=[_jsonable(self.readable(r)) for r in rows], total_elements=total)
             return _client(
                 GridMetadata(
                     content=[self.map_component(x) for x in c.content], page=page, tree=c.tree,
@@ -130,6 +135,7 @@ class MoreComponentsMapperMixin(MixinBase):
                     column_borders=c.column_borders, row_stripes=c.row_stripes,
                     vaadin_grid_cell_background=c.vaadin_grid_cell_background,
                     vaadin_grid_cell_padding=c.vaadin_grid_cell_padding,
+                    expanded=c.expanded or None,
                 ),
                 c.id, [], c,
             )
@@ -139,11 +145,11 @@ class MoreComponentsMapperMixin(MixinBase):
             if c.page is not None:
                 # DataPageDto.content is a list of Object in Java, so its components travel WITHOUT
                 # their "type" discriminator (Jackson only writes it for a declared ComponentDto).
-                for item in c.page.content or []:
+                rows, total = _page("VirtualList", c.page)
+                for item in rows:
                     dumped = self.map_component(item).model_dump(by_alias=True)
                     dumped.pop("type", None)
                     content.append(dumped)
-                total = c.page.total_elements
             return _client(
                 VirtualListMetadata(page=DataPageRecord(content=content, total_elements=total)),
                 "fieldId", [], c,
@@ -155,12 +161,20 @@ class MoreComponentsMapperMixin(MixinBase):
                 MessageListItemRecord(
                     text=i.text, user_name=i.user_name, time=i.time, user_img=i.user_img,
                     user_abbr=i.user_abbr, user_color_index=i.user_color_index,
+                    id=i.id, mine=i.mine, writing=i.writing,
+                    content=[self.map_component(x) for x in i.content] or None,
+                    actions=[self.map_component(x) for x in i.actions] or None,
                 )
                 for i in c.items
             ]
-            return _client(MessageListMetadata(items=items), c.id or "messageList", [], c)
+            metadata = MessageListMetadata(
+                items=items,
+                input=_message_input(c.input) if c.input is not None else None,
+                empty_text=c.empty_text,
+            )
+            return _client(metadata, c.id or "messageList", [], c)
         if isinstance(c, mc.MessageInput):
-            return _client(MessageInputMetadata(action_id=c.action_id), c.id or "messageInput", [], c)
+            return _client(_message_input(c), c.id or "messageInput", [], c)
         if isinstance(c, mc.NotFound):
             return _client(
                 NotFoundMetadata(
@@ -248,6 +262,20 @@ def _client(meta, component_id, children, c) -> ClientSideComponent:
     return ClientSideComponent(
         metadata=meta, id=component_id, children=children, style=c.style, css_classes=c.css_classes
     )
+
+
+def _page(component: str, page) -> tuple[list, int]:
+    """The rows and total of a ``page=``: a :class:`PageResult`, or a dict with its two members."""
+    if isinstance(page, dict) and "content" in page:
+        rows = list(page["content"] or [])
+        total = page.get("total_elements", page.get("totalElements"))
+        return rows, len(rows) if total is None else total
+    if not hasattr(page, "total_elements"):
+        raise TypeError(
+            f"{component}(page=…) takes PageResult(content=[rows], total_elements=n) "
+            f"(mateu_ui.uidl.listing), got {type(page).__name__}"
+        )
+    return list(page.content or []), page.total_elements
 
 
 def _camel(name: str) -> str:

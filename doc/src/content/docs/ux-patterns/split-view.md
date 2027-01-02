@@ -37,6 +37,10 @@ public class OrdersCrud extends AutoCrud<Order> {
 }
 ```
 
+A [capability listing](/java-user-manual/build/capability-listings/) takes the annotation too: with
+`Navigable` and no `Creatable`, the right panel asks for a row until one is picked. Written on a base class, it
+holds for the listings that extend it.
+
 The URL still updates (`/orders/42`, `/orders/new`) so deep linking and browser history work correctly.
 
 ## Structure

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import (
+    Any,
     Literal,
     TYPE_CHECKING,
 )
@@ -243,6 +244,17 @@ class AppContextSelector(Wire):
     #: Where the options come from instead (a data-authored shell's ``optionsSource:``): a REST
     #: source the browser fetches (AppContextSelectorDto.optionsSource).
     options_source: "RestDataSource | None" = None
+    #: The option taken while the user has picked none; OMITTED when none.
+    default_value: Any | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_no_default(self, handler):
+        data = handler(self)
+        if isinstance(data, dict):
+            for key in ("defaultValue", "default_value"):
+                if key in data and data[key] is None:
+                    del data[key]
+        return data
 
 
 class AppHeaderAction(Wire):

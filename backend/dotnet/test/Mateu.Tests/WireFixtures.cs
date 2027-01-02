@@ -657,6 +657,7 @@ public class AccessAnnotations
 public enum ProductStatus { Available, OutOfStock, Discontinued }
 
 // The starters' Product: an id, a text, a number and an enum.
+[ConfirmOnNavigationIfDirty]
 public class Product
 {
     public string Id { get; set; } = "";
@@ -831,6 +832,15 @@ public class NavigableBooks : IListing<Book>, INavigable<Book, string>
     public Book View(string id) => Books.All()[0];
 }
 
+// What a listing says over its rows is said when it is navigable too: subtitle and banner.
+[UI("conformance/listing-navigable-header"), Title("Books")]
+public class NavigableBooksWithHeader : NavigableBooks, ISubtitleSupplier, IBannerSupplier
+{
+    public string Subtitle() => "Two on loan";
+
+    public IReadOnlyList<PageBanner> Banners() => [new PageBanner(BannerTheme.Info, "Stocktaking", "On Friday")];
+}
+
 // A sale: grouped by region, totals over amount and a count over invoice.
 public class Sale
 {
@@ -948,6 +958,46 @@ public class RefusedSignUpWizard : SignUpWizard
         to == 3 ? Message.Error("No seats left on that plan.") : null;
 }
 
+// A listing with capabilities that has a figure and a button of its own.
+[UI("conformance/listing-own-actions"), Title("Books")]
+public class OwnActionBooks : NavigableBooks
+{
+    [Kpi("On loan")] public int OnLoan { get; set; } = 2;
+
+    [Toolbar] public Message Stocktake() => Message.Success("Counted");
+}
+
+// A completion that says two things: done all the same.
+[UI("conformance/wizard-completed"), Title("Sign up")]
+public class CompletedSignUpWizard : SignUpWizard
+{
+    public override object? Completion() =>
+        new object[] { Message.Success("Welcome"), Message.Warning("Confirm your email") };
+}
+
+// What a step declares (Java's RulesWizard): rules, a veto, a button of its own and one of the page.
+[UI("conformance/wizard-rules"), Title("Rules")]
+public class RulesWizard : Wizard
+{
+    [Step(1)] public string? Kind { get; set; }
+    [Step(1), Required, Hidden("state.kind != 'x'")] public string? Reason { get; set; }
+    [Step(1), Disabled("state.kind == 'x'")] public string? Code { get; set; }
+    [Step(1)] public Button Check { get; set; } = new("Check it", "checkIt");
+    [Step(2)] public string? City { get; set; }
+    [Step(3)] public string? Reference { get; set; }
+
+    public override string? CompletionActionLabel => "Join";
+    public override string CompletionActionId => "join";
+    public override Message Complete() => new("done");
+    public override string? StepTitle(int step) => step switch { 1 => "First", 2 => "Where", _ => "Thanks" };
+    public override object? BeforeStepNavigate(int from, int to) => Kind == "stay" ? this : null;
+
+    public Message CheckIt() => Message.Success($"Checked {Kind}");
+
+    [Toolbar("Help")]
+    public Message Help() => Message.Success("Help is on the way");
+}
+
 // A plain listing whose bulk method has no [Label]: Java labels it with the bare method name.
 [UI("conformance/bulk-actions-unlabeled"), Title("Books")]
 public class UnlabeledBulkBooks : IListing<Book>
@@ -1003,6 +1053,64 @@ public class RestSourceForm
     [RestOptions(Source = "currencies")]
     public string? Currency { get; set; }
 }
+
+// ── Ports 3 ──────────────────────────────────────────────────────────────────────────────────
+
+[UI("conformance/focus-command"), Title("Till")]
+public class FocusTill
+{
+    public string Product { get; set; } = "Coffee";
+    public int Amount { get; set; } = 1;
+
+    [Action]
+    public object AddLine() => new List<object>
+    {
+        new Message("Line added", MessageVariant.Success) { Duration = 3000, Position = null },
+        UICommandDto.Focus("amount"),
+    };
+}
+
+[UI("conformance/allow-custom-value"), Title("Mail")]
+public class Mail
+{
+    [Stereotype("combobox"), AllowCustomValue] public string Subject { get; set; } = "Hello";
+    [Stereotype("combobox")] public string Closed { get; set; } = "Hello";
+}
+
+public class Lodger
+{
+    public string Name { get; set; } = "";
+}
+
+[UI("conformance/fixed-rows-field"), Title("Stay")]
+public class FixedRows
+{
+    [NotCreatable, NotDeletable] public List<Lodger> Guests { get; set; } = [new() { Name = "Ann" }];
+    public List<Lodger> Visitors { get; set; } = [new() { Name = "Bob" }];
+}
+
+public class OverdueStay : IBannerSupplier
+{
+    public string Id { get; set; } = "1";
+    public string Guest { get; set; } = "Ann";
+
+    public IReadOnlyList<PageBanner> Banners() => [new PageBanner(BannerTheme.Warning, "Overdue", "Since May")];
+
+    [Button] public Message Pay() => new($"paid {Guest}");
+    [Toolbar] public Message Send() => new($"sent {Guest}");
+
+    public override string ToString() => $"Stay {Id}";
+}
+
+[UI("conformance/record-page-banner-buttons"), Title("Stays")]
+public class OverdueStays : IListing<Book>, INavigable<OverdueStay, string>
+{
+    public ListingData<Book> Search(SearchRequest request) => ListingData.From(Books.All());
+    public OverdueStay View(string id) => new();
+}
+
+[UI("conformance/split-listing"), Title("Books"), SplitCrud]
+public class SplitBooks : NavigableBooks;
 
 // ── Second requests: what an ACTION answers, not what a first load draws ──────────────────────
 
@@ -1773,7 +1881,7 @@ public class MoreComponentsPage : IComponentTreeSupplier
                     },
                 ],
                 Rows = [new Dictionary<string, object> { ["name"] = "Ada", ["adults"] = 2, ["children"] = 1 }],
-                RowStripes = true,
+                Tree = true, Expanded = true, RowStripes = true,
             },
             new Chat("/chat/sse"),
             new MessageList { Id = "messages", Items = [new MessageListItem("Hello", "Ada")] },
@@ -2463,4 +2571,182 @@ public class BulkBarBooks : IListing<Book>
 
     [ListToolbarButton(Selection = Selection.Many)]
     public Message Archive(List<Book> selection) => Message.Success($"{selection.Count} archived");
+}
+
+/// <summary>A change under review: side by side, with a discussion and a form under the lines they are of.</summary>
+[UI("conformance/code-review"), Title("Code review")]
+public class CodeReviewPage : IComponentTreeSupplier
+{
+    public string Comment { get; set; } = "Why?";
+
+    public IComponent Component() => new Code
+    {
+        Id = "change",
+        Before = "rooms: 120\nbar: true\n",
+        CodeText = "rooms: 125\nbar: true\nspa: true\n",
+        SideBySide = true,
+        LineActionId = "note",
+        Notes =
+        [
+            new CodeNote
+            {
+                Line = 2, EndLine = 3, Side = "after",
+                Content = new CommentThread { Id = "thread", Comments = [new Comment { Author = "Ana", Text = "Since when?" }] },
+            },
+            new CodeNote
+            {
+                Line = 1, EndLine = 1, Side = "before",
+                Content = new VerticalLayout
+                {
+                    Id = "draft",
+                    Content =
+                    [
+                        // 0: Java's builder says no column count nor slider bound
+                        new FormField { FieldId = "comment", Label = "Comment", Stereotype = "textarea", OptionsColumns = 0, SliderMax = 0 },
+                        new Button("Add", "add"),
+                    ],
+                },
+            },
+            new CodeNote { Line = 1 },
+        ],
+    };
+
+    [Action] public object Note() => this;
+    [Action] public object Add() => this;
+}
+
+/// <summary>A conversation: whose each message is, what it holds, and the box to write the next one.</summary>
+[UI("conformance/conversation"), Title("Conversation")]
+public class ConversationPage
+{
+    public IComponent Talk { get; set; } = new MessageList
+    {
+        Id = "talk", EmptyText = "Ask me",
+        Items =
+        [
+            new MessageListItem("Plan my week", "You")
+            {
+                Id = "q1", Mine = true, Actions = [new Button("Edit", "edit") { Id = "edit" }],
+            },
+            new MessageListItem("${state.answer}", "Assistant") { Content = [new Text("A chart")], Writing = true },
+        ],
+        Input = new MessageInput("send") { Placeholder = "Ask", Attachments = true, Busy = true, StopActionId = "stop" },
+    };
+
+    [Action] public Message Send() => new("ok");
+    [Action] public Message Stop() => new("ok");
+    [Action] public Message Edit() => new("ok");
+}
+
+/// <summary>A side panel beside a page: its width, and the name that folds it where there is no room.</summary>
+[UI("conformance/side-panel"), Title("Side panel")]
+public class SidePanelPage
+{
+    public IComponent Split { get; set; } = new SplitLayout(
+        new Text("Trip to Rome"), new MessageInput("ask") { Id = "box", Text = "Where is it?" })
+    {
+        Id = "split", MasterWidth = "18rem", MasterLabel = "Conversations",
+    };
+
+    [Action] public Message Ask() => new("ok");
+}
+
+/// <summary>A chart that answers: its action is told the point that was pressed.</summary>
+[UI("conformance/chart"), Title("Chart")]
+public class ChartPage
+{
+    public IComponent ByAge { get; set; } = new Chart
+    {
+        ChartType = "bar",
+        ChartData = new ChartData
+        {
+            Labels = ["Not due", "Late"],
+            Datasets = [new ChartDataset { Label = "Owed", Data = [1400.0, 300.5] }],
+        },
+        ActionId = "open",
+    };
+
+    [Action] public Message Open() => Message.Success("ok");
+}
+
+/// <summary>A rule only the server knows: the message names the fields that are wrong.</summary>
+[UI("conformance/field-errors"), Title("Field errors")]
+public class FieldErrorsPage
+{
+    public string? Email { get; set; } = "ada@example.com";
+    public string? Code { get; set; } = "X1";
+
+    [Action]
+    public Message Create() => Message.Invalid("email", "That email is already used")
+        .WithFieldError("code", "Unknown code");
+}
+
+/// <summary>A planning board by hours: what is assigned to each vehicle, against the clock of a day.</summary>
+[UI("conformance/planning-hours"), Title("Planning by hours")]
+public class PlanningHoursPage
+{
+    public IComponent Board { get; set; } = new PlanningBoard
+    {
+        Id = "board", From = new DateOnly(2027, 1, 4), SlotMinutes = 30,
+        DayStart = new TimeOnly(6, 0), DayEnd = new TimeOnly(22, 0),
+        Resources = [new PlanningResource { Id = "v1", Label = "Van 1", Group = "Vans" }],
+        Blocks =
+        [
+            new PlanningBlock
+            {
+                Id = "t1", ResourceId = "v1", Start = new DateOnly(2027, 1, 4),
+                StartTime = new TimeOnly(8, 10), EndTime = new TimeOnly(8, 55), Label = "Transfer",
+            },
+        ],
+        MoveActionId = "move",
+    };
+
+    [Action] public Message Move() => new("ok");
+}
+
+/// <summary>A tree that declares nothing but its title: the title is not dropped.</summary>
+[UI("conformance/tree-title"), Title("Stock room")]
+public class TreeTitlePage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Text("Counted on Monday.") { Id = "note" };
+}
+
+/// <summary>Code as it is written, and the difference between two versions of it.</summary>
+[UI("conformance/code"), Title("Code")]
+public class CodePage
+{
+    public IComponent File { get; set; } = new Code
+    {
+        Id = "file", FileName = "src/rates.json", CodeText = "{\n  \"hotel\": \"${state.hotel} <b>\"\n}\n",
+        LineNumbers = true, FirstLine = 41, LineActionId = "comment",
+    };
+
+    public IComponent Change { get; set; } = new Code
+    {
+        Id = "change", Language = "yaml", Before = "rooms: 120\n", CodeText = "rooms: 125\n", WrapLines = true,
+    };
+
+    [Action] public Message Comment() => new("ok");
+}
+
+/// <summary>The option an application context selector starts with.</summary>
+[UI("conformance/app-context-default"), App("Context default")]
+public class ContextDefaultApp
+{
+    [AppContext("City", DefaultValue = "madrid")]
+    public ConformanceHotel City { get; set; } = ConformanceHotel.madrid;
+
+    [MenuItem("Home")]
+    public void Home() { }
+}
+
+/// <summary>A board whose column says how many cards it should hold.</summary>
+[UI("conformance/kanban-column-limit"), Title("Board")]
+public class LimitedBoard
+{
+    public IComponent Board { get; set; } = new Kanban
+    {
+        Id = "board",
+        Columns = [new KanbanColumn { Id = "doing", Title = "Doing", Limit = 1 }, new KanbanColumn { Id = "done", Title = "Done" }],
+    };
 }

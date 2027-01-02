@@ -14,11 +14,13 @@ use crate::Mateu;
 use crate::context::{Identity, RequestContext};
 use crate::core::dev::{EVENTS, Events, RELOAD};
 use crate::core::errors;
+use crate::core::increment::Streamed;
 use crate::core::live::{Stream, UPDATES, event};
-use crate::effect::Forbidden;
+use crate::effect::{Answers, Forbidden, Pending};
 use crate::uploads::{Chunks, Whole};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
@@ -141,7 +143,35 @@ fn digest(mateu: &Mateu) -> String {
 enum Rest {
     Nothing,
     File(Box<dyn Chunks>),
+    /// The rest of the answers of an action: they end.
+    Answers(Box<dyn Chunks>),
     Live(Box<dyn Chunks>),
+}
+
+/// The answers of the streams of an action, as server-sent events.
+struct Answered {
+    mateu: Mateu,
+    context: RequestContext,
+    streams: VecDeque<Streamed>,
+    answers: Option<(Streamed, Answers)>,
+}
+
+impl Chunks for Answered {
+    fn next(&mut self) -> Pending<'_, Option<Vec<u8>>> {
+        Box::pin(async {
+            loop {
+                if let Some((streamed, answers)) = self.answers.as_mut() {
+                    if let Some(frame) = answers.next().await {
+                        let answer = self.mateu.frame(&streamed.rq, &self.context, frame).await;
+                        return Ok(Some(event(&answer.wire())));
+                    }
+                    self.answers = None;
+                }
+                let Some(streamed) = self.streams.pop_front() else { return Ok(None) };
+                self.answers = streamed.take().map(|answers| (streamed, answers));
+            }
+        })
+    }
 }
 
 /// The pages of a `Mateu` over HTTP.
@@ -175,7 +205,7 @@ impl Http {
     pub async fn answer(&self, mut request: Request) -> Response {
         let mut body = Whole(std::mem::take(&mut request.body));
         let (mut response, rest) = self.begun(request, &mut body).await;
-        if let Rest::File(mut rest) = rest {
+        if let Rest::File(mut rest) | Rest::Answers(mut rest) = rest {
             while let Ok(Some(piece)) = rest.next().await {
                 response.body.extend(piece);
             }
@@ -191,7 +221,7 @@ impl Http {
             response,
             match rest {
                 Rest::Nothing => None,
-                Rest::File(rest) | Rest::Live(rest) => Some(rest),
+                Rest::File(rest) | Rest::Answers(rest) | Rest::Live(rest) => Some(rest),
             },
         )
     }
@@ -228,8 +258,8 @@ impl Http {
                     told
                 }
                 _ if (api.is_some_and(|a| a.split('/').next() == Some("sse")), request.method.as_str()) == (true, "POST") => {
-                    let (first, stream) = self.sync(&request, true).await;
-                    rest = stream.map_or(Rest::Nothing, |stream| Rest::Live(Box::new(stream)));
+                    let (first, after) = self.sync(&request, true).await;
+                    rest = after;
                     first
                 }
                 _ => self.whole(&request, &path, api).await,
@@ -355,26 +385,31 @@ impl Http {
         response.body(content_type, file.bytes)
     }
 
-    async fn sync(&self, request: &Request, streamed: bool) -> (Response, Option<Stream>) {
+    async fn sync(&self, request: &Request, streamed: bool) -> (Response, Rest) {
         if !is_json(request.header("content-type")) {
-            return (Response::new(415).body("text/plain; charset=utf-8", "Mateu endpoints accept only application/json bodies"), None);
+            let refused = Response::new(415).body("text/plain; charset=utf-8", "Mateu endpoints accept only application/json bodies");
+            return (refused, Rest::Nothing);
         }
         let context = self.context(request);
         let correlation_id = context.correlation_id.clone();
         let body = if request.body.trim_ascii().is_empty() { b"{}" } else { &request.body[..] };
-        let (mut following, followed) = (None, OnceLock::new());
+        let (mut following, followed, streaming) = (None, OnceLock::new(), OnceLock::new());
         let answer = match serde_json::from_slice::<Value>(body) {
             Ok(body) => {
                 if streamed && body["actionId"] == UPDATES {
                     following = Some(self.mateu.live().follow());
                 }
-                self.mateu.answered(&body, &context, &followed).await
+                self.mateu.answered(&body, &context, &followed, streamed.then_some(&streaming)).await
             }
             Err(why) => Ok(self.mateu.error(why.into(), "", &correlation_id)),
         };
+        let streams: Vec<Streamed> = streaming.into_inner().unwrap_or_default();
         let response = match answer {
             Ok(answer) if streamed => {
-                Response::new(200).with("Cache-Control", "no-cache, no-transform").with("X-Accel-Buffering", "no").body("text/event-stream", event(&answer))
+                // An action that streams says everything itself: an empty first answer is not one.
+                let says = ["fragments", "messages", "commands"].iter().any(|k| answer[k].as_array().is_some_and(|a| !a.is_empty()));
+                let first = if says || streams.is_empty() { event(&answer) } else { vec![] };
+                Response::new(200).with("Cache-Control", "no-cache, no-transform").with("X-Accel-Buffering", "no").body("text/event-stream", first)
             }
             Ok(answer) => Response::new(200).body(JSON, answer.to_string()),
             Err(Forbidden(_)) => {
@@ -382,8 +417,12 @@ impl Http {
                 Response::new(403).body(JSON, json!({"messages": [message]}).to_string())
             }
         };
-        let stream = following.zip(followed.into_inner()).map(|(following, followed)| Stream::new(self.mateu.clone(), followed, following));
-        (response.with(CORRELATION, correlation_id), stream)
+        let rest = match following.zip(followed.into_inner()) {
+            Some((following, followed)) => Rest::Live(Box::new(Stream::new(self.mateu.clone(), followed, following))),
+            None if !streams.is_empty() => Rest::Answers(Box::new(Answered { mateu: self.mateu.clone(), context, streams: streams.into(), answers: None })),
+            None => Rest::Nothing,
+        };
+        (response.with(CORRELATION, correlation_id), rest)
     }
 
     fn origin<'r>(&self, request: &'r Request) -> Option<&'r str> {

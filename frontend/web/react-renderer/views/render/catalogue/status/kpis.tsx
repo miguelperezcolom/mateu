@@ -1,3 +1,5 @@
+import { formatMoneyNumber } from '@infra/ui/moneyFormat.ts'
+import { withUnit } from '@infra/ui/unitFormat.ts'
 import { Button, Heading, Label, ProgressBar, Text } from '@kit'
 import { CheckIcon } from '@kit/icons'
 import { offerFooterOf } from '@rn/renderer/displayFigures'
@@ -66,7 +68,7 @@ export function Meter({ metadata: m, state, data }: CatalogueProps) {
     <div className="mateu-st-stack-sm">
       <div className="mateu-st-row mateu-st-between">
         <Text size="small" weight="semibold">{label}</Text>
-        <Text size="small" className="mateu-st-muted">{value}{m['unit'] ? ` ${t(m['unit'])}` : ''}{max > 0 ? ` / ${max}` : ''}</Text>
+        <Text size="small" className="mateu-st-muted">{withUnit(formatMoneyNumber(value), t(m['unit']))}{max > 0 ? ` / ${max}` : ''}</Text>
       </div>
       <ProgressBar progress={ratio * 100} bg={bg} aria-label={label || tx('progress')} aria-valuetext={caption} />
       <Text size="small" className="mateu-st-muted">{caption}</Text>

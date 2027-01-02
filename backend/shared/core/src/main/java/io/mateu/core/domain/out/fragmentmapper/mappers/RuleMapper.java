@@ -4,6 +4,7 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 
 import io.mateu.core.domain.Authorizer;
+import io.mateu.core.domain.HasStepOnScreen;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.dtos.RuleActionDto;
 import io.mateu.dtos.RuleDto;
@@ -31,8 +32,14 @@ public class RuleMapper {
 
   public static List<io.mateu.uidl.data.Rule> createRules(
       Object serverSideObject, HttpRequest httpRequest) {
+    // A wizard's fields are its steps: what is declared on a field of the step on screen (hidden,
+    // disabled while an expression holds, its @Rule) is declared on the wizard's screen too
+    var stepRules =
+        serverSideObject instanceof HasStepOnScreen screen && screen.stepOnScreen() != null
+            ? createRules(screen.stepOnScreen(), httpRequest)
+            : List.<io.mateu.uidl.data.Rule>of();
     var viewClass = serverSideObject.getClass();
-    List<io.mateu.uidl.data.Rule> rules = new ArrayList<>();
+    List<io.mateu.uidl.data.Rule> rules = new ArrayList<>(stepRules);
     rules.addAll(
         Arrays.stream(viewClass.getAnnotationsByType(Rule.class))
             .map(RuleMapper::mapToRule)

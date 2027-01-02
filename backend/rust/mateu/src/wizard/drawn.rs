@@ -1,15 +1,16 @@
 //! A wizard on the wire: where the user is, the fields of the step and the buttons to leave it.
 
 use super::{AnyDraftable, SAVE_AND_CLOSE, SAVE_DRAFT, STEP, SkipButton, Wizard};
-use crate::Model;
-use crate::core::build::{Node, new_id, obj, on, said};
+use crate::core::build::{Node, metadata, new_id, obj, on, said};
 use crate::core::drawing::Drawing;
+use crate::core::header::triggered;
 use crate::core::request::Rq;
 use crate::core::state::SEAL;
 use crate::core::view::wire_action;
 use crate::definitions::REST_FETCH;
 use crate::listing::Offer;
 use crate::meta::{ActionMeta, FieldMeta, TypeMeta};
+use crate::{Component, Model};
 use serde_json::{Value, json};
 
 const ASIDE: &str = "flex: 0 0 15rem; align-self: flex-start; position: sticky; top: 1rem; border-left: 1px solid \
@@ -32,7 +33,8 @@ impl Steps {
     }
     /// The last one with something to fill in: after it, a completion shows its result.
     fn last(&self) -> i64 {
-        if self.completion.is_some() { self.total - 1 } else { self.total }
+        // The only step of a wizard is no result: nothing was done before it.
+        if self.completion.is_some() && self.total > 1 { self.total - 1 } else { self.total }
     }
     pub fn applies(&self, wizard: &dyn Wizard, step: i64) -> bool {
         step > self.last() || wizard.step_applies(step)
@@ -139,6 +141,29 @@ impl Drawing<'_> {
         } else {
             stacked([title, progress].into_iter().chain(body).collect())
         };
+        // The page's own bars and header pieces, as any page's; its h2 already names it.
+        let (toolbar, buttons, header_actions) = self.page_actions(page);
+        let subtitle = self.opt_t(page.hooks().subtitle().or(meta.subtitle.clone()).as_deref());
+        let (banners, badges, kpis) = (self.banners(page), self.badges(page), self.key_figures(page));
+        let head = obj(json!({
+            "toolbar": toolbar, "buttons": buttons, "subtitle": subtitle, "banners": banners, "badges": badges, "kpis": kpis,
+        }));
+        let bare = head.values().all(|v| v.is_null() || v.as_array().is_some_and(Vec::is_empty));
+        let layout = if bare { layout } else { Node::around(metadata("Page", Value::from(head))).children(vec![layout]).done() };
+        let mut actions = self.step_actions(page, wizard, &steps, step, is_result);
+        for action in header_actions.into_actions() {
+            if !actions.iter().any(|a| a["id"] == action["id"]) {
+                actions.push(action);
+            }
+        }
+        // What the class's triggers and the buttons of the step run: unadvertised, the browser drops them.
+        let drawn = meta.fields.iter().filter(|f| f.step.unwrap_or(1) == step && self.visible(f));
+        let of_buttons = drawn.filter_map(|f| page.field(f.id)?.component()).flat_map(Component::action_ids);
+        for id in of_buttons.chain(triggered(meta)) {
+            if !actions.iter().any(|a| a["id"] == id.as_str()) && self.offered(meta, |a| a.id == id).next().is_some() {
+                actions.push(json!({"id": id, "validationRequired": false}));
+            }
+        }
         let mut initial = self.state_of(page);
         initial.insert(STEP.into(), step.into());
         if let Some(seal) = self.sealed(page) {
@@ -147,7 +172,7 @@ impl Drawing<'_> {
         obj(json!({
             "type": "ServerSide", "id": new_id(), "serverSideType": meta.name, "route": rq.consumed_route.as_deref().unwrap_or("_empty"),
             "children": [layout], "style": "max-width:900px;margin: auto;", "initialData": initial,
-            "actions": self.step_actions(page, wizard, &steps, step, is_result), "triggers": self.triggers(meta), "rules": self.rules(page),
+            "actions": actions, "triggers": self.triggers(meta), "rules": self.rules(page),
             "pageWidth": meta.page_width.clone().or_else(|| page.hooks().page_width()), "pageType": meta.page_template.as_deref().unwrap_or("process"),
             "validations": self.client_validations(page),
         }))

@@ -176,6 +176,9 @@
     "sum"
    ]
   },
+  "AllowCustomValue": {
+   "class": []
+  },
   "Announce": {
    "class": [
     [
@@ -253,6 +256,11 @@
     ],
     [
      "options_source",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "default_value",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -1248,6 +1256,74 @@
     ]
    }
   },
+  "ColumnAction": {
+   "class": [
+    [
+     "method_name_in_crud",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled_reason",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirm",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "section",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "separator_before",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "count",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "populated",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "ColumnActionGroup": {
+   "class": [
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "ColumnWidth": {
    "class": [
     [
@@ -1446,6 +1522,7 @@
       false
      ]
     ],
+    "infinite_scrolling": [],
     "next_id_after": [
      [
       "current_id",
@@ -1677,7 +1754,13 @@
    "class": []
   },
   "Disabled": {
-   "class": []
+   "class": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "DisabledSupplier": {
    "class": [],
@@ -2878,6 +2961,7 @@
       false
      ]
     ],
+    "infinite_scrolling": [],
     "next_id_after": [
      [
       "current_id",
@@ -2919,6 +3003,7 @@
     "hero_image": [],
     "hero_subtitle": [],
     "hero_title": [],
+    "infinite_scrolling": [],
     "search": [
      [
       "request",
@@ -2930,7 +3015,8 @@
       "POSITIONAL_OR_KEYWORD",
       true
      ]
-    ]
+    ],
+    "searches_on_opening": []
    }
   },
   "HeroSearchPage": {
@@ -3459,6 +3545,7 @@
     "bulk_bar": [],
     "grid_layout": [],
     "grid_layouts": [],
+    "infinite_scrolling": [],
     "search": [
      [
       "request",
@@ -3470,7 +3557,8 @@
       "POSITIONAL_OR_KEYWORD",
       true
      ]
-    ]
+    ],
+    "searches_on_opening": []
    }
   },
   "ListingData": {
@@ -3939,6 +4027,11 @@
      "position",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "field_errors",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -3954,6 +4047,18 @@
       "text",
       "POSITIONAL_OR_KEYWORD",
       false
+     ]
+    ],
+    "invalid": [
+     [
+      "field",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ],
     "success": [
@@ -3991,6 +4096,18 @@
     "with_action": [
      [
       "action",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "with_field_error": [
+     [
+      "field",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "text",
       "POSITIONAL_OR_KEYWORD",
       false
      ]
@@ -4292,6 +4409,12 @@
    }
   },
   "NoSelection": {
+   "class": []
+  },
+  "NotCreatable": {
+   "class": []
+  },
+  "NotDeletable": {
    "class": []
   },
   "Notice": {
@@ -5464,6 +5587,20 @@
     ]
    ]
   },
+  "RecordNotFound": {
+   "class": [
+    [
+     "record_id",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "message",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "RecordSwitcher": {
    "class": [
     [
@@ -6273,6 +6410,7 @@
     ],
     "grid_layout": [],
     "grid_layouts": [],
+    "infinite_scrolling": [],
     "page_subtitle": [],
     "pre_search_content": [],
     "search": [
@@ -6286,7 +6424,8 @@
       "POSITIONAL_OR_KEYWORD",
       true
      ]
-    ]
+    ],
+    "searches_on_opening": []
    }
   },
   "SortSpec": {
@@ -6324,6 +6463,15 @@
      "proxy",
      "POSITIONAL_OR_KEYWORD",
      true
+    ]
+   ]
+  },
+  "State": {
+   "class": [
+    [
+     "state",
+     "POSITIONAL_OR_KEYWORD",
+     false
     ]
    ]
   },
@@ -7560,6 +7708,11 @@
    "function": [
     [
      "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "default_value",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -10045,6 +10198,11 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -10162,6 +10320,99 @@
     ],
     [
      "color",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "Code": {
+   "class": [
+    [
+     "code",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "language",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "file_name",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "before",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "line_numbers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "first_line",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "wrap_lines",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "line_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "side_by_side",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "notes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "CodeNote": {
+   "class": [
+    [
+     "line",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "end_line",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "side",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "content",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -12068,6 +12319,11 @@
      true
     ],
     [
+     "expanded",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
      "size",
      "POSITIONAL_OR_KEYWORD",
      true
@@ -12673,6 +12929,11 @@
     ],
     [
      "cards",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "limit",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -13372,13 +13633,46 @@
       true
      ]
     ],
-    "number": [],
+    "number": [
+     [
+      "min",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "max",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ],
+     [
+      "step",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
     "text": []
    }
   },
   "MatrixEdits": {
    "class": [],
    "members": {
+    "accepted": [
+     [
+      "request_or_grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "grid_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "stored",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
     "edits_of": [
      [
       "raw",
@@ -14102,6 +14396,31 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "placeholder",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attachments",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "busy",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "stop_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "text",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -14124,6 +14443,16 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "input",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "empty_text",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -14158,6 +14487,31 @@
     ],
     [
      "user_color_index",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "mine",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "content",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "writing",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -14857,6 +15211,16 @@
      "summary",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "start_time",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "end_time",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -14924,6 +15288,21 @@
     ],
     [
      "range_select_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "slot_minutes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "day_start",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "day_end",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -15688,6 +16067,16 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "master_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "master_label",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

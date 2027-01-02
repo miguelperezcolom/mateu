@@ -1,0 +1,12 @@
+{
+  "comment": "Whether a fragment that names an element is still wanted by it (callback tokens). A stream answers ONE request with many fragments; each that draws the element again gives it a new token, and the rest of that stream is not late for it. `request` names are identities.",
+  "cases": [
+    { "name": "the first answer carries the element's token", "receiver": { "callbackToken": "t1" }, "message": { "callbackToken": "t1", "initiator": "self", "request": "a" }, "expected": true },
+    { "name": "an answer to what the element has left behind", "receiver": { "callbackToken": "t2" }, "message": { "callbackToken": "t1", "initiator": "self", "request": "a" }, "expected": false },
+    { "name": "the rest of the stream that drew the element", "receiver": { "callbackToken": "t2", "answering": { "request": "a", "token": "t2" } }, "message": { "callbackToken": "t1", "initiator": "self", "request": "a" }, "expected": true },
+    { "name": "a second stream of the screen is drawn whole", "receiver": { "callbackToken": "t3", "answering": { "request": "b", "token": "t3" } }, "message": { "callbackToken": "t2", "initiator": "self", "request": "b" }, "expected": true },
+    { "name": "the stream is late once something else drew the element", "receiver": { "callbackToken": "t4", "answering": { "request": "a", "token": "t2" } }, "message": { "callbackToken": "t1", "initiator": "self", "request": "a" }, "expected": false },
+    { "name": "a fragment for another element is not guarded", "receiver": { "callbackToken": "t9" }, "message": { "callbackToken": "t1", "initiator": "other", "request": "a" }, "expected": true },
+    { "name": "no token, nothing to guard", "receiver": { "callbackToken": "t9" }, "message": { "initiator": "self" }, "expected": true }
+  ]
+}

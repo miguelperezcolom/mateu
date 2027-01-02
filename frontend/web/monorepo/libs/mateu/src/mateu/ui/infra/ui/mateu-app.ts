@@ -1,3 +1,5 @@
+import { takeAppContextDefaults } from "@infra/appContextStore.ts"
+import { watchOverflow } from './tabsOverflow'
 import { customElement, query, state } from "lit/decorators.js";
 import {css, html, nothing, PropertyValues, TemplateResult} from "lit";
 import { stripRoutePrefix } from '@infra/ui/routePrefix.ts'
@@ -1233,6 +1235,7 @@ export class MateuApp extends ComponentElement {
         if (changed.has('component')) {
             const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
             applyUiLanguage(app?.locale)
+            takeAppContextDefaults(app?.contextSelectors)
             this.applyAppColorScheme(app)
             this.applyAppDensity(app)
         }
@@ -1240,6 +1243,7 @@ export class MateuApp extends ComponentElement {
 
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        watchOverflow(this.renderRoot.querySelector<HTMLElement>('nav.mateu-tabs'));
         syncCommandCenter(this);
         // whether this shell's header carries "Sign out" (else the page offers its own button)
         noteShell(this, drawsHeader((this.component as ClientSideComponent | undefined)?.metadata as App | undefined));
@@ -1411,13 +1415,24 @@ export class MateuApp extends ComponentElement {
         /* heading a side menu the name has the menu's width and no more: a long one takes a second line */
         .mateu-left-menu-brand .mateu-app-title { white-space: normal !important; text-align: start; line-height: 1.25; margin-inline-end: var(--lumo-space-s, .5rem) !important; }
         @media (max-width: 600px) {
+            /* over a side menu: the live values have a line of their own under the name, sliding sideways.
+               Beside it they cut the app's name to three letters and stacked up to the window's edge */
+            .mateu-left-header:has(mateu-header-values) { flex-wrap: wrap; row-gap: .25rem; padding-block: .5rem !important; }
+            .mateu-left-header .mateu-app-widgets:has(> mateu-header-values) { display: contents; }
+            .mateu-left-header:has(mateu-header-values) .mateu-palette-button { margin-inline-start: auto; }
+            .mateu-left-header mateu-header-values { order: 9; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; --mateu-header-value-wrap: nowrap; --mateu-header-value-shrink: 0; }
             .mateu-app-header .mateu-app-brand:has(img) .mateu-app-title { display: none; }
-            /* with no logo the title is all that says it: it stays, cut short if it is long */
-            .mateu-app-header .mateu-app-title { max-width: 38vw; }
+            /* with no logo the title is all that says it: it stays, cut short only where the line ends */
+            .mateu-app-header .mateu-app-title { min-width: 0; margin-inline-end: var(--lumo-space-s, .5rem) !important; }
             /* the title is gone: the tab strip starts the row, its first tab's TEXT at the gutter
                (a tab pads itself 1rem) */
             .mateu-app-header--tabs { padding-inline: 1rem; }
             .mateu-app-header--tabs > .mateu-tabs { margin-left: 0 !important; }
+            /* the tabs take a line of their own, sliding sideways: beside the title neither was read whole */
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) { flex-wrap: wrap; row-gap: 0; }
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) > .mateu-app-brand { flex: 1 1 40%; }
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) .mateu-app-title { max-width: none; }
+            .mateu-app-header--tabs:not(.mateu-app-header--no-tabs) > .mateu-tabs { order: 9; flex: 1 0 calc(100% + 2rem) !important; margin-inline: -1rem !important; scrollbar-width: none; }
             .mateu-app-header { --mateu-header-wide-only: none; --mateu-header-narrow-only: inline-flex; }
             /* compact header: every pixel of the row is the menu's */
             .mateu-app-widgets { gap: var(--lumo-space-s, .5rem); }
@@ -1626,6 +1641,8 @@ export class MateuApp extends ComponentElement {
         /* a phone: the content starts where the header's row does, and has the room a table needs */
         @media (max-width: 600px) {
             .app-content { padding-left: 1rem; padding-right: 1rem; width: calc(100% - 2rem); }
+            /* under two lines: the title, and the tabs (see .mateu-app-header--tabs) */
+            div:has(> div > .mateu-app-header--tabs:not(.mateu-app-header--no-tabs)) > .app-content { height: calc(100vh - 7.5rem); }
         }
 
         .app-content.no-padding {
@@ -1666,6 +1683,15 @@ export class MateuApp extends ComponentElement {
         .left-menu-group > summary::-webkit-details-marker { display: none; }
         /* Native tab strip (TABS variant, was vaadin-tabs). */
         .mateu-tabs { display: flex; align-items: stretch; gap: .1rem; overflow-x: auto; }
+        /* what does not fit is a swipe away: a chevron at the edge says there is more (tabsOverflow.ts) */
+        .mateu-tabs[data-more-start]::before, .mateu-tabs[data-more-end]::after {
+            flex: none; position: sticky; z-index: 1; width: 2.25rem; display: flex; align-items: center; pointer-events: none;
+            font-size: var(--lumo-font-size-xl, 1.5rem); line-height: 1; color: var(--lumo-secondary-text-color, #667);
+        }
+        .mateu-tabs[data-more-start]::before { content: '‹'; inset-inline-start: 0; margin-inline-end: -2.35rem; justify-content: flex-start; padding-inline-start: .25rem; box-sizing: border-box; background: linear-gradient(to left, transparent, var(--lumo-base-color, #fff) 60%); }
+        .mateu-tabs[data-more-end]::after { content: '›'; inset-inline-end: 0; margin-inline-start: -2.35rem; justify-content: flex-end; padding-inline-end: .25rem; box-sizing: border-box; background: linear-gradient(to right, transparent, var(--lumo-base-color, #fff) 60%); }
+        .mateu-tabs:dir(rtl)[data-more-start]::before { content: '›'; background: linear-gradient(to right, transparent, var(--lumo-base-color, #fff) 60%); }
+        .mateu-tabs:dir(rtl)[data-more-end]::after { content: '‹'; background: linear-gradient(to left, transparent, var(--lumo-base-color, #fff) 60%); }
         .mateu-tab { border: none; background: transparent; font: inherit; cursor: pointer; padding: .85rem 1rem; color: var(--lumo-secondary-text-color, #667); border-bottom: 2px solid transparent; white-space: nowrap; }
         .mateu-tab:hover { color: var(--lumo-body-text-color, #161513); }
         .mateu-tab--active { color: var(--lumo-primary-text-color, #1676f3); border-bottom-color: var(--lumo-primary-color, #1676f3); font-weight: 600; }

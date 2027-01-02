@@ -7,6 +7,7 @@ import { materialIconOf } from '../ui/wireIcons';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { buttonA11y, fieldA11y, toggleA11y } from '../a11y/a11y';
+import { uiLocale } from '../core/money';
 import { confirmationOf } from '../core/actionConfirmation';
 import {
   addColumnLabelOf, attributeValue, cellA11yLabel, cellAtPoint, cellEditor, cellParameters, cellTone, editsOf,
@@ -16,7 +17,7 @@ import {
   selectionActionParameters, selectionBarItems, selectionConfirmationMessage, type MatrixColumnMeta, type MatrixGridMeta,
   type MatrixLine, type MatrixRowMeta, type Tone, type MatrixSelectionActionMeta,
 } from './matrixGrid';
-import {
+import { drawnNumber,
   acceptValue, cellKey, emptySelection, normalisedMode, selectClick, selectDrag, selectedCount, selectExtend,
   selectionEntries, selectionFromEntries, selectToggle, withEdit, type CellRef, type MatrixEdits, type MatrixSelection,
 } from './matrixModel';
@@ -471,11 +472,13 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
                     }
                     const link = isActionableLink(meta, cell);
                     const ink = greyed ? theme.faint : tone && (cell?.tone || (meta.toneRules ?? []).length) ? TONE_INK[tone] : theme.ink;
+                    // an editable figure of 10,000 or more is read with its marks; what is held stays bare
+                    const shown = editable ? drawnNumber(String(value ?? ''), cellEditor(row, column), uiLocale()) : value;
                     const content = cell?.disabled ? null : (
                       <View style={styles.cellContent}>
                         {iconOf(cell?.icon, ink)}
                         <Text numberOfLines={1} style={[styles.cellText, { color: ink }, row.emphasis && styles.bold, link && styles.link, changed && styles.changed]}>
-                          {value}
+                          {shown}
                         </Text>
                         {changed && <View style={styles.changedDot} />}
                       </View>

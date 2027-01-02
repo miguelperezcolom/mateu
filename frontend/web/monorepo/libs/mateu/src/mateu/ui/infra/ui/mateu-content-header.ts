@@ -39,7 +39,7 @@ import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
-import { embeddingChromeOf, isInsideMicroFrontend, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
+import { embeddingChromeOf, isInsideMicroFrontend, isInsideSplitList, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
 import { isInsideEmbeddedIsland } from '@infra/ui/embeddedIsland.ts'
 import { keyFigureText, type KeyFigure } from '@infra/ui/keyFigure.ts'
 import { pressedControl } from '@infra/ui/pendingIndicator.ts'
@@ -553,7 +553,7 @@ export class MateuContentHeader extends LitElement {
     private automaticPeerNav(metadata: Form): NonNullable<Form['peerNav']> | undefined {
         this.automaticPeers = undefined
         if ((metadata.level ?? 0) > 0 || metadata.noHeader) return undefined
-        if (embeddingChromeOf(this) || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this)) return undefined
+        if (embeddingChromeOf(this) || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this) || isInsideSplitList(this)) return undefined
         const root = this.getRootNode() as ShadowRoot
         if ((root?.host as HTMLElement | undefined)?.localName === 'mateu-table-crud') return undefined
         const peers = automaticPeersOf(currentRoute(this))
@@ -660,7 +660,7 @@ export class MateuContentHeader extends LitElement {
                         ${overline ? html`<div class="page-overline">${safeHtml(possiblyHtml(overline, this.state ?? {}, this.data ?? {}))}</div>` : nothing}
                         ${(metadata?.title || titlePlaceholder) && level == 0?html`
                             <div style="display: flex; align-items: center; gap: var(--lumo-space-s, .5rem); min-width: 0;">
-                                <h2 style="margin: 0; margin-block-end: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${metadata?.title
+                                <h2 style="margin: 0; margin-block-end: 0px; overflow-wrap: anywhere;">${metadata?.title
                                     ? this.renderTitle(metadata)
                                     : html`<span class="page-title-placeholder">${safeHtml(possiblyHtml(titlePlaceholder!, this.state ?? {}, this.data ?? {}))}</span>`}</h2>
                                 ${(metadata as any).kpisBelow && metadata.badges?.length
@@ -670,10 +670,10 @@ export class MateuContentHeader extends LitElement {
                             </div>`:nothing}
                         ${metadata.switcher && !((metadata?.title || titlePlaceholder) && level == 0)
                             ? this.renderSwitcher(metadata.switcher) : nothing}
-                        ${metadata?.title && level == 1?html`<h3 style="margin: 0; margin-block-end: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;">${this.renderTitle(metadata)}</h3>`:nothing}
-                        ${metadata?.title && level == 2?html`<h4 style="margin: 0; margin-block-end: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;">${this.renderTitle(metadata)}</h4>`:nothing}
-                        ${metadata?.title && level == 3?html`<h5 style="margin: 0; margin-block-end: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;">${this.renderTitle(metadata)}</h5>`:nothing}
-                        ${metadata?.title && level > 3?html`<h6 style="margin: 0; margin-block-end: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;">${this.renderTitle(metadata)}</h6>`:nothing}
+                        ${metadata?.title && level == 1?html`<h3 style="margin: 0; margin-block-end: 0px; overflow-wrap: anywhere; width: 100%;">${this.renderTitle(metadata)}</h3>`:nothing}
+                        ${metadata?.title && level == 2?html`<h4 style="margin: 0; margin-block-end: 0px; overflow-wrap: anywhere; width: 100%;">${this.renderTitle(metadata)}</h4>`:nothing}
+                        ${metadata?.title && level == 3?html`<h5 style="margin: 0; margin-block-end: 0px; overflow-wrap: anywhere; width: 100%;">${this.renderTitle(metadata)}</h5>`:nothing}
+                        ${metadata?.title && level > 3?html`<h6 style="margin: 0; margin-block-end: 0px; overflow-wrap: anywhere; width: 100%;">${this.renderTitle(metadata)}</h6>`:nothing}
 
                         ${metadata?.subtitle ? html`<span class="page-subtitle" style="display: inline-block; margin-block-end: 0.83em;">${safeHtml(possiblyHtml(metadata?.subtitle, this.state ?? {}, this.data ?? {}))}</span>` : nothing}
                         ${metadata?.timestamp ? html`<span class="page-timestamp" style="display: block; color: var(--lumo-secondary-text-color, #6b7280); font-size: var(--lumo-font-size-s, .875rem);">${this.factText(metadata.timestamp)}</span>` : nothing}
@@ -905,7 +905,7 @@ export class MateuContentHeader extends LitElement {
         :host([compact]) .page-timestamp,
         :host([compact]) mateu-presence-chip { display: none !important; }
         :host([compact]) .form-header { flex-wrap: nowrap !important; min-width: 0; flex: 1; }
-        :host([compact]) .form-header h2 { font-size: var(--lumo-font-size-l, 1.125rem); line-height: 1.3; }
+        :host([compact]) .form-header h2 { font-size: var(--lumo-font-size-l, 1.125rem); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         :host([compact]) .form-header > .header-title-block { min-width: 8rem !important; }
         :host([compact]) .header-side { flex-wrap: nowrap; flex: 0 0 auto; }
         :host([compact]) .kpi-row { flex-wrap: nowrap; padding: 0; gap: var(--lumo-space-m, 1rem); }

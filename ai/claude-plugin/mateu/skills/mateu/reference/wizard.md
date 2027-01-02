@@ -47,6 +47,8 @@ Notes:
   until the current step is valid.
 - The result/summary step is typically `@PlainText` (display only) and is initialised
   inside the `@WizardCompletionAction` method, not at construction.
+- After completing (`null`, `return this`, a message that is no error) the result step shows and has no
+  completion button. An error message keeps the user on the step.
 - Lombok `@Getter/@Setter` on step classes is the usual style; plain getters/setters
   work too.
 

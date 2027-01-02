@@ -24,9 +24,17 @@ pub fn composed(page: &dyn Model, who: Who) -> Option<Component> {
 }
 
 fn tile(field: &FieldMeta, content: &Component) -> Component {
-    let Some(panel) = &field.panel else { return content.clone() };
+    // The field's own styles go on what it holds: a composed page draws no box around it.
+    let mut content = content.clone();
+    for style in [&field.field_style, &field.div_style].into_iter().flatten().filter(|s| !s.is_empty()) {
+        content.style = Some(match content.style.take().filter(|s| !s.is_empty()) {
+            Some(own) => format!("{own};{style}"),
+            None => style.clone(),
+        });
+    }
+    let Some(panel) = &field.panel else { return content };
     let own = panel.title.clone().filter(|t| !t.is_empty()).or(field.label.clone()).unwrap_or_else(|| humanize(field.id));
-    let mut out = DashboardPanel::new(own, content.clone()).id(field.id).col_span(panel.col_span.unwrap_or(1)).row_span(panel.row_span.unwrap_or(1));
+    let mut out = DashboardPanel::new(own, content).id(field.id).col_span(panel.col_span.unwrap_or(1)).row_span(panel.row_span.unwrap_or(1));
     if let Some(subtitle) = panel.subtitle.clone().filter(|s| !s.is_empty()) {
         out = out.subtitle(subtitle);
     }

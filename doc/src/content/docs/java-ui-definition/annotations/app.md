@@ -80,7 +80,7 @@ those children as its options — the tabs of a record master. See the
 | `HAMBURGER_MENU` | Collapsible hamburger-style navigation drawer. |
 | `MENU_ON_LEFT` | Persistent navigation panel on the left side |
 | `MENU_ON_TOP` | Navigation bar along the top |
-| `TABS` | Tab-based navigation |
+| `TABS` | Tab-based navigation. On a phone the tabs take a line of their own under the title and slide sideways |
 | `TILES` | Flat top-level nav; items with children open a tiles hub in the content area |
 | `RAIL` | Compact icon rail on the left side |
 | `AUTO` | Framework picks the variant from the menu shape (see below) |

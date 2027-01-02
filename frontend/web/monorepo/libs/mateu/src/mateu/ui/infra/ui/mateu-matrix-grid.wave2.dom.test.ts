@@ -75,6 +75,13 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
     beforeEach(() => { actions = []; changes = [] })
     afterEach(() => { document.body.innerHTML = '' })
 
+    it('an icon of the design system in a cell is drawn, never written as text', async () => {
+        await mount({ ...GRID, sections: [{ rows: [{ id: 'r', label: 'Row', cells: [{ value: '1', icon: 'vaadin:trending-up' }, { value: '2', icon: 'star' }, { value: '3' }] }] }] })
+        const drawn = $$('td[role="gridcell"] .icon')
+        expect(drawn.map((i) => i.textContent!.trim())).toEqual(['', '★'])
+        expect(drawn[0].querySelector('[data-icon]')!.getAttribute('data-icon')).toBe('vaadin:trending-up')
+    })
+
     it('draws a grid of named gridcells: fill, mark ring, icon, tooltip, past and disabled', async () => {
         await mount()
         expect($('table').getAttribute('role')).toBe('grid')
@@ -193,7 +200,7 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
         key(first, 'ArrowRight', { shiftKey: true })
         await flush()
         expect(el.shadowRoot!.activeElement).toBe(cell('Double, Tue 2'))
-        expect(actions[actions.length - 1]).toEqual({ actionId: 'selected', parameters: { _selection: [{ rowId: 'dbl', columnIds: ['d1', 'd2'] }] } })
+        expect(actions[actions.length - 1]).toEqual({ actionId: 'selected', parameters: { _selection: [{ rowId: 'dbl', columnIds: ['d1', 'd2'] }] }, background: true })
         key(cell('Double, Tue 2'), 'Escape')
         await flush()
         expect($$('td[aria-selected="true"]')).toHaveLength(0)
@@ -206,8 +213,8 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
         key(c, '5')
         await flush()
         let input = $('td.editing input') as HTMLInputElement
-        expect(input.type).toBe('number')
-        expect(input.getAttribute('max')).toBe('99')
+        // not a number input: a browser drops a comma from one as it is typed, and 12,5 was saved as 125
+        expect([input.type, input.getAttribute('inputmode')]).toEqual(['text', null])
         expect(input.value).toBe('5')
         input.value = '500'
         key(input, 'Enter')
@@ -258,6 +265,18 @@ describe('mateu-matrix-grid wave 2 (DOM)', () => {
         await flush()
         // Allotment/Wed 3 is disabled and "x" is not an integer: both skipped
         expect(changes[changes.length - 1]).toEqual({ fieldId: 'avail_edits', value: { dbl: { d2: '10', d3: '11' }, 'dbl-allot': { d2: '12' } } })
+    })
+
+    it('pastes at the focused cell when the arrows have left the selection', async () => {
+        await mount()
+        await press(cell('Double, Tue 2'))
+        key(cell('Double, Tue 2'), 'ArrowRight')
+        await flush()
+        const paste = new Event('paste', { bubbles: true, composed: true, cancelable: true }) as Event & { clipboardData: unknown }
+        Object.defineProperty(paste, 'clipboardData', { value: { getData: () => '10' } })
+        $('table').dispatchEvent(paste)
+        await flush()
+        expect(changes[changes.length - 1]).toEqual({ fieldId: 'avail_edits', value: { dbl: { d3: '10' } } })
     })
 
     it('immediate mode keeps editActionId', async () => {

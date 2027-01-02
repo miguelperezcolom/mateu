@@ -135,15 +135,31 @@ const INTEGER = /^-?\d+$/
 const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 
 /**
+ * How a cell edited as a number is drawn: with the marks of the reader's language from ten thousand on (a year stays
+ * a year) and the decimals it came with. Only for the eye: what is edited, saved or compared is the value itself.
+ */
+export const drawnNumber = (value: string, editor: MatrixEditor | null | undefined, locale?: string): string => {
+    if ((editor?.type !== 'integer' && editor?.type !== 'number') || !/^-?[1-9]\d{4,14}(\.\d{1,6})?$/.test(value)) return value
+    const decimals = value.split('.')[1]?.length ?? 0
+    try {
+        return new Intl.NumberFormat(locale || undefined, { useGrouping: true, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Number(value))
+    } catch { return value }
+}
+
+/** `12,5` is 12.5. Exactly three digits after the comma may be thousands: not guessed. */
+const DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
+
+/**
  * Whether a typed value is accepted by the cell's editor, and the value it stores (trimmed).
- * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
- * bound both. Anything else (`text`, no editor) takes the text as typed.
+ * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot or
+ * a comma (stored with a dot; `1,234` could be either and is refused); `min`/`max` bound both. Anything else (`text`, no editor) takes the text as typed.
  */
 export const acceptValue = (editor: MatrixEditor | null | undefined, raw: string): { ok: boolean, value: string } => {
-    const value = (raw ?? '').trim()
-    if (value === '') return { ok: true, value }
+    const typed = (raw ?? '').trim()
+    if (typed === '') return { ok: true, value: typed }
     const type = editor?.type ?? 'text'
-    if (type !== 'integer' && type !== 'number') return { ok: true, value }
+    if (type !== 'integer' && type !== 'number') return { ok: true, value: typed }
+    const value = type === 'number' ? typed.replace(DECIMAL_COMMA, '$1.$2') : typed
     if (!(type === 'integer' ? INTEGER : NUMBER).test(value)) return { ok: false, value }
     const n = Number(value)
     if (editor?.min != null && n < editor.min) return { ok: false, value }
@@ -179,6 +195,13 @@ export const parseTsv = (text: string): string[][] => {
     const lines = (text ?? '').split(/\r?\n/)
     if (lines.length && lines[lines.length - 1] === '') lines.pop()
     return lines.map((l) => l.split('\t'))
+}
+
+/** Where a paste starts: the selection's top-left, unless the keyboard has moved to a cell out of it. */
+export function pasteAnchor(selected: { rowId: string, columnIds: string[] }[], focus?: CellRef): CellRef | undefined {
+    const first = selected[0]
+    const inside = !focus || selected.some((e) => e.rowId === focus.rowId && e.columnIds.includes(focus.columnId))
+    return first && inside ? { rowId: first.rowId, columnId: first.columnIds[0] } : focus
 }
 
 /**

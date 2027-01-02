@@ -11,7 +11,7 @@ internal static class ComposedPageHeader
 {
     private const int MaxDepth = 6;
 
-    public static PageMetadataDto? Of(PageMetadataDto page, IReadOnlyList<ComponentDto> tree)
+    public static PageMetadataDto? Of(PageMetadataDto page, IReadOnlyList<ComponentDto> tree, bool titled = false)
     {
         var hero = tree.Count > 0 && OpensWithHero(tree[0]);
         var subtitle = hero ? null : page.Subtitle;
@@ -20,8 +20,10 @@ internal static class ComposedPageHeader
             || subtitle is not null || overline is not null || page.Timestamp is not null
             || page.PeerNav is not null || page.Switcher is not null
             || page.Badges.Count > 0 || page.Kpis.Count > 0 || page.Banners.Count > 0;
-        if (!declared) return null;
-        var title = tree.Any(c => Names(c, 0)) ? null : page.Title;
+        var namesItself = tree.Any(c => Names(c, 0));
+        // titled: the view declares a title that only a page would draw
+        if (!declared && !(titled && !string.IsNullOrWhiteSpace(page.Title) && !namesItself)) return null;
+        var title = namesItself ? null : page.Title;
         return new PageMetadataDto(title, null, subtitle, page.Toolbar, page.Buttons)
         {
             Overline = overline,
@@ -52,6 +54,13 @@ internal static class ComposedPageHeader
         switch (client.Metadata)
         {
             case HeroSectionMetadataDto or EntityHeaderMetadataDto:
+                return true;
+            // a page, a form or a listing of the tree carrying a title of its own names the page too
+            case PageMetadataDto own when !string.IsNullOrWhiteSpace(own.Title):
+                return true;
+            case FormMetadataDto form when !string.IsNullOrWhiteSpace(form.Title):
+                return true;
+            case CrudMetadataDto crud when !string.IsNullOrWhiteSpace(crud.Title):
                 return true;
             case TextMetadataDto text when (client.Id ?? "").EndsWith("title")
                 || (text.Container is "h1" or "h2" && !string.IsNullOrWhiteSpace(text.Text)):

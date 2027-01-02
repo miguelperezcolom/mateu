@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify'
 import { dataHtmlPolicy, installDataHtmlHooks } from '@infra/ui/sanitizePolicy.ts'
+import { unknownTagsAsText } from '@infra/ui/tagsAsText.ts'
 
 /**
  * HTML that may carry DATA, made safe to put in the page: the web renderers' ONE policy
@@ -8,5 +9,5 @@ import { dataHtmlPolicy, installDataHtmlHooks } from '@infra/ui/sanitizePolicy.t
  */
 export function sanitizeHtml(html: string): string {
   installDataHtmlHooks(DOMPurify as never)
-  return DOMPurify.sanitize(html, dataHtmlPolicy()) as unknown as string
+  return DOMPurify.sanitize(unknownTagsAsText(html), dataHtmlPolicy()) as unknown as string
 }

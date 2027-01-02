@@ -28,6 +28,12 @@ describe('mateu-kanban', () => {
         expect(el.shadowRoot!.querySelector('.move')).toBeNull()
     })
 
+    it('a column with a limit says how many of how many, and when it goes past it', async () => {
+        const el = await mount({ columns: [{ ...columns[0], limit: 1 }, { ...columns[1], limit: 3 }, { id: 'x', title: 'Free', cards: [] }] })
+        const counts = [...el.shadowRoot!.querySelectorAll('.count')]
+        expect(counts.map(c => [c.textContent, c.classList.contains('over')])).toEqual([['2/1', true], ['0/3', false], ['0', false]])
+    })
+
     it('moves a card from the keyboard menu at once and sends where it went', async () => {
         const el = await mount({ columns, moveActionId: 'moveTask' })
         const sent: any[] = []
@@ -94,6 +100,25 @@ describe('mateu-kanban', () => {
         failed('moveTask')
         await el.updateComplete
         expect(titlesOf(el)).toEqual([['Write', 'Review'], []])
+    })
+
+    it('says "moved to" to a screen reader only once the server took the move', async () => {
+        const said: string[] = []
+        const watch = new MutationObserver(() => {
+            for (const region of document.querySelectorAll('[aria-live]')) if (region.textContent) said.push(region.textContent)
+        })
+        watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+        const el = await mount({ columns, moveActionId: 'moveTask' })
+        let settled: ((ok: boolean) => void) | undefined
+        el.addEventListener('action-requested', (e: Event) => { settled = (e as CustomEvent).detail.settled })
+        const wait = () => new Promise(resolve => setTimeout(resolve, 200))
+        el.commit({ cardId: 't1', fromColumnId: 'todo', toColumnId: 'done', toIndex: 0 })
+        await wait()
+        expect(said.some(text => text.includes('moved to'))).toBe(false)
+        settled!(true)
+        await wait()
+        expect(said.some(text => text.includes('Write moved to Done'))).toBe(true)
+        watch.disconnect()
     })
 
     it('a server re-render replaces the moved board with its own', async () => {

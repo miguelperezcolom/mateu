@@ -128,6 +128,10 @@ export abstract class CrudBase<T> {
   bulkBar(): boolean {
     return false;
   }
+  /** Bring the next page as the user reaches the end of the rows, instead of a pager. False by default. */
+  infiniteScrolling(): boolean {
+    return false;
+  }
   /** The layouts the USER may switch the results between — "table", "list", "cards",
    *  "masterDetail" — the first one being the default; empty (the default) or a single layout =
    *  no view switcher (see ListingBase.gridLayouts). Experimental. */
@@ -239,6 +243,16 @@ export abstract class ListingBase<T, F = unknown> {
    *  False by default. */
   bulkBar(): boolean {
     return false;
+  }
+  /** Bring the next page when the user reaches the end of the rows, instead of a pager: for a list that is read on
+   *  and on (a mailbox, a feed). `search` is called page by page either way. False by default. Experimental. */
+  infiniteScrolling(): boolean {
+    return false;
+  }
+  /** Whether the listing runs its search as soon as it opens. A search-first listing answers false: it opens empty
+   *  and waits for the query. */
+  searchesOnOpening(): boolean {
+    return true;
   }
   /** Offer "Export CSV" in the toolbar: the whole filtered set, as a download. */
   csvExportable(): boolean {

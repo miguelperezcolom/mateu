@@ -7,21 +7,28 @@
     "action" : "Replace",
     "component" : {
       "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "items" : [ {
+              "description" : "Sent automatically on check-in",
+              "icon" : "✓",
+              "status" : "Automatic",
+              "statusColor" : "success",
+              "title" : "Traveller report"
+            }, {
+              "actionId" : "encodeKey",
+              "actionLabel" : "Encode",
+              "description" : "Digital key add-on",
+              "icon" : "🔑",
+              "title" : "Encode key card"
+            } ],
+            "type" : "StatusList"
+          },
+          "type" : "ClientSide"
+        } ],
         "metadata" : {
-          "items" : [ {
-            "description" : "Sent automatically on check-in",
-            "icon" : "✓",
-            "status" : "Automatic",
-            "statusColor" : "success",
-            "title" : "Traveller report"
-          }, {
-            "actionId" : "encodeKey",
-            "actionLabel" : "Encode",
-            "description" : "Digital key add-on",
-            "icon" : "🔑",
-            "title" : "Encode key card"
-          } ],
-          "type" : "StatusList"
+          "title" : "Status list",
+          "type" : "Page"
         },
         "type" : "ClientSide"
       } ],

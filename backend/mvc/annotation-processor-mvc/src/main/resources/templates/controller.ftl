@@ -18,7 +18,7 @@ import reactor.core.publisher.Mono;
 // No @CrossOrigin: cross-origin access is the opt-in mateu.cors.allowed-origins allow-list
 // (io.mateu.MateuCorsFilter), the same in every adapter.
 @RestController("${pkgName}.${simpleClassName}MateuController")
-@RequestMapping("${path}/mateu")
+@RequestMapping("${mappedPath}/mateu")
 public class ${simpleClassName}MateuController implements MateuController {
 
     private final MateuService service;
@@ -50,6 +50,9 @@ public class ${simpleClassName}MateuController implements MateuController {
     public org.springframework.http.ResponseEntity<byte[]> pwa(
             @org.springframework.web.bind.annotation.PathVariable("file") String file,
             HttpServletRequest request) {
+<#if mappedPath != path>
+        var baseUrl = baseOf(request);
+</#if>
         // the manifest's scope and the worker's allowed scope are the PUBLIC ones
         var asset = io.mateu.core.infra.Pwa.asset(file, uiId, io.mateu.core.infra.PublicBase.of(request.getContextPath(), request.getHeader(io.mateu.core.infra.PublicBase.FORWARDED_PREFIX_HEADER)) + baseUrl);
         if (asset == null) {
@@ -65,6 +68,9 @@ public class ${simpleClassName}MateuController implements MateuController {
     public SseEmitter runSseAction(
             @RequestBody RunActionRqDto rq,
             HttpServletRequest serverHttpRequest) throws Throwable {
+<#if mappedPath != path>
+        var baseUrl = baseOf(serverHttpRequest);
+</#if>
         var httpRequest = new SpringHttpRequest(serverHttpRequest).storeRunActionRqDto(rq);
         httpRequest.setAttribute("uiId", uiId);
         httpRequest.setAttribute("baseUrl", baseUrl);
@@ -79,10 +85,24 @@ public class ${simpleClassName}MateuController implements MateuController {
     public Mono<UIIncrementDto> runStep(
             @RequestBody RunActionRqDto rq,
             HttpServletRequest serverHttpRequest) throws Throwable {
+<#if mappedPath != path>
+        var baseUrl = baseOf(serverHttpRequest);
+</#if>
         var httpRequest = new SpringHttpRequest(serverHttpRequest).storeRunActionRqDto(rq);
         httpRequest.setAttribute("uiId", uiId);
         httpRequest.setAttribute("baseUrl", baseUrl);
         return service.runAction(uiId, rq, baseUrl, httpRequest).next();
     }
+<#if mappedPath != path>
+
+    // The address this request was sent to (/orders/7 for /orders/:id): the base url of its page.
+    private static String baseOf(jakarta.servlet.http.HttpServletRequest request) {
+        var base = io.mateu.core.infra.MountAddress.of("${path?j_string}", request.getRequestURI(), request.getContextPath());
+        if (base == null) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        return base;
+    }
+</#if>
 
 }

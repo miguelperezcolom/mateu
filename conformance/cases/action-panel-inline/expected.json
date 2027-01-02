@@ -7,39 +7,46 @@
     "action" : "Replace",
     "component" : {
       "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "categories" : [ {
+              "actions" : [ {
+                "actionId" : "notes",
+                "count" : 3,
+                "label" : "Notes",
+                "populated" : true
+              }, {
+                "actionId" : "changes",
+                "label" : "Changes"
+              } ],
+              "title" : "Activity"
+            }, {
+              "actions" : [ {
+                "actionId" : "payments",
+                "label" : "Payments",
+                "populated" : true
+              }, {
+                "actionId" : "open",
+                "disabled" : true,
+                "label" : "Refunds",
+                "parameters" : {
+                  "what" : "refunds"
+                }
+              } ],
+              "title" : "Billing"
+            } ],
+            "columns" : 4,
+            "hideUnpopulatedToggle" : true,
+            "inline" : true,
+            "label" : "Related",
+            "maxPerCategory" : 10,
+            "type" : "ActionPanel"
+          },
+          "type" : "ClientSide"
+        } ],
         "metadata" : {
-          "categories" : [ {
-            "actions" : [ {
-              "actionId" : "notes",
-              "count" : 3,
-              "label" : "Notes",
-              "populated" : true
-            }, {
-              "actionId" : "changes",
-              "label" : "Changes"
-            } ],
-            "title" : "Activity"
-          }, {
-            "actions" : [ {
-              "actionId" : "payments",
-              "label" : "Payments",
-              "populated" : true
-            }, {
-              "actionId" : "open",
-              "disabled" : true,
-              "label" : "Refunds",
-              "parameters" : {
-                "what" : "refunds"
-              }
-            } ],
-            "title" : "Billing"
-          } ],
-          "columns" : 4,
-          "hideUnpopulatedToggle" : true,
-          "inline" : true,
-          "label" : "Related",
-          "maxPerCategory" : 10,
-          "type" : "ActionPanel"
+          "title" : "Customer",
+          "type" : "Page"
         },
         "type" : "ClientSide"
       } ],

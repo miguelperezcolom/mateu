@@ -1,3 +1,5 @@
+import { filledMarkdown, isConversation, isMessageBox } from '../shared/mateuLib';
+import { ConversationRenderer, MessageBox } from './ConversationRenderer';
 import React from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Image } from './BackendImage';
@@ -7,6 +9,7 @@ import { TouchableOpacity } from '../ui/Touchable';
 import { Text } from '../ui/Text';
 import { CrudRenderer } from './CrudRenderer';
 import { interpolate } from '../core/expressions';
+import { resolvedComponent } from '../core/componentTexts';
 import { wireButtonAlignSelf } from '../core/phoneLayout';
 import { useButtonPress } from './useButtonPress';
 import { PendingAware } from './usePendingAction';
@@ -20,6 +23,10 @@ import { actionMenuWords, actionScopeOf, itemConfirmation, runConfirmed, trigger
 import { RichText } from './FieldWidgets';
 import { textEmphasis } from './displayFigures';
 import { ChartRenderer } from './ChartRenderer';
+import { isHtmlText } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/htmlText.ts';
+import { htmlToMarkdown } from './htmlText';
+import { MarkdownView } from './MarkdownView';
+import { useOpenHref } from './useOpenHref';
 import { FormFieldRenderer } from './FormFieldRenderer';
 import { propertyCellColumns } from '../core/bulkBar';
 import { FormRenderer } from './FormRenderer';
@@ -58,6 +65,9 @@ import { theme, themed } from '../theme';
 import { MateuButton } from '../ui/controls';
 import { buttonA11y, headingA11y, imageA11y } from '../a11y/a11y';
 import { headingLevel } from '../core/uxRules';
+import { ruledHidden } from '../core/ruledHidden';
+import { isSectionEmptied } from '../shared/mateuLib';
+import { CodeRenderer } from './CodeRenderer';
 
 // h1–h6 sizes on the renderer's type scale (22 = page title, then 20/18/16/15/14)
 const HEADING_SIZES = [22, 20, 18, 16, 15, 14];
@@ -78,6 +88,18 @@ interface Props {
   data?: unknown;
 }
 
+/** A chart whose `actionId` is pressed on the view it is in. */
+function ChartPress({ metadata, style }: { metadata: Record<string, unknown>; style: string }) {
+  const controller = useViewController();
+  const actionId = String(metadata['actionId'] ?? '');
+  return <ChartRenderer metadata={metadata} style={style} onPoint={actionId ? (parameters) => void controller.runAction(actionId, parameters) : undefined} />;
+}
+
+function HtmlText({ html }: { html: string }) {
+  const openHref = useOpenHref();
+  return <MarkdownView value={htmlToMarkdown(html)} onRouteLink={(route) => openHref(route, route)} />;
+}
+
 export function ComponentRenderer({ component, state, data }: Props) {
   if (!component) return null;
 
@@ -91,7 +113,15 @@ export function ComponentRenderer({ component, state, data }: Props) {
     return <ServerSideIsland component={comp} />;
   }
 
-  return <ClientSideComponent component={comp} state={state} data={data} />;
+  return <Ruled component={comp} state={state} data={data}><ClientSideComponent component={comp} state={state} data={data} /></Ruled>;
+}
+
+/** A node a rule hid (by its id), or a section whose fields are all hidden, draws nothing. */
+function Ruled({ component, state, data, children }: { component: Record<string, unknown>; state: Record<string, unknown>; data: unknown; children: React.ReactElement }) {
+  const controller = useViewController();
+  const hidden = ruledHidden(controller.fieldAttributes as never, state, data);
+  const id = String(component['id'] ?? '');
+  return (id && id !== 'fieldId' && hidden[`${id}.hidden`]) || isSectionEmptied(component as never, hidden) ? null : children;
 }
 
 function ServerSideIsland({ component }: { component: Record<string, unknown> }) {
@@ -137,13 +167,17 @@ function MicroFrontendIsland({ metadata }: { metadata: Record<string, unknown> }
 /** Set by a FullWidth: the wire buttons it holds stretch across the row (wireButtonAlignSelf). */
 const FullWidthContext = React.createContext(false);
 
-function ClientSideComponent({ component, state, data }: { component: Record<string, unknown>; state: Record<string, unknown>; data: unknown }) {
+/** The types whose drawer here interpolates its own texts too. */
+const INTERPOLATED_AGAIN: ReadonlySet<string> = new Set(['ActionPanel', 'Tooltip']);
+
+function ClientSideComponent({ component: declared, state, data }: { component: Record<string, unknown>; state: Record<string, unknown>; data: unknown }) {
   const inFullWidth = React.useContext(FullWidthContext);
   const popoverTrigger = React.useContext(PopoverTrigger);
   const controller = useViewController();
   const pressButton = useButtonPress();
   const runAction = (actionId: string) => void controller.runAction(actionId);
 
+  const component = resolvedComponent(declared, { state, data: data ?? controller.rendered.data, appState: controller.session.appState, appData: controller.session.appData }, INTERPOLATED_AGAIN);
   const metadata = (component['metadata'] as Record<string, unknown>) ?? {};
   const metaType = (metadata['type'] as string) ?? '';
   // what a `${…}` in a text or a label reads: the state, the view's data, the app's state and data
@@ -293,6 +327,8 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
           </Text>
         );
       }
+      // a `div` Text is HTML (the web's rule): its basics drawn natively, no tag left, no web view
+      if (isHtmlText(metadata['container'], text)) return <HtmlText html={text} />;
       return <Text style={[styles.text, size ? { fontSize: size } : null, emphasis]}>{text}</Text>;
     }
 
@@ -372,7 +408,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
     case 'Skeleton':
       return <SkeletonRenderer metadata={metadata as unknown as Skeleton} />;
     case 'Chart':
-      return <ChartRenderer metadata={metadata} style={(component['style'] as string) ?? ''} />;
+      return <ChartPress metadata={metadata} style={(component['style'] as string) ?? ''} />;
     case 'Gantt':
       return <GanttRenderer component={component} />;
     case 'Kanban':
@@ -452,7 +488,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
       return <PlanningBoardRenderer metadata={metadata as unknown as PlanningBoard} />;
 
     case 'Markdown':
-      return <RichText value={(metadata['markdown'] as string) ?? ''} kind="markdown" />;
+      return <RichText value={filledMarkdown((metadata['markdown'] as string) ?? '', textCtx) ?? ''} kind="markdown" />;
     case 'Image': {
       // src/alt may be templates over the page state (a YAML record page shows `${state.image}`)
       const src = interpolate((metadata['src'] as string) ?? '', { state });
@@ -471,6 +507,8 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
         />
       ) : null;
     }
+    case 'Code':
+      return <CodeRenderer metadata={metadata} content={(c) => (c ? <ComponentRenderer component={c as never} state={state} data={data} /> : null)} />;
     case 'CustomField':
       // ComponentAdapter's nested island / a custom field: render its content node.
       // ComponentAdapter's nested island / a custom field: its content node, under its label
@@ -535,9 +573,12 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
     case 'Chat':
       return <ChatRenderer metadata={metadata} />;
     case 'MessageList':
-      return <MessageListRenderer metadata={metadata} />;
+      // a plain list of messages keeps its look; one that is a conversation gets the conversation
+      return isConversation(metadata)
+        ? <ConversationRenderer component={component as Record<string, unknown>} metadata={metadata} state={(state ?? {}) as Record<string, unknown>} data={data} />
+        : <MessageListRenderer metadata={metadata} />;
     case 'MessageInput':
-      return <MessageInputRenderer metadata={metadata} />;
+      return isMessageBox(metadata) ? <MessageBox metadata={metadata} /> : <MessageInputRenderer metadata={metadata} />;
     case 'NotFound':
       return <NotFoundRenderer metadata={metadata} />;
     case 'Drawer':

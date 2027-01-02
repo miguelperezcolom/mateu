@@ -108,7 +108,7 @@ describe('mateu-matrix-grid layers (DOM)', () => {
         key(c, '7')
         await flush()
         const input = $('td.editing input') as HTMLInputElement
-        expect(input.type).toBe('number')
+        expect(input.inputMode).toBe('numeric')
         key(input, 'Enter')
         await flush()
         expect(changes).toEqual([{ fieldId: 'stock_edits_allotment', value: { dbl: { d1: '7' } } }])

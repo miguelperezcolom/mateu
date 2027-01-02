@@ -254,7 +254,7 @@ describe('text', () => {
         expect(plain.localName).toBe('div')
         expect(plain.querySelector('b')).toBeTruthy()
         expect(plain.getAttribute('style')).toBe('color: red;')
-        expect(text({ text: 'x', container: 'marquee' }).textContent).toContain('Unknown text container: marquee')
+        expect(text({ text: 'x', container: 'marquee' }).textContent).toContain('Unknown text container: marquee (valid: div, p, h1, h2, h3, h4, h5, h6, span)')
     })
 })
 

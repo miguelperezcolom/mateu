@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Mateu.Dtos;
 using Mateu.Uidl;
+using Microsoft.Extensions.Logging;
 
 namespace Mateu.Core;
 
@@ -182,7 +183,7 @@ internal sealed partial class ReflectionMapper
         // A self-referential children list makes rows hierarchical (GridLayout "tree"); it rides
         // inside the row dicts, never as a column.
         var columns = FrozenAtTheirEdges(EditableProperties(row)
-            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)))
+            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenColumn(p)))
             .Select(p => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
                 p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name))
@@ -255,6 +256,7 @@ internal sealed partial class ReflectionMapper
             RowStatusField = RowStatusFieldOf(row),
             DragType = DragTypeOf(viewType),
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
+            InfiniteScrolling = viewType.Find<InfiniteScrollingAttribute>() != null,
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
             // [RestListing]: rows fetched client-side from an arbitrary REST endpoint.
@@ -305,7 +307,7 @@ internal sealed partial class ReflectionMapper
         return arg.IsEnum ? arg : null;
     }
 
-    private static List<FormFieldMetadataDto> MapListingFilters(Type filters) => WithMainFilters(filters,
+    private List<FormFieldMetadataDto> MapListingFilters(Type filters) => WithMainFilters(filters,
         EditableProperties(filters)
             .Where(ReadableValues.MayRead) // an [EyesOnly] filter the caller may not read is not offered
             .Select(p =>
@@ -321,14 +323,14 @@ internal sealed partial class ReflectionMapper
                     return new FormFieldMetadataDto(id, "string", label)
                     {
                         Stereotype = "multiSelect",
-                        Options = Enum.GetNames(el).Select(n => new OptionDto(n, EnumLabel(el, n))).ToList(),
+                        Options = Enum.GetNames(el).Select(n => new OptionDto(n, T(EnumLabel(el, n)))).ToList(),
                         OptionsColumns = 0,
                     };
                 if (t.IsEnum)
                     return new FormFieldMetadataDto(id, "string", label)
                     {
                         Stereotype = "select",
-                        Options = Enum.GetNames(t).Select(n => new OptionDto(n, EnumLabel(t, n))).ToList(),
+                        Options = Enum.GetNames(t).Select(n => new OptionDto(n, T(EnumLabel(t, n)))).ToList(),
                         OptionsColumns = 0,
                     };
                 // a filter lays out no options grid: Java sends no optionsColumns for one
@@ -393,7 +395,7 @@ internal sealed partial class ReflectionMapper
         // edit never takes from the client (EditableInARow); each committed cell dispatches the
         // crud's update-row action (Java parity).
         var inlineEditing = viewType.Find<InlineEditingAttribute>() != null;
-        var columns = FrozenAtTheirEdges(WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenInList(p)), element, rowsClickable))
+        var columns = FrozenAtTheirEdges(WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenColumn(p)), element, rowsClickable))
             .Select((p, index) =>
             {
                 var editable = inlineEditing && EditableInARow(p, element);
@@ -476,8 +478,14 @@ internal sealed partial class ReflectionMapper
         actions.AddRange(bulkActions);
         var crudGridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(crud, []) as string ?? "auto";
         var crudGridLayouts = GridLayoutsOf(viewType, crud);
+        // what the crud says over its rows (subtitle, banners): its title goes up with them
+        var island = RoutedTabs.HidesListingTitle();
+        var subtitle = island ? null : crud is ISubtitleSupplier subtitled
+            ? OptT(subtitled.Subtitle()) : OptT(viewType.Find<SubtitleAttribute>()?.Value);
+        var banners = island ? [] : Banners(viewType, crud!);
+        var titleOnPage = !string.IsNullOrWhiteSpace(subtitle) || banners.Count > 0;
         // a sub-resource island's listing draws no title: the host draws it above the island
-        var crudComponent = Client(new CrudMetadataDto(RoutedTabs.HidesListingTitle() ? null : RoutedTabs.DedupeTitle(title),
+        var crudComponent = Client(new CrudMetadataDto(island || titleOnPage ? null : RoutedTabs.DedupeTitle(title),
             columns, toolbar)
         {
             Filters = MapCrudFilters(element),
@@ -494,6 +502,7 @@ internal sealed partial class ReflectionMapper
             Compact = viewType.Find<CompactAttribute>() != null,
             RowsSelectionEnabled = canDelete,
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
+            InfiniteScrolling = viewType.Find<InfiniteScrollingAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, crud),
             // Crud.GridLayouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
@@ -506,7 +515,8 @@ internal sealed partial class ReflectionMapper
                 hero.HeroTitle(), hero.HeroSubtitle(), hero.HeroImage(), null, true), null, []));
         pageChildren.Add(crudComponent);
         // [Compact]: the page carries the high-density preset + --mateu-compact:1, as a [Compact] view
-        var page = Client(new PageMetadataDto(null, null, null, [], []), null, pageChildren)
+        var page = Client(new PageMetadataDto(titleOnPage ? RoutedTabs.DedupeTitle(title) : null, null, subtitle, [], [])
+            { Banners = banners }, null, pageChildren)
             with { Style = viewType.Find<CompactAttribute>() != null ? CompactStyle : CrudFullWidthStyle };
         // A hero-search page starts EMPTY (the user searches); plain cruds preload their rows.
         var triggers = ListingTriggers(viewType, hero is null);
@@ -525,6 +535,22 @@ internal sealed partial class ReflectionMapper
     /// filter bar when IFilterable, clickable rows when INavigable/IEditable, New when ICreatable,
     /// selection + Delete when IDeletable; a bare listing is just the table (mirrors Java's
     /// CapabilityCrud + CapabilityListingSyncTest contract).</summary>
+    /// <summary>Said once per class: what a page draws and a list with records does not.</summary>
+    private static void WarnOfWhatIsNotDrawn(Type type)
+    {
+        if (!CapabilityProfile.WarnedAbout.TryAdd(type, true)) return;
+        var log = MateuLogging.For("Mateu.Crud");
+        foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            if (m.Find<ButtonAttribute>() is not null && m.Find<ToolbarAttribute>() is null
+                && m.Find<ListToolbarButtonAttribute>() is null && m.Find<ViewToolbarButtonAttribute>() is null)
+                log.LogWarning("{Type}.{Method} is a [Button] and a listing with capabilities draws none: use [Toolbar],"
+                               + " or [ListToolbarButton] when it works on the selected rows", type.FullName, m.Name);
+        foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            if (p.Find<HeaderBadgeAttribute>() is not null)
+                log.LogWarning("{Type}.{Property} is a [HeaderBadge] and a listing with capabilities draws none: use [Kpi],"
+                               + " or implement ISubtitleSupplier", type.FullName, p.Name);
+    }
+
     internal ServerSideComponentDto MapCapabilityListing(CapabilityProfile profile, string route)
     {
         var viewType = profile.ListingType;
@@ -536,8 +562,18 @@ internal sealed partial class ReflectionMapper
         // declaring none stays a plain listing page: the title is the PAGE's, the filters lay out
         // inline and it is not routed through a crud (route "_empty").
         var bridged = profile.CanView || profile.CanEdit || profile.CanCreate || profile.CanDelete;
+        // what the listing says over its rows: its own title, subtitle and banners (an island's
+        // host draws its header itself)
+        if (instance is ITitleSupplier titled) title = T(titled.Title() ?? "");
+        var island = RoutedTabs.HidesListingTitle();
+        var subtitle = island ? null : instance is ISubtitleSupplier subtitled
+            ? OptT(subtitled.Subtitle()) : OptT(viewType.Find<SubtitleAttribute>()?.Value);
+        var banners = island ? [] : Banners(viewType, instance!);
+        var kpis = island ? [] : Kpis(viewType, instance!);
+        // a crud's title goes up with them (a subtitle reads under its title)
+        var titleOnPage = bridged && (!string.IsNullOrWhiteSpace(subtitle) || banners.Count > 0 || kpis.Count > 0);
         var columns = FrozenAtTheirEdges(WithoutTechnicalId(
-                EditableProperties(profile.RowType).Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)),
+                EditableProperties(profile.RowType).Where(p => GridRowType(p) is null && Visible(p) && !HiddenColumn(p)),
                 profile.RowType, rowsClickable))
             .Select((p, index) => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
@@ -597,12 +633,53 @@ internal sealed partial class ReflectionMapper
         // LEADING the toolbar. A bridged listing (a CRUD) reaches them as action-on-row-<method>
         // (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         // the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
-        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "", plain: !bridged);
+        var (bulkButtons, bulkActions) = BulkToolbar(viewType, bridged ? "action-on-row-" : "");
+        // what a listing with capabilities declares is sent up to it
         toolbar.InsertRange(0, bulkButtons);
         actions.InsertRange(1, bulkActions);
         // IAuditable: the History button (Java's PageListingBuilder / CrudActionsBuilder) — on the
         // listing's toolbar and, on a plain listing, beside the title
         var pageToolbar = bulkButtons.ToList();
+        // the listing's own [Toolbar] methods (Java's @Toolbar): page buttons, run by their name. With
+        // capabilities they follow its list buttons in the listing's toolbar, as Java draws them
+        var ownAt = bulkButtons.Count;
+        foreach (var m in viewType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                     .InDeclarationOrder()
+                     .Where(m => m.Find<ToolbarAttribute>() is not null && m.Find<ListToolbarButtonAttribute>() is null
+                                 && Offers(m, instance) && !(bridged && instance is IToolbarSupplier))
+                     .OrderBy(m => m.Find<ToolbarAttribute>()!.Order))
+        {
+            var button = MapToolbarButton(m);
+            // a listing with capabilities runs it as it runs its list buttons
+            if (bridged) button = button with { ActionId = "action-on-row-" + button.ActionId };
+            toolbar.Insert(bridged ? ownAt++ : toolbar.Count, button);
+            pageToolbar.Add(button);
+            if (actions.All(a => a.Id != button.ActionId))
+                actions.Add(new ActionDto(button.ActionId, ValidationRequired: false)
+                    { Shortcut = button.Shortcut });
+        }
+        if (bridged)
+        {
+            if (instance is IToolbarSupplier supplied)
+                // what it supplies wins over its [Toolbar] methods; a button naming a method of it runs it
+                foreach (var button in (supplied.Toolbar() ?? []).Select(ComponentMapper.FormButton)
+                             .Select(b => SuppliedRecordMethod(instance, b.ActionId) is not null
+                                 ? b with { ActionId = "action-on-row-" + b.ActionId } : b))
+                {
+                    toolbar.Insert(ownAt++, button);
+                    pageToolbar.Add(button);
+                    if (actions.All(a => a.Id != button.ActionId))
+                        actions.Add(new ActionDto(button.ActionId, ValidationRequired: false));
+                }
+            foreach (var m in viewType.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder())
+            {
+                var name = Naming.CamelCase(m.Name);
+                if (SyncHandler.OwnActionMethod(viewType, name) == m && actions.All(a => a.Id != name))
+                    actions.Add(new ActionDto(name, ValidationRequired: false)
+                        { Shortcut = m.Find<ShortcutAttribute>()?.Keys });
+            }
+            WarnOfWhatIsNotDrawn(viewType);
+        }
         // IUploadEnabled: Import (Java's PageListingBuilder), ahead of History
         if (UploadImport.AddTo(viewType, toolbar, actions, toolbar.Count, T) is { } upload) pageToolbar.Add(upload);
         if (HistoryButton(viewType, instance) is { } history)
@@ -611,10 +688,13 @@ internal sealed partial class ReflectionMapper
             pageToolbar.Add(history);
             actions.Add(new ActionDto(IAuditable.HistoryAction, ValidationRequired: false));
         }
+        var listingTriggers = ListingTriggers(viewType, true);
+        // an action of its own that changed the rows searches them again
+        if (bridged) listingTriggers.Add(new CustomTriggerDto(SyncHandler.ListingChangedEvent, "search") { Source = "DOCUMENT" });
         List<FormFieldMetadataDto> listingFilters = profile.FiltersType is { } filtersType ? MapListingFilters(filtersType) : [];
         var gridLayout = viewType.GetMethod("GridLayout", Type.EmptyTypes)?.Invoke(instance, []) as string ?? "auto";
         var gridLayouts = GridLayoutsOf(viewType, instance);
-        var crud = Client(new CrudMetadataDto(bridged ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
+        var crud = Client(new CrudMetadataDto(bridged && !titleOnPage ? RoutedTabs.DedupeTitle(title) : null, columns, toolbar)
         {
             Searchable = profile.Searchable,
             FiltersLayout = bridged ? "auto" : FiltersLayoutOf(listingFilters),
@@ -631,24 +711,27 @@ internal sealed partial class ReflectionMapper
             DragType = DragTypeOf(viewType),
             // [Compact] on the crud/listing: dense rows (Java: Listing.compact)
             Compact = viewType.Find<CompactAttribute>() != null,
-            RowsSelectionEnabled = profile.CanDelete,
+            // a bulk button works on the checked rows: it brings the boxes
+            RowsSelectionEnabled = profile.CanDelete || bulkActions.Any(a => a.RowsSelectedRequired),
             BulkBar = viewType.Find<BulkBarAttribute>() != null,
+            InfiniteScrolling = viewType.Find<InfiniteScrollingAttribute>() != null,
             // [PageSize] / IPageSizeSupplier: the listing's DEFAULT page size
             PageSize = PageSizeOf(viewType, instance),
         }, "crud", []) with { Sizing = "fill", Style = ListingBoxStyle };
         var compact = viewType.Find<CompactAttribute>() != null;
         var page = bridged
-            ? Client(new PageMetadataDto(null, null, null, [], []), null, [crud])
+            ? Client(new PageMetadataDto(titleOnPage ? RoutedTabs.DedupeTitle(title) : null, null, subtitle, [], [])
+                { Banners = banners, Kpis = kpis }, null, [crud])
                 with { Style = compact ? CompactStyle : CrudFullWidthStyle }
             // the page header shows the title and the listing's bulk buttons on one line (Java's
             // ReflectionPageMapper.listingPageToolbar)
             : Client(new PageMetadataDto(title, T(Naming.Humanize(viewType.Name)), null, pageToolbar, [])
-                { PageType = PageTypeOf(viewType) }, null, [crud])
+                { PageType = PageTypeOf(viewType), Subtitle = subtitle, Banners = banners, Kpis = kpis }, null, [crud])
                 with { Style = compact ? CompactStyle : null };
         return new ServerSideComponentDto(
             Guid.NewGuid().ToString(), viewType.FullName!, bridged ? route : "_empty", [page],
             new Dictionary<string, object?>(), actions,
-            ListingTriggers(viewType, true), null, null, null)
+            listingTriggers, null, null, null)
         {
             Style = bridged ? CrudFullWidthStyle : null,
             PageWidth = PageWidthOf(viewType, instance),
@@ -661,15 +744,27 @@ internal sealed partial class ReflectionMapper
     /// (only the buttons the declared capabilities allow).</summary>
     internal ServerSideComponentDto MapCapabilityForm(
         Type listingType, Type formType, object entity, bool readOnly,
-        IReadOnlyList<ButtonDto> toolbar, string route)
+        IReadOnlyList<ButtonDto> toolbar, string route, bool recordButtons = false, bool canEdit = false)
     {
         // named after the RECORD, like Java's EditableView/CrudFormComponentBuilder (getTitle(entity))
         var title = TitleOf(formType, entity);
-        var page = Client(new PageMetadataDto(title, title, null, toolbar, [])
+        var own = recordButtons ? RecordButtons(entity, canEdit) : (Toolbar: [], Buttons: [], Actions: []);
+        // the record's own buttons lead its toolbar, before the way back and Edit
+        var page = Client(new PageMetadataDto(title, recordButtons ? null : title, null, [.. own.Toolbar, .. toolbar], own.Buttons)
             {
                 TitleIsText = TitledByData(formType, entity) ? true : null,
+                // what the record declares for its page (IBannerSupplier, [Banner])
+                Banners = Banners(formType, entity),
+                // its [HeaderBadge] and [Kpi] members are no fields of the form: the header draws them
+                Badges = recordButtons ? Badges(formType, entity) : [],
+                Kpis = recordButtons ? Kpis(formType, entity) : [],
             }, null,
-            FormCards(formType, entity, readOnly));
+            // a record made of components shows them
+            recordButtons && entity is IComponentTreeSupplier tree
+                ? [ComponentMapper.Map(tree.Component())]
+                : FormCards(formType, entity, readOnly));
+        // a record's view is a detail page, laid out as a crud's (Java's EditableView)
+        if (recordButtons) page = page with { Style = "max-width:900px;margin: auto;" };
         // The entity's field values ride in initialData / the fragment state (Java parity), so a
         // detail/edit/create form arrives prefilled.
         return new ServerSideComponentDto(
@@ -678,15 +773,21 @@ internal sealed partial class ReflectionMapper
             // the toolbar's actions, advertised (answered in place — see MapEntityForm): the web
             // client only SENDS what the component advertises
             [.. NestedLookupActions(formType, entity), .. FieldActions(formType), .. toolbar.Select(b => new ActionDto(b.ActionId,
-                ValidationRequired: b.ActionId is "create" or "save"))],
+                ValidationRequired: b.ActionId is "create" or "save")), .. own.Actions,
+             .. recordButtons && RowButtons.AnyIn(formType) ? [new ActionDto(RowButtons.Prefix + "*", ValidationRequired: false)] : (ActionDto[])[],
+             .. recordButtons && entity is IComponentTreeSupplier made
+                 ? ActionGuard.TreeActionIds(made.Component()).Where(a => ActionGuard.HandlesTreeAction(formType, a)
+                       && own.Actions.All(x => x.Id != a)).Distinct().Select(a => new ActionDto(a, ValidationRequired: false))
+                 : []],
             [], null, null, null)
         {
             Rules = MapRules(formType, entity),
             Validations = readOnly ? [] : MapValidations(formType, instance: entity),
-            PageType = PageTypeOf(listingType),
+            PageType = recordButtons ? "detail" : PageTypeOf(listingType),
+            Style = recordButtons ? "width: 100%;" : null,
             // an editable/creation form guards its unsaved changes, routed or in the editable
             // listing's drawer (Java's MultiView edit/new + CrudDrawerBuilder): closing it asks first
-            ConfirmOnNavigationIfDirty = !readOnly,
+            ConfirmOnNavigationIfDirty = !readOnly || formType.Find<ConfirmOnNavigationIfDirtyAttribute>() != null,
         };
     }
 
@@ -822,14 +923,14 @@ internal sealed partial class ReflectionMapper
     /// [RangeFilter] numerics to min–max ranges.</summary>
     // a filter named like a path parameter of the route's chain (or an island's scope) is fixed by
     // where the listing is mounted, not chosen by the user (Java's CrudlMapper.routeScope)
-    private static List<FormFieldMetadataDto> MapCrudFilters(Type element)
+    private List<FormFieldMetadataDto> MapCrudFilters(Type element)
     {
         var scope = RoutedTabs.RouteScope();
         var filters = MapCrudFiltersUnscoped(element);
         return scope.Count == 0 ? filters : filters.Select(f => scope.Contains(f.FieldId) ? f with { ReadOnly = true } : f).ToList();
     }
 
-    private static List<FormFieldMetadataDto> MapCrudFiltersUnscoped(Type element) => WithMainFilters(element,
+    private List<FormFieldMetadataDto> MapCrudFiltersUnscoped(Type element) => WithMainFilters(element,
         EditableProperties(element)
             // a field the caller may not read ([EyesOnly]) is no filter either: its label, options
             // and the matching rows would tell what the hidden column holds (Java's FieldAccess)
@@ -847,7 +948,7 @@ internal sealed partial class ReflectionMapper
                     : IsNumeric(x.Type) && x.Property.Find<RangeFilterAttribute>() != null ? "numberRange"
                     : "regular";
                 var options = x.Type.IsEnum
-                    ? Enum.GetNames(x.Type).Select(n => new OptionDto(n, EnumLabel(x.Type, n))).ToList()
+                    ? Enum.GetNames(x.Type).Select(n => new OptionDto(n, T(EnumLabel(x.Type, n)))).ToList()
                     : new List<OptionDto>();
                 return new FormFieldMetadataDto(
                     Naming.CamelCase(x.Property.Name), InferDataType(x.Type, x.Property), label)
@@ -886,17 +987,17 @@ internal sealed partial class ReflectionMapper
 
     /// <summary>An enum column's cell labels (member name → EnumLabel), null for any other type —
     /// display only, the rows keep the raw name (Java: GridColumnBuilder.getValueLabels).</summary>
-    private static Dictionary<string, string>? ValueLabelsOf(PropertyInfo p)
+    private Dictionary<string, string>? ValueLabelsOf(PropertyInfo p)
     {
         var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
-        return t.IsEnum ? Enum.GetNames(t).ToDictionary(n => n, n => EnumLabel(t, n)) : null;
+        return t.IsEnum ? Enum.GetNames(t).ToDictionary(n => n, n => T(EnumLabel(t, n))) : null;
     }
 
-    private static List<OptionDto>? EditorOptionsOf(PropertyInfo p)
+    private List<OptionDto>? EditorOptionsOf(PropertyInfo p)
     {
         var t = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
         return t.IsEnum
-            ? Enum.GetNames(t).Select(n => new OptionDto(n, EnumLabel(t, n))).ToList()
+            ? Enum.GetNames(t).Select(n => new OptionDto(n, T(EnumLabel(t, n)))).ToList()
             : null;
     }
 
@@ -934,12 +1035,12 @@ internal sealed partial class ReflectionMapper
             .Select(c =>
             {
                 var editable = inline && c.Find<ReadOnlyAttribute>() == null && c.Find<HiddenInEditorAttribute>() == null
-                               && c.Find<GeneratedValueAttribute>() == null;
+                               && c.Find<GeneratedValueAttribute>() == null && !RowButtons.Is(c);
                 // The form instance's IOptionsSupplier can feed an editable cell's select options
                 // (Java parity: the grid inline-editor machinery consults the form's
                 // OptionsSupplier — e.g. the import wizard's targetField cell).
                 var supplied = editable && instance is IOptionsSupplier supplier
-                    ? supplier.Options(Naming.CamelCase(c.Name))
+                    ? SuppliedOptions(supplier, c.Name)
                     : null;
                 return new GridColumnDto(new GridColumnMetaDto(
                     Naming.CamelCase(c.Name),
@@ -947,7 +1048,8 @@ internal sealed partial class ReflectionMapper
                 {
                     // a list of rows inside a record reads like any listing: numbers to the end, dates
                     // in the UI's locale, icons, tones and totals (Java's GridColumnBuilder)
-                    DataType = ListingColumnDataType(c),
+                    DataType = c.PropertyType == typeof(ColumnAction) ? "action"
+                        : c.PropertyType == typeof(ColumnActionGroup) ? "actionGroup" : ListingColumnDataType(c),
                     Aggregate = AggregateOf(c),
                     Icons = IconsOf(c),
                     ToneWhen = ToneRulesOf(c),
@@ -995,6 +1097,8 @@ internal sealed partial class ReflectionMapper
             Columns = columns,
             ItemIdPath = "_rowNumber",
             InlineEditing = inline,
+            RowsNotCreatable = !readOnly && p.Find<NotCreatableAttribute>() != null,
+            RowsNotDeletable = !readOnly && p.Find<NotDeletableAttribute>() != null,
             // the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
             Attributes = inline && RowValidations(rowType) is { Count: > 0 } checks
                 ? [new PairDto(RowEditing.ValidationsAttribute, checks)]
@@ -1036,6 +1140,15 @@ internal sealed partial class ReflectionMapper
         "_remove", "_move-up", "_move-down", "_cancel",
     ];
 
+    /// <summary>Whether a list property offers the row action of this suffix ([NotCreatable] /
+    /// [NotDeletable], Java's RowsOfField).</summary>
+    internal static bool RowsAllow(PropertyInfo p, string suffix) => suffix switch
+    {
+        "_add" or "_create" or "_create-and-stay" => p.Find<NotCreatableAttribute>() == null,
+        "_remove" => p.Find<NotDeletableAttribute>() == null,
+        _ => true,
+    };
+
     /// <summary>The actions a view's PROPERTIES declare, in Java's FieldActionCollector order: list
     /// row editing, [OnRowSelected], [FieldAction], [Lookup] search.</summary>
     internal static List<ActionDto> FieldActions(Type type) => FieldActions(EditableProperties(type));
@@ -1051,7 +1164,7 @@ internal sealed partial class ReflectionMapper
         {
             var fieldId = Naming.CamelCase(p.Name);
             var constrained = ConstrainedFieldNames(ListElementType(p.PropertyType)!);
-            foreach (var suffix in ListActionSuffixes)
+            foreach (var suffix in ListActionSuffixes.Where(suffix => RowsAllow(p, suffix)))
             {
                 var validates = suffix is "_create" or "_create-and-stay" or "_save";
                 actions.Add(new ActionDto(fieldId + suffix, ValidationRequired: validates)
@@ -1109,6 +1222,9 @@ internal sealed partial class ReflectionMapper
 
     /// <summary>The coarse data type of a grid-field column (Java: ColumnTypeMapper — booleans keep
     /// their checkbox, everything else is shown as text).</summary>
+    /// <summary>[HiddenInList], or [Hidden] with or without a condition: no column (Java's ListingColumnBuilder).</summary>
+    private static bool HiddenColumn(PropertyInfo p) => HiddenInList(p) || p.Find<HiddenAttribute>() is not null;
+
     private static string? ListingDataType(PropertyInfo c)
     {
         var t = Nullable.GetUnderlyingType(c.PropertyType) ?? c.PropertyType;
@@ -1128,6 +1244,8 @@ internal sealed partial class ReflectionMapper
         if (t == typeof(DateOnly)) return "date";
         if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) return "dateTime";
         if (t == typeof(TimeOnly)) return "time";
+        // a [Status] cell travels as a chip: a "string" column wrote it as [object Object]
+        if (c.Find<StatusAttribute>() is not null) return "status";
         // a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
         if (t == typeof(Bar)) return "bar";
         return ListingDataType(c) ?? "string";
@@ -1151,7 +1269,7 @@ internal sealed partial class ReflectionMapper
     {
         var triggers = new List<object>();
         // The browser reads a [RestListing]'s rows by itself: a search would put none in their place (Java's TriggerMapper).
-        if (preload && RestListingOf(viewType) is null) triggers.Add(PreloadSearch());
+        if (preload && viewType.Find<SearchFirstAttribute>() is null && RestListingOf(viewType) is null) triggers.Add(PreloadSearch());
         triggers.AddRange(EventsOf(viewType).Triggers);
         return triggers;
     }
@@ -1276,6 +1394,7 @@ internal sealed partial class ReflectionMapper
         // a date-time cell travels whole, as Java's Jackson writes a LocalDateTime
         DateTime dt => dt.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
         Enum e => e.ToString(),
+        System.Collections.IEnumerable constants when ElementEnum(value.GetType()) is not null => NamesOf(constants),
         _ => value,
     };
 }

@@ -16,11 +16,27 @@ use crate::core::once::Answered;
 use crate::core::state::{SEAL, Unread, flattened};
 use crate::core::validation::{REQUIRED, is_blank};
 use crate::core::view::titled_by_data;
+use crate::core::view::wire_action;
 use crate::definitions::REST_FETCH;
 use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
+use std::sync::Mutex;
 const FORM: &str = "max-width:900px;margin: auto;";
+
+/// On both buttons of the conflict dialog: what they send closes it too.
+pub const FROM_CONFLICT_DIALOG: &str = "_conflictDialog";
+
+/// A number may come back as text; any other version is the one that was sent, or it is not.
+fn is_posted_stale(current: &Value, posted: &Value) -> bool {
+    let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_string);
+    let (now, then) = (text(current), text(posted));
+    match (now.parse::<f64>(), then.parse::<f64>()) {
+        (Ok(now), Ok(then)) => now > then,
+        _ => now != then,
+    }
+}
+
 /// What the drawer says when it closes, for the list to search again.
 pub const SAVED_IN_DRAWER: &str = "mateu-crud:saved-in-drawer";
 const DRAWER: &str = "crud-edit-drawer";
@@ -134,7 +150,13 @@ impl<'a> Served<'a> {
 
     /// Stores what the form has. In a drawer, what goes wrong is said in it, with what the user wrote.
     pub async fn save(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
-        let saved = self.stored(list, form, posted).await;
+        let mut conflict = false;
+        let saved = self.stored(list, form, posted, &mut conflict).await;
+        if conflict {
+            // Nothing was stored: a repeat is asked again, and a drawer stays.
+            self.ex.once.failed();
+            return saved;
+        }
         if !form.in_drawer {
             return saved;
         }
@@ -165,16 +187,35 @@ impl<'a> Served<'a> {
         Ok(again.and(Increment::command(UiCommand::announce_assertive(why).wire(target))))
     }
 
-    async fn stored(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
+    async fn stored(&self, list: &dyn Model, form: &Form, posted: &Json, conflict: &mut bool) -> Result<Increment, ActionError> {
         let facets = list.facets();
         let creating = form.id.is_none();
         // Who asks may store it: a repeat has the first answer, and not that the record is already there.
         self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
-        let (mut record, unread) = self.on_screen(list, form, posted).await?;
+        // The version: what the browser posts only says whether the user saw the latest. The record is saved from the
+        // stored one. A `Crud` moves it forward here; an `Editable`'s `save` moves it itself.
         let was = match &form.id {
             Some(id) => self.find(list, id, true).await?,
             None => None,
         };
+        let version = match (&was, facets.crud.is_some() || facets.editable.is_some()) {
+            (Some(was), true) => was.meta().fields.iter().find(|f| f.version).map(|f| f.id),
+            _ => None,
+        };
+        let mut unversioned = posted.clone();
+        version.map(|v| unversioned.remove(v));
+        let (mut record, unread) = self.on_screen(list, form, &unversioned).await?;
+        let opened_as = version.and_then(|v| was.as_ref()?.field_values(&[v]).pop().map(|(_, stored)| (v, stored)));
+        if let Some((v, now)) = &opened_as
+            && let Some(then) = posted.get(*v).filter(|then| !then.is_null())
+            && self.ex.rq.parameter("_forceOverwrite") != Some("true")
+            && self.ex.rq.parameters.get("_forceOverwrite") != Some(&Value::Bool(true))
+            && !now.is_null()
+            && is_posted_stale(now, then)
+        {
+            *conflict = true;
+            return Ok(self.conflict_dialog());
+        }
         // With another id it would be written over the record that has it.
         if let (Some(crud), Some(was)) = (facets.crud, &was)
             && let Some(chosen) = crud.id_of(&*record)
@@ -211,12 +252,23 @@ impl<'a> Served<'a> {
                 field.assign(&value);
             }
         }
+        if facets.crud.is_some()
+            && let Some((v, now)) = &opened_as
+            && let Some(now) = now.as_i64()
+            && let Some(field) = record.field_mut(v)
+        {
+            field.assign(&json!(now + 1));
+        }
         let mut next = self.base.clone();
         match (facets.crud, facets.editable, facets.creatable) {
             (Some(crud), ..) => crud.save(record).await?,
             (None, Some(edit), _) if !creating => {
+                let editor = record.meta();
                 if let Some(id) = edit.save(record).await? {
                     next = self.at(&id);
+                }
+                if let (Some((v, was)), Some(id)) = (&opened_as, &form.id) {
+                    self.warn_of_a_version_that_stays(list, editor, id, v, was).await;
                 }
             }
             (None, _, Some(create)) => create.create(record).await?,
@@ -230,6 +282,47 @@ impl<'a> Served<'a> {
             return Ok(self.go(&next).and(Increment::message(saved)));
         }
         Ok(self.go(&next).and(self.done("Saved")))
+    }
+
+    /// Reload (discard my changes) or Overwrite (mine win): Java's `OptimisticLock.conflictDialog`.
+    fn conflict_dialog(&self) -> Increment {
+        let drawing = self.drawing();
+        let button = |label: &str, id: &str, style: Option<&str>, parameters: Value| {
+            Node::new("Button", json!({"label": drawing.t(label), "actionId": id, "buttonStyle": style, "parameters": parameters})).done()
+        };
+        let text = "This record changed while you were editing it. Reload to see the changes (losing yours) or overwrite them with your version.";
+        let buttons = Node::new("HorizontalLayout", json!({}))
+            .style("justify-content: flex-end; gap: 0.5rem;")
+            .children(vec![
+                button("Reload", "cancel-edit", None, json!({FROM_CONFLICT_DIALOG: true})),
+                button("Overwrite", "save", Some("primary"), json!({FROM_CONFLICT_DIALOG: true, "_forceOverwrite": true})),
+            ])
+            .done();
+        let content = Node::new("VerticalLayout", json!({})).children(vec![Node::new("Text", json!({"text": drawing.t(text)})).done(), buttons]).done();
+        let props = json!({"headerTitle": drawing.t("Modified by another user"), "width": "30rem", "content": content});
+        let dialog = Node::new("Dialog", props).id(&new_id()).done();
+        Increment::fragment(json!({"targetComponentId": self.ex.rq.initiator, "component": dialog, "action": "Add"}))
+    }
+
+    /// Said once per editor: a version its own save does not move forward guards nothing.
+    async fn warn_of_a_version_that_stays(&self, list: &dyn Model, editor: &'static TypeMeta, id: &str, field: &str, was: &Value) {
+        static LOOKED_AT: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+        {
+            let mut seen = LOOKED_AT.lock().unwrap_or_else(|e| e.into_inner());
+            let key = std::ptr::from_ref(editor) as usize;
+            if seen.contains(&key) {
+                return;
+            }
+            seen.push(key);
+        }
+        if let Ok(Some(after)) = self.find(list, id, true).await
+            && after.field_values(&[field]).first().is_some_and(|(_, now)| now == was)
+        {
+            self.ex.mateu.log(&format!(
+                "{} saved a {} and its version '{field}' is still {was}: move it forward in save, or two people editing the same record overwrite each other",
+                self.meta.name, editor.name
+            ));
+        }
     }
 
     fn parent_names(&self) -> Vec<&str> {
@@ -282,16 +375,61 @@ impl<'a> Served<'a> {
         drawing.owners = vec![meta];
         let viewing = form.mode == RecordMode::View;
         let title = drawing.title_of(record);
-        let (toolbar, buttons) = self.form_buttons(&drawing, list, form);
+        let (mut toolbar, buttons) = self.form_buttons(&drawing, list, form);
         let mut actions = drawing.member_actions(record).into_actions();
         actions.extend(buttons);
+        let mut footer = vec![];
+        if viewing && self.meta.is_of_a_navigable_list(list) {
+            let mut own = vec![];
+            let mut toolbar_supplied = vec![];
+            // What the record supplies wins over its #[toolbar] methods; a button naming a method of it runs it.
+            let supplied = record.hooks().toolbar();
+            for button in supplied.iter().flatten() {
+                let mut button = Value::from(drawing.supplied_button(button));
+                let named = button["actionId"].as_str().unwrap_or_default().to_string();
+                let action = meta.actions.iter().find(|a| a.id == named);
+                let id = if action.is_some() { format!("{ON_RECORD}{named}") } else { named };
+                button["actionId"] = id.clone().into();
+                actions.push(wire_action(&id, action, false).into());
+                toolbar_supplied.push(button);
+            }
+            let methods = if supplied.is_some() { vec![] } else { drawing.page_buttons(record, true) };
+            for (action, mut button) in methods {
+                let id = format!("{ON_RECORD}{}", action.id);
+                button["actionId"] = id.clone().into();
+                actions.push(wire_action(&id, Some(action), false).into());
+                own.push((action, button));
+            }
+            // After the list's own, before the way back.
+            let mut own = drawing.grouped(own, true);
+            own.extend(toolbar_supplied);
+            let at = toolbar.iter().position(|b| b["actionId"] == "cancel-view" || b["actionId"] == "edit").unwrap_or(toolbar.len());
+            toolbar.splice(at..at, own);
+            // With no edit form this page is the only one a button has: it runs on the record.
+            let only_here = !Abilities::of(list).edit;
+            let mut plain = drawing.page_buttons(record, false);
+            for (action, button) in &mut plain {
+                let id = if only_here && action.rest_action.is_none() { format!("{ON_RECORD}{}", action.id) } else { action.id.to_string() };
+                button["actionId"] = id.clone().into();
+                actions.push(wire_action(&id, Some(action), false).into());
+            }
+            footer = drawing.grouped(plain, false);
+        }
         if drawing.asks_the_server(record) {
             actions.push(json!({"id": REST_FETCH, "validationRequired": false}));
         }
+        let banners = drawing.banners(record);
         let props = json!({
-            "title": title, "toolbar": toolbar, "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
+            "banners": (!banners.is_empty()).then_some(banners),
+            "title": title, "toolbar": toolbar, "buttons": (!footer.is_empty()).then_some(footer), "titleIsText": on(titled_by_data(record)), "toc": on(meta.toc || self.meta.toc),
         });
-        let page = Node::new("Page", props).children(drawing.form_cards(record, viewing)).style(FORM).done();
+        // A record made of components is drawn as they are (its forms stay forms), and what they name runs on it.
+        let tree = record.hooks().component().filter(|_| viewing && self.meta.is_of_a_navigable_list(list));
+        let children = match &tree {
+            Some(tree) => vec![drawing.map_component(tree)],
+            None => drawing.form_cards(record, viewing),
+        };
+        let page = Node::new("Page", props).children(children).style(FORM).done();
         let mut initial = drawing.state_of(record);
         if let Some(seal) = drawing.sealed(record).filter(|_| !viewing) {
             initial.insert(SEAL.into(), seal.into());
@@ -306,13 +444,13 @@ impl<'a> Served<'a> {
             "type": "ServerSide", "id": if form.in_drawer { DRAWER_FORM.into() } else { new_id() }, "serverSideType": self.meta.name, "route": self.route_of(form), "children": [page],
             "style": FULL_WIDTH, "initialData": initial, "actions": actions, "triggers": [], "rules": drawing.rules(record),
             "pageWidth": meta.page_width.as_ref().or(self.meta.page_width.as_ref()), "pageType": if viewing { "detail" } else { "form" },
-            "confirmOnNavigationIfDirty": on(!viewing), "validations": if viewing { vec![] } else { drawing.client_validations(record) },
+            "confirmOnNavigationIfDirty": on(!viewing || meta.confirm_on_navigation_if_dirty), "validations": if viewing { vec![] } else { drawing.client_validations(record) },
         }));
         let labels = drawing.lookup_labels(record);
         if form.in_drawer {
             component.insert("data".into(), labels.clone().map_or(Value::Null, Value::from));
             component = obj(component.into());
-            let header = drawing.t(if form.id.is_some() { "Edit" } else { "New" });
+            let header = if viewing { title.clone() } else { drawing.t(if form.id.is_some() { "Edit" } else { "New" }) };
             let props = json!({"id": DRAWER, "headerTitle": header, "width": "36rem", "modeless": on(self.meta.split_crud), "initialData": component["initialData"], "content": component});
             let drawer = Node::new("Drawer", props).id(DRAWER).done();
             // With the id of the one that is open, it takes its place.

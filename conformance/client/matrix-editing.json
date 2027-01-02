@@ -1,5 +1,5 @@
 {
-  "description": "MatrixGrid editing (wave 2, §7/§9): which typed values a cell's editor accepts, how clipboard text (TSV) pastes into the rows on screen as batch edits (<gridId>_edits = rowId -> columnId -> value), which tone the client-evaluated tone rules give a value, and which rows a row filter keeps. Reference: libs/mateu matrixModel.ts; run by Redwood, React Native and IntelliJ.",
+  "description": "MatrixGrid editing (wave 2, §7/§9): which typed values a cell's editor accepts, how clipboard text (TSV) pastes into the rows on screen from which cell (anchor) as batch edits (<gridId>_edits = rowId -> columnId -> value), which tone the client-evaluated tone rules give a value, and which rows a row filter keeps. Reference: libs/mateu matrixModel.ts; run by Redwood, React Native and IntelliJ.",
   "accept": [
     { "name": "no editor takes text as typed (trimmed)", "editor": null, "input": "  abc ", "ok": true, "value": "abc" },
     { "name": "blank clears", "editor": { "type": "integer", "min": 0 }, "input": " ", "ok": true, "value": "" },
@@ -8,7 +8,9 @@
     { "name": "integer refuses a decimal", "editor": { "type": "integer" }, "input": "4.5", "ok": false, "value": "4.5" },
     { "name": "integer refuses text", "editor": { "type": "integer" }, "input": "abc", "ok": false, "value": "abc" },
     { "name": "number takes a decimal with a dot", "editor": { "type": "number" }, "input": "12.50", "ok": true, "value": "12.50" },
-    { "name": "number refuses a comma", "editor": { "type": "number" }, "input": "12,5", "ok": false, "value": "12,5" },
+    { "name": "number takes a decimal with a comma, stored with a dot", "editor": { "type": "number" }, "input": "12,5", "ok": true, "value": "12.5" },
+    { "name": "number refuses what could be thousands", "editor": { "type": "number" }, "input": "1,234", "ok": false, "value": "1,234" },
+    { "name": "integer refuses a comma", "editor": { "type": "integer" }, "input": "12,5", "ok": false, "value": "12,5" },
     { "name": "min bounds", "editor": { "type": "integer", "min": 0 }, "input": "-1", "ok": false, "value": "-1" },
     { "name": "max bounds", "editor": { "type": "number", "max": 100 }, "input": "100.5", "ok": false, "value": "100.5" },
     { "name": "the bounds are inclusive", "editor": { "type": "integer", "min": 0, "max": 10 }, "input": "10", "ok": true, "value": "10" },
@@ -36,6 +38,13 @@
       { "name": "past column skipped", "anchor": ["a", "x1"], "text": "3\t4", "edits": {}, "expected": { "a": { "x2": "4" } } }
     ]
   },
+  "anchor": [
+    { "name": "no selection: the focused cell", "selected": [], "focus": ["r2", "c1"], "expected": ["r2", "c1"] },
+    { "name": "the focus in the selection: its top-left", "selected": [{ "rowId": "r1", "columnIds": ["c1", "c2"] }, { "rowId": "r2", "columnIds": ["c1", "c2"] }], "focus": ["r2", "c2"], "expected": ["r1", "c1"] },
+    { "name": "the arrows left the selection: the focused cell", "selected": [{ "rowId": "r1", "columnIds": ["c1"] }], "focus": ["r2", "c2"], "expected": ["r2", "c2"] },
+    { "name": "no focus: the selection's top-left", "selected": [{ "rowId": "r1", "columnIds": ["c2"] }], "focus": null, "expected": ["r1", "c2"] },
+    { "name": "neither: nowhere", "selected": [], "focus": null, "expected": null }
+  ],
   "edit": [
     { "name": "an edit is recorded", "edits": {}, "rowId": "a", "columnId": "x2", "value": "5", "original": "3", "expected": { "a": { "x2": "5" } } },
     { "name": "an edit back to the original value is removed", "edits": { "a": { "x2": "5", "x3": "1" } }, "rowId": "a", "columnId": "x2", "value": "3", "original": "3", "expected": { "a": { "x3": "1" } } },

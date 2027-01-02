@@ -752,10 +752,11 @@ impl Crud for Rates {
         Ok(Some(RATE.with_borrow(Clone::clone)))
     }
     async fn save(&self, rate: Rate) -> Result<(), ActionError> {
-        if rate.version != RATE.with_borrow(|r| r.version) {
-            return Err(UserError::new("Somebody changed it").into());
+        if rate.name == "boom" {
+            return Err(UserError::new("The store is away").into());
         }
-        RATE.set(Rate { version: rate.version + 1, ..rate });
+        // The version arrives moved forward: the framework does it for a `Crud`.
+        RATE.set(rate);
         Ok(())
     }
     async fn delete(&self, _: &str) -> Result<(), ActionError> {
@@ -768,11 +769,147 @@ async fn a_drawer_drawn_again_still_has_the_version_it_was_opened_with() {
     RATE.set(Rate { id: "r1".into(), name: "Summer".into(), version: 1 });
     let mateu = Mateu::new().page::<Rates>().log(|_| {}).build().unwrap();
     let opened = say(&mateu, json!({"route": "/rates", "actionId": "view", "parameters": {"id": "r1"}})).await;
-    RATE.set(Rate { id: "r1".into(), name: "Winter".into(), version: 2 });
     let mut form = drawer(&opened).clone();
-    for name in ["", "Spring", "Spring"] {
+    for name in ["", "boom", "boom"] {
         let failed = say(&mateu, from_drawer("/rates", "save", &form, json!({"name": name}))).await;
         form = drawer(&failed).clone();
-        assert_eq!(RATE.with_borrow(|r| (r.name.clone(), r.version)), ("Winter".into(), 2));
+        assert_eq!(RATE.with_borrow(|r| r.version), 1);
     }
+    // Somebody else saves: the form drawn again is still of the version it was opened with.
+    RATE.set(Rate { id: "r1".into(), name: "Winter".into(), version: 2 });
+    let told = say(&mateu, from_drawer("/rates", "save", &form, json!({"name": "Spring"}))).await.to_string();
+    assert!(told.contains("changed while you were editing"), "{told}");
+    assert_eq!(RATE.with_borrow(|r| (r.name.clone(), r.version)), ("Winter".into(), 2));
+    // The dialog's Reload shows theirs in the drawer; Overwrite goes on from the stored version.
+    let parameters = json!({"_conflictDialog": true});
+    let mut reload = from_drawer("/rates", "cancel-edit", &form, json!({"name": "Spring"}));
+    reload["parameters"] = parameters;
+    let reloaded = say(&mateu, reload).await.to_string();
+    assert!(reloaded.contains("CloseModal") && reloaded.contains("Winter"), "{reloaded}");
+    let mut over = from_drawer("/rates", "save", &form, json!({"name": "Spring"}));
+    over["parameters"] = json!({"_conflictDialog": true, "_forceOverwrite": true});
+    say(&mateu, over).await;
+    assert_eq!(RATE.with_borrow(|r| (r.name.clone(), r.version)), ("Spring".into(), 3));
+}
+
+#[ui("/locked-rates", title = "Rates")]
+#[derive(Default)]
+struct LockedRates;
+impl Crud for LockedRates {
+    type Row = Rate;
+    async fn fetch(&self, _: &str) -> Result<Vec<Rate>, ActionError> {
+        Ok(vec![RATE.with_borrow(Clone::clone)])
+    }
+    async fn get(&self, _: &str) -> Result<Option<Rate>, ActionError> {
+        Ok(Some(RATE.with_borrow(Clone::clone)))
+    }
+    async fn save(&self, rate: Rate) -> Result<(), ActionError> {
+        RATE.set(rate);
+        Ok(())
+    }
+    async fn delete(&self, _: &str) -> Result<(), ActionError> {
+        Ok(())
+    }
+}
+
+/// The version of a `Crud`'s record: compared on save, and moved forward by the framework.
+#[tokio::test]
+async fn the_version_of_a_cruds_record_guards_its_save() {
+    let mateu = Mateu::new().page::<LockedRates>().log(|_| {}).build().unwrap();
+    let stored = |v| RATE.set(Rate { id: "r1".into(), name: "Summer".into(), version: v });
+    let press = |action: &str, name: &str, version: Value, parameters: Value| {
+        json!({"route": "/locked-rates/r1/edit", "actionId": action, "parameters": parameters,
+               "componentState": {"id": "r1", "name": name, "version": version}})
+    };
+    let now = || RATE.with_borrow(|r| (r.name.clone(), r.version));
+
+    stored(1);
+    say(&mateu, press("save", "Theirs", json!(1), json!({}))).await;
+    assert_eq!(now(), ("Theirs".into(), 2));
+    let told = say(&mateu, press("save", "Mine", json!(1), json!({}))).await.to_string();
+    assert!(told.contains("changed while you were editing") && told.contains("cancel-edit"), "{told}");
+    assert_eq!(now(), ("Theirs".into(), 2));
+    let reloaded = say(&mateu, press("cancel-edit", "Mine", json!(1), json!({"_conflictDialog": true}))).await;
+    assert!(reloaded.to_string().contains("CloseModal"), "{reloaded}");
+    let over = say(&mateu, press("save", "Mine", json!(1), json!({"_conflictDialog": true, "_forceOverwrite": true}))).await;
+    assert!(over.to_string().contains("CloseModal"), "{over}");
+    assert_eq!(now(), ("Mine".into(), 3));
+
+    // A version ahead of the stored one, or missing, is saved from the stored one.
+    stored(4);
+    say(&mateu, press("save", "a", json!("999"), json!({}))).await;
+    assert_eq!(now(), ("a".into(), 5));
+    say(&mateu, press("save", "b", Value::Null, json!({}))).await;
+    assert_eq!(now(), ("b".into(), 6));
+}
+
+#[model]
+#[derive(Default, Clone)]
+struct Ticket {
+    id: String,
+    title: String,
+    #[field(version)]
+    version: i64,
+}
+
+static TICKET: std::sync::Mutex<Option<Ticket>> = std::sync::Mutex::new(None);
+fn ticket() -> Ticket {
+    TICKET.lock().unwrap().clone().unwrap_or_default()
+}
+
+/// The version is the guard of two people editing the same record; the save moves it forward.
+#[ui("/editable-tickets", title = "Tickets")]
+#[derive(Default)]
+struct EditableTickets;
+impl List for EditableTickets {
+    type Row = Ticket;
+    type Filters = NoFilters;
+    async fn search(&self, _: Query<NoFilters>) -> Result<Found<Ticket>, ActionError> {
+        Ok(vec![ticket()].into())
+    }
+}
+impl Editable for EditableTickets {
+    type Editor = Ticket;
+    async fn edit(&self, _: &str) -> Result<Option<Ticket>, ActionError> {
+        Ok(Some(ticket()))
+    }
+    async fn save(&self, edited: Ticket) -> Result<Option<String>, ActionError> {
+        let id = edited.id.clone();
+        *TICKET.lock().unwrap() = Some(Ticket { version: edited.version + 1, ..edited });
+        Ok(Some(id))
+    }
+}
+
+#[tokio::test]
+async fn the_version_of_an_editables_editor_guards_its_save() {
+    let mateu = Mateu::new().page::<EditableTickets>().log(|_| {}).build().unwrap();
+    let stored = |v| *TICKET.lock().unwrap() = Some(Ticket { id: "t1".into(), title: "Leak".into(), version: v });
+    let press = |action: &str, title: &str, version: Value, parameters: Value| {
+        json!({"route": "/editable-tickets/t1/edit", "actionId": action, "parameters": parameters,
+               "componentState": {"id": "t1", "title": title, "version": version}})
+    };
+    let now = || (ticket().title, ticket().version);
+
+    stored(1);
+    say(&mateu, press("save", "Leak in 204", json!(1), json!({}))).await;
+    assert_eq!(now(), ("Leak in 204".into(), 2));
+
+    // The second one opened it before that save: told, and nothing is written.
+    let told = say(&mateu, press("save", "Broken tap", json!(1), json!({}))).await.to_string();
+    assert!(told.contains("changed while you were editing") && told.contains("cancel-edit"), "{told}");
+    assert_eq!(now(), ("Leak in 204".into(), 2));
+
+    // Reload closes the dialog; Overwrite goes on from the stored version, not from the old one.
+    let reloaded = say(&mateu, press("cancel-edit", "Broken tap", json!(1), json!({"_conflictDialog": true}))).await;
+    assert!(reloaded.to_string().contains("CloseModal"), "{reloaded}");
+    let over = say(&mateu, press("save", "Broken tap", json!(1), json!({"_conflictDialog": true, "_forceOverwrite": true}))).await;
+    assert!(over.to_string().contains("CloseModal"), "{over}");
+    assert_eq!(now(), ("Broken tap".into(), 3));
+
+    // A version ahead of the stored one, or missing, is saved from the stored one.
+    stored(4);
+    say(&mateu, press("save", "a", json!("999"), json!({}))).await;
+    assert_eq!(now(), ("a".into(), 5));
+    say(&mateu, press("save", "b", Value::Null, json!({}))).await;
+    assert_eq!(now(), ("b".into(), 6));
 }

@@ -14,7 +14,9 @@ final class CrudTriggersBuilder {
       Crud<?, ?, ?, ?, ?, ?> crud, String viewName, HttpRequest httpRequest) {
     var triggers = new ArrayList<Trigger>();
     if (httpRequest.getAttribute("list") != null) {
-      triggers.add(new OnLoadTrigger("search", 0, 1, null));
+      if (crud.listSearchesOnOpening()) {
+        triggers.add(new OnLoadTrigger("search", 0, 1, null));
+      }
       // a delete or a row/bulk action changed the rows: refresh in place (LISTING_CHANGED_EVENT)
       triggers.add(
           io.mateu.uidl.fluent.OnCustomEventTrigger.builder()

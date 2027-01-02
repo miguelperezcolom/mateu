@@ -6,7 +6,7 @@
 // whole dist folder, and the npm package publishes dist/ so the jsdelivr CDN
 // use keeps working too).
 //
-// vendor-highcharts, vendor-diagrams and vendor-chartjs come out as async
+// vendor-highcharts, vendor-diagrams, vendor-chartjs and vendor-highlight come out as async
 // chunks: they are only reached through dynamic import() in libs/mateu (see
 // mateu-bpmn.ts, mateu-chart.ts and elementRenderer.ts),
 // so they are downloaded only when a screen actually renders a chart/diagram.
@@ -40,6 +40,9 @@ export const vendorChunks = (id: string): string | undefined => {
     // mateu-rich-text-editor.ts, so it comes out as an async chunk
     if (pkg.startsWith('@tiptap/') || pkg.startsWith('prosemirror-') || pkg === 'orderedmap'
         || pkg === 'rope-sequence' || pkg === 'w3c-keyname' || pkg === 'linkifyjs') return 'vendor-editor'
+    // The syntax highlighter: only reached through the dynamic import in codeHighlight.ts, so on its
+    // own it is an async chunk (in 'vendor' every page downloaded it)
+    if (pkg === 'highlight.js') return 'vendor-highlight'
     if (pkg === 'lit' || pkg === 'lit-html' || pkg === 'lit-element'
         || pkg.startsWith('@lit/') || pkg.startsWith('@lit-labs/')) return 'vendor-lit'
     // Vaadin/Polymer web components, plus the packages that import them

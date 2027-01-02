@@ -6,6 +6,8 @@ import { chromeText } from './i18n.mjs'
 // scheme): no scripts, styles, handlers or iframes. Editing a richText is Spectra's own editor
 // (oj-sp-input-rich-text-2) inside mateu-rich-text-field, which falls back to a small one of its own.
 
+import { mateuBundleResolver } from './vendor/bundleResolver.mjs'
+
 const ALLOWED = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'code', 'pre', 'blockquote',
   'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'a', 'span', 'div', 'hr', 'table', 'thead',
   'tbody', 'tr', 'th', 'td', 'sub', 'sup'])
@@ -33,6 +35,7 @@ const attrOfToken = (attrs, name) => {
 /** A wire style (`"font-weight: 600; flex: 1"`) kept to the declarations that can only PRESENT —
  *  the same filter an Element's HTML goes through: known properties, plain values, no url() /
  *  expression(). What is left, as a CSS text. */
+import { defineCodeView, highlightedCode, codeOnDark } from './codeView.mjs'
 export function safeStyle(style) {
   const kept = []
   for (const decl of String(style).split(';')) {
@@ -90,7 +93,8 @@ export function sanitizeHtml(html, options = {}) {
   let depth = 0
   const re = /<!--[\s\S]*?-->|<\/?([a-zA-Z][a-zA-Z0-9]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>|[^<]+|</g
   let m
-  const src = String(html == null ? '' : html)
+  // what only looks like a tag (`List<String>`) is text, and is shown
+  const src = mateuBundleResolver.unknownTagsAsText(String(html == null ? '' : html))
   while ((m = re.exec(src))) {
     const token = m[0]
     if (token.startsWith('<!--')) continue
@@ -122,6 +126,11 @@ export function sanitizeHtml(html, options = {}) {
       // emitted from constants only: nothing of the input reaches the attribute
       const ALIGNS = { left: ' align="left"', right: ' align="right"', center: ' align="center"' }
       if (align) attrs += ALIGNS[align[1].toLowerCase()] || ''
+    }
+    // a fence's language, for its colours: nothing else of the input reaches the attribute
+    if (tag === 'code') {
+      const language = /\bclass\s*=\s*["'](language-[\w+#.-]+)["']/.exec(m[2] || '')
+      if (language) attrs += ' class="' + language[1] + '"'
     }
     out.push('<' + tag + attrs + '>')
   }
@@ -155,16 +164,17 @@ export function markdownToHtml(md) {
   let list = null // { tag, items }
   let quote = []
   const flushPara = () => { if (para.length) { html.push('<p>' + inline(para.join(' ')) + '</p>'); para = [] } }
-  const flushList = () => { if (list) { html.push('<' + list.tag + '>' + list.items.map((i) => '<li>' + inline(i) + '</li>').join('') + '</' + list.tag + '>'); list = null } }
+  const flushList = () => { if (list) { html.push('<' + list.tag + '>' + list.items.map((i) => '<li>' + inline(i.replace(/^\[( |x|X)\](?=\s)/, (_, mark) => (mark === ' ' ? '☐' : '☑'))) + '</li>').join('') + '</' + list.tag + '>'); list = null } }
   const flushQuote = () => { if (quote.length) { html.push('<blockquote><p>' + inline(quote.join(' ')) + '</p></blockquote>'); quote = [] } }
   const flushAll = () => { flushPara(); flushList(); flushQuote() }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (/^\s*```/.test(line)) {
+      const language = (/^\s*```\s*([\w+#.-]+)/.exec(line) || [])[1]
       flushAll()
       const code = []
       while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i])
-      html.push('<pre><code>' + escapeText(code.join('\n')) + '</code></pre>')
+      html.push('<pre><code' + (language ? ' class="language-' + language + '"' : '') + '>' + escapeText(code.join('\n')) + '</code></pre>')
       continue
     }
     if (!line.trim()) { flushAll(); continue }
@@ -444,16 +454,56 @@ export function defineRichTextField(win = typeof window !== 'undefined' ? window
   win.customElements.define('mateu-rich-text-field', MateuRichTextField)
 }
 
+/** The fenced blocks that say their language get their colours (the highlighter's escaped HTML). */
+function colourFences(win, el) {
+  if (!win || !el.querySelectorAll) return
+  for (const code of el.querySelectorAll('pre code[class^="language-"]')) {
+    highlightedCode(win, code.textContent, code.className.slice('language-'.length)).then((html) => {
+      if (html === undefined) return
+      code.innerHTML = html
+      code.parentElement.classList.add('mateu-code-colours')
+      code.parentElement.classList.toggle('mateu-code-dark', codeOnDark(win, el))
+    })
+  }
+}
+
 /** Dumps the sanitised HTML of each [data-mateu-html] into its container (and when it changes). */
+/** A Copy button on each fenced block of a text, as the web renderer's markdown has. */
+export function copyButtons(doc, el) {
+  for (const pre of el.querySelectorAll ? Array.from(el.querySelectorAll('pre')) : []) {
+    if (!pre.parentNode) continue
+    const wrap = doc.createElement('div')
+    wrap.className = 'mateu-code-wrap'
+    const button = doc.createElement('button')
+    button.setAttribute('type', 'button')
+    button.className = 'mateu-copy-code'
+    button.textContent = chromeText('copy')
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code') || pre
+      try {
+        await doc.defaultView.navigator.clipboard.writeText(code.textContent)
+        button.textContent = chromeText('codeCopied')
+        setTimeout(() => { button.textContent = chromeText('copy') }, 2000)
+      } catch (e) { /* no clipboard (an insecure origin): nothing is said to be copied */ }
+    })
+    pre.parentNode.insertBefore(wrap, pre)
+    wrap.appendChild(pre)
+    wrap.appendChild(button)
+  }
+}
+
 export function installRichText(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc || doc.__mateuRichText || typeof MutationObserver === 'undefined') return
   doc.__mateuRichText = true
+  defineCodeView(doc.defaultView)
   const fill = (el) => {
     const html = el.getAttribute('data-mateu-html') || ''
     if (el.__mateuHtml === html) return
     el.__mateuHtml = html
     // the value already comes sanitised from the bridge; it is sanitised again here in case someone writes the attribute
     el.innerHTML = sanitizeHtml(html)
+    colourFences(doc.defaultView, el)
+    copyButtons(doc, el)
   }
   const scan = (root) => {
     if (root.nodeType !== 1) return

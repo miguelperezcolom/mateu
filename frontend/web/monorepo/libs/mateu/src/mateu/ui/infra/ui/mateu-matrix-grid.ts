@@ -1,10 +1,11 @@
+import { icon } from '@infra/ui/renderers/neutralIcon.ts'
 import { css, html, LitElement, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { live } from 'lit/directives/live.js'
 import type MatrixGrid from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import type { MatrixCell, MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import {
-    acceptValue, cellKey, editorOf, emptySelection, isEditableCell, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
+    acceptValue, cellKey, drawnNumber, editorOf, emptySelection, isEditableCell, pasteAnchor, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
     selectExtend, selectedCount, selectionActionParameters, selectionBarItems, selectionConfirmationMessage, selectionEntries,
     selectionFromEntries, selectToggle, toneByRules, withEdit,
 } from './matrixModel'
@@ -13,6 +14,7 @@ import { openConfirmDialog } from './confirmDialog'
 import { confirmationDialogTexts } from './confirmationTexts'
 import type Action from '@mateu/shared/apiClients/dtos/componentmetadata/Action'
 import { chromeText, chromeTextf } from './chromeTexts'
+import { uiLocale } from './moneyFormat.ts'
 import {
     browserStorage, cellActionParameters, drawnEdits, editsByLayer, hasWindow, layerEditsKey, layeredGrid, layersOf,
     readLayerChoice, refOfRow, selectionOfRows, selectionOnDrawnRows, toggleLayer, visibleLayers, settledEdits, windowParameters,
@@ -112,6 +114,12 @@ const ICONS: Record<string, string> = {
 /** A cell icon token as drawn: a glyph of the shared set (`vaadin:lock` is `lock`), else the token itself. */
 export const iconGlyph = (token?: string | null): string =>
     (token ? ICONS[token.toLowerCase().replace(/^vaadin:/, '')] ?? token : '')
+
+/** An icon token drawn: the grid's own glyphs first, then the design system's icon of that name. */
+const drawnIcon = (token: string) => {
+    const glyph = iconGlyph(token)
+    return glyph === token && /^[a-z][a-z0-9]*[:-][a-z0-9-]+$/i.test(token) ? icon(token) : glyph
+}
 
 /** The accessible name of a data cell (the drawing contract). */
 export const cellName = (rowLabel: string, columnLabel: string, value: string, tooltip?: string | null, changed = false): string =>
@@ -413,7 +421,8 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
             bubbles: true,
             composed: true,
         }))
-        if (this.grid?.selectionActionId) this.runAction(this.grid.selectionActionId, { _selection: entries })
+        // it does not hold the page: held, the second press of a double click was lost and no cell opened
+        if (this.grid?.selectionActionId) this.runAction(this.grid.selectionActionId, { _selection: entries }, true)
     }
 
     /** The selection over the rows drawn. */
@@ -450,9 +459,9 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     // ── actions ──────────────────────────────────────────────────────────────────────────────
 
-    private runAction(actionId: string, parameters: Record<string, unknown>) {
+    private runAction(actionId: string, parameters: Record<string, unknown>, background?: boolean) {
         this.dispatchEvent(new CustomEvent('action-requested', {
-            detail: { actionId, parameters },
+            detail: { actionId, parameters, ...(background ? { background } : {}) },
             bubbles: true,
             composed: true,
         }))
@@ -493,7 +502,11 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
 
     private startEdit(row: MatrixRow, columnIndex: number, typed?: string) {
         if (this.holdsRefusedValue()) return
-        this.editing = { rowId: row.id, columnIndex, draft: typed ?? this.displayed(row, columnIndex), invalid: false, typed: typed !== undefined, opened: this.displayed(row, columnIndex) }
+        const shown = this.displayed(row, columnIndex)
+        const editor = editorOf(row, this.grid!.columns![columnIndex])
+        // a number written with more than its digits («120.00 €») is not text to correct: the editor opens empty
+        const readable = acceptValue({ type: editor?.type }, shown).ok
+        this.editing = { rowId: row.id, columnIndex, draft: typed ?? (readable ? shown : ''), invalid: false, typed: typed !== undefined, opened: shown }
     }
 
     /** Batch mode: whether the open editor has a value its cell refuses; it says why and takes the focus back. */
@@ -585,8 +598,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         if (!this.batch || this.editing) return
         const text = e.clipboardData?.getData('text/plain') ?? (e.clipboardData as unknown as { getData?: (t: string) => string })?.getData?.('text') ?? ''
         if (!text) return
-        const first = this.drawnEntries()[0]
-        const anchor = first ? { rowId: first.rowId, columnId: first.columnIds[0] } : this.focusCell
+        const anchor = pasteAnchor(this.drawnEntries(), this.focusCell)
         if (!anchor) return
         e.preventDefault()
         const columns = this.grid!.columns ?? []
@@ -694,12 +706,12 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const column = grid.columns![columnIndex]
         const editor = editorOf(row, column)
         const numeric = editor?.type === 'integer' || editor?.type === 'number'
+        // a phone's number pads have no minus sign: only where none can be needed
+        const keypad = numeric && (editor?.min ?? -1) >= 0 ? (editor?.type === 'integer' ? 'numeric' : 'decimal') : undefined
         const editing = this.editing!
         return html`<td class="cell ${tone} ${mark} editing" role="gridcell" aria-label="${name}" data-r="${rowIndex}" data-c="${columnIndex}">
-            <input type="${numeric ? 'number' : 'text'}" aria-label="${name}" .value="${live(editing.draft)}"
-                min="${numeric && editor?.min != null ? editor.min : nothing}"
-                max="${numeric && editor?.max != null ? editor.max : nothing}"
-                step="${numeric ? (editor?.step ?? (editor?.type === 'integer' ? 1 : 'any')) : nothing}"
+            <!-- text, not a number input: a browser drops what it does not take as it is typed, so 12,5 became 125 -->
+            <input type="text" inputmode="${keypad ?? nothing}" aria-label="${name}" .value="${live(editing.draft)}"
                 aria-invalid="${editing.invalid ? 'true' : 'false'}"
                 title="${editing.invalid ? this.refusal() : nothing}"
                 aria-describedby="${editing.invalid ? 'refusal' : nothing}"
@@ -721,7 +733,8 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const ruleTone = cell.disabled ? '' : toneByRules(grid.toneRules, value, refOfRow(this.refs, row.id).rowId, column.id, '')
         const tone = toneOf(ruleTone || cell.tone, column.tone)
         const mark = !cell.disabled && cell.mark && TONES.has(cell.mark) ? `mark-${cell.mark}` : ''
-        const name = cellName(row.label ?? '', column.label ?? column.id, value, cell.tooltip, changed)
+        const drawn = isEditing ? value : drawnNumber(value, editorOf(row, column), uiLocale())
+        const name = cellName(row.label ?? '', column.label ?? column.id, drawn, cell.tooltip, changed)
         if (isEditing) return this.renderEditor(row, rowIndex, columnIndex, name, tone, mark)
         const editable = !cell.disabled && this.canEdit(rowIndex, columnIndex)
         const past = !!(cell.past || column.past)
@@ -734,11 +747,11 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
         const tabindex = this.selecting ? (focused ? '0' : '-1') : (editable ? '0' : edited ? '-1' : nothing)
         const classes = ['cell', tone, mark, editable ? 'editable' : '', past ? 'past' : '', cell.disabled ? 'disabled' : '',
             selected ? 'selected' : '', changed ? 'changed' : '', cell.icon && !value ? 'icon-only' : ''].filter(Boolean).join(' ')
-        const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(cell.icon)}</span>` : nothing
+        const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${drawnIcon(cell.icon)}</span>` : nothing
         const content = cell.link && grid.cellActionId && !cell.disabled
             ? html`<button class="link" type="button" tabindex="${this.selecting ? '-1' : nothing}" aria-label="${name}"
-                @click="${() => this.dispatch(grid.cellActionId!, row.id, columnIndex, cell.value ?? '')}">${icon}${value}</button>`
-            : html`${icon}<span class="value">${value}</span>`
+                @click="${() => this.dispatch(grid.cellActionId!, row.id, columnIndex, cell.value ?? '')}">${icon}${drawn}</button>`
+            : html`${icon}<span class="value">${drawn}</span>`
         return html`<td class="${classes}" role="gridcell" data-r="${rowIndex}" data-c="${columnIndex}"
             tabindex="${tabindex}"
             aria-label="${name}"
@@ -804,7 +817,7 @@ export class MateuMatrixGrid extends LitElement implements RefusingGrid {
     }
 
     private barLabel(a: SelectionBarAction) {
-        return html`${a.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(a.icon)}</span>` : nothing}${a.label ?? a.actionId}`
+        return html`${a.icon ? html`<span class="icon" aria-hidden="true">${drawnIcon(a.icon)}</span>` : nothing}${a.label ?? a.actionId}`
     }
 
     /** The open menu of the selection bar (a group of actions), by its label. */

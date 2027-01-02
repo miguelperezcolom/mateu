@@ -8,7 +8,7 @@ namespace Mateu.Core;
 // Wizards (Java: Wizard + WizardButtonBuilder).
 internal sealed partial class ReflectionMapper
 {
-    public ServerSideComponentDto MapWizard(Type type, object instance, string route, int step)
+    public ServerSideComponentDto MapWizard(Type type, object instance, string route, int step, bool finished = false)
     {
         var stepProps = EditableProperties(type)
             .Select(p => (p, step: p.Find<StepAttribute>()?.Step ?? 1))
@@ -21,9 +21,10 @@ internal sealed partial class ReflectionMapper
         // button is the completion, the last step a read-only result with no navigation.
         var wizard = instance as Wizard;
         var completion = wizard?.CompletionActionLabel;
-        var onResult = completion is not null && current == total;
-        var fields = currentProps.Select(p => StepField(p, instance, readOnly: onResult && total > 1)).ToList();
-        var title = wizard?.WizardTitle ?? type.Find<TitleAttribute>()?.Value ?? Naming.Humanize(type.Name);
+        var onResult = finished || (completion is not null && current == total);
+        var fields = currentProps.Select(p => StepField(p, instance, readOnly: finished || (onResult && total > 1))).ToList();
+        var title = WizardTitleOf(type, instance);
+        ExpressionNames.Check(type);
         // The heading, progress, step form and buttons are laid out exactly as Java's
         // Wizard.component() (pinned by the conformance corpus, case "wizard").
         var titleText = Client(new TextMetadataDto(title) { Container = "h2" }, null, []) with { Style = "margin: 0;" };
@@ -166,13 +167,41 @@ internal sealed partial class ReflectionMapper
             layout = Client(new VerticalLayoutMetadataDto(), null, [titleText, progress, .. body, bar]) with { Style = "width: 100%" };
         }
 
+        // the wizard's own page bars and header pieces, as any page's; its h2 already names it
+        var (toolbar, buttons, barMethods, suppliedBars) = PageBars(type, instance);
+        var header = new PageMetadataDto(null, null,
+            instance is ISubtitleSupplier subtitled ? OptT(subtitled.Subtitle()) : OptT(type.Find<SubtitleAttribute>()?.Value),
+            toolbar, buttons)
+        {
+            Banners = Banners(type, instance), Badges = Badges(type, instance), Kpis = Kpis(type, instance),
+        };
+        if (header.Toolbar.Count > 0 || header.Buttons.Count > 0 || header.Subtitle is not null
+            || header.Banners.Count > 0 || header.Badges.Count > 0 || header.Kpis.Count > 0)
+            layout = new ClientSideComponentDto(header, null, [layout], null, null, null);
+
+        // what the class declares: its triggers (and what they run), its bars' buttons — and the buttons the
+        // step draws as its fields. Unadvertised, the browser drops them.
+        var (triggers, emits) = EventsOf(type);
+        var own = (suppliedBars ? toolbar.Concat(buttons).Select(b => b.ActionId) : barMethods.Select(m => Naming.CamelCase(m.Name)))
+            .Concat(TriggeredActionIds(type))
+            .Where(id => !string.IsNullOrEmpty(id) && ActionGuard.HandlesTreeAction(type, id!))
+            .Concat(StepButtonIds(instance, currentProps))
+            .Where(id => id is not ("next" or "back" or "skip" or "saveDraft" or "saveAndClose" or "complete")
+                         && id != wizard?.CompletionActionId)
+            .Distinct()
+            .Select(id => WithActionOptions(new ActionDto(id!, ValidationRequired: false), type, id!))
+            .ToList();
+
         var initial = new Dictionary<string, object?> { ["__step"] = current };
+        if (finished) initial["__completed"] = true;
         foreach (var (p, _) in stepProps)
         {
             // a field hidden from the caller ([EyesOnly] / [Audience] projection) does not leak its
             // value into the wizard's state either — the rule a form's initialData follows (GA
             // review 2, D4)
             if (!ReadableValues.MayRead(p) || !ForCurrentAudience(p)) continue;
+            // a component a step draws (a button) is no state of it
+            if (p.GetValue(instance) is IComponent) continue;
             // Grid (list-of-rows) fields ride as row dicts and scalars keep their JSON type
             // (numbers/booleans as-is, dates ISO, enums by name — the grid-cell convention), so
             // every step field round-trips through the componentState (Java parity: the wizard
@@ -191,7 +220,7 @@ internal sealed partial class ReflectionMapper
             Guid.NewGuid().ToString(), type.FullName!, route, [layout], initial,
             // Next validates the step on the client first and Back leaves it as it is (Java's
             // Wizard.actions + its catch-all): unadvertised, neither did anything in the web client.
-            [.. NestedLookupActions(type, instance, currentProps), .. FieldActions(currentProps), .. extraActions,
+            [.. NestedLookupActions(type, instance, currentProps), .. FieldActions(currentProps), .. extraActions, .. own,
                 .. (onResult ? Array.Empty<ActionDto>()
                     : [new ActionDto("next", ValidationRequired: true)
                         {
@@ -205,8 +234,10 @@ internal sealed partial class ReflectionMapper
                             ? [new ActionDto(wizard.CompletionActionId, ValidationRequired: true) { Sse = streamsCompletion }]
                             : Array.Empty<ActionDto>())])],
             // a wizard is a component tree in Java: the tree envelope's default container style
-            [], "max-width:900px;margin: auto;", null, null)
+            triggers, "max-width:900px;margin: auto;", null, null)
         {
+            EmitsName = emits,
+            Rules = MapRules(type, instance, currentProps),
             PageType = PageTypeOf(type),
             // only the CURRENT step's constraints: the others are not on screen (Java's
             // WizardStepInspector)
@@ -214,9 +245,22 @@ internal sealed partial class ReflectionMapper
         };
     }
 
+    /// <summary>The wizard's heading: its WizardTitle, else as any page's (an ITitleSupplier, [Title]),
+    /// through the Translator.</summary>
+    internal string WizardTitleOf(Type type, object wizard) =>
+        (wizard as Wizard)?.WizardTitle is { } own ? T(own) : TitleOf(type, wizard);
+
+    /// <summary>The actions of the buttons a step draws as its fields.</summary>
+    internal static IEnumerable<string> StepButtonIds(object wizard, IEnumerable<PropertyInfo> stepProperties) =>
+        stepProperties.Where(p => ReadableValues.MayRead(p))
+            .Select(p => p.GetValue(wizard)).OfType<IComponent>()
+            .SelectMany(ComponentMapper.CollectActionIds)
+            .Distinct();
+
     /// <summary>A field of a step: an object is the form of its fields, as in any other page.</summary>
     private ClientSideComponentDto StepField(PropertyInfo p, object instance, bool readOnly) => IsNestedFormProperty(p)
-        ? MapNestedFormField(p, instance, readOnly, FormColumns(p.DeclaringType)) : MapField(p, instance, readOnly);
+        ? MapNestedFormField(p, instance, readOnly, FormColumns(p.DeclaringType)) : IsComponentProperty(p) && MapIslandField(p, instance, FormColumns(p.DeclaringType)) is { } component
+            ? component : MapField(p, instance, readOnly);
 
     /// <summary>[WizardLayout("accordion")]: one panel per step that applies (the result step
     /// included) — the current one open and editable, completed ones collapsed and read-only,

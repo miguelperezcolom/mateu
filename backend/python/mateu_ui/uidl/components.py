@@ -10,7 +10,7 @@ from __future__ import annotations
 
 
 from dataclasses import dataclass, field, replace as _replace
-from datetime import date
+from datetime import date, time
 from datetime import date as _date
 from typing import Any, TYPE_CHECKING
 from enum import Enum
@@ -69,22 +69,66 @@ class Separator(Component):
 
 @dataclass(frozen=True)
 class Card(Component):
-    """A card (Java's ``io.mateu.uidl.data.Card``): every slot is a component — a ``Text`` title,
+    """A card (Java's ``io.mateu.uidl.data.Card``): every slot is a component, or a plain string for a ``Text`` of it — a ``Text`` title,
     an ``Image`` as media, buttons in the footer… ``variants`` as Java's ``CardVariant`` names
     (``outlined``, ``elevated``, ``horizontal``, …); None keeps the renderer's default."""
 
-    content: Component | None = None
-    title: Component | None = None
-    subtitle: Component | None = None
-    media: Component | None = None
-    header_prefix: Component | None = None
-    header: Component | None = None
-    header_suffix: Component | None = None
-    footer: Component | None = None
+    content: Component | str | None = None
+    title: Component | str | None = None
+    subtitle: Component | str | None = None
+    media: Component | str | None = None
+    header_prefix: Component | str | None = None
+    header: Component | str | None = None
+    header_suffix: Component | str | None = None
+    footer: Component | str | None = None
     variants: list[str] | None = None
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+
+
+@dataclass(frozen=True)
+class CodeNote:
+    """Something about some lines of a :class:`Code`, drawn under the last one of them: ``content`` is any
+    component (a discussion, a form with its buttons), whose fields and actions are the page's. ``end_line``
+    0 is ``line`` itself; ``side`` (``before`` or ``after``, in a difference) says whose numbers they are.
+    Without ``content`` the lines are only marked. (Mirrors ``io.mateu.uidl.data.CodeNote``.)"""
+
+    line: int = 0
+    end_line: int = 0
+    side: str | None = None
+    content: Component | None = None
+
+
+@dataclass(frozen=True)
+class Code(Component):
+    """A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button. A ``${…}``
+    in it is code, never a template. With ``before`` it shows what changed from that text to ``code``.
+
+    ``language`` (none: what the extension of ``file_name`` says), ``first_line`` is the number of the first line
+    (0 reads as 1), ``wrap_lines`` goes on below instead of scrolling, and with a ``line_action_id`` each line's
+    number runs that action with ``_line`` and ``_end_line``, the same line; with Shift, the range from the last
+    line picked (and, in a difference, ``_side``). ``side_by_side`` puts the two texts of a difference in two
+    columns when there is room. ``notes`` are drawn under their lines. Experimental.
+    (Mirrors ``io.mateu.uidl.data.Code``.)
+    """
+
+    code: str | None = ""
+    language: str | None = None
+    file_name: str | None = None
+    before: str | None = None
+    line_numbers: bool = False
+    first_line: int = 0
+    wrap_lines: bool = False
+    line_action_id: str | None = None
+    side_by_side: bool = False
+    notes: tuple[CodeNote, ...] = ()
+    id: str | None = None
+    style: str | None = None
+    css_classes: str | None = None
+
+    def __post_init__(self):
+        object.__setattr__(self, "notes", tuple(self.notes or ()))
 
 
 @dataclass(frozen=True)
@@ -170,6 +214,8 @@ class Chart(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    #: Runs when a point, a bar or a slice is pressed, told ``_label``, ``_dataset``, ``_index`` and ``_value``.
+    action_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -823,6 +869,10 @@ class PlanningBlock:
     icon: str | None = None
     #: What hovering the block shows (lines separated by \n); None = label + dates.
     summary: str | None = None
+    #: The time it starts and ends, in a board by hours (``PlanningBoard.slot_minutes``); without
+    #: ``end`` it ends the day it starts.
+    start_time: time | None = None
+    end_time: time | None = None
 
 
 @dataclass(frozen=True)
@@ -833,7 +883,11 @@ class PlanningBoard(Component):
     needs. ``select_action_id`` runs on block click (``parameters._blockId``);
     ``move_action_id`` runs on drag-drop (``_blockId``, ``_resourceId``, ``_start``, ``_end``);
     ``resize_action_id`` on edge drag, ``open_action_id`` on double click and
-    ``range_select_action_id`` on a drag across empty cells (the OPERA Room Diary extras)."""
+    ``range_select_action_id`` on a drag across empty cells (the OPERA Room Diary extras).
+
+    With ``slot_minutes`` the columns are pieces of the hours of a day (``from_``, ``day_start`` to
+    ``day_end``): the blocks say their ``start_time`` and ``end_time``, and the actions are told
+    local dates and times (``2027-01-04T08:30``)."""
 
     resources: tuple[PlanningResource, ...] = ()
     blocks: tuple[PlanningBlock, ...] = ()
@@ -860,6 +914,11 @@ class PlanningBoard(Component):
         object.__setattr__(self, "resources", tuple(self.resources))
         object.__setattr__(self, "blocks", tuple(self.blocks))
         object.__setattr__(self, "attribute_columns", tuple(self.attribute_columns or ()))
+    #: The minutes of a column. With it the board goes by hours instead of by days.
+    slot_minutes: int = 0
+    #: The first and the last hour shown of each day; the whole day when None.
+    day_start: time | None = None
+    day_end: time | None = None
 
 
 @dataclass(frozen=True)
@@ -882,6 +941,9 @@ class KanbanColumn:
     title: str | None = None
     color: str | None = None
     cards: tuple[KanbanCard, ...] = ()
+    #: How many cards it should hold (its work-in-progress limit): the header says ``3/5``. The board
+    #: tells; refusing the move that goes past it is the action's.
+    limit: int | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "cards", tuple(self.cards))
@@ -1923,8 +1985,10 @@ class MatrixEditor:
         )
 
     @staticmethod
-    def number() -> "MatrixEditor":
-        return MatrixEditor("number")
+    def number(min: float | None = None, max: float | None = None, step: float | None = None) -> "MatrixEditor":
+        return MatrixEditor(
+            "number", *(None if v is None else float(v) for v in (min, max, step))
+        )
 
     @staticmethod
     def text() -> "MatrixEditor":
@@ -2329,6 +2393,34 @@ class MatrixEdits:
         if raw is None and isinstance(parameters.get("initiatorState"), dict):
             raw = parameters["initiatorState"].get(key)
         return MatrixEdits.edits_of(raw)
+
+    @staticmethod
+    def accepted(request_or_grid_id, grid_id: str, stored=None):
+        """Says the edits are stored, so the page stops sending them: return it with the save's answer.
+        ``accepted(request, "stock")`` takes every edit the request carried (all layers and windows);
+        ``accepted("stock", "rate", stored)`` (grid, layer or None, edits) names the ones stored."""
+        from mateu_ui.dtos import UICommand
+
+        edits: dict = {}
+        if stored is None:
+            parameters, state = _request_parts(request_or_grid_id)
+            plain = MatrixEdits.state_key(grid_id)
+            initiator = parameters.get("initiatorState")
+            for source in (state, initiator if isinstance(initiator, dict) else {}):
+                for key, raw in source.items():
+                    if (key == plain or key.startswith(plain + "_")) and key not in edits:
+                        MatrixEdits._put(edits, key, MatrixEdits.edits_of(raw))
+        else:
+            MatrixEdits._put(edits, MatrixEdits.state_key(request_or_grid_id, grid_id), stored)
+        return UICommand(target_component_id="ux_main", type="MatrixEditsAccepted", data={"edits": edits})
+
+    @staticmethod
+    def _put(edits: dict, key: str, stored) -> None:
+        rows: dict = {}
+        for edit in stored:
+            rows.setdefault(edit.row_id, {})[edit.column_id] = edit.value
+        if rows:
+            edits[key] = rows
 
     @staticmethod
     def edits_of(raw) -> list["MatrixEdits.Edit"]:
@@ -2977,7 +3069,11 @@ class SplitLayoutVariant(Enum):
 @dataclass(frozen=True)
 class SplitLayout(Component):
     """Two panes with a draggable splitter: ``master`` and ``detail`` (they travel as the
-    component's two children). The Python analogue of ``io.mateu.uidl.data.SplitLayout``."""
+    component's two children). The Python analogue of ``io.mateu.uidl.data.SplitLayout``.
+
+    ``master_width`` is the width the master starts with (``"18rem"``). ``master_label`` says what
+    the master is ("Conversations"): with it, where there is no room for both, the master folds
+    behind a button with that name and opens over the page."""
 
     master: Component | None = None
     detail: Component | None = None
@@ -2987,6 +3083,8 @@ class SplitLayout(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    master_width: str | None = None
+    master_label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -3246,6 +3344,8 @@ __all__ = [
     "Image",
     "ListingColumn",
     "ListingComponent",
+    "Code",
+    "CodeNote",
     "Markdown",
     "Notice",
     "Popover",

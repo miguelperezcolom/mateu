@@ -105,6 +105,7 @@ wire_object! { AnchorDto "Anchor" {
 } }
 
 wire_object! { AppContextSelectorDto {
+    default_value "defaultValue": Value,
     field_name "fieldName": String,
     label "label": String,
     options "options": Vec<OptionDto>,
@@ -458,6 +459,7 @@ wire_object! { ChartDatasetDto {
 } }
 
 wire_object! { ChartDto "Chart" {
+    action_id "actionId": String,
     chart_data "chartData": Box<ChartDataDto>,
     chart_options "chartOptions": Box<ChartOptionsDto>,
     chart_type "chartType": Box<ChartTypeDto>,
@@ -515,6 +517,26 @@ wire_object! { ClientSideComponentDto "ClientSide" {
     sizing "sizing": String,
     slot "slot": String,
     style "style": String,
+} }
+
+wire_object! { CodeDto "Code" {
+    before "before": String,
+    code "code": String,
+    file_name "fileName": String,
+    first_line "firstLine": i64,
+    language "language": String,
+    line_action_id "lineActionId": String,
+    line_numbers "lineNumbers": bool,
+    notes "notes": Vec<CodeNoteDto>,
+    side_by_side "sideBySide": bool,
+    wrap_lines "wrapLines": bool,
+} }
+
+wire_object! { CodeNoteDto {
+    content "content": Box<ComponentDto>,
+    end_line "endLine": i64,
+    line "line": i64,
+    side "side": String,
 } }
 
 wire_object! { CommentDto {
@@ -575,6 +597,7 @@ wire_union! { ComponentMetadataDto {
     Chart(ChartDto),
     Chat(ChatDto),
     Checklist(ChecklistDto),
+    Code(CodeDto),
     CommentThread(CommentThreadDto),
     ComparisonCard(ComparisonCardDto),
     ConfirmDialog(ConfirmDialogDto),
@@ -1023,6 +1046,7 @@ wire_object! { FormEditorDto "FormEditor" {
 } }
 
 wire_object! { FormFieldDto "FormField" {
+    allow_custom_value "allowCustomValue": bool,
     attributes "attributes": Vec<PairDto>,
     autocomplete "autocomplete": String,
     autofocus "autofocus": bool,
@@ -1063,6 +1087,8 @@ wire_object! { FormFieldDto "FormField" {
     required "required": bool,
     right_aligned "rightAligned": bool,
     row_selection_shortcut "rowSelectionShortcut": String,
+    rows_not_creatable "rowsNotCreatable": bool,
+    rows_not_deletable "rowsNotDeletable": bool,
     slider_max "sliderMax": i64,
     slider_min "sliderMin": i64,
     step "step": f64,
@@ -1189,6 +1215,7 @@ wire_object! { GridDto "Grid" {
     column_borders "columnBorders": bool,
     compact "compact": bool,
     content "content": Vec<ComponentDto>,
+    expanded "expanded": bool,
     no_border "noBorder": bool,
     no_row_border "noRowBorder": bool,
     page "page": Box<DataPageDto>,
@@ -1314,6 +1341,7 @@ wire_object! { KanbanColumnDto {
     cards "cards": Vec<KanbanCardDto>,
     color "color": String,
     id "id": String,
+    limit "limit": i64,
     title "title": String,
 } }
 
@@ -1573,6 +1601,7 @@ wire_object! { MessageActionDto {
 wire_object! { MessageDto {
     actions "actions": Vec<MessageActionDto>,
     duration "duration": i64,
+    field_errors "fieldErrors": BTreeMap<String, String>,
     key "key": String,
     persistence "persistence": Box<MessagePersistenceDto>,
     position "position": Box<NotificationPositionDto>,
@@ -1586,19 +1615,31 @@ wire_object! { MessageDto {
 
 wire_object! { MessageInputDto "MessageInput" {
     action_id "actionId": String,
+    attachments "attachments": bool,
+    busy "busy": bool,
+    placeholder "placeholder": String,
+    stop_action_id "stopActionId": String,
+    text "text": String,
 } }
 
 wire_object! { MessageListDto "MessageList" {
+    empty_text "emptyText": String,
+    input "input": Box<MessageInputDto>,
     items "items": Vec<MessageListItemDto>,
 } }
 
 wire_object! { MessageListItemDto {
+    actions "actions": Vec<ComponentDto>,
+    content "content": Vec<ComponentDto>,
+    id "id": String,
+    mine "mine": bool,
     text "text": String,
     time "time": String,
     user_abbr "userAbbr": String,
     user_color_index "userColorIndex": i64,
     user_img "userImg": String,
     user_name "userName": String,
+    writing "writing": bool,
 } }
 
 wire_enum! { MessagePersistenceDto {
@@ -1865,6 +1906,8 @@ wire_object! { PlanningBlockDto {
 wire_object! { PlanningBoardDto "PlanningBoard" {
     attribute_columns "attributeColumns": Vec<String>,
     blocks "blocks": Vec<PlanningBlockDto>,
+    day_end "dayEnd": String,
+    day_start "dayStart": String,
     from "from": String,
     move_action_id "moveActionId": String,
     open_action_id "openActionId": String,
@@ -1872,6 +1915,7 @@ wire_object! { PlanningBoardDto "PlanningBoard" {
     resize_action_id "resizeActionId": String,
     resources "resources": Vec<PlanningResourceDto>,
     select_action_id "selectActionId": String,
+    slot_minutes "slotMinutes": i64,
     to "to": String,
 } }
 
@@ -2150,6 +2194,8 @@ wire_enum! { SpacingVariantDto {
 
 wire_object! { SplitLayoutDto "SplitLayout" {
     full_width "fullWidth": bool,
+    master_label "masterLabel": String,
+    master_width "masterWidth": String,
     orientation "orientation": Box<OrientationDto>,
     variant "variant": Box<SplitLayoutVariantDto>,
 } }
@@ -2372,6 +2418,7 @@ wire_enum! { UICommandTypeDto {
     PresenceChanged = "PresenceChanged",
     StepUpRequired = "StepUpRequired",
     MatrixEditsAccepted = "MatrixEditsAccepted",
+    Focus = "Focus",
     Flow = "Flow",
 } }
 

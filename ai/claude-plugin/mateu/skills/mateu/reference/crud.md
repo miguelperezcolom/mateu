@@ -40,7 +40,7 @@ in-memory). `store()` is abstract — every `AutoCrud` overrides it. The old
 
 ```java
 // nested in Products (or a Spring @Service you return from store())
-static class ProductStore implements CrudStore<Product> {
+class ProductStore implements CrudStore<Product> {
     private static final Map<String, Product> db = new LinkedHashMap<>(); // static: the view model is per request
     public Optional<Product> findById(String id) { return Optional.ofNullable(db.get(id)); }
     public String save(Product e) {
@@ -146,9 +146,27 @@ by default (`gridLayout()` = `auto` = table); override it for `cards`, `list`, `
   over the listing — the "editable listing" idiom), `Creatable<Form,Id>`
   (`creationForm()`+`create()` → New + `/new`), `Deletable<Id>` (`deleteAllById(ids)` →
   selection + Delete).
+- What `view(id)` returns is shown READ-ONLY: inputs are values, not controls. Its `BannerSupplier` /
+  `@Banner`, `@Toolbar` and (when the listing is not `Editable`) `@Button` methods are on the page and
+  run on the record; `@KPI`, `@BadgeInHeader` and `ToolbarSupplier` (buttons per state) work there too, and a
+  `ComponentTreeSupplier` is drawn with its components. Answer `List.of(record, Message.success("…"))` to show its
+  new values. To fill something in there, make the listing `Editable`, open a `@Drawer`/dialog
+  with a form, or return a `URI` from `view` to a page of its own (`@UI("/x/:id")`).
+- A field of the `Filters` class filters by ONE value. For several or for a range use the type:
+  `Set<SomeEnum>`, `DateRange`, `NumberRange`; each arrives filled in `filters(request)`.
+- A record that does not exist (`view`, or a page's loading): throw `NoSuchElementException("Booking X not found")`
+  and Mateu shows a not-found page with that text. Any other exception is an error with a reference.
+- `@SplitCrud` on a CRUD or on a `Navigable` listing (or their base class): list on the left, record on the right.
+- On the listing class: `@Toolbar` / `@ListToolbarButton` methods are its buttons, `@Action` methods run by name (an
+  Undo, a dialog's button), `@KPI` fields go over the rows. `@Button` and `@BadgeInHeader` are not drawn there.
+  The rows refresh by themselves after a method that answers nothing or a message.
+- `infiniteScrolling()` → `true`: no pager, the next page comes when the end of the rows is reached (mailbox, feed).
+  `bulkBar()` → `true`: bulk actions in a bar over the rows. `gridLayout()` → `GridLayout.list` for one-line-plus-detail rows
+  (`@Label("")` on a row field writes its value without `Label:`).
 - `SearchRequest` carries `searchText/filters/criteria/pageable` — the signature never changes.
-- `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on
-  capability listings too.
+- `ReactiveListing<Row>` is the Reactor twin. `@ListToolbarButton` bulk methods work on any listing,
+  in any layout: the method takes `List<Row>` and the row boxes appear by themselves.
+- A row component called `id` is the record's key and is not a column: give a visible code its own field.
 
 Rule of thumb: listing that may grow → `Listing` + capabilities (additive). Entity CRUD →
 `AutoCrud<T>` (one line). CRUD with distinct per-screen models → `extends Crud<V,E,C,F,R,Id>`

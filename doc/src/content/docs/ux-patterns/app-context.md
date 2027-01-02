@@ -36,7 +36,7 @@ public class BackofficeApp {
     @AppContext(label = "Hotel")
     HotelSelector hotel;      // options from a LookupOptionsSupplier
 
-    @AppContext
+    @AppContext(defaultValue = "PRODUCTION")
     Environment environment;  // or simply an enum: its constants are the options
 }
 ```
@@ -112,6 +112,10 @@ check (see above) — the widget stays fully decoupled from the screens.
   render as a button opening a **searchable panel**: typing filters the loaded options and asks
   the server for matches beyond the first page (the `_appcontext-search-<field>` action, answered
   by the field's `LookupOptionsSupplier` or the enum constants).
+- **A default** — `defaultValue` is the option taken while the user has picked none: an enum's
+  constant name, or the value of one of the supplier's options. The header shows it and every request
+  carries it. Without one the selector starts empty (`—`) and `appContext(…)` is `null`. Every
+  renderer applies it.
 - **Persistent** — the selection (and its label) is stored client-side (one entry per origin) and
   survives reloads, navigation and new tabs.
 - **Uniform reactivity** — picking a different value reloads the current route, so whatever screen

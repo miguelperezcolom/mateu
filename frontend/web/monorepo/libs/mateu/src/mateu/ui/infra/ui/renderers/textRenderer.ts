@@ -126,7 +126,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
                        id="${domIdOf(component.id)}"
                        data-colspan="${ifDefined(colspan)}"
                        slot="${component.slot??nothing}">
-                   Unknown text container: ${metadata.container} 
+                   Unknown text container: ${metadata.container} (valid: ${Object.values(TextContainer).join(', ')}) 
                </p>
             `
 }

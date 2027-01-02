@@ -13,6 +13,7 @@ from mateu_ui.uidl.suppliers import (
     PageTitleSupplier,
     PageWidthSupplier,
     SubtitleSupplier,
+    TitleSupplier,
     TitlePlaceholderSupplier,
     TitleSupplier,
     ToolbarSupplier,
@@ -35,6 +36,7 @@ from mateu_ui.uidl import (
 )
 from mateu_ui.uidl.patterns import hero_tone_wire
 
+from .. import row_buttons
 from ..action_guard import resolve_action
 from ..islands import is_inline_request, is_level_request
 from ..layout_delta import active_for as active_layout_delta
@@ -72,38 +74,25 @@ from ._common import (
 HOST_ROUTE: ContextVar[str | None] = ContextVar("mateu_host_route", default=None)
 
 class ViewMapperMixin(MixinBase):
-    # ── Plain view ─────────────────────────────────────────────────────────────
-    def map_view(self, cls, instance, route: str, layout_override=None) -> ServerSideComponent:
-        # the route the view answers on: an island it embeds (fluent.EmbeddedView) with no route
-        # of its own answers on it too (Java's EmbeddedView branch passes the consumed route on)
-        token = HOST_ROUTE.set(route)
-        try:
-            return self._map_view(cls, instance, route, layout_override)
-        finally:
-            HOST_ROUTE.reset(token)
-
-    def _map_view(self, cls, instance, route: str, layout_override=None) -> ServerSideComponent:
-        element = crud_element_type(cls)
-        if element is not None:
-            return self.map_crud(cls, element, route, instance)
-        if listing_types(cls) is not None:
-            return self.map_listing(cls, route)
-
-        # the declared @title, else the record's own name, else the class name (record_title)
-        # a TitleSupplier wins over @title (Java's PageMetadataExtractor.getTitle)
-        title = self.T(record_title(cls, instance))
-        def offered(f) -> bool:
-            # an @eyes_only action the caller may not run is refused on invocation and not
-            # advertised either
-            return (
-                for_current_audience(getattr(f, "__mateu_audience__", None))
-                and self.authorized(getattr(f, "__mateu_eyes_only__", None))
-                # hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
-                and not (
-                    isinstance(instance, VisibilitySupplier)
-                    and instance.is_hidden(getattr(f, "__name__", ""))
-                )
+    def _offered(self, instance, f) -> bool:
+        """Whether the page offers the method ``f`` of the view: not one the caller may not run."""
+        # an @eyes_only action the caller may not run is refused on invocation and not
+        # advertised either
+        return (
+            for_current_audience(getattr(f, "__mateu_audience__", None))
+            and self.authorized(getattr(f, "__mateu_eyes_only__", None))
+            # hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+            and not (
+                isinstance(instance, VisibilitySupplier)
+                and instance.is_hidden(getattr(f, "__name__", ""))
             )
+        )
+
+    def page_bars(self, cls, instance) -> tuple[list, list, list, list]:
+        """The page's header toolbar and button row (``@toolbar`` / ``@button``, or their suppliers),
+        the actions they advertise and the toolbar's own buttons."""
+        def offered(f) -> bool:
+            return self._offered(instance, f)
 
         def disabled_by_supplier(b: Button, n: str) -> Button:
             # disabled by the view for this request (Java's PageButtonsBuilder.isDisabled)
@@ -131,7 +120,6 @@ class ViewMapperMixin(MixinBase):
         page_button_methods.sort(key=lambda m: getattr(getattr(m[1], "__mateu_button_look__", None), "order", 0))
         buttons = [disabled_by_supplier(self.map_button(n, f), n) for n, f in page_button_methods]
         button_methods = toolbar_methods + page_button_methods
-        fabs = self.fabs(cls)
         # A @rest_action button carries the client-side REST descriptor on its action.
         actions = [
             with_action_options(
@@ -177,6 +165,33 @@ class ViewMapperMixin(MixinBase):
                     actions.append(
                         with_action_options(Action(id=aid, validation_required=False), cls, aid)
                     )
+        return toolbar, buttons, actions, toolbar_buttons
+
+    # ── Plain view ─────────────────────────────────────────────────────────────
+    def map_view(self, cls, instance, route: str, layout_override=None) -> ServerSideComponent:
+        # the route the view answers on: an island it embeds (fluent.EmbeddedView) with no route
+        # of its own answers on it too (Java's EmbeddedView branch passes the consumed route on)
+        token = HOST_ROUTE.set(route)
+        try:
+            return self._map_view(cls, instance, route, layout_override)
+        finally:
+            HOST_ROUTE.reset(token)
+
+    def _map_view(self, cls, instance, route: str, layout_override=None) -> ServerSideComponent:
+        element = crud_element_type(cls)
+        if element is not None:
+            return self.map_crud(cls, element, route, instance)
+        if listing_types(cls) is not None:
+            return self.map_listing(cls, route, instance)
+
+        # the declared @title, else the record's own name, else the class name (record_title)
+        # a TitleSupplier wins over @title (Java's PageMetadataExtractor.getTitle)
+        title = self.T(record_title(cls, instance))
+        def offered(f) -> bool:
+            return self._offered(instance, f)
+
+        toolbar, buttons, actions, toolbar_buttons = self.page_bars(cls, instance)
+        fabs = self.fabs(cls)
         # A page FAB dispatches its actionId through the page's component like any button: the
         # client only SENDS an advertised action, so an unadvertised FAB was a dead click (Java's
         # FieldActionCollector advertises @Fab methods the same way, not validated).
@@ -208,6 +223,9 @@ class ViewMapperMixin(MixinBase):
                 a for a in field_actions if all(a.id != b.id for b in nested_actions)
             ]
         actions = field_actions + [a for a in actions if all(a.id != b.id for b in field_actions)]
+        # the row buttons (ColumnAction) of the form's own lists: unadvertised, the browser drops the click
+        if row_buttons.declared_by(cls):
+            actions.append(Action(id=row_buttons.ADVERTISED, validation_required=False))
         # @auto_save: the debounced save may name any action — Java's ActionMapper advertises the
         # "*" catch-all for an @AutoSave class, after the nested form actions
         if getattr(cls, "__mateu_auto_save__", None) is not None:
@@ -258,7 +276,10 @@ class ViewMapperMixin(MixinBase):
             # a handler method for — an id it cannot handle may be meant for an ancestor component
             # and must not be captured here (same rule in Java's TreeActionHarvester and .NET).
             known = {a.id for a in actions}
-            tree_ids = self.collect_action_ids(tree)
+            from ..action_names import aliases, named
+
+            # written as the method's own name, an id is advertised as the wire has it
+            tree_ids = [named(aliases(cls), a) for a in self.collect_action_ids(tree)]
             for a in tree_ids:
                 # handled = the method the action guard would let this id run, or an archetype's
                 # built-in action the sync handler answers (calendar toolbar, view switcher…) —
@@ -285,9 +306,14 @@ class ViewMapperMixin(MixinBase):
         else:
             # Compact mode tightens the form: the FormLayout's minimum column width drops to 7em.
             compact_cw = "7em" if class_flag(cls, "__mateu_compact__", False) else None
-            children = self.wrap_aside(
-                cls, instance, self.form_cards(cls, instance, column_width=compact_cw)
-            )
+            parts = _bare_components(self, cls, instance)
+            if parts is not None:
+                # nothing but components: no form to lay out, each is drawn as it is (Java's FormDetector)
+                children = [self.map_component(part) for part in parts]
+            else:
+                children = self.wrap_aside(
+                    cls, instance, self.form_cards(cls, instance, column_width=compact_cw)
+                )
 
         # @welcome_banner: the Redwood "Welcome Banner" element is a plain HeroSection
         # prepended to the page content (mirrors Java's ReflectionPageMapper).
@@ -381,7 +407,15 @@ class ViewMapperMixin(MixinBase):
             server_children = children
             server_style = instance.style()
             # its page bars and declared header pieces wrap the tree in a page that carries them
-            wrapper = composed_page_header(page_meta, children)
+            # a plain tree draws no heading of its own: a declared title needs the page (the
+            # browser writes it itself for a dashboard, a collection and a detail page)
+            titled = (
+                page_type == "form"
+                and not inline
+                and not is_level_request()
+                and (isinstance(instance, TitleSupplier) or class_flag(cls, "__mateu_title__", None) is not None)
+            )
+            wrapper = composed_page_header(page_meta, children, titled)
             if wrapper is not None:
                 server_children = [ClientSideComponent(metadata=wrapper, children=children)]
         else:
@@ -419,6 +453,8 @@ class ViewMapperMixin(MixinBase):
         # @rest_data: fire the synthetic __restdata__ action on load (the action is advertised above).
         if rest_data_desc is not None:
             triggers = list(triggers) + [Trigger(type="OnLoad", action_id="__restdata__")]
+        from .. import nested_forms
+
         initial_data: dict = {}
         if tree is not None and self.components is not None:
             # what a business component it draws keeps from the caller is not in its state either
@@ -445,6 +481,13 @@ class ViewMapperMixin(MixinBase):
                 value = getattr(instance, name, None)
                 if value is None or isinstance(value, (str, int, float, bool)):
                     initial_data[camel_case(name)] = value
+                elif isinstance(value, list) and all(
+                    isinstance(v, (str, int, float, bool)) or nested_forms.is_nested_form_type(type(v))
+                    for v in value
+                ):
+                    # a list of the application's own data (what a conversation said) is state too,
+                    # with what the caller may read of each
+                    initial_data[camel_case(name)] = self.readable(value)
         else:
             initial_data = self.form_initial_data(cls, instance)
         from mateu_ui.uidl import CollectionDetail
@@ -511,6 +554,22 @@ class ViewMapperMixin(MixinBase):
                 [] if is_tree_supplier else client_validations(self, cls, instance)
             ),
         )
+
+
+def _bare_components(mapper, cls, instance) -> list | None:
+    """The components of a view that holds nothing else: every field typed as a component, with no marker of
+    its own. None when the view has any data, so it is a form."""
+    fields = view_fields(cls)
+    if not fields:
+        return None
+    parts = []
+    for f in fields:
+        if f.markers or not (isinstance(f.type, type) and issubclass(f.type, fluent.Component)):
+            return None
+        value = getattr(instance, f.name, None) if mapper._permitted(f) else None
+        if value is not None:
+            parts.append(value)
+    return parts
 
 
 def _builtin_archetype_actions(instance) -> frozenset[str]:

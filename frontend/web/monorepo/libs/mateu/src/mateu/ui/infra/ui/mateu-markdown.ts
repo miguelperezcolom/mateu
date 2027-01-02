@@ -11,6 +11,11 @@
  * <mateu-unsupported>). marked + dompurify are lazy-loaded to stay out of the initial bundle.
  */
 import { dataHtmlPolicy, installDataHtmlHooks } from './sanitizePolicy'
+import { copyableCodeBlocks, withoutRemoteImages } from './markdownCode.ts'
+import { CODE_COLORS, CODE_COLORS_DARK, followTheme, isOnDark, tokenStyles } from './codeHighlight'
+import { colouredCodeBlocks, taskMarks } from './markdownCode'
+
+export { colouredCodeBlocks, taskMarks }
 
 // HTMLElement does not exist under plain node (vitest); use a no-op base there so this module
 // stays importable from unit tests. The element is only defined when customElements exists.
@@ -58,11 +63,22 @@ export class MateuMarkdown extends Base {
         // which must survive sanitization; custom elements only from the allow-list (a
         // `<mateu-ux baseurl=…>` in an answer must not boot a client against another origin).
         installDataHtmlHooks(DOMPurify as never)
-        const html = codeLines(DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string)
+        const html = codeLines(DOMPurify.sanitize(taskMarks(await marked.parse(content)), dataHtmlPolicy()) as unknown as string)
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
         scrollableCodeBlocks(this)
+        copyableCodeBlocks(this)
+        void colouredCodeBlocks(this).then(any => {
+            this.#stopFollowing?.()
+            this.#stopFollowing = any && this.isConnected ? followTheme(() => this.#noteDark()) : undefined
+        })
         installStyles(this.getRootNode())
         this.#watchTables()
+    }
+
+    #stopFollowing: (() => void) | undefined
+
+    #noteDark() {
+        this.querySelectorAll('.mateu-md-coloured').forEach(block => block.toggleAttribute('data-dark', isOnDark(this)))
     }
 
     #tables: ResizeObserver | undefined
@@ -80,6 +96,7 @@ export class MateuMarkdown extends Base {
     }
 
     disconnectedCallback() {
+        this.#stopFollowing?.()
         this.#tables?.disconnect()
     }
 }
@@ -92,7 +109,7 @@ export class MateuMarkdown extends Base {
  */
 export const READING_STYLES = `
 mateu-markdown { overflow-wrap: break-word; }
-mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }
+mateu-markdown > :not(pre, .mateu-md-code, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }
 `
 
 /**
@@ -140,12 +157,12 @@ const installStyles = (root: Node): void => {
     const target = root as Document | ShadowRoot
     if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined') {
         const sheet = new CSSStyleSheet()
-        sheet.replaceSync(READING_STYLES + TABLE_STYLES)
+        sheet.replaceSync(READING_STYLES + TABLE_STYLES + CODE_STYLES)
         target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet]
         return
     }
     const style = document.createElement('style')
-    style.textContent = READING_STYLES + TABLE_STYLES
+    style.textContent = READING_STYLES + TABLE_STYLES + CODE_STYLES
     ;((target as Document).head ?? target).appendChild(style)
 }
 
@@ -196,48 +213,29 @@ export const scrollableCodeBlocks = (root: ParentNode): void => {
     })
 }
 
-/**
- * The HTML with every image that would be FETCHED (not a `data:` one) turned into its alt text (S13):
- * in an assistant's answer, text the model was steered into writing could name an image URL that
- * carries state values in its query — a request leaving the tab with no click. Redwood's chat does
- * the same. Inline `data:` images (a diagram the agent drew) fetch nothing and stay.
- */
-export const withoutRemoteImages = (html: string): string => {
-    if (typeof document === 'undefined') return html
-    const template = document.createElement('template')
-    template.innerHTML = html
-    // not only <img> (GA review 2, N-6): media elements, <picture> sources, an SVG <image>/<use>/
-    // <feImage>, the `background`/`poster`/`srcset` attributes and a `url(…)` in an inline style all
-    // fetch with no click. The media go; a <picture> keeps its <img> (judged like any other).
-    for (const el of Array.from(template.content.querySelectorAll('*'))) {
-        const tag = el.localName.toLowerCase()
-        if (REMOTE_MEDIA_TAGS.has(tag)) { el.remove(); continue }
-        if (tag === 'picture') { el.replaceWith(...Array.from(el.childNodes)); continue }
-        if (SVG_FETCHING_TAGS.has(tag) && el.namespaceURI === SVG_NS) {
-            const href = (el.getAttribute('href') ?? el.getAttribute('xlink:href') ?? '').trim()
-            if (!/^(data:|#)/i.test(href) || !href) { el.remove(); continue }
-        }
-        for (const attr of Array.from(el.attributes)) {
-            const name = attr.name.toLowerCase()
-            if (FETCHING_ATTRIBUTES.has(name)) el.removeAttribute(attr.name)
-            else if (name === 'style' && /url\s*\(|image-set|@import|\\/i.test(attr.value)) el.removeAttribute(attr.name)
-        }
-    }
-    template.content.querySelectorAll('img').forEach((img) => {
-        const src = (img.getAttribute('src') ?? '').trim()
-        if (/^data:/i.test(src)) return
-        img.replaceWith(document.createTextNode(img.getAttribute('alt') ?? ''))
-    })
-    return template.innerHTML
+/** A coloured block looks like <mateu-code>. */
+export const CODE_STYLES = `
+mateu-markdown .mateu-md-code { position: relative; }
+mateu-markdown .mateu-md-code > button {
+    position: absolute; inset-block-start: .375rem; inset-inline-end: .5rem; opacity: 0; cursor: pointer;
+    font: 500 .75rem/1.4 var(--lumo-font-family, system-ui, sans-serif); color: inherit; padding: .25rem .625rem;
+    background: var(--lumo-base-color, Canvas); border: 1px solid var(--lumo-contrast-20pct, color-mix(in srgb, currentColor 20%, transparent)); border-radius: 6px;
 }
+mateu-markdown .mateu-md-code:is(:hover, :focus-within) > button { opacity: 1; }
+@media (hover: none) { mateu-markdown .mateu-md-code > button { opacity: 1; } }
+mateu-markdown .mateu-md-code > button:focus-visible { outline: 2px solid var(--lumo-primary-color, currentColor); outline-offset: 1px; }
+mateu-markdown .mateu-md-coloured {
+    ${CODE_COLORS}
+    padding: .75rem 1rem;
+    border: 1px solid var(--mateu-code-line);
+    border-radius: var(--lumo-border-radius-m, 6px);
+    color: var(--mateu-code-text);
+    background: var(--mateu-code-background);
+}
+mateu-markdown .mateu-md-coloured > code { font: .8125rem/1.6 ui-monospace, Menlo, Consolas, monospace; color: inherit; background: none; padding: 0; }
+mateu-markdown .mateu-md-coloured[data-dark] { ${CODE_COLORS_DARK} }
+${tokenStyles('mateu-markdown .mateu-md-coloured')}`
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
-/** Elements that fetch what they name and that a chat answer never needs. */
-const REMOTE_MEDIA_TAGS = new Set(['video', 'audio', 'source', 'track', 'embed', 'object', 'iframe', 'frame', 'link', 'meta', 'base'])
-/** SVG elements that fetch their `href` (a `data:` one or a local `#id` fetches nothing). */
-const SVG_FETCHING_TAGS = new Set(['image', 'use', 'feimage', 'script'])
-/** Attributes that make an element fetch (`srcset` included: it is dropped, so an img's own `src` decides). */
-const FETCHING_ATTRIBUTES = new Set(['background', 'poster', 'srcset', 'lowsrc', 'dynsrc', 'longdesc', 'ping'])
 
 if (typeof customElements !== 'undefined' && !customElements.get('mateu-markdown')) {
     customElements.define('mateu-markdown', MateuMarkdown)
@@ -248,3 +246,5 @@ declare global {
         'mateu-markdown': MateuMarkdown
     }
 }
+
+export { copyableCodeBlocks, withoutRemoteImages }

@@ -27,9 +27,12 @@ import io.mateu.uidl.data.ButtonStyle;
 import io.mateu.uidl.data.MetricCard;
 import io.mateu.uidl.data.PeerNav;
 import io.mateu.uidl.data.Text;
+import io.mateu.uidl.data.TextContainer;
 import io.mateu.uidl.fluent.Component;
+import io.mateu.uidl.interfaces.ComponentTreeSupplier;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.PeerNavigationSupplier;
+import io.mateu.uidl.interfaces.TitleSupplier;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
@@ -151,6 +154,45 @@ class ArchetypePageHeaderSyncTest {
     MetricCard revenue = MetricCard.builder().title("Revenue").value("1.2").build();
   }
 
+  @UI("/hdr-tree-titled")
+  @Title("Only a title")
+  public static class TitledTree implements ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return new Text("body", "the body");
+    }
+  }
+
+  @UI("/hdr-tree-supplied")
+  public static class SuppliedTitleTree implements ComponentTreeSupplier, TitleSupplier {
+    @Override
+    public String title() {
+      return "Supplied";
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return new Text("body", "the body");
+    }
+  }
+
+  @UI("/hdr-tree-untitled")
+  public static class UntitledTree implements ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return new Text("body", "the body");
+    }
+  }
+
+  @UI("/hdr-tree-own")
+  @Title("Declared too")
+  public static class SelfTitledTree implements ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return Text.builder().text("My heading").container(TextContainer.h2).build();
+    }
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
@@ -164,7 +206,11 @@ class ArchetypePageHeaderSyncTest {
             TransactionalDataManagement.class,
             TitledWelcome.class,
             OverriddenWelcome.class,
-            InferredOps.class);
+            InferredOps.class,
+            TitledTree.class,
+            SuppliedTitleTree.class,
+            UntitledTree.class,
+            SelfTitledTree.class);
   }
 
   @AfterAll
@@ -178,6 +224,23 @@ class ArchetypePageHeaderSyncTest {
       FieldKindsSyncTest.walk(fragment.component(), type, out);
     }
     return out;
+  }
+
+  /** A plain tree draws no heading of its own, so a title it declares is not dropped. */
+  @Test
+  void aTreeWithOnlyADeclaredTitleGetsItsHeader() {
+    assertThat(collect(mateu.sync("/hdr-tree-titled"), PageDto.class))
+        .extracting(PageDto::title)
+        .containsExactly("Only a title");
+    assertThat(collect(mateu.sync("/hdr-tree-supplied"), PageDto.class))
+        .extracting(PageDto::title)
+        .containsExactly("Supplied");
+  }
+
+  @Test
+  void aTreeDeclaringNoTitleOrWritingItsOwnStaysAsItIs() {
+    assertThat(collect(mateu.sync("/hdr-tree-untitled"), PageDto.class)).isEmpty();
+    assertThat(collect(mateu.sync("/hdr-tree-own"), PageDto.class)).isEmpty();
   }
 
   @Test

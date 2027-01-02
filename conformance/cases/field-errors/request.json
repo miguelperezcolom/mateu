@@ -1,0 +1,8 @@
+{
+  "route": "/conformance/field-errors",
+  "actionId": "create",
+  "componentState": {
+    "email": "ada@example.com",
+    "code": "X1"
+  }
+}

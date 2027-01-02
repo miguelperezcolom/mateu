@@ -213,11 +213,12 @@ public class WireConformanceTests
     /// position in its own state), .NET lists next/back/skip/the completion and keeps
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
-        ["crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
+        ["wizard-rules", "wizard-rules-next", "wizard-rules-veto", "wizard-step-button", "wizard-toolbar-run", "record-page-banner-buttons", "split-listing", "crud", "crud-grouped", "listing-navigable", "listing-navigable-header", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
          "record-edit-in-place", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
-         "wizard-labels", "crud-generated-new", "crud-generated-edit"];
+         "wizard-labels", "crud-generated-new", "crud-generated-edit",
+         "listing-own-actions", "wizard-completed"];
 
     /// <summary>Cases whose page advertises several bare action methods side by side — the
     /// CollectionDetail archetype's search / view / selectCollectionItem / filterCollection. Java
@@ -232,7 +233,7 @@ public class WireConformanceTests
     /// ports on the record's (<c>/new</c>, <c>/P-001/edit</c>) — the mediator protocol, left out on
     /// every side (Java's <c>MEDIATED_FORMS</c>).</summary>
     private static readonly HashSet<string> MediatedForms =
-        ["crud-new", "crud-edit", "crud-view", "record-edit-in-place", "crud-hidden-in-edit", "crud-hidden-in-new",
+        ["record-page-banner-buttons", "split-listing", "crud-new", "crud-edit", "crud-view", "record-edit-in-place", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button",
          "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
          "crud-generated-new", "crud-generated-edit"];
@@ -336,6 +337,9 @@ public class WireConformanceTests
         { "crud", typeof(ProductsCrud) },
         { "listing-filters", typeof(FilteredBooks) },
         { "listing-navigable", typeof(Wire.NavigableBooks) },
+        { "listing-navigable-header", typeof(Wire.NavigableBooksWithHeader) },
+        { "listing-own-actions", typeof(Wire.OwnActionBooks) },
+        { "wizard-completed", typeof(Wire.CompletedSignUpWizard) },
         { "crud-grouped", typeof(SalesCrud) },
         { "listing-columns", typeof(MeasurementsListing) },
         { "peer-nav", typeof(PeerNavPage) },
@@ -344,6 +348,11 @@ public class WireConformanceTests
         { "app-extras", typeof(ExtrasApp) },
         { "welcome-banner", typeof(WelcomeBannerPage) },
         { "crud-search", typeof(ProductsCrud) },
+        { "wizard-rules", typeof(Wire.RulesWizard) },
+        { "wizard-rules-next", typeof(Wire.RulesWizard) },
+        { "wizard-rules-veto", typeof(Wire.RulesWizard) },
+        { "wizard-step-button", typeof(Wire.RulesWizard) },
+        { "wizard-toolbar-run", typeof(Wire.RulesWizard) },
         { "wizard", typeof(Wire.SignUpWizard) },
         { "rest-source", typeof(Wire.RestSourceForm) },
         { "action-effects", typeof(Wire.ActionEffectsPage) },
@@ -357,6 +366,21 @@ public class WireConformanceTests
         { "crud-new", typeof(ProductsCrud) },
         { "crud-edit", typeof(ProductsCrud) },
         { "crud-view", typeof(ProductsCrud) },
+        { "focus-command", typeof(Wire.FocusTill) },
+        { "allow-custom-value", typeof(Wire.Mail) },
+        { "fixed-rows-field", typeof(Wire.FixedRows) },
+        { "record-page-banner-buttons", typeof(Wire.OverdueStays) },
+        { "split-listing", typeof(Wire.SplitBooks) },
+        { "conversation", typeof(Wire.ConversationPage) },
+        { "code-review", typeof(Wire.CodeReviewPage) },
+        { "side-panel", typeof(Wire.SidePanelPage) },
+        { "planning-hours", typeof(Wire.PlanningHoursPage) },
+        { "chart", typeof(Wire.ChartPage) },
+        { "field-errors", typeof(Wire.FieldErrorsPage) },
+        { "code", typeof(Wire.CodePage) },
+        { "tree-title", typeof(Wire.TreeTitlePage) },
+        { "app-context-default", typeof(Wire.ContextDefaultApp) },
+        { "kanban-column-limit", typeof(Wire.LimitedBoard) },
         { "generic-components", typeof(Wire.GenericComponentsPage) },
         { "button-groups", typeof(Wire.ButtonGroupsPage) },
         { "action-tree", typeof(Wire.ActionTreePage) },
@@ -515,13 +539,19 @@ public class WireConformanceTests
     [Theory(Skip = "Pending: parts and columns that load after the page: not ported yet"), MemberData(nameof(Pending))]
     public void Pending_case(string @case) => Assert.Fail(@case);
 
+    /// <summary>Row buttons (ColumnAction) in a list's rows.</summary>
+    public static readonly TheoryData<string> PendingRowButtons = new() { { "form-grid-row-action" } };
+
+    [Theory(Skip = "Pending: row buttons (ColumnAction) in a list's rows: not ported yet"), MemberData(nameof(PendingRowButtons))]
+    public void Pending_row_buttons_case(string @case) => Assert.Fail(@case);
+
     [Fact]
     public void Every_case_of_the_corpus_is_wired()
     {
         // a case directory missing here would be a spec this port silently never checks
         var wired = Cases.Select(row => (string)row[0]).ToHashSet();
         var corpus = Directory.GetDirectories(Corpus).Select(Path.GetFileName).ToHashSet();
-        var pending = ((IEnumerable<object[]>)Pending).Select(row => (string)row[0]).ToHashSet();
+        var pending = ((IEnumerable<object[]>)Pending).Concat(PendingRowButtons).Select(row => (string)row[0]).ToHashSet();
         Assert.Empty(pending.Intersect(wired)); // ported: take it out of Pending
         Assert.Equal(corpus.OrderBy(c => c), wired.Union(pending).OrderBy(c => c));
         // and the allow-lists name only real cases, each with its paths

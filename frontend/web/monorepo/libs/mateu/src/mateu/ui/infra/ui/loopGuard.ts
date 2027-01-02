@@ -4,8 +4,9 @@
  * A misbehaving federated mount can re-request the same route over and over — the shell mounts a
  * remote as its home, the remote answers with something that flips the shell's route, which
  * re-mounts, which re-requests… a storm of identical sync calls that hammers the server and
- * freezes the UI. No real user interaction produces the SAME request identity many times within a
- * couple of seconds, so that pattern is a reliable loop signature.
+ * freezes the UI. Nobody asked for those: the same request many times within a couple of seconds,
+ * with no click or key in between, is a loop. A person holding a shortcut down, or typing in a field
+ * whose changes run an action, repeats a request too, once per key: those are not counted.
  *
  * This guard is consulted at the single request chokepoint (AxiosMateuApiClient.runAction). It
  * counts identical requests in a sliding time window and, once the count crosses a threshold,
@@ -20,6 +21,7 @@ class LoopGuard {
   private threshold = 12;
   private events: { sig: string; t: number }[] = [];
   private reported = new Set<string>();
+  private inputs = new Map<string, number>();
 
   /**
    * Records a request identified by {@code signature} and decides whether it is a runaway loop
@@ -28,9 +30,15 @@ class LoopGuard {
    *   - firstTrip: true only on the first blocked call of a burst, so the caller surfaces the
    *     error exactly once (subsequent blocked calls stay silent).
    *
-   * {@code now} is injectable for deterministic tests.
+   * {@code input} numbers the person's clicks and keys: a new one since this request's last time
+   * accounts for one of them. {@code now} is injectable for deterministic tests.
    */
-  check(signature: string, now: number = Date.now()): { blocked: boolean; firstTrip: boolean } {
+  check(signature: string, now: number = Date.now(), input = 0): { blocked: boolean; firstTrip: boolean } {
+    const before = this.inputs.get(signature) ?? 0;
+    if (input > before) {
+      this.inputs.set(signature, input);
+      return { blocked: false, firstTrip: false };
+    }
     this.events.push({ sig: signature, t: now });
     const cutoff = now - this.windowMs;
     this.events = this.events.filter((e) => e.t >= cutoff);
@@ -52,6 +60,7 @@ class LoopGuard {
   reset(): void {
     this.events = [];
     this.reported.clear();
+    this.inputs.clear();
   }
 
   /** Tuning knobs (mainly for tests). */

@@ -72,6 +72,8 @@ export class MateuPagination extends LitElement {
         const options = this.pageSizeOptions ?? []
         if (!options.length || this.totalElements <= Math.min(...options)) return nothing
         const current = this.currentPageSize ?? this.pageSize
+        // the server answers every row whatever size it is asked for: there is no size to choose
+        if (current < this.totalElements && this.pageSize >= this.totalElements) return nothing
         return html`
             <label class="size-picker">
                 <span>${chromeText('rowsPerPage')}</span>

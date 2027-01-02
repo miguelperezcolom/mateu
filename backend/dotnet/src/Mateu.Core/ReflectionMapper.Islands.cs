@@ -49,6 +49,17 @@ internal sealed partial class ReflectionMapper
     /// state.</summary>
     internal static bool IsComponentProperty(PropertyInfo p) => typeof(IComponent).IsAssignableFrom(p.PropertyType);
 
+    /// <summary>The components of a view that holds nothing else: every property typed as a component, with no
+    /// attribute of its own. Null when the view has any data, so it is a form.</summary>
+    private static List<ComponentDto>? BareComponents(Type type, object instance)
+    {
+        var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+        if (properties.Length == 0 || !properties.All(p => IsComponentProperty(p) && !p.GetCustomAttributes().Any())) return null;
+        return properties.Where(ReadableValues.MayRead).OrderBy(p => p.MetadataToken)
+            .Select(p => p.GetValue(instance)).OfType<IComponent>()
+            .Select(ComponentMapper.Map).ToList<ComponentDto>();
+    }
+
     internal static bool IsEmbeddedView(Type t) =>
         t.IsClass && t != typeof(string) && !typeof(IComponent).IsAssignableFrom(t)
         && t.GetCustomAttribute<UIAttribute>() is not null && t.GetCustomAttribute<AppAttribute>() is null;
@@ -65,6 +76,9 @@ internal sealed partial class ReflectionMapper
         var value = p.GetValue(instance);
         if (value is null) return null;
         var fieldId = Naming.CamelCase(p.Name);
+        // a component holder travels with its name when a rule of the view can hide it ([Hidden("…")]), which is what
+        // the rule says; without one no rule names it (Java's ReflectionFormFieldMapper.ruledId)
+        var ruledId = p.Find<HiddenAttribute>() is { } rule && rule.Value != "" ? fieldId : "fieldId";
         ComponentDto content;
         if (registry?.AdapterFor(p.PropertyType) is { } adapter)
         {
@@ -82,12 +96,12 @@ internal sealed partial class ReflectionMapper
             // the component itself, with ITS style on the cell (Java: CustomField.style(component.style()))
             return Client(new CustomFieldMetadataDto(T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name)),
                     ComponentMapper.Map(fluent), p.Find<ColspanAttribute>()?.Value ?? columns),
-                Naming.CamelCase(p.Name), []) with { Style = fluent.Style };
+                ruledId, []) with { Style = fluent.Style };
         }
         else return null;
         var label = p.Find<InlineAttribute>() != null ? "" : T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name));
         return Client(new CustomFieldMetadataDto(label, content, p.Find<ColspanAttribute>()?.Value ?? columns),
-            fieldId, []) with { Style = "width: 100%;" };
+            IsEmbeddedView(p.PropertyType) ? fieldId : ruledId, []) with { Style = "width: 100%;" };
     }
 
     /// <summary>A routed view embedded in a host form: a ServerSide wrapper carrying the view's own

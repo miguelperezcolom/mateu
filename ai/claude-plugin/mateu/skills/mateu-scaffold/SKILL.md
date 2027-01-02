@@ -27,7 +27,7 @@ Product CRUD, plus `AGENTS.md`/`CLAUDE.md` for AI assistants):
   its own; CI compiles and boots every one.
 
 YAML-only / static projects need no annotation processor → **mateu-yaml** skill. C# / Python →
-**mateu-dotnet** / **mateu-python**.
+**mateu-dotnet** / **mateu-python** / **mateu-typescript** / **mateu-rust**.
 
 ## Security
 

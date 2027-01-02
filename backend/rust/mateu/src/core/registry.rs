@@ -148,8 +148,12 @@ impl Registry {
         if page.edit_in_drawer && !page.is_list() {
             return Err(BuildError(format!("{}: edit_in_drawer is of a list, and it is neither a Crud nor a List", page.name)));
         }
-        if page.split_crud && (page.create)().facets().crud.is_none() {
-            return Err(BuildError(format!("{}: split_crud is of a Crud", page.name)));
+        let navigable = || {
+            let page = (page.create)();
+            page.facets().crud.is_some() || page.facets().navigable.is_some()
+        };
+        if page.split_crud && !navigable() {
+            return Err(BuildError(format!("{}: split_crud is of a Crud or a Navigable list", page.name)));
         }
         if let Some(action) = page.actions.iter().find(|a| a.group_action.is_some() && !page.is_list()) {
             return Err(BuildError(format!("{}.{}: group_action is of a list", page.name, action.id)));
@@ -221,6 +225,11 @@ impl Registry {
             Some((part, page)) => Err(BuildError(format!("a list and a screen are called {}: {} and {}, rename one", part.name, part.path, page.path))),
             None => Ok(()),
         }
+    }
+
+    /// Whether some screen, or part of one, has a method with this id.
+    pub(crate) fn has_method(&self, id: &str) -> bool {
+        self.types.iter().chain(self.by_name.values()).any(|t| t.action(id).is_some())
     }
 
     /// Every type of the screens, in the order they were found.

@@ -116,13 +116,23 @@ describe('mateu-filter-bar (smart search)', () => {
         const bar = await mount()
         await pickFilter(bar, 'Rooms')
         const input = $(bar, '.panel-input-row input') as HTMLInputElement
-        expect(input.type).toBe('number')
+        expect(input.inputMode).toBe('decimal')
+        expect(bar.shadowRoot!.activeElement, 'what is typed next is its value').toBe(input)
+        input.value = 'x'
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        expect([input.getAttribute('aria-invalid'), events.length]).toEqual(['true', 0])
         input.value = ''
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
         expect(events).toEqual([])
         input.value = '3'
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
         expect(events[0]).toEqual({ type: 'value-changed', detail: { fieldId: 'rooms', value: 3 } })
+        events = []
+        await pickFilter(bar, 'Rooms')
+        const again = $(bar, '.panel-input-row input') as HTMLInputElement
+        again.value = '12,5'
+        again.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        expect(events[0].detail.value).toBe(12.5)
 
         events = []
         await pickFilter(bar, 'Name')

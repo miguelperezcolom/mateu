@@ -105,4 +105,19 @@ class RoutedClassIndexTest {
         .containsExactly(A1.class, B.class, A2.class);
     assertThat(index.matching("/c", null)).isEmpty();
   }
+
+  @UI("/a/new")
+  static class ANew {}
+
+  @Test
+  void aLiteralRouteComesBeforeOneWithParameters() {
+    var index = new RoutedClassIndex(List.of(() -> AParam.class, () -> ANew.class));
+    assertThat(index.matching("/a/new", null))
+        .extracting(RoutedClassIndex.Entry::type)
+        .containsExactly(ANew.class, AParam.class);
+    // the address of the UI itself, whatever the rest of the route
+    assertThat(index.matching("/a/7/a/7", "/a/7"))
+        .extracting(RoutedClassIndex.Entry::type)
+        .containsExactly(AParam.class);
+  }
 }

@@ -1,6 +1,7 @@
 //! From a request to its answer. See DESIGN.md for the map.
 
 pub(crate) mod access;
+mod actions;
 pub(crate) mod app;
 pub(crate) mod build;
 pub(crate) mod confirmed;
@@ -35,6 +36,7 @@ pub(crate) mod way;
 
 use crate::context::RequestContext;
 use crate::document::Documents;
+use crate::effect::Frame;
 use crate::effect::{ActionError, Forbidden, UserError};
 use crate::export::{CsvExporter, ExportFormat, ListingExporter};
 use crate::idempotency::{IdempotencyStore, InMemoryKeys};
@@ -48,6 +50,7 @@ use crate::uploads::FileStorage;
 use crate::{Model, collection, definitions, editable, listing, wizard};
 use confirmed::{Confirmed, StepUps, Unconfirmed};
 use increment::Increment;
+use increment::Streamed;
 use live::Followed;
 use once::{Answered, Once};
 use registry::Registry;
@@ -103,7 +106,7 @@ struct Parts {
     dev: Option<dev::Dev>,
     /// When the ones that went silent were last taken out, in seconds.
     swept: AtomicU64,
-    /// The texts already said to be missing.
+    /// The texts already said to be missing, and the other things said once.
     missing: Mutex<HashSet<String>>,
 }
 
@@ -335,6 +338,13 @@ impl MateuBuilder {
                 ));
             });
         }
+        // A field's name changes on the wire (`birth_date` is `birthDate`), and an expression that names it as the
+        // code does silently never holds: said once, at the start, with the name it should have.
+        for page in registry.types() {
+            for (written, shown, expression) in naming::misnamed(page) {
+                log(&format!("{}: an expression names state.{written}, which the screen does not have; write state.{shown}: {expression}", page.name));
+            }
+        }
         let set = |name: &str| env(name).filter(|v| !v.trim().is_empty());
         let expo =
             self.expo_push.unwrap_or_else(|| set("MATEU_PUSH_EXPO_ENABLED").is_some_and(|v| matches!(v.trim().to_lowercase().as_str(), "true" | "1" | "yes")));
@@ -399,7 +409,9 @@ impl MateuBuilder {
         if let Some(folder) = watched {
             dev::watch(Arc::downgrade(&parts), folder);
         }
-        Ok(Mateu(parts, definitions))
+        let mateu = Mateu(parts, definitions);
+        mateu.warn_of_declared_actions();
+        Ok(mateu)
     }
 }
 
@@ -489,6 +501,14 @@ impl Mateu {
         let is_only_a_text = !text.contains("${") || crate::definitions::names_a_text(text);
         if is_only_a_text { self.translate(text, request) } else { text.into() }
     }
+    /// The log, once for each `key`: what is said on every request of a page is not said a thousand times.
+    pub(crate) fn warn_once(&self, key: &str, line: &str) {
+        const MOST: usize = 1000;
+        let mut said = self.0.missing.lock().unwrap_or_else(PoisonError::into_inner);
+        if said.len() < MOST && said.insert(key.into()) {
+            self.log(line);
+        }
+    }
     /// `text` with its `${i18n.key}` in the user's language.
     pub(crate) fn interpolate(&self, text: &str, request: &RequestContext) -> String {
         // The browser says the language: what is remembered of it has an end.
@@ -513,19 +533,65 @@ impl Mateu {
     /// The answer to the body of a request, as JSON. Only a refusal is an error: any other failure is an answer the
     /// user reads.
     pub async fn answer(&self, body: &Value, request: &RequestContext) -> Result<Value, Forbidden> {
-        self.answered(body, request, &OnceLock::new()).await
+        self.answered(body, request, &OnceLock::new(), None).await
     }
 
-    pub(crate) async fn answered(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
-        self.as_it_is_now().answered_so(body, request, followed).await
+    /// `streaming`: where the streams of the actions go, for a caller that sends them on; without it they are run to
+    /// their end and answered with the rest.
+    pub(crate) async fn answered(
+        &self,
+        body: &Value,
+        request: &RequestContext,
+        followed: &OnceLock<Followed>,
+        streaming: Option<&OnceLock<Vec<Streamed>>>,
+    ) -> Result<Value, Forbidden> {
+        self.as_it_is_now().answered_so(body, request, followed, streaming).await
     }
 
-    async fn answered_so(&self, body: &Value, request: &RequestContext, followed: &OnceLock<Followed>) -> Result<Value, Forbidden> {
+    /// One answer of an action's stream as the browser gets it.
+    pub(crate) async fn frame(&self, rq: &Rq, request: &RequestContext, frame: Result<Frame, ActionError>) -> Increment {
+        let request = &rq.told(request);
+        let (once, confirmed, followed) = (Once::new(&*self.0.keys, rq, request), Confirmed::new(rq), OnceLock::new());
+        let exchange = Exchange { mateu: self, request, rq, kept: &access::NOTHING, once: &once, confirmed: &confirmed, followed: &followed };
+        let drawn = match frame {
+            Ok(frame) => errors::caught(exchange.frame(frame)).await,
+            Err(why) => Err(why),
+        };
+        let mut answer = drawn.unwrap_or_else(|why| errors::increment(self, &why, &rq.action_id, request));
+        self.uploads().open_the_fields(self.sealer(), request, &mut answer);
+        self.name_the_actions(&mut answer);
+        answer
+    }
+
+    async fn answered_so(
+        &self,
+        body: &Value,
+        request: &RequestContext,
+        followed: &OnceLock<Followed>,
+        streaming: Option<&OnceLock<Vec<Streamed>>>,
+    ) -> Result<Value, Forbidden> {
         let rq = Rq::read(body);
+        let request = &rq.told(request);
         let once = Once::new(&*self.0.keys, &rq, request);
         let confirmed = Confirmed::new(&rq);
         let answer = match errors::caught(self.handle(&rq, request, (&once, &confirmed), followed)).await {
-            Ok(increment) => Ok(increment.wire()),
+            Ok(mut increment) => {
+                let streams = std::mem::take(&mut increment.streams);
+                match streaming {
+                    Some(streaming) => {
+                        let _ = streaming.set(streams);
+                    }
+                    None => {
+                        for streamed in streams {
+                            let Some(mut answers) = streamed.take() else { continue };
+                            while let Some(frame) = answers.next().await {
+                                increment = increment.and(self.frame(&streamed.rq, request, frame).await);
+                            }
+                        }
+                    }
+                }
+                Ok(increment.wire())
+            }
             Err(ActionError(error)) if error.is::<Answered>() => return Ok(error.downcast::<Answered>().map(|a| a.0).unwrap_or_default()),
             Err(ActionError(error)) if error.is::<Unconfirmed>() => {
                 Ok(error.downcast::<Unconfirmed>().map(|u| u.answer(&rq.initiator).wire()).unwrap_or_default())
@@ -570,7 +636,9 @@ impl Mateu {
         let answer = self.dispatch(exchange).await?;
         let mut answer = exchange.located(definitions::finished(exchange, answer));
         self.uploads().open_the_fields(self.sealer(), request, &mut answer);
-        Ok(exchange.kept_messages(answer).await)
+        let mut answer = exchange.kept_messages(answer).await;
+        self.name_the_actions(&mut answer);
+        Ok(answer)
     }
 
     async fn dispatch(&self, exchange: Exchange<'_>) -> Result<Increment, ActionError> {

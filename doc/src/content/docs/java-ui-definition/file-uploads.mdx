@@ -70,6 +70,26 @@ List<String> attachments;              // several files: a list of references
 Fluent and YAML fields carry the same options in their generic `attributes` (`stereotype:
 fileUpload`, `attributes: {accept: .pdf, maxBytes: "52428800", multiple: "true"}`).
 
+## Without a store
+
+With no `FileStorage` the field's value is the file itself, as a data URI that also carries its name:
+`data:application/pdf;name=offer.pdf;base64,JVBERi0x…` (the name is URL-encoded). Read the three parts
+from it:
+
+```java
+static String nameOf(String value) {
+    var name = java.util.regex.Pattern.compile(";name=([^;,]*)").matcher(value);
+    return name.find() ? java.net.URLDecoder.decode(name.group(1), java.nio.charset.StandardCharsets.UTF_8) : "";
+}
+
+static byte[] bytesOf(String value) {
+    return java.util.Base64.getDecoder().decode(value.substring(value.indexOf(',') + 1));
+}
+```
+
+Good for a small file the action reads at once; the whole of it travels with every request of the form,
+so register a store for anything else.
+
 ## 3. Read the value
 
 The value is a **reference**, never the bytes:

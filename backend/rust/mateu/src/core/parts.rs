@@ -112,6 +112,14 @@ impl Drawing<'_> {
                 }
                 children.splice(0..0, slots);
             }
+            // the box travels as its metadata, and it says only what it has to
+            "MessageList" => {
+                if let Some(metadata) = props.get_mut("input").and_then(|input| input.get_mut("metadata")) {
+                    let metadata = metadata.take();
+                    props.insert("input".into(), metadata);
+                }
+            }
+            "MessageInput" => props.retain(|_, v| !v.is_null() && *v != false),
             "Badge" if absent(&props, "color") => {
                 props.insert("color".into(), "normal".into());
             }
@@ -121,6 +129,12 @@ impl Drawing<'_> {
                     props.insert("confirmText".into(), "OK".into());
                 }
             }
+            // Each optional member only when it says something; an empty `before` (a new file) does.
+            "Code" => props.retain(|name, v| match name.as_str() {
+                "firstLine" => v.as_i64().is_some_and(|n| n > 1),
+                "notes" => v.as_array().is_some_and(|n| !n.is_empty()),
+                _ => !v.is_null() && *v != Value::Bool(false),
+            }),
             "Text" => {
                 self.translate(&mut props, "text");
                 props.entry("container").or_insert("div".into());

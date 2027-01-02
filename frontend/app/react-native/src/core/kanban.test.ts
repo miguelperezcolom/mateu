@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardHeight, MIN_BOARD_HEIGHT, cardRouteOf, cardsFromRows, dropTargetOf, edgeScrollStep, itemsOf, moveCard, moveOfDrop, moveParameters, movesOf, rowText, type ColumnGeometry } from './kanban.ts';
+import { cardCount, overLimit, boardHeight, MIN_BOARD_HEIGHT, cardRouteOf, cardsFromRows, dropTargetOf, edgeScrollStep, itemsOf, moveCard, moveOfDrop, moveParameters, movesOf, rowText, type ColumnGeometry } from './kanban.ts';
 
 const board = {
   columns: [{ id: 'backlog', title: 'Backlog' }, { id: 'done', title: 'Done' }],
@@ -90,4 +90,10 @@ test('the board fills the screen below it, but no taller than its tallest column
   assert.equal(boardHeight(700, 180), 252);
   assert.equal(boardHeight(700, 2000), 700);
   assert.equal(boardHeight(100, 50), MIN_BOARD_HEIGHT);
+});
+
+test('a column with a limit says how many of how many, and when it is past it', () => {
+  const cards = [{ id: 'a' }, { id: 'b' }];
+  assert.deepEqual([{ cards }, { cards, limit: 2 }, { cards, limit: 1 }, { limit: 3 }].map((c) => [cardCount(c), overLimit(c)]),
+    [['2', false], ['2/2', false], ['2/1', true], ['0/3', false]]);
 });

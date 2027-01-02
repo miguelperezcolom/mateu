@@ -35,6 +35,8 @@ test('a grid edited in its rows is not the dialog editor: an editor per editable
   assert.deepEqual([amount.isInRowValue, amount.text], [true, '13.50'])
   assert.equal(atom.addActionId, 'lines_add')
   assert.equal(atom.rows[0].removeActionId, 'lines_remove')
+  const fixed = rowsInPlaceAtomOf({ ...lines, rowsNotCreatable: true, rowsNotDeletable: true }, [{ _rowNumber: 'a' }])
+  assert.deepEqual([fixed.addActionId, fixed.rows[0].removeActionId], ['', ''], 'fixed rows: neither button')
   assert.equal(Number(atom.stackBelow), (9 + 6 + 5 + 3.5) * 16)
 })
 

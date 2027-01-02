@@ -5,6 +5,8 @@ description: "Build Mateu apps with a .NET / C# server — annotate C# classes a
 
 import YouTube from '../../../components/YouTube.astro';
 
+Every component and supplier interface, with its names, types and defaults: [components and suppliers](/csharp-user-manual/components/).
+
 Mateu has a **C# server-side implementation** (Mateu.NET). You annotate plain C# classes, and the
 **existing renderers** (web and native) render them with **zero client changes** — exactly as
 they render the Java backend.
@@ -284,6 +286,16 @@ whole form, like the Java and Python servers — see
 [how many columns](/java-ui-definition/forms/#how-many-columns)). `[FormLayout(Columns = N)]` on
 the class fixes it (`Columns = 2` keeps two columns on a small form); a `[Zone]`d form keeps two.
 
+- `UICommandDto.Focus("amount")`, returned by an action, moves the focus to that field.
+- `[Stereotype("combobox"), AllowCustomValue]`: what is typed is a value too.
+- `[NotCreatable, NotDeletable]` on a list property: the rows it has are all there are.
+- A record page shows the record's banners and, when the listing has no edit form, its `[Button]` methods.
+- `[InfiniteScrolling]` on a listing brings the next page at the end of the rows; `[SearchFirst]` makes it wait for the query.
+- `[Hidden("…")]` on a property that holds a component hides it too.
+- `[AppContext("Hotel", DefaultValue = "palma")]` is the option taken while the user has picked none.
+- `new KanbanColumn { Limit = 5 }` says how many cards the column should hold.
+- `new Code { CodeText = …, Before = …, LineActionId = … }` shows code, or the difference between two versions, with an action on a line (`code:` in YAML).
+
 ## CRUD
 
 Derive from `Crud<T>` and override `Fetch` (and, as needed, `Get`/`Save`/`Delete`). You get a
@@ -530,6 +542,10 @@ A bare `IListing<TRow>` is just the table (sorting + pagination free). Then:
 | `ICreatable<TForm, TId>` | `CreationForm()` + `Create(form)` | the New button + `/new` form |
 | `IDeletable<TId>` | `DeleteAllById(ids)` | row selection + the Delete button |
 
+**Two people editing the same record:** give the editor a `[Hidden, Version] public int Version`. A save
+over a newer record than `Edit(id)` now answers opens the reload/overwrite dialog; `Save` gets the stored
+version and must move it forward (or let its store do it).
+
 Capability methods take **typed objects** (the framework binds the submitted state for you —
 `Save(editor)`, `Create(form)`), the C# idiom of the port. `ListingData.From(rows)` sorts and
 pages in memory; construct it with an explicit `TotalElements` to push paging to the database.
@@ -573,6 +589,97 @@ public class SignupWizard : Wizard
     [Step(1)] public string? Email { get; set; }
     [Step(2), Password] public string? Password { get; set; }
     public override Message Complete() => new($"Welcome {Email}");
+}
+```
+
+### Hooks, refusals and drafts
+
+- `StepApplies(step)`: a step that does not apply is passed over, both ways.
+- `BeforeStepNavigate(from, to)` runs before every move. `null` lets it happen. To refuse, answer
+  `Message.Error("No seats left")`: the screen stays as the user has it. Answer `this` to draw the wizard again with
+  what you changed in it.
+- An `IDraftable` wizard (`SaveDraft()`, `CloseDraft()`, `ResumeStep()`) adds **Save** and **Save and close** to every
+  step and opens again where the user left it. A draft is not validated.
+- `[Toolbar]` / `[Button]` methods of the wizard and a `Button` property of a step run on the step as it is. The rules on a step's fields (hidden, disabled, required) apply as in any form, and a required field that is hidden does not stop the step.
+- A refusal, here or in any action, is a `Message` with the error variant, not an exception.
+
+## Routes with parameters, and who is asking
+
+`[UI("orders/:orderId")]` fills the property called `OrderId` from the address. A query (`?page=2`) is not part of the
+route.
+
+Inside a view, `new HttpContextAccessor().HttpContext?.User` is whoever ASP.NET authenticated.
+
+Names travel in camelCase, so an expression says `state.birthDate`, not `state.BirthDate`; one that names a property as
+the source does is logged once, with the name it should have. `IOptionsSupplier.Options` is asked with the wire name
+and, if that answers nothing, with the property's name (`nameof(Country)`).
+
+## The pieces a screen usually needs
+
+A button over the selected rows of a list (`rows` are the ticked ones; answering only a `Message`
+searches the list again):
+
+```csharp
+[ListToolbarButton]
+public Message Assign(List<OrderRow> rows) => new($"{rows.Count} assigned");
+```
+
+A page title taken from the record, and buttons that depend on its state (they replace the
+`[Toolbar]` methods; a button runs the method its action id names). On the record page of an
+`INavigable` listing, `[HeaderBadge]` and `[Kpi]` members are drawn in the header:
+
+```csharp
+public class WorkOrder : ITitleSupplier, IToolbarSupplier
+{
+    public string Id { get; set; } = "";
+    [HeaderBadge] public string State { get; set; } = "Open";
+
+    public string? Title() => $"Work order {Id}";
+
+    public IReadOnlyList<Button> Toolbar() =>
+        State == "Open" ? [new Button("Start", "start")] : [new Button("Close", "close")];
+
+    public Message Start() => new("Started");
+    public Message Close() => new("Closed");
+}
+```
+
+A field the server refuses, said next to it (`WithFieldError` adds one to any message):
+
+```csharp
+return Message.Invalid("roomNumber", "That room is closed");
+return Message.Invalid("from", "After the end date").WithFieldError("to", "Before the start date");
+```
+
+A file, and the labels of an enum's values:
+
+```csharp
+[FileUpload(".pdf,.jpg", MaxBytes = 5_000_000)] public string Invoice { get; set; } = "";
+
+public enum Currency { [Label("Convertible mark")] Mir, [Label("Euro")] Eur }
+```
+
+Options computed in code. Answer an empty list for every other field, or they all become selects:
+
+```csharp
+public class Booking : IOptionsSupplier
+{
+    public string Country { get; set; } = "";
+    public string Notes { get; set; } = "";
+
+    public IReadOnlyList<Option> Options(string fieldName) =>
+        fieldName == "country" ? [new Option("es", "Spain"), new Option("pt", "Portugal")] : [];
+}
+```
+
+A `Wizard` without `CompletionActionLabel` stays on its last step, with no buttons, once
+`Complete()` has answered a message. To go somewhere else, override `Completion()`:
+
+```csharp
+public override object? Completion()
+{
+    Complete();
+    return new Uri("/orders", UriKind.Relative);
 }
 ```
 
@@ -1158,6 +1265,63 @@ public class Invoice
 ```
 
 Routing attributes (`[UI]`, `[App]`) are the exception — they stay direct, like in Java.
+
+## A conversation with an assistant
+
+A `MessageList` with an `input` is a whole conversation: it takes the height left on the page and the box stays
+at the bottom. An action returning `IAsyncEnumerable<object>` streams:
+`yield return this` draws the view, `yield return new State(this)` sends only the state.
+Its items, box and properties are the same as in Java: see [MessageList](/java-ui-definition/components/message-list/).
+
+```csharp
+using Mateu.Dtos;
+using Mateu.Uidl;
+
+public class Said
+{
+    public bool Mine { get; set; }
+    public string Text { get; set; } = "";
+}
+
+[UI("assistant")]
+public class Assistant : IComponentTreeSupplier
+{
+    public List<Said> Said { get; set; } = [];
+    public string Answer { get; set; } = "";
+    public bool Busy { get; set; }
+
+    public IComponent Component()
+    {
+        var items = Said.Select(s => new MessageListItem(s.Text, s.Mine ? "You" : "Assistant") { Mine = s.Mine })
+            .ToList();
+        if (Busy) items.Add(new MessageListItem("${state.answer}", "Assistant") { Writing = true });
+        return new MessageList
+        {
+            Items = items,
+            EmptyText = "Ask about a booking, a rate or a guest.",
+            Input = new MessageInput("send") { Placeholder = "Ask the assistant", Busy = Busy },
+        };
+    }
+
+    [Action]
+    public async IAsyncEnumerable<object> Send(RunActionRqDto rq)
+    {
+        Said = [.. Said, new Said { Mine = true, Text = $"{rq.Parameters["message"]}" }];
+        Answer = "";
+        Busy = true;
+        yield return this; // the question, and the answer's place
+        foreach (var piece in new[] { "There are ", "three rooms ", "left." })
+        {
+            await Task.Delay(200);
+            Answer += piece;
+            yield return new State(this); // only the text: the page is not drawn again
+        }
+        Said.Add(new Said { Text = Answer });
+        Busy = false;
+        yield return this;
+    }
+}
+```
 
 ## AI chat (SSE)
 

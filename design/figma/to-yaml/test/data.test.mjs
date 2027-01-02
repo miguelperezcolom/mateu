@@ -34,6 +34,25 @@ test('groups, tree, series and pairs', () => {
     [{ name: 'Friend', price: '30', period: 'year', features: ['Entry', 'News'] }])
 })
 
+test('a conversation: whose each message is, and the box', () => {
+  const { component, warnings } = convert('Conversation', { items: 'You | Where is it? | | true; Guide | Second floor', actionId: 'ask', placeholder: 'Ask the guide', attachments: true })
+  assert.deepEqual(component, {
+    type: 'MessageList',
+    items: [{ userName: 'You', text: 'Where is it?', mine: true }, { userName: 'Guide', text: 'Second floor' }],
+    input: { type: 'MessageInput', actionId: 'ask', placeholder: 'Ask the guide', attachments: true },
+  })
+  assert.deepEqual(warnings, [])
+})
+
+test('a planning board by hours, and a chart that answers', () => {
+  const { component, warnings } = convert('PlanningBoard', { resources: 'v1 | Van 1 | Vans', blocks: 'v1 | 2027-01-04 | 2027-01-04 | Transfer | 08:10 | 08:55', slotMinutes: '30', dayStart: '06:00', dayEnd: '22:00' })
+  assert.equal(component.slotMinutes, 30)
+  assert.deepEqual([component.dayStart, component.dayEnd], ['06:00', '22:00'])
+  assert.deepEqual(component.blocks, [{ resourceId: 'v1', start: '2027-01-04', end: '2027-01-04', label: 'Transfer', startTime: '08:10', endTime: '08:55' }])
+  assert.deepEqual(warnings, [])
+  assert.equal(convert('Chart', { actionId: 'pick' }).component.actionId, 'pick')
+})
+
 test('an untouched data component reads as before: no data, no warning', () => {
   for (const [name, key] of [['Kanban', 'columns'], ['Gantt', 'tasks'], ['TrendChart', 'values'], ['OrgChart', 'root'], ['MessageList', 'items']]) {
     const { component, warnings } = convert(name, {})

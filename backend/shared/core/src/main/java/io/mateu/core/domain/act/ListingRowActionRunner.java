@@ -17,7 +17,8 @@ import reactor.core.publisher.Flux;
  * handleActionOnRow} hook (whose default covers the lookup {@code select} glue), then — when the
  * hook answers null — the row method is invoked reflectively by name with the standard parameter
  * injection (clicked row, HttpRequest…). This is the engine half of the row-action contract; the
- * interface half lives in {@code Listing.handleActionOnRow}.
+ * interface half lives in {@code Listing.handleActionOnRow}. A form's own list with row buttons
+ * ({@link FormGridRowActions}) runs them the same way.
  */
 @Named
 @Singleton
@@ -27,7 +28,7 @@ public class ListingRowActionRunner implements ActionRunner {
   public boolean supports(Object instance, String actionId, HttpRequest httpRequest) {
     // mediator orchestrators (Crud & co.) are Listings too, but their own action-handler chain
     // owns the action-on-row-* semantics — this runner only serves plain routed listings
-    return instance instanceof Listing<?>
+    return (instance instanceof Listing<?> || FormGridRowActions.declaredBy(instance))
         && !(instance instanceof io.mateu.uidl.interfaces.RouteHandler)
         && actionId != null
         && actionId.startsWith("action-on-row-");
@@ -37,7 +38,10 @@ public class ListingRowActionRunner implements ActionRunner {
   public Flux<?> run(Object instance, RunActionCommand command) {
     var httpRequest = command.httpRequest();
     var methodName = command.actionId().substring("action-on-row-".length());
-    var result = ((Listing<?>) instance).handleActionOnRow(methodName, httpRequest);
+    var result =
+        instance instanceof Listing<?> listing
+            ? listing.handleActionOnRow(methodName, httpRequest)
+            : null;
     if (result != null) {
       return DefaultActionRunnerProvider.asFlux(result, instance);
     }

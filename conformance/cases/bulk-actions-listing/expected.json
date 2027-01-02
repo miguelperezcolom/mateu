@@ -69,6 +69,7 @@
             "filtersLayout" : "inline",
             "gridLayout" : "auto",
             "pageSize" : 10,
+            "rowsSelectionEnabled" : true,
             "searchOnEnter" : true,
             "searchable" : false,
             "toolbar" : [ {

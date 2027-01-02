@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from ...uidl.row_actions import ColumnAction, ColumnActionGroup
 from .. import action_enablement, held_values
 
+import logging
 from typing import Any
 
 from datetime import (
@@ -13,7 +15,7 @@ from datetime import (
 )
 from decimal import Decimal
 
-from .. import routed_tabs
+from .. import routed_tabs, subresources
 from mateu_ui.dtos import (
     Action,
     Button,
@@ -73,13 +75,17 @@ from ..naming import (
 )
 from ..page_type_inference import page_type_of
 from mateu_ui.uidl.field_types import FieldType
+from mateu_ui.uidl.suppliers import SubtitleSupplier, TitleSupplier
 from ..reflection import (
     class_flag,
     methods_with,
     view_fields,
 )
 from ..registry import type_name
-from .. import action_guard
+from .. import action_guard, row_buttons
+from mateu_ui.uidl.suppliers import ToolbarSupplier
+from mateu_ui.dtos import CustomTrigger
+from mateu_ui.uidl import HeaderBadge
 from ..validation import client_validations
 from mateu_ui.uidl.export import ExportColumn
 
@@ -200,7 +206,7 @@ class CrudMapperMixin(MixinBase):
                 editable=editable,
                 editor_type=self.editor_type_of(f) if editable else None,
                 editor_options=(
-                    [Option(value=m.name, label=enum_label(m)) for m in f.type]
+                    [Option(value=m.name, label=self.T(enum_label(m))) for m in f.type]
                     if editable and is_enum(f.type) else None
                 ),
                 data_type=listing_data_type(f.type),
@@ -209,7 +215,7 @@ class CrudMapperMixin(MixinBase):
                 caption_path=self.caption_path_of(f),
                 leading_path=self.leading_path_of(f),
                 tooltip_path=self.tooltip_path_of(f),
-                value_labels=value_labels_of(f.type),
+                value_labels=value_labels_of(f.type, self.T),
                 # the first column opens the record (Java: ListRouteResolver.withViewOnFirstColumn)
                 action_id="view" if not columns and opens_records else None,
             ), f), f), f.type, grouped=self.group_by_of(element) is not None)))
@@ -261,6 +267,7 @@ class CrudMapperMixin(MixinBase):
                 rows_selection_enabled=True,
                 # Crud.bulk_bar(): the selection actions in a bulk bar (Java's CrudlDto.bulkBar)
                 bulk_bar=_bulk_bar(instance if instance is not None else cls),
+                infinite_scrolling=_asks(instance if instance is not None else cls, "infinite_scrolling"),
                 # Crud.grid_layouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
                 grid_layout=grid_layouts.default_of(
                     grid_layouts.grid_layout_of(instance if instance is not None else cls),
@@ -279,6 +286,18 @@ class CrudMapperMixin(MixinBase):
         )
         # A listing fills the space its parent leaves and scrolls internally (coherence-plan #8).
         crud = crud.model_copy(update={"sizing": "fill", "style": LISTING_BOX_STYLE})
+        # what the crud says over its rows (subtitle, banners): its title goes up with them
+        subtitle, banners = None, []
+        if not subresources.hides_title(routed_tabs.request_route()):
+            shown = instance if instance is not None else cls()
+            subtitle = self._opt_t(
+                shown.subtitle() if isinstance(shown, SubtitleSupplier)
+                else class_flag(cls, "__mateu_subtitle__", None)
+            )
+            banners = self.banners(cls, shown)
+        title_on_page = bool((subtitle and subtitle.strip()) or banners)
+        if title_on_page:
+            crud = crud.model_copy(update={"metadata": crud.metadata.model_copy(update={"title": None})})
         page_children = []
         if hero is not None:
             page_children.append(self.client(
@@ -290,7 +309,12 @@ class CrudMapperMixin(MixinBase):
             ))
         page_children.append(crud)
         # The crud's page is a bare frame: the title rides on the listing (Java's ListRouteResolver)
-        page = self.client(PageMetadata(), None, page_children)
+        # unless it declares a subtitle or banners
+        page = self.client(
+            PageMetadata(title=routed_tabs.dedupe_title(self.T(title)) if title_on_page else None,
+                         subtitle=subtitle, banners=banners),
+            None, page_children,
+        )
         page = page.model_copy(update={
             # @compact: the page carries the high-density preset + --mateu-compact:1, as a view
             "style": COMPACT_STYLE if class_flag(cls, "__mateu_compact__", False) else FULL_WIDTH,
@@ -506,7 +530,7 @@ class CrudMapperMixin(MixinBase):
         return display
 
     def bulk_toolbar(
-        self, cls, prefix: str, plain: bool = False
+        self, cls, prefix: str
     ) -> tuple[list[Button], list[Action]]:
         """The ``@list_toolbar_button`` methods of ``cls`` as listing toolbar buttons and their
         advertised actions (Java's ``ToolbarButtons.listToolbarButton`` / ``toolbarAction``):
@@ -514,11 +538,7 @@ class CrudMapperMixin(MixinBase):
         the renderer's default), ordered by its ``order`` (stable), and behaving as an
         ``@action_options`` on it declares — confirmation texts, transport knobs — with the
         placement's confirmation/selection flags OR-ed in. Methods the caller may not see are
-        left out (refused on invocation anyway).
-
-        ``plain`` (a listing with no interaction capability, Java's PageListingBuilder): an
-        unlabelled button is labelled with the bare method name, as Java does there — the crud's
-        and a bridged listing's are humanised and translated (Java's FieldMetadataExtractor)."""
+        left out (refused on invocation anyway). An unlabelled button reads as words."""
         from mateu_ui.uidl.method_decorators import ToolbarLook
 
         def look(fn) -> ToolbarLook:
@@ -536,10 +556,7 @@ class CrudMapperMixin(MixinBase):
             action_id = prefix + camel_case(name)
             style = getattr(fn, "__mateu_toolbar_style__", None)
             appearance = look(fn)
-            if plain:
-                label = marker.label if marker.label else camel_case(name)
-            else:
-                label = self.T(marker.label or humanize(name))
+            label = self.T(marker.label or humanize(name))
             buttons.append(Button(
                 label=label,
                 action_id=action_id,
@@ -547,6 +564,7 @@ class CrudMapperMixin(MixinBase):
                 color=appearance.button_color if appearance.button_color != "none" else None,
                 size=appearance.button_size if appearance.button_size != "none" else None,
                 separator_before=appearance.separator_before,
+                shortcut=getattr(fn, "__mateu_shortcut__", None),
                 **{"rows_selected_required": marker.rows_selected_required,
                    **action_enablement.wire_members(fn)},
             ))
@@ -555,11 +573,12 @@ class CrudMapperMixin(MixinBase):
                 validation_required=False,
                 confirmation_required=marker.confirmation_required,
                 rows_selected_required=marker.rows_selected_required,
+                shortcut=getattr(fn, "__mateu_shortcut__", None),
             ), cls, camel_case(name)))
             actions.append(action)
         return buttons, actions
 
-    def map_listing(self, cls, route: str) -> ServerSideComponent:
+    def map_listing(self, cls, route: str, instance=None) -> ServerSideComponent:
         """A capability Listing view: columns from the Row type, and every further feature only
         because the class DECLARES the capability (mirrors Java's ``CapabilityCrud``) —
         Searchable the search box, Filterable the smart search bar built from the Filters type
@@ -592,7 +611,7 @@ class CrudMapperMixin(MixinBase):
                 caption_path=self.caption_path_of(f),
                 leading_path=self.leading_path_of(f),
                 tooltip_path=self.tooltip_path_of(f),
-                value_labels=value_labels_of(f.type),
+                value_labels=value_labels_of(f.type, self.T),
                 # the first column of a Navigable/Editable listing opens the record
                 action_id="view" if rows_clickable and not columns else None,
             ), f), f), f.type, grouped=row_type is not None and self.group_by_of(row_type) is not None)))
@@ -600,6 +619,20 @@ class CrudMapperMixin(MixinBase):
         # CapabilityCrud); a plain one is a page holding a listing (Java's PageListingBuilder):
         # its title is the PAGE's, its row/view actions are open wildcards, nothing is validated.
         bridged = navigable or editable or creatable or deletable
+        # what the listing says over its rows: its own title, subtitle and banners
+        if isinstance(instance, TitleSupplier):
+            title = instance.title()
+        subtitle, banners = None, []
+        if instance is not None and not subresources.hides_title(routed_tabs.request_route()):
+            subtitle = self._opt_t(
+                instance.subtitle() if isinstance(instance, SubtitleSupplier)
+                else class_flag(cls, "__mateu_subtitle__", None)
+            )
+            banners = self.banners(cls, instance)
+        # a crud's title goes up with them (a subtitle reads under its title)
+        island = instance is None or subresources.hides_title(routed_tabs.request_route())
+        kpis = [] if island else self.kpis(cls, instance)
+        title_on_page = bridged and bool((subtitle and subtitle.strip()) or banners or kpis)
         actions = [Action(id="search", validation_required=False)]
         if not bridged and not issubclass(cls, Selector):
             actions.append(Action(id="action-on-row-*", validation_required=False))
@@ -630,7 +663,7 @@ class CrudMapperMixin(MixinBase):
         # (Java's CapabilityCrud → Crud.addButtonsToList); a plain one by
         # the method's own name, right after search (Java's Listing.actions + PageListingBuilder).
         bulk_buttons, bulk_actions = self.bulk_toolbar(
-            cls, "action-on-row-" if bridged else "", plain=not bridged)
+            cls, "action-on-row-" if bridged else "")
         toolbar = bulk_buttons + toolbar
         actions[1:1] = bulk_actions
         if uploaded_import.offered(self, cls):
@@ -647,6 +680,37 @@ class CrudMapperMixin(MixinBase):
             toolbar.append(history)
             bulk_buttons = list(bulk_buttons) + [history]
             actions.append(Action(id=Auditable.HISTORY_ACTION, validation_required=False))
+        # the listing's own @toolbar methods are its page's buttons, as Java's (a bulk method wears
+        # its @toolbar only as a look)
+        own = [
+            (n, f) for n, f in methods_with(cls, "__mateu_toolbar__")
+            if not hasattr(f, action_guard.ROW_ACTION_MARKER)
+            and self.authorized(getattr(f, "__mateu_eyes_only__", None))
+        ]
+        own_buttons = [self.map_toolbar_button(n, f) for n, f in own]
+        if bridged:
+            # a listing with capabilities runs them as it runs its list buttons
+            own_buttons = [b.model_copy(update={"action_id": "action-on-row-" + b.action_id}) for b in own_buttons]
+            if isinstance(instance, ToolbarSupplier):
+                # what it supplies wins over its @toolbar methods; a button naming a method of it runs it
+                own_buttons = [
+                    b.model_copy(update={"action_id": "action-on-row-" + b.action_id})
+                    if action_guard.user_method(cls, b.action_id) is not None else b
+                    for b in (self._form_button(b) for b in (instance.toolbar() or []))
+                ]
+        # (none bubbles: unlike Java, no component sits above the list to claim it)
+        actions.extend(Action(id=b.action_id, validation_required=False, shortcut=b.shortcut)
+                       for b in own_buttons)
+        if bridged:
+            for name, fn in methods_with(cls, "__mateu_action__"):
+                if hasattr(fn, "__mateu_toolbar__") or hasattr(fn, action_guard.ROW_ACTION_MARKER):
+                    continue
+                if all(a.id != camel_case(name) for a in actions):
+                    actions.append(Action(id=camel_case(name), validation_required=False,
+                                          shortcut=getattr(fn, "__mateu_shortcut__", None)))
+            _warn_of_what_is_not_drawn(cls)
+            # in the listing's own toolbar, after its list buttons, as Java draws them
+            toolbar[len(bulk_buttons):len(bulk_buttons)] = own_buttons
         if issubclass(cls, Selector):
             # The rows of a selector dialog show a Select button (the frontend keys on the
             # "select" action column) and clicking dispatches action-on-row-select.
@@ -656,14 +720,18 @@ class CrudMapperMixin(MixinBase):
             actions.append(Action(id="action-on-row-select", validation_required=False))
         listing_filters = self.listing_filters(filters_type) if filters_type is not None else []
         crud = self.client(
-            CrudMetadata(title=routed_tabs.dedupe_title(title) if bridged else None, columns=columns, toolbar=toolbar,
+            CrudMetadata(title=routed_tabs.dedupe_title(title) if bridged and not title_on_page else None, columns=columns, toolbar=toolbar,
                          filters_layout="auto" if bridged else select_filters_layout(
                              searchable, listing_filters),
                          searchable=searchable,
                          can_edit=editable,
-                         rows_selection_enabled=deletable,
+                         # a bulk button works on the checked rows: it brings the boxes
+                         rows_selection_enabled=deletable or any(
+                             a.rows_selected_required for a in bulk_actions),
                          # Listing.bulk_bar(): the selection actions in a bulk bar
                          bulk_bar=_bulk_bar(cls),
+                         # Listing.infinite_scrolling(): the next page at the end of the rows
+                         infinite_scrolling=_asks(cls, "infinite_scrolling"),
                          filters=listing_filters,
                          grid_layout=grid_layouts.default_of(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
                          grid_layouts=grid_layouts.offered(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
@@ -719,14 +787,20 @@ class CrudMapperMixin(MixinBase):
             page_style = None
         elif bridged:
             # a crud: a bare frame, the title rides on the listing (Java's ListRouteResolver)
-            page = self.client(PageMetadata(), None, page_children)
+            # unless it declares a subtitle or banners
+            page = self.client(
+                PageMetadata(title=routed_tabs.dedupe_title(title) if title_on_page else None,
+                             subtitle=subtitle, banners=banners, kpis=kpis),
+                None, page_children,
+            )
             page_style = FULL_WIDTH
         else:
             page = self.client(
                 # the page header shows the title and the listing's bulk buttons on one line
                 # (Java's ReflectionPageMapper.listingPageToolbar)
                 PageMetadata(title=title, page_title=humanize(cls.__name__),
-                             page_type=page_type_of(cls), toolbar=list(bulk_buttons)),
+                             subtitle=subtitle, banners=banners, kpis=kpis,
+                             page_type=page_type_of(cls), toolbar=list(bulk_buttons) + own_buttons),
                 None, page_children,
             )
             page_style = None
@@ -742,8 +816,10 @@ class CrudMapperMixin(MixinBase):
             # none in their place (Java's TriggerMapper).
             triggers=(
                 [] if smart_search or hero is not None or self._rest_listing(cls) is not None
+                or not _asks(cls, "searches_on_opening", True)
                 else [Trigger(type="OnLoad", action_id="search", times=1)]
-            ) + self.events_of(cls)[0],
+            ) + ([CustomTrigger(event=LISTING_CHANGED_EVENT, action_id="search", source="DOCUMENT")]
+                 if bridged else []) + self.events_of(cls)[0],
             page_width=getattr(cls, "__mateu_page_width__", None),
             page_type=page_type_of(cls),
             style=FULL_WIDTH if bridged else None,
@@ -785,12 +861,12 @@ class CrudMapperMixin(MixinBase):
                 el: Any = enum_set_element_type(t)
                 out.append(FormFieldMetadata(
                     field_id=fid, data_type="string", label=label, stereotype="multiSelect",
-                    options=[Option(value=m.name, label=enum_label(m)) for m in el],
+                    options=[Option(value=m.name, label=self.T(enum_label(m))) for m in el],
                 ))
             elif is_enum(t):
                 out.append(FormFieldMetadata(
                     field_id=fid, data_type="string", label=label, stereotype="select",
-                    options=[Option(value=m.name, label=enum_label(m)) for m in t],
+                    options=[Option(value=m.name, label=self.T(enum_label(m))) for m in t],
                 ))
             else:
                 out.append(FormFieldMetadata(field_id=fid, data_type=self.infer_data_type(t, f), label=label))
@@ -817,7 +893,7 @@ class CrudMapperMixin(MixinBase):
             options: list[Option] = []
             if is_enum(t):
                 stereotype = "multiSelect"
-                options = [Option(value=m.name, label=enum_label(m)) for m in t]
+                options = [Option(value=m.name, label=self.T(enum_label(m))) for m in t]
             elif t in (date, datetime):
                 stereotype = "dateRange"
             elif t in (int, float, Decimal) and f.has(RangeFilter):
@@ -844,7 +920,7 @@ class CrudMapperMixin(MixinBase):
     def map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None, cancel_label: str = "Cancel",
+        save_and_next: Button | None = None, cancel_label: str = "Cancel", record_actions: bool = False,
     ) -> ServerSideComponent:
         # a creation form starts with what the server generates for its GeneratedValue() fields
         # (Java's GeneratedValueInitializer, on a "new" request only)
@@ -862,13 +938,70 @@ class CrudMapperMixin(MixinBase):
         with crud_form_mode(mode):
             return self._map_entity_form(
                 crud_type, element, entity, mode, route, can_edit, can_create, save_action_id,
-                save_and_next, cancel_label,
+                save_and_next, cancel_label, record_actions,
             )
+
+    def _record_own_actions(self, element, entity, said) -> list[Action]:
+        """What a record's page sends besides its buttons: its rows' buttons, and the actions its components name."""
+        taken = {a.id for a in said} | {a.id for a in self.field_actions(element)}
+        out = []
+        if row_buttons.row_lists(element):
+            out.append(Action(id=row_buttons.ADVERTISED, validation_required=False))
+        if isinstance(entity, ComponentTreeSupplier):
+            ids = sorted(action_guard.advertised_ids(self, element, entity, None) - taken)
+            out += [Action(id=i, validation_required=False) for i in ids
+                    if action_guard.user_method(element, i) is not None]
+        return out
+
+    def record_buttons(self, element, entity, can_edit: bool = False) -> tuple[list, list, list]:
+        """The ``@toolbar`` and ``@button`` methods of the record a Navigable listing shows, as Java's
+        ViewToolbarBuilder and the page's button row draw them: (toolbar, buttons, actions)."""
+        from mateu_ui.uidl.suppliers import DisabledSupplier, VisibilitySupplier
+
+        cls = type(entity)
+
+        def offered(name, fn) -> bool:
+            return (
+                self.authorized(getattr(fn, "__mateu_eyes_only__", None))
+                and not (isinstance(entity, VisibilitySupplier) and entity.is_hidden(name))
+            )
+
+        def built(button, name):
+            if isinstance(entity, DisabledSupplier) and entity.is_disabled(name):
+                return button.model_copy(update={"disabled": True})
+            return button
+
+        toolbar, buttons, actions = [], [], []
+        for name, fn in methods_with(cls, "__mateu_toolbar__"):
+            if not offered(name, fn):
+                continue
+            action_id = "action-on-view-" + camel_case(name)
+            toolbar.append(built(self.map_toolbar_button(name, fn).model_copy(update={"action_id": action_id}), name))
+            actions.append(with_action_options(
+                Action(id=action_id, validation_required=False), cls, camel_case(name)))
+        if isinstance(entity, ToolbarSupplier):
+            # what the record supplies wins over its @toolbar methods; a button naming a method of it runs it
+            toolbar = []
+            for b in (self._form_button(b) for b in (entity.toolbar() or [])):
+                if action_guard.resolve_action(cls, b.action_id, lambda: {b.action_id}) is not None:
+                    b = b.model_copy(update={"action_id": "action-on-view-" + b.action_id})
+                toolbar.append(b)
+            actions = [Action(id=b.action_id, validation_required=False) for b in toolbar]
+        for name, fn in methods_with(cls, "__mateu_button__"):
+            if hasattr(fn, "__mateu_toolbar__") or getattr(fn, "__mateu_for_grid__", None) or not offered(name, fn):
+                continue
+            # with no edit form this page is the only one the button has: it runs on the record
+            action_id = camel_case(name) if can_edit else "action-on-view-" + camel_case(name)
+            buttons.append(built(
+                self.map_button(name, fn).model_copy(update={"action_id": action_id}), name))
+            actions.append(with_action_options(
+                Action(id=action_id, validation_required=False), cls, camel_case(name)))
+        return toolbar, buttons, actions
 
     def _map_entity_form(
         self, crud_type, element, entity, mode: str, route: str,
         can_edit: bool = True, can_create: bool = True, save_action_id: str = "create",
-        save_and_next: Button | None = None, cancel_label: str = "Cancel",
+        save_and_next: Button | None = None, cancel_label: str = "Cancel", record_actions: bool = False,
     ) -> ServerSideComponent:
         """The detail/edit/create form of a crud or capability listing. ``can_edit`` /
         ``can_create`` trim the view-mode toolbar to the declared capabilities (``can_create`` is
@@ -884,6 +1017,8 @@ class CrudMapperMixin(MixinBase):
         # another": that belongs to the create flow — the toast confirming a create offers it), and
         # an EDIT form saves through "save" ("create" is the creation form's).
         view_actions: list[Action] = []
+        record_toolbar: list = []
+        record_footer: list = []
         if mode == "view":
             # @view_toolbar_button methods of the crud first, as Java's ViewToolbarBuilder draws
             # them (action-on-view-<method>, run on the record shown)
@@ -898,6 +1033,10 @@ class CrudMapperMixin(MixinBase):
                     id=action_id, validation_required=False,
                     confirmation_required=marker.confirmation_required,
                 ), crud_type, camel_case(name))))
+            if record_actions:
+                record_toolbar, record_footer, own_actions = self.record_buttons(element, entity, can_edit)
+                toolbar += record_toolbar
+                view_actions += own_actions
             # @split_crud: the list stays beside the record — no way back to it to offer (Java's
             # ViewToolbarBuilder)
             if not getattr(crud_type, "__mateu_split_crud__", False):
@@ -939,6 +1078,9 @@ class CrudMapperMixin(MixinBase):
             PageMetadata(
                 title=title,
                 toolbar=toolbar,
+                buttons=record_footer,
+                # what the record declares for its page (BannerSupplier, @banner)
+                banners=self.banners(element, entity),
                 title_is_text=True if titled_by_data(element, entity) else None,
                 # the record's own @toc, else the crud's: @toc(False) on a record opened from a
                 # row turns its index off (Java's DeclaredPageMetadata, 3.0.22)
@@ -959,6 +1101,7 @@ class CrudMapperMixin(MixinBase):
             # SENDS what the component advertises — unadvertised, Save/Edit/Cancel did nothing.
             # Saving validates the form on the client first.
             actions=[
+                *(self._record_own_actions(element, entity, view_actions) if record_actions else []),
                 # the entity's nested data objects' actions (nested-form-action-<field>-<method>)
                 # lead, as Java's ActionMapper advertises them on the entity's record form
                 *self.nested_form_actions(element, entity),
@@ -968,6 +1111,7 @@ class CrudMapperMixin(MixinBase):
                     Action(id=b.action_id, validation_required=b.action_id == save_action_id)
                     for b in toolbar
                     if all(a.id != b.action_id for a in view_actions)
+                    and b not in record_toolbar
                 ),
             ],
             triggers=[],
@@ -977,7 +1121,7 @@ class CrudMapperMixin(MixinBase):
             page_type=form_page_type,
             # a create/edit form guards its unsaved changes, like Java's CRUD forms (the dirty
             # guard is automatic there): leaving it half-typed asked nothing
-            confirm_on_navigation_if_dirty=mode != "view",
+            confirm_on_navigation_if_dirty=mode != "view" or bool(class_flag(element, "__mateu_confirm_dirty__", False)),
             validations=client_validations(self, element, entity, read_only=mode == "view"),
         )
 
@@ -986,16 +1130,16 @@ class CrudMapperMixin(MixinBase):
         :class:`DetailContentSupplier` record returns, on the VIEW page only — the edit and create
         forms of the same class keep their forms. An archetype / ComponentTreeSupplier is composed
         in place (no island of its own), so its buttons reach the crud; ``None`` = the form."""
-        if mode != "view" or not isinstance(entity, DetailContentSupplier):
+        if mode != "view" or not isinstance(entity, (DetailContentSupplier, ComponentTreeSupplier)):
             return None
-        content = entity.detail_content()
+        content = entity.detail_content() if isinstance(entity, DetailContentSupplier) else entity
         if isinstance(content, ComponentTreeSupplier):
             content = self.component_tree(content)
         if content is None:
             return None
         return [self.map_component(content)]
 
-    def map_rules(self, cls, instance) -> list[RuleRecord]:
+    def map_rules(self, cls, instance, fields=None) -> list[RuleRecord]:
         """Client-side rules of a view (mirrors Java's RuleMapper.createRules): ``Disabled()``
         fields disable unconditionally, ``Hidden(expr)`` fields hide while the expression is
         truthy, and a :class:`RuleSupplier` contributes programmatic rules. The class-level
@@ -1008,13 +1152,15 @@ class CrudMapperMixin(MixinBase):
             )
             for r in (getattr(cls, "__dict__", {}).get("__mateu_rules__", ()) if isinstance(cls, type) else ())
         ]
-        fields = view_fields(cls)
+        fields = view_fields(cls) if fields is None else fields
         for f in fields:
             field_id = camel_case(f.name)
-            if f.has(Disabled) or not action_guard.left_enabled(self, f):
+            disabled = f.marker(Disabled)
+            if disabled is not None or not action_guard.left_enabled(self, f):
+                always = disabled is None or not disabled.value or not action_guard.left_enabled(self, f)
                 rules.append(RuleRecord(
                     filter="true", action="SetDataValue", field_name=field_id,
-                    field_attribute="disabled", expression="true",
+                    field_attribute="disabled", expression="true" if always else disabled.value,
                 ))
         if isinstance(instance, DisabledSupplier):
             # fields the form disables for this request (Java's DisabledSupplier → a disabled rule)
@@ -1076,6 +1222,10 @@ def listing_data_type(t) -> str:
     from mateu_ui.uidl.listing import Bar
 
     t = _unwrap_optional(t)
+    if t is ColumnAction:
+        return "action"
+    if t is ColumnActionGroup:
+        return "actionGroup"
     if t is bool:
         return "bool"
     # a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
@@ -1328,17 +1478,46 @@ def declared_toc(*classes) -> bool | None:
     return None
 
 
+#: what makes the list search again with its own filters
+LISTING_CHANGED_EVENT = "mateu-crud:listing-changed"
+
+#: the listings already told what of theirs is not drawn: once per class
+WARNED_ABOUT: set[type] = set()
+
+
+def _warn_of_what_is_not_drawn(cls) -> None:
+    """Said once per class: what a page draws and a list with records does not."""
+    if cls in WARNED_ABOUT:
+        return
+    WARNED_ABOUT.add(cls)
+    log = logging.getLogger("mateu.sync")
+    for name, fn in methods_with(cls, "__mateu_button__"):
+        if not any(hasattr(fn, m) for m in ("__mateu_toolbar__", "__mateu_list_toolbar_button__",
+                                            "__mateu_view_toolbar_button__")):
+            log.warning("%s.%s is a @button and a listing with capabilities draws none: use @toolbar, or "
+                        "@list_toolbar_button when it works on the selected rows", cls.__name__, name)
+    for f in view_fields(cls):
+        if f.has(HeaderBadge):
+            log.warning("%s.%s is a HeaderBadge and a listing with capabilities draws none: use @kpi, or "
+                        "implement SubtitleSupplier", cls.__name__, f.name)
+
+
 def _bulk_bar(target) -> bool:
-    """``bulk_bar()`` of a listing or crud (an instance, else a fresh one of the class); False
-    when it does not answer True."""
+    """``bulk_bar()`` of a listing or crud."""
+    return _asks(target, "bulk_bar")
+
+
+def _asks(target, name: str, default: bool = False) -> bool:
+    """What a yes/no method of a listing or crud answers (an instance, else a fresh one of the class);
+    ``default`` when it has none, cannot be built or fails."""
     obj = target
     if isinstance(target, type):
         try:
             obj = target()
-        except Exception:  # noqa: BLE001 — a class that cannot be built asks for no bulk bar
-            return False
-    ask = getattr(obj, "bulk_bar", None)
+        except Exception:  # noqa: BLE001 — a class that cannot be built asks for nothing
+            return default
+    ask = getattr(obj, name, None)
     try:
-        return bool(ask()) if callable(ask) else False
+        return bool(ask()) if callable(ask) else default
     except Exception:  # noqa: BLE001
-        return False
+        return default

@@ -1,3 +1,4 @@
+import { installDecimalComma } from '@infra/ui/decimalComma.ts'
 import UIFragment from "@mateu/shared/apiClients/dtos/UIFragment";
 import { echoed, sentWith } from "@infra/ui/echo";
 import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
@@ -38,6 +39,12 @@ const keepIslandWithoutBreadcrumbs = (before: unknown[] | undefined, after: unkn
         }
     })
 }
+
+installDecimalComma()
+
+/** An event's payload as the parameters of the action it runs: an object as it is, one value as `value`. */
+const eventParameters = (detail: unknown): unknown =>
+    detail === null || detail === undefined || (typeof detail === 'object' && !Array.isArray(detail)) ? detail : { value: detail }
 
 export default abstract class ComponentElement extends MetadataDrivenElement {
 
@@ -512,10 +519,25 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
      * an element filled by a fragment (its id is the fragment's TARGET, the component carries the
      * server's fresh uuid), so those polls never ran and nothing said so.
      */
+    /** The next round of each polling action. */
+    private _pollTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+    /**
+     * One round waiting per action: a view drawn again (an action answering `this`) starts its
+     * polling over, and the round that was waiting would go on beside it, one more per redraw.
+     */
+    protected pollLater(actionId: string, run: () => void, millis: number) {
+        clearTimeout(this._pollTimers.get(actionId))
+        this._pollTimers.set(actionId, setTimeout(() => {
+            this._pollTimers.delete(actionId)
+            run()
+        }, millis))
+    }
+
     scheduleOnload = (onloadTrigger: OnLoadTrigger) => {
         const callbackToken = this.callbackToken
         const scheduledFor = (this.component as ServerSideComponent | undefined)?.serverSideType
-        setTimeout(() => {
+        this.pollLater(onloadTrigger.actionId, () => {
             if (!this.isConnected
                 || (this.component as ServerSideComponent | undefined)?.serverSideType !== scheduledFor) {
                 return
@@ -607,7 +629,7 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                     detail: {
                         actionId: trigger.actionId,
-                        parameters: customEvent.detail,
+                        parameters: eventParameters(customEvent.detail),
                         _origin: { kind: 'event' }
                     },
                     bubbles: true,

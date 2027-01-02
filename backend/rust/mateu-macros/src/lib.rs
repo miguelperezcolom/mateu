@@ -142,7 +142,7 @@ fn assemble(
 
         const _: () = {
             #[allow(unused_imports)]
-            use ::mateu::__private::probe::*;
+            use ::mateu::__private::probe::traits::*;
 
             impl ::mateu::Model for #name {
                 fn describe() -> &'static ::mateu::meta::TypeMeta {
@@ -154,8 +154,8 @@ fn assemble(
                         #route
                         #(#options)*
                         #(#metas)*
-                        m.actions = (&Probe::<#name>::NEW).actions();
-                        m.says_its_name = (&Probe::<#name>::NEW).says_its_name();
+                        m.actions = (&::mateu::__private::probe::Probe::<#name>::NEW).actions();
+                        m.says_its_name = (&::mateu::__private::probe::Probe::<#name>::NEW).says_its_name();
                         m
                     })
                 }
@@ -175,25 +175,25 @@ fn assemble(
                     }
                 }
                 fn hooks(&self) -> &dyn ::mateu::Page {
-                    (&Probe::<#name>::NEW).hooks(self)
+                    (&::mateu::__private::probe::Probe::<#name>::NEW).hooks(self)
                 }
                 fn open(&mut self, request: &::mateu::RequestContext) {
-                    (&Probe::<#name>::NEW).open(self, request)
+                    (&::mateu::__private::probe::Probe::<#name>::NEW).open(self, request)
                 }
                 fn facets(&self) -> ::mateu::Facets<'_> {
-                    ::mateu::Facets { #(#facets: (&Probe::<#name>::NEW).#facets(self)),* }
+                    ::mateu::Facets { #(#facets: (&::mateu::__private::probe::Probe::<#name>::NEW).#facets(self)),* }
                 }
                 fn steps(&mut self) -> ::core::option::Option<&mut dyn ::mateu::wizard::Wizard> {
-                    (&Probe::<#name>::NEW).steps(self)
+                    (&::mateu::__private::probe::Probe::<#name>::NEW).steps(self)
                 }
                 fn text(&self) -> ::core::option::Option<::std::string::String> {
-                    (&Probe::<#name>::NEW).text(self)
+                    (&::mateu::__private::probe::Probe::<#name>::NEW).text(self)
                 }
                 fn run<'a>(&'a mut self, id: &'a str, call: &'a ::mateu::Call) -> ::mateu::Running<'a> {
-                    (&Probe::<#name>::NEW).run(self, id, call)
+                    (&::mateu::__private::probe::Probe::<#name>::NEW).run(self, id, call)
                 }
                 fn read(&self, id: &str) -> ::core::option::Option<::mateu::__private::Value> {
-                    (&Probe::<#name>::NEW).read(self, id)
+                    (&::mateu::__private::probe::Probe::<#name>::NEW).read(self, id)
                 }
                 fn as_any(&self) -> &dyn ::core::any::Any {
                     self
@@ -442,6 +442,8 @@ fn choice_table(item: TokenStream) -> syn::Result<TokenStream> {
         values.push(value);
         labels.push(label);
     }
+    // A name that is already some variant's wire value keeps meaning that one.
+    let names: Vec<_> = variants.iter().map(|v| v.to_string()).map(|v| if values.contains(&v) { format!("\0{v}") } else { v }).collect();
     Ok(quote! {
         impl ::mateu::FieldValue for #name {
             fn kind() -> ::mateu::meta::Kind {
@@ -451,7 +453,12 @@ fn choice_table(item: TokenStream) -> syn::Result<TokenStream> {
                 match self { #(Self::#variants => ::mateu::__private::Value::from(#values),)* }
             }
             fn from_wire(value: &::mateu::__private::Value) -> ::core::option::Option<Self> {
-                match value.as_str()? { #(#values => ::core::option::Option::Some(Self::#variants),)* _ => ::core::option::Option::None }
+                // The wire value, or the variant as it is written in Rust: what `{:?}` puts in an address.
+                match value.as_str()? {
+                    #(#values => ::core::option::Option::Some(Self::#variants),)*
+                    #(#names => ::core::option::Option::Some(Self::#variants),)*
+                    _ => ::core::option::Option::None,
+                }
             }
         }
     })

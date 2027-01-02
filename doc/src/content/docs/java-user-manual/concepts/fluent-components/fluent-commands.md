@@ -206,7 +206,32 @@ public class MyForm {
 }
 ```
 
+An action that answers with a route (`return "/orders"`, `UICommand.navigateTo(…)`) leaves **without
+asking**: the server decided to leave, normally because it has just saved. So a button that only goes
+elsewhere would drop what was typed. Give that action an id the framework treats as leaving — `back`,
+`cancel` or one that starts with `cancel-` — and the question is asked before it runs.
+
 CRUD create and edit views activate dirty-state tracking automatically — no annotation needed on the orchestrator.
+
+---
+
+## Send the user to a field
+
+Return `UICommand.focus(id)` to move the focus to a field (its id) or to any component with that id.
+It is brought into view, and the tab or panel it is in is opened; what cannot take the focus is only
+brought into view. Use it where the keyboard leads: the amount after a product was scanned, the first
+line an action added.
+
+```java
+@Button
+Object addLine() {
+    // … add it …
+    return List.of(Message.success("Line added"), UICommand.focus("amount"));
+}
+```
+
+The web renderers and the mobile app follow it; on mobile only for fields. The IntelliJ renderer
+ignores it.
 
 ---
 

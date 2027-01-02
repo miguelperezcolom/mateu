@@ -6,7 +6,9 @@ import { PlanningBlock, PlanningBoard, PlanningResource } from '../api/metadata'
 import { useViewController } from './MateuViewHost';
 import { blockGesture, computePlanningMove } from './planningDrag';
 import { theme, themed } from '../theme';
-import { DAY_MS, laneBlocks, parseDay, planningRows, planningWindow, todayDayNumber, todayOffset, type BoardRow } from './timeline';
+import { DAY_MS, planningRows, todayDayNumber, type BoardRow } from './timeline';
+import { planningAxis, stacked } from '../shared/mateuLib';
+import { uiLocale } from '../core/money';
 import { buttonA11y } from '../a11y/a11y';
 
 /**
@@ -24,6 +26,7 @@ import { buttonA11y } from '../a11y/a11y';
  */
 
 const DAY_W = 34;
+const HOUR_COL_W = 32;
 const ROW_H = 34;
 const HEADER_H = 34;
 const GROUP_H = 24;
@@ -34,20 +37,28 @@ export function PlanningBoardRenderer({ metadata }: { metadata: PlanningBoard })
   const resources = metadata.resources ?? [];
   const blocks = metadata.blocks ?? [];
 
-  // Day range: from/to on the wire, falling back to the blocks' min/max dates.
-  const dayWindow = planningWindow(blocks, metadata.from, metadata.to);
-  if (resources.length === 0 || !dayWindow) {
+  // The columns are the web board's own (planningAxis.ts): days, or slots of the hours of a day.
+  const axis = planningAxis(metadata, blocks);
+  if (resources.length === 0 || !axis) {
     return <Text style={styles.empty}>No planning data.</Text>;
   }
-  const { minDay, maxDay, totalDays } = dayWindow;
-  const laneW = totalDays * DAY_W;
+  const colW = axis.byHours ? HOUR_COL_W : DAY_W;
+  const laneW = axis.count * colW;
   const todayDay = todayDayNumber();
-  const todayX = todayOffset(todayDay, minDay, maxDay, DAY_W);
+  const now = axis.now(new Date());
 
   const rows = planningRows(resources);
-  const rowHeight = (row: BoardRow) => (row.kind === 'group' ? GROUP_H : ROW_H);
+  // blocks of a resource at the same time go one under another
+  const lanes = new Map(resources.map((resource) => {
+    const own = blocks.filter((b) => b.resourceId === resource.id && b.start && b.end)
+      .map((block) => ({ block, start: axis.startOf(block.start!), end: Math.max(axis.endOf(block.end!), axis.startOf(block.start!)) }))
+      .filter((b) => b.end + 1 > 0 && b.start < axis.count);
+    const { line, lines } = stacked(own);
+    return [resource.id ?? '', { blocks: own.map((b, i) => ({ ...b, line: line[i]! })), height: lines * ROW_H }];
+  }));
+  const rowHeight = (row: BoardRow) => (row.kind === 'group' ? GROUP_H : lanes.get(row.resource.id ?? '')?.height ?? ROW_H);
 
-  const days = Array.from({ length: totalDays }, (_, i) => new Date((minDay + i) * DAY_MS));
+  const days = axis.days.map((d) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())));
   const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
   const selectBlock = (block: PlanningBlock) => {
@@ -56,31 +67,27 @@ export function PlanningBoardRenderer({ metadata }: { metadata: PlanningBoard })
     void controller.runAction(actionId, { _blockId: block.id });
   };
 
-  const windowFromIso = new Date(minDay * DAY_MS).toISOString().slice(0, 10);
   const moveBlock = (block: PlanningBlock, dx: number, dy: number) => {
     const actionId = metadata.moveActionId;
     if (!actionId) return;
-    const start = parseDay(block.start);
-    const end = parseDay(block.end);
-    if (start == null || end == null) return;
+    if (!block.start || !block.end) return;
     const move = computePlanningMove({
       blockId: block.id ?? '',
       originResourceIndex: resources.findIndex((r) => r.id === block.resourceId),
-      originStartIdx: start - minDay,
-      durationDays: end - start + 1,
+      originStartIdx: axis.startOf(block.start),
+      durationDays: axis.endOf(block.end) - axis.startOf(block.start) + 1,
       deltaXpx: dx,
       deltaYpx: dy,
-      dayWidthPx: DAY_W,
+      dayWidthPx: colW,
       laneHeightPx: ROW_H,
       resourceIds: resources.map((r) => r.id ?? ''),
-      windowFromIso,
-      dayCount: totalDays,
+      windowFromIso: '',
+      dayCount: axis.count,
+      startAt: axis.startAt,
+      endAt: axis.endAt,
     });
     if (move) void controller.runAction(actionId, move as unknown as Record<string, unknown>);
   };
-
-  // Blocks per resource id, clamped to the visible day range (start/end inclusive).
-  const blocksFor = (resourceId?: string) => laneBlocks(blocks, resourceId, minDay, maxDay, DAY_W);
 
   return (
     <View style={styles.board}>
@@ -93,7 +100,7 @@ export function PlanningBoardRenderer({ metadata }: { metadata: PlanningBoard })
               <Text style={styles.groupLabel} numberOfLines={1}>{row.label.toUpperCase()}</Text>
             </View>
           ) : (
-            <View key={i} style={[styles.labelCell, { height: ROW_H }]}>
+            <View key={i} style={[styles.labelCell, { height: rowHeight(row) }]}>
               <Text style={styles.label} numberOfLines={1}>{row.resource.label ?? row.resource.id ?? ''}</Text>
             </View>
           ),
@@ -105,11 +112,17 @@ export function PlanningBoardRenderer({ metadata }: { metadata: PlanningBoard })
         <View style={{ width: laneW }}>
           {/* Day headers */}
           <View style={[styles.headerRow, { height: HEADER_H }]}>
-            {days.map((day, i) => {
+            {axis.byHours && days.flatMap((day, d) => axis.hours.map((hour) => (
+              <View key={`${d}-${hour.minutes}`} style={[styles.dayHead, { width: hour.span * colW }]}>
+                {days.length > 1 && <Text style={styles.dow}>{day.getUTCDate()}</Text>}
+                <Text style={styles.dayNum} numberOfLines={1}>{`${String(Math.floor(hour.minutes / 60)).padStart(2, '0')}:${String(hour.minutes % 60).padStart(2, '0')}`}</Text>
+              </View>
+            )))}
+            {!axis.byHours && days.map((day, i) => {
               const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
-              const isToday = minDay + i === todayDay;
+              const isToday = day.getTime() / DAY_MS === todayDay;
               return (
-                <View key={i} style={[styles.dayHead, { width: DAY_W }, weekend && styles.weekend]}>
+                <View key={i} style={[styles.dayHead, { width: colW }, weekend && styles.weekend]}>
                   <Text style={styles.dow}>{DOW[day.getUTCDay()]}</Text>
                   <Text style={[styles.dayNum, isToday && styles.todayNum]}>{day.getUTCDate()}</Text>
                 </View>
@@ -124,15 +137,17 @@ export function PlanningBoardRenderer({ metadata }: { metadata: PlanningBoard })
             ) : (
               <View key={i} style={[styles.lane, { height: rowHeight(row) }]}>
                 {/* Day grid lines */}
-                {days.map((_, dayIndex) => (
-                  <View key={dayIndex} style={[styles.gridLine, { left: dayIndex * DAY_W }]} />
+                {Array.from({ length: axis.count }, (_, column) => (
+                  <View key={column} style={[styles.gridLine, { left: column * colW }]} />
                 ))}
-                {blocksFor(row.resource.id).map(({ block, left, width }, j) => (
+                {(lanes.get(row.resource.id ?? '')?.blocks ?? []).map(({ block, start, end, line }, j) => (
                   <DraggableBlock
                     key={block.id ?? j}
                     block={block}
-                    left={left}
-                    width={width}
+                    spoken={`${block.label ?? block.id}, ${axis.text(block.start!, uiLocale())} – ${axis.text(block.end!, uiLocale())}`}
+                    top={line * ROW_H}
+                    left={Math.max(0, start) * colW}
+                    width={Math.max(4, (Math.min(axis.count, end + 1) - Math.max(0, start)) * colW)}
                     moveEnabled={!!metadata.moveActionId}
                     selectEnabled={!!metadata.selectActionId}
                     onSelect={() => selectBlock(block)}
@@ -144,8 +159,8 @@ export function PlanningBoardRenderer({ metadata }: { metadata: PlanningBoard })
           )}
 
           {/* Today marker */}
-          {todayX != null && (
-            <View style={[styles.today, { left: todayX + DAY_W / 2, height: HEADER_H + rows.reduce((h, r) => h + rowHeight(r), 0) }]} />
+          {now !== undefined && (
+            <View style={[styles.today, { left: now * colW, height: HEADER_H + rows.reduce((h, r) => h + rowHeight(r), 0) }]} />
           )}
         </View>
       </ScrollView>
@@ -156,9 +171,11 @@ export function PlanningBoardRenderer({ metadata }: { metadata: PlanningBoard })
 /** A planning block: draggable (PanResponder) when moveEnabled, else a plain tap-to-select cell.
  *  A drag under the threshold is treated as a tap → select. */
 function DraggableBlock({
-  block, left, width, moveEnabled, selectEnabled, onSelect, onMove,
+  block, spoken, top, left, width, moveEnabled, selectEnabled, onSelect, onMove,
 }: {
   block: PlanningBlock;
+  spoken: string;
+  top: number;
   left: number;
   width: number;
   moveEnabled: boolean;
@@ -168,6 +185,9 @@ function DraggableBlock({
 }) {
   const pan = React.useRef(new Animated.ValueXY()).current;
   const gesture = blockGesture({ moveEnabled, selectEnabled });
+  // the responder lives as long as the block: it reaches the latest closures through this
+  const latest = React.useRef({ onSelect, onMove });
+  latest.current = { onSelect, onMove };
   const responder = React.useRef(
     PanResponder.create({
       // a TAP must claim the gesture too (blockGesture): granted only on a move, the release that
@@ -178,8 +198,8 @@ function DraggableBlock({
       onPanResponderRelease: (_e, g) => {
         pan.setValue({ x: 0, y: 0 });
         const outcome = gesture.onRelease(g.dx, g.dy);
-        if (outcome === 'select') onSelect();
-        else if (outcome === 'move') onMove(g.dx, g.dy);
+        if (outcome === 'select') latest.current.onSelect();
+        else if (outcome === 'move') latest.current.onMove(g.dx, g.dy);
       },
     }),
   ).current;
@@ -192,8 +212,8 @@ function DraggableBlock({
   if (!moveEnabled) {
     return (
       <TouchableOpacity
-        {...buttonA11y()}
-        style={[styles.block, { left, width, backgroundColor: bg }]}
+        {...buttonA11y({ label: spoken })}
+        style={[styles.block, { top: top + 4, left, width, backgroundColor: bg }]}
         disabled={!selectEnabled}
         onPress={onSelect}
       >
@@ -204,8 +224,8 @@ function DraggableBlock({
   return (
     <Animated.View
       {...responder.panHandlers}
-      {...buttonA11y({ label: block.label })}
-      style={[styles.block, { left, width, backgroundColor: bg, transform: pan.getTranslateTransform() }]}
+      {...buttonA11y({ label: spoken })}
+      style={[styles.block, { top: top + 4, left, width, backgroundColor: bg, transform: pan.getTranslateTransform() }]}
     >
       {label}
     </Animated.View>
@@ -229,7 +249,7 @@ const styles = themed(() => StyleSheet.create({
   lane: { position: 'relative', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   groupLane: { backgroundColor: theme.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   gridLine: { position: 'absolute', top: 0, bottom: 0, width: StyleSheet.hairlineWidth, backgroundColor: theme.divider },
-  block: { position: 'absolute', top: 4, bottom: 4, borderRadius: 5, justifyContent: 'center', paddingHorizontal: 6 },
+  block: { position: 'absolute', height: ROW_H - 8, borderRadius: 5, justifyContent: 'center', paddingHorizontal: 6 },
   blockLabel: { fontSize: 11, fontWeight: '600', color: theme.onFill },
   today: { position: 'absolute', top: 0, width: 2, backgroundColor: theme.danger, opacity: 0.6 },
 }));

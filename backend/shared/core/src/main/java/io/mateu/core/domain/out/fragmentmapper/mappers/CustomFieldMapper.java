@@ -29,7 +29,7 @@ public class CustomFieldMapper {
                 initiatorComponentId,
                 httpRequest),
             customField.colspan() > 0 ? customField.colspan() : 1),
-        "fieldId",
+        customField.id() == null || customField.id().isBlank() ? "fieldId" : customField.id(),
         List.of(),
         customField.style(),
         customField.cssClasses(),

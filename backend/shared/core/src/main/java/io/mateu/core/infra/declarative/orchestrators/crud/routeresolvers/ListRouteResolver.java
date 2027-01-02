@@ -164,18 +164,43 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                         httpRequest));
     String title;
     httpRequest.setAttribute("windowTitle", title = orchestrator.title());
+    // what a plain listing's page says over its rows, the crud's list says too. The title goes up
+    // with them (a subtitle reads under its title); an island's host draws its header itself.
+    var island =
+        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
+            .isHideTitleRequest(httpRequest);
+    var declaring = orchestrator.behaviourSource();
+    var subtitle =
+        island
+            ? null
+            : io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageSubtitle(
+                declaring);
+    var banners =
+        island
+            ? List.<PageBanner>of()
+            : io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageBanners(
+                declaring, httpRequest);
+    var kpis =
+        island
+            ? List.<KPI>of()
+            : io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageKpis(
+                declaring, httpRequest);
+    var titleOnPage =
+        (subtitle != null && !subtitle.isBlank())
+            || (banners != null && !banners.isEmpty())
+            || !kpis.isEmpty();
     return PageView.builder()
+        .title(titleOnPage ? title : null)
+        .subtitle(subtitle)
+        .banners(banners == null ? List.of() : banners)
+        .kpis(kpis)
         .style(orchestrator.getStyleForList(columns))
         .content(
             List.of(
                 Listing.builder()
                     .listingType(ListingType.table)
                     // a @Subresource island: the host draws the title (or leaves it out)
-                    .title(
-                        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
-                                .isHideTitleRequest(httpRequest)
-                            ? null
-                            : title)
+                    .title(island || titleOnPage ? null : title)
                     .toolbar(toolbar)
                     .searchable(orchestrator.searchable())
                     // @Compact on the crud: dense rows (Vaadin's compact theme, Redwood's grid)
@@ -184,6 +209,7 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                             orchestrator.metadataSource(), io.mateu.uidl.annotations.Compact.class))
                     .rowsSelectionEnabled(orchestrator.selectionEnabled())
                     .bulkBar(orchestrator.bulkBar())
+                    .infiniteScrolling(orchestrator.infiniteScrolling())
                     // @PageSize / PageSizeSupplier: the listing's DEFAULT page size
                     .pageSize(
                         io.mateu.core.infra.declarative.orchestrators.crud.CrudPageSize.of(
@@ -230,7 +256,12 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                                 httpRequest,
                                 // crud semantics: temporals/annotated numerics as ranges, enums as
                                 // multi-selects — their values travel as criteria, not in the
-                                // example
+                                // example. A listing with a Filters class of its own gets them by
+                                // TYPE (DateRange, Set<Enum>): a plain enum there is one value
+                                !(orchestrator
+                                    instanceof
+                                    io.mateu.core.infra.declarative.orchestrators.crud
+                                        .CapabilityCrud),
                                 true))
                     .style(
                         io.mateu.core.domain.out.componentmapper.PageListingBuilder

@@ -5,6 +5,7 @@ import type { ActionPanelItem } from '@mateu/shared/apiClients/dtos/componentmet
 import { FocusTrap, trapFocus } from '@infra/a11y/focusTrap.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { countedLabel } from '@infra/ui/actionTree.ts'
+import { isApple } from '@infra/ui/shortcuts.ts'
 
 /**
  * The categorised ACTION PANEL ("I want to…", `ActionPanel` on the wire): a trigger button that
@@ -62,8 +63,9 @@ export const shortcutMatches = (shortcut: string | null | undefined, e: Pick<Key
     const has = (m: string) => parts.includes(m)
     const key = parts.find((p) => !['ctrl', 'control', 'alt', 'shift', 'meta', 'cmd'].includes(p))
     if (!key) return false
-    if (e.ctrlKey !== (has('ctrl') || has('control')) || e.altKey !== has('alt')
-        || e.shiftKey !== has('shift') || e.metaKey !== (has('meta') || has('cmd'))) return false
+    const ctrl = has('ctrl') || has('control'), meta = has('meta') || has('cmd')
+    const command = isApple() && e.metaKey && !e.ctrlKey && ctrl && !meta
+    if ((!command && (e.ctrlKey !== ctrl || e.metaKey !== meta)) || e.altKey !== has('alt') || e.shiftKey !== has('shift')) return false
     return e.key?.toLowerCase() === key || e.code === 'Key' + key.toUpperCase() || e.code === 'Digit' + key || e.code === 'Numpad' + key
 }
 

@@ -284,6 +284,9 @@
     "AppContextSelectorDto" : {
       "type" : "object",
       "properties" : {
+        "defaultValue" : {
+          "description" : "Any JSON value."
+        },
         "fieldName" : {
           "type" : "string"
         },
@@ -1223,6 +1226,9 @@
         "type" : {
           "const" : "Chart"
         },
+        "actionId" : {
+          "type" : "string"
+        },
         "chartData" : {
           "$ref" : "#/$defs/ChartDataDto"
         },
@@ -1357,6 +1363,65 @@
         }
       },
       "required" : [ "type" ]
+    },
+    "CodeDto" : {
+      "type" : "object",
+      "properties" : {
+        "type" : {
+          "const" : "Code"
+        },
+        "before" : {
+          "type" : "string"
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "fileName" : {
+          "type" : "string"
+        },
+        "firstLine" : {
+          "type" : "integer"
+        },
+        "language" : {
+          "type" : "string"
+        },
+        "lineActionId" : {
+          "type" : "string"
+        },
+        "lineNumbers" : {
+          "type" : "boolean"
+        },
+        "notes" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CodeNoteDto"
+          }
+        },
+        "sideBySide" : {
+          "type" : "boolean"
+        },
+        "wrapLines" : {
+          "type" : "boolean"
+        }
+      },
+      "required" : [ "type" ]
+    },
+    "CodeNoteDto" : {
+      "type" : "object",
+      "properties" : {
+        "content" : {
+          "$ref" : "#/$defs/ComponentDto"
+        },
+        "endLine" : {
+          "type" : "integer"
+        },
+        "line" : {
+          "type" : "integer"
+        },
+        "side" : {
+          "type" : "string"
+        }
+      }
     },
     "CommentDto" : {
       "type" : "object",
@@ -1499,6 +1564,8 @@
         "$ref" : "#/$defs/ChatDto"
       }, {
         "$ref" : "#/$defs/ChecklistDto"
+      }, {
+        "$ref" : "#/$defs/CodeDto"
       }, {
         "$ref" : "#/$defs/CommentThreadDto"
       }, {
@@ -2761,6 +2828,9 @@
         "type" : {
           "const" : "FormField"
         },
+        "allowCustomValue" : {
+          "type" : "boolean"
+        },
         "attributes" : {
           "type" : "array",
           "items" : {
@@ -2898,6 +2968,12 @@
         },
         "rowSelectionShortcut" : {
           "type" : "string"
+        },
+        "rowsNotCreatable" : {
+          "type" : "boolean"
+        },
+        "rowsNotDeletable" : {
+          "type" : "boolean"
         },
         "sliderMax" : {
           "type" : "integer"
@@ -3266,6 +3342,9 @@
             "$ref" : "#/$defs/ComponentDto"
           }
         },
+        "expanded" : {
+          "type" : "boolean"
+        },
         "noBorder" : {
           "type" : "boolean"
         },
@@ -3571,6 +3650,9 @@
         },
         "id" : {
           "type" : "string"
+        },
+        "limit" : {
+          "type" : "integer"
         },
         "title" : {
           "type" : "string"
@@ -4342,6 +4424,12 @@
         "duration" : {
           "type" : "integer"
         },
+        "fieldErrors" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        },
         "key" : {
           "type" : "string"
         },
@@ -4382,6 +4470,21 @@
         },
         "actionId" : {
           "type" : "string"
+        },
+        "attachments" : {
+          "type" : "boolean"
+        },
+        "busy" : {
+          "type" : "boolean"
+        },
+        "placeholder" : {
+          "type" : "string"
+        },
+        "stopActionId" : {
+          "type" : "string"
+        },
+        "text" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]
@@ -4391,6 +4494,12 @@
       "properties" : {
         "type" : {
           "const" : "MessageList"
+        },
+        "emptyText" : {
+          "type" : "string"
+        },
+        "input" : {
+          "$ref" : "#/$defs/MessageInputDto"
         },
         "items" : {
           "type" : "array",
@@ -4404,6 +4513,24 @@
     "MessageListItemDto" : {
       "type" : "object",
       "properties" : {
+        "actions" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ComponentDto"
+          }
+        },
+        "content" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/ComponentDto"
+          }
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "mine" : {
+          "type" : "boolean"
+        },
         "text" : {
           "type" : "string"
         },
@@ -4421,6 +4548,9 @@
         },
         "userName" : {
           "type" : "string"
+        },
+        "writing" : {
+          "type" : "boolean"
         }
       }
     },
@@ -5141,6 +5271,12 @@
             "$ref" : "#/$defs/PlanningBlockDto"
           }
         },
+        "dayEnd" : {
+          "type" : "string"
+        },
+        "dayStart" : {
+          "type" : "string"
+        },
         "from" : {
           "type" : "string"
         },
@@ -5164,6 +5300,9 @@
         },
         "selectActionId" : {
           "type" : "string"
+        },
+        "slotMinutes" : {
+          "type" : "integer"
         },
         "to" : {
           "type" : "string"
@@ -5918,6 +6057,12 @@
         "fullWidth" : {
           "type" : "boolean"
         },
+        "masterLabel" : {
+          "type" : "string"
+        },
+        "masterWidth" : {
+          "type" : "string"
+        },
         "orientation" : {
           "$ref" : "#/$defs/OrientationDto"
         },
@@ -6407,7 +6552,7 @@
     },
     "UICommandTypeDto" : {
       "type" : "string",
-      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged", "StepUpRequired", "MatrixEditsAccepted", "Flow" ]
+      "enum" : [ "CloseModal", "SetWindowTitle", "SetFavicon", "NavigateTo", "RunAction", "AddContentToHead", "AddContentToBody", "PushStateToHistory", "DispatchEvent", "MarkAsDirty", "MarkAsClean", "DownloadFile", "Announce", "Print", "UpdateHeaderValue", "AgentPush", "Progress", "NotificationsChanged", "PresenceChanged", "StepUpRequired", "MatrixEditsAccepted", "Focus", "Flow" ]
     },
     "UIFragmentActionDto" : {
       "type" : "string",

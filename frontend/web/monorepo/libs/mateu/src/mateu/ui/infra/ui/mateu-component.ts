@@ -36,7 +36,7 @@ import './mateu-chart'
 import './mateu-bpmn'
 import './mateu-debug-overlay'
 import { shortcutMatchesEvent } from './shortcuts'
-import { isCharacterKeyShortcut, singleKeyShortcutsOn } from './appShortcuts'
+import { isCharacterKeyShortcut, isTypingTarget, singleKeyShortcutsOn } from './appShortcuts'
 import { resolveComponentState } from './common'
 import { collectHostSaveIslands, hostSaveIslandComponents, withIslands } from './hostSaveIslands'
 import { dismissKeyedToast, notify as showToast, toastMark, VALIDATION_TOAST } from "@application/Notifier.ts";
@@ -82,7 +82,8 @@ import {getCatalogueAction} from "@infra/ui/actionCatalogue.ts";
 import {inAppRoute} from "@infra/ui/shellFlows.ts";
 import type UICommand from "@mateu/shared/apiClients/dtos/UICommand.ts";
 import {applySizing, SizableHost} from "@infra/ui/sizing.ts";
-import { confirmationAskedOf, confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
+import { opensOnFocus } from '@infra/ui/opensOnFocus.ts'
+import { confirmationAskedOf, confirmationDialogTexts, withResolvedTexts } from '@infra/ui/confirmationTexts.ts'
 import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
@@ -197,6 +198,15 @@ export const isListEditorField = (fieldId: string, state: Record<string, unknown
 
 /** How the transport tells a run it ended: with what its answer closed, or the status it was refused with. */
 type SettleAction = (outcome: FlowOutcome, answer?: { closesOverlay?: boolean, status?: number }) => void
+
+const OVERLAYS = ['mateu-dialog', 'mateu-drawer', 'mateu-action-panel']
+
+/** Whether the event comes from inside a dialog, drawer or action panel this component holds. */
+const pressedInOverlayOf = (component: Element, e: Event): boolean => {
+    const path = e.composedPath()
+    const here = path.indexOf(component)
+    return here > 0 && path.slice(0, here).some(node => OVERLAYS.includes((node as Element).localName))
+}
 
 @customElement('mateu-component')
 export class MateuComponent extends ComponentElement implements DeferredPartsHostElement {
@@ -372,6 +382,21 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         return !!validation.fieldId && isListEditorField(validation.fieldId, this.state)
     }
 
+    /** What the server refused in its last answer: field → message (showServiceFieldErrors). */
+    private _refusedFields: Record<string, string> = {}
+
+    /** The refusals of a field the user edits — and those that name no field of the form — or all. */
+    private forgetRefusals = (fieldId?: string) => {
+        const gone = Object.keys(this._refusedFields)
+            .filter(name => !fieldId || name === fieldId || !(name in this.buildFieldLabelMap()))
+        if (gone.length === 0) return
+        const errors = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
+        const left = { ...this._refusedFields }
+        for (const name of gone) { delete left[name]; delete errors[name] }
+        this._refusedFields = left
+        this.data = { ...(this.data ?? {}), errors }
+    }
+
     /** The fields a client-side rule made required at the last validation (see checkValidations). */
     private _ruleRequiredFields: string[] = []
 
@@ -460,10 +485,16 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             valid = false
             newData['errors'][field] = [message]
         }
+        // what the server refused stays until its field is edited or the form is sent again; it is not
+        // a rule of the form, so it does not keep it from being sent
+        for (const [field, message] of Object.entries(this._refusedFields)) {
+            if (!newData['errors'][field]?.length) newData['errors'][field] = [message]
+        }
         // (a field the rule USED to require is compared too, so its message goes once the rule lets go)
         const ruleRequiredBefore = this._ruleRequiredFields
         this._ruleRequiredFields = ruleRequired
-        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0 || unreadable.length > 0) {
+        if (validatons || ruleRequired.length > 0 || ruleRequiredBefore.length > 0 || unreadable.length > 0
+            || Object.keys(this._refusedFields).length > 0) {
             // The data is replaced (and the form re-rendered) only when the errors CHANGED: per
             // field, by their joined messages, plus any field whose errors are no longer computed
             // (they are dropped). Written as `a?[b]?.join(','):''` this used to parse as a ternary,
@@ -1252,6 +1283,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // `.state` with its older copy and paint the pre-edit value — see
                 // ComponentElement._keepEditedFieldValues.
                 this.adoptEditedState(detail.fieldId, newState)
+                this.forgetRefusals(detail.fieldId)
 
                 // Once a submit has been refused, the errors follow the user's typing: a field the
                 // user fixes stops showing its error AS they fix it. Left until the field lost focus,
@@ -1458,7 +1490,9 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // the server named it in its answer to THIS component (see `serverNamed`): run it
                 // here — before, the undo of an undoable toast and the buttons of a returned
                 // ConfirmDialog bubbled out unclaimed and were lost
-                ?? (detail.serverNamed && detail.actionId && !this.ancestorClaims(detail.actionId)
+                // (and so are the buttons of a dialog or drawer it answered with: they did not exist either
+                // when the page said what it handles)
+                ?? ((detail.serverNamed || pressedInOverlayOf(this, e)) && detail.actionId && !this.ancestorClaims(detail.actionId)
                     ? { id: detail.actionId } as Action
                     : undefined)
 
@@ -1659,6 +1693,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     // validated once the parts are there: a required field in a part not loaded
                     // yet (on: shown, never shown) is loaded for the save, not reported empty
                     if (action.validationRequired) {
+                        initiatorComponent.forgetRefusals()
                         initiatorComponent.checkValidations(action.fieldsToValidate)
                         if (!initiatorComponent.data._valid) {
                             initiatorComponent.notifyValidationErrors()
@@ -1670,6 +1705,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                     }
                 }
                 const saveOf = saveForm ? { _saveForm: saveForm } : {}
+                // what is sent now is judged again (a trigger's own request judges nothing)
+                if (detail._origin?.kind !== 'trigger') (_pendingInitiatorComponent ?? this).forgetRefusals()
                 _pendingInitiatorComponent = null
                 const finalDetail = {
                     ...detail,
@@ -1744,24 +1781,27 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
      * validation and the focus goes to the first. A field the form does not have is still listed,
      * by its name. False when there is nothing to show (the caller toasts as before).
      *
-     * The messages last until the next validation of the form (any edit), like a rule's would.
+     * Each message lasts until its field is edited, and all of them until the form is sent again.
+     * `said` is what the server says besides: a title for the toast, a text for its first line.
      */
-    showServiceFieldErrors = (fieldErrors: Record<string, string> | undefined): boolean => {
+    showServiceFieldErrors = (fieldErrors: Record<string, string> | undefined, said: { title?: string, text?: string } = {}): boolean => {
         if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false
         const ids = Object.keys(this.buildFieldLabelMap())
         const errors: Record<string, string[]> = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
         for (const [name, message] of Object.entries(fieldErrors)) {
-            errors[fieldErrorTarget(name, ids) ?? name] = [message]
+            const field = fieldErrorTarget(name, ids) ?? name
+            errors[field] = [message]
+            this._refusedFields = { ...this._refusedFields, [field]: message }
         }
         this.data = { ...(this.data ?? {}), errors }
-        this.notifyValidationErrors()
+        this.notifyValidationErrors(said)
         return true
     }
 
     /** this form raised a validation toast: it goes when the form does (its drawer closed, its step left) */
     private _validationToast: number | undefined
 
-    notifyValidationErrors = () => {
+    notifyValidationErrors = (said: { title?: string, text?: string } = {}) => {
         const errors = (this.data?.errors ?? {}) as Record<string, string[]>
         const labelMap = this.buildFieldLabelMap()
         const lines: Array<{label: string | undefined, msg: string}> = []
@@ -1780,7 +1820,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             this._validationToast = toastMark()
             return
         }
-        const text = chromeText('validationErrors') + '\n'
+        const text = (said.title || chromeText('validationErrors')) + '\n' + (said.text ? said.text + '\n' : '')
             + lines.map(({ label, msg }) => label ? `• ${label}: ${msg}` : `• ${msg}`).join('\n')
         showToast({ text, variant: 'error', position: 'bottomEnd', duration: Math.max(3000, 1500 + lines.length * 1000), key: VALIDATION_TOAST }, this)
         this._validationToast = toastMark()
@@ -2018,7 +2058,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         // open), and so do its listeners.
         // The id asked for, not the declared one: a wildcard (`action-on-row-*`) names no action.
         const asked = confirmationAskedOf(action, actionId, this.component, this.state, parameters)
-        openConfirmDialog(confirmationDialogTexts({ ...action, id: actionId }, asked), () => callback(), this.connection.signal, onCancel)
+        // what it says of the page: `${state.cancelText}`, the fee of the booking on screen
+        const said = withResolvedTexts(action, (text) => interpolate(text, this.state, this.data,
+            { appState: this.appState ?? {}, appData: this.appData ?? {} }))
+        openConfirmDialog(confirmationDialogTexts({ ...said, id: actionId }, asked), () => callback(), this.connection.signal, onCancel)
     }
 
     /**
@@ -2216,7 +2259,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             }
             if (exclusive) {
                 const key = pendingKey(this.id, action.id)
-                if (!pendingActions.begin(key)) { this._pressDropped(detail); flow?.settle('cancelled'); return }
+                if (!pendingActions.begin(key)) { this._changeWaits(detail); this._pressDropped(detail); flow?.settle('cancelled'); return }
                 this._pressStarts(detail)
                 const control = decorable(origin)
                 const busyLabel = detail._busyLabel ?? action.busyLabel
@@ -2287,6 +2330,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             const exclusive = !isIdempotentAction(detail.actionId, action?.idempotent)
             if (exclusive && !pendingActions.begin(pendingKey(this.id, detail.actionId))) {
                 // refused by its own double-submit guard: a flow waiting for it ends cancelled
+                this._changeWaits(detail)
                 this._pressDropped(detail)
                 flow?.settle('cancelled')
                 return
@@ -2351,6 +2395,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 initiatorComponentId: detail.initiatorComponentId??serverSideComponent.id,
                 initiator: this,
                 background,
+                fromOnLoad: detail.fromOnLoad,
                 sse: action?.sse,
                 timeoutMillis: action?.timeoutMillis,
                 idempotent: action?.idempotent,
@@ -2391,7 +2436,10 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                             const callbackToken = this.callbackToken
                             // (a tick of the view that scheduled it only — see the AutoSave timer)
                             const view = viewKeyOf(serverSideComponent)
-                            setTimeout(() => {
+                            const later = (run: () => void) => trigger.actionId === trigger.calledActionId
+                                ? this.pollLater(trigger.actionId, run, trigger.timeoutMillis)
+                                : setTimeout(run, trigger.timeoutMillis)
+                            later(() => {
                                 if (!this.isConnected
                                     || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
@@ -2403,7 +2451,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                                     bubbles: true,
                                     composed: true
                                 }))
-                            }, trigger.timeoutMillis)
+                            })
                         } else {
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                 detail: {
@@ -2463,7 +2511,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
                 // a field in a hidden tab (at any depth) or a collapsed panel cannot take the
                 // focus: open everything on the way first, then focus once it shows
                 const focus = () => {
-                    control.focus?.()
+                    // a phone's date picker opens its calendar on focus(), over the message: show it
+                    if (!opensOnFocus(control)) control.focus?.()
                     control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
                 }
                 if (revealHiddenAncestors(control) > 0) {
@@ -2507,6 +2556,26 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     /** When each of those runs started: its success retires a validation toast older than that. */
     private _pendingToastMarks = new Map<string, number>()
 
+    /** The OnValueChange actions asked for while the same action ran, with the field and the view they were asked from. */
+    private _changesWaiting = new Map<string, { origin: unknown, view: string | undefined }>()
+
+    /** A field changed while its action was running: the answer on its way is of the values before. It runs once more after it. */
+    private _changeWaits(detail: { actionId: string, _origin?: { kind?: string, fieldId?: string } }) {
+        if (detail._origin?.kind !== 'trigger' || !detail._origin.fieldId) return
+        this._changesWaiting.set(detail.actionId, { origin: detail._origin, view: viewKeyOf(this.component as ServerSideComponent | undefined) })
+    }
+
+    private _changeGoes(actionId: string) {
+        const waiting = this._changesWaiting.get(actionId)
+        if (!waiting) return
+        this._changesWaiting.delete(actionId)
+        // after the answer that ended has been applied
+        setTimeout(() => {
+            if (!this.isConnected || viewKeyOf(this.component as ServerSideComponent | undefined) !== waiting.view) return
+            this.manageActionRequestedEvent(new CustomEvent('action-requested', { detail: { actionId, _origin: waiting.origin }, bubbles: true, composed: true }))
+        })
+    }
+
     /**
      * Releases the in-flight slot (and the control's busy state) for `actionId`, or for every
      * action of this component when no id is given — a cancellation carries none, and abandoning
@@ -2516,6 +2585,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const ids = actionId !== undefined ? [actionId] : Array.from(this._pendingOrigins.keys())
         ids.forEach(id => {
             pendingActions.end(pendingKey(this.id, id))
+            this._changeGoes(id)
             clearPending(this._pendingOrigins.get(id))
             this._pendingOrigins.delete(id)
             this._pendingToastMarks.delete(id)
@@ -2652,6 +2722,7 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
         const keys = key !== undefined ? [key] : Array.from(this._pendingRestWrites.keys())
         keys.forEach(k => {
             pendingActions.end(k)
+            this._changeGoes(k.slice(pendingKey(this.id, '').length))
             clearPending(this._pendingRestWrites.get(k))
             this._pendingRestWrites.delete(k)
         })
@@ -2660,6 +2731,8 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
     private _shortcutMatchesEvent(shortcut: string, e: KeyboardEvent): boolean {
         // WCAG 2.1.4: a one-character shortcut stays quiet once the user switched those off
         if (isCharacterKeyShortcut(shortcut) && !singleKeyShortcutsOn()) return false
+        // and never takes a letter the person is writing in a field
+        if (isCharacterKeyShortcut(shortcut) && isTypingTarget(document.activeElement)) return false
         return shortcutMatchesEvent(shortcut, e)
     }
 
@@ -2877,6 +2950,17 @@ export class MateuComponent extends ComponentElement implements DeferredPartsHos
             gap: max(0.45rem, var(--lumo-space-s));
         }
         /* tabs after a form's fields are a block of their own, not one more row of it */
+        /* these contain their paint or layout: a dialog, drawer or action panel opened by what is inside
+           them was held (and cut) to their box instead of the window */
+        vaadin-tabsheet::part(content), vaadin-scroller, vaadin-split-layout, vaadin-form-layout {
+            contain: none;
+        }
+        /* a button (or a row of them) written under a form's fields in the content — YAML, a
+           composed page — keeps the gap a form's own buttons keep, instead of touching the last field */
+        vaadin-form-layout + vaadin-button,
+        vaadin-form-layout + vaadin-horizontal-layout:has(> vaadin-button) {
+            margin-top: max(0.9rem, var(--lumo-space-l, 1.5rem));
+        }
         vaadin-form-layout + :is(vaadin-tabsheet, mateu-adaptive-tabs) {
             margin-top: max(0.45rem, var(--lumo-space-m));
         }

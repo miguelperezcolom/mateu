@@ -12,6 +12,8 @@ export const KNOWN_GAPS = new Map<string, string>([
 
 /** The cases of a feature this port does not have yet (parts and columns that load after the page: not ported yet): each is reported as todo. */
 const PENDING = new Set([
+  // row buttons (ColumnAction) in a list's rows: not ported yet
+  "form-grid-row-action",
   "deferred-card",
   "deferred-column",
   "deferred-column-batch",

@@ -113,6 +113,18 @@ export const matrixSelectedCount = (entries) => (entries || []).reduce((n, e) =>
 // ── editing ────────────────────────────────────────────────────────────────────────────────────
 
 const MATRIX_INTEGER = /^-?\d+$/
+// `12,5` is 12.5; exactly three digits after the comma may be thousands: not guessed
+/** A number as a cell shows it (libs drawnNumber): from 10,000 on, with the locale's thousands
+ *  marks. What is typed, sent and held stays the bare number. */
+export const matrixDrawnNumber = (value, editor, locale) => {
+  if ((!editor || (editor.type !== 'integer' && editor.type !== 'number')) || !/^-?[1-9]\d{4,14}(\.\d{1,6})?$/.test(value)) return value
+  const decimals = (value.split('.')[1] || '').length
+  try {
+    return new Intl.NumberFormat(locale || undefined, { useGrouping: true, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Number(value))
+  } catch (e) { return value }
+}
+
+const MATRIX_DECIMAL_COMMA = /^(-?\d*),(\d{1,2}|\d{4,})$/
 const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
 
 /**
@@ -120,11 +132,15 @@ const MATRIX_NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/
  * Blank clears the cell. `integer` takes whole numbers, `number` decimals with a dot; `min`/`max`
  * bound both. Anything else (`text`, no editor) takes the text as typed.
  */
+/** A number typed with a decimal comma, which JET would read as thousands (12,5 → 125). */
+export const matrixDecimalComma = (text) => typeof text === 'string' && MATRIX_DECIMAL_COMMA.test(text.trim())
+
 export function matrixAcceptValue(editor, raw) {
-  const value = String(raw == null ? '' : raw).trim()
-  if (value === '') return { ok: true, value }
+  const typed = String(raw == null ? '' : raw).trim()
+  if (typed === '') return { ok: true, value: typed }
   const type = (editor && editor.type) || 'text'
-  if (type !== 'integer' && type !== 'number') return { ok: true, value }
+  if (type !== 'integer' && type !== 'number') return { ok: true, value: typed }
+  const value = type === 'number' ? typed.replace(MATRIX_DECIMAL_COMMA, '$1.$2') : typed
   if (!(type === 'integer' ? MATRIX_INTEGER : MATRIX_NUMBER).test(value)) return { ok: false, value }
   const n = Number(value)
   if (editor.min != null && n < editor.min) return { ok: false, value }
@@ -156,6 +172,13 @@ export function matrixParseTsv(text) {
   const lines = String(text == null ? '' : text).split(/\r?\n/)
   if (lines.length && lines[lines.length - 1] === '') lines.pop()
   return lines.map((l) => l.split('\t'))
+}
+
+/** Where a paste starts: the selection's top-left, unless the keyboard has moved to a cell out of it. */
+export function matrixPasteAnchor(selected, focus) {
+  const first = selected[0]
+  const inside = !focus || selected.some((e) => e.rowId === focus.rowId && e.columnIds.includes(focus.columnId))
+  return first && inside ? { rowId: first.rowId, columnId: first.columnIds[0] } : focus
 }
 
 /**

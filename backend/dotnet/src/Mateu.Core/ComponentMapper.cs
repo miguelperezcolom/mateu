@@ -53,14 +53,18 @@ internal static class ComponentMapper
             pb.Resources.Select(r => new PlanningResourceDto(
                 r.Id, r.Label, r.Group, r.Attributes ?? [], r.Icon)).ToList(),
             pb.Blocks.Select(b => new PlanningBlockDto(
-                b.Id, b.ResourceId, Iso(b.Start), Iso(b.End), b.Label, b.Color, b.Status,
+                b.Id, b.ResourceId, Moment(b.Start, b.StartTime),
+                Moment(b.End ?? (b.EndTime is null ? null : b.Start), b.EndTime), b.Label, b.Color, b.Status,
                 b.Icon, b.Summary)).ToList(),
             Iso(pb.From), Iso(pb.To), pb.MoveActionId, pb.SelectActionId,
-            pb.AttributeColumns ?? [], pb.ResizeActionId, pb.OpenActionId, pb.RangeSelectActionId)),
+            pb.AttributeColumns ?? [], pb.ResizeActionId, pb.OpenActionId, pb.RangeSelectActionId)
+        {
+            SlotMinutes = pb.SlotMinutes, DayStart = Hour(pb.DayStart), DayEnd = Hour(pb.DayEnd),
+        }),
 
         Kanban k => Dto(k, new KanbanMetadataDto(k.Columns.Select(col => new KanbanColumnDto(
             col.Id, col.Title, col.Color, col.Cards.Select(c => new KanbanCardDto(
-                c.Id, c.Title, c.Description, c.Badge, c.Color, c.ActionId)).ToList())).ToList())
+                c.Id, c.Title, c.Description, c.Badge, c.Color, c.ActionId)).ToList()) { Limit = col.Limit }).ToList())
         {
             MoveActionId = k.MoveActionId,
             RowsSource = k.RowsSource is null ? null : MateuCatalogs.ToDto(k.RowsSource),
@@ -248,6 +252,23 @@ internal static class ComponentMapper
 
         Separator sep => Dto(sep, new SeparatorMetadataDto()),
         Markdown md => Dto(md, new MarkdownMetadataDto(md.MarkdownText)),
+        Code code => Dto(code, new CodeMetadataDto(code.CodeText ?? "")
+        {
+            Language = code.Language,
+            FileName = code.FileName,
+            Before = code.Before,
+            LineNumbers = code.LineNumbers,
+            FirstLine = code.FirstLine > 1 ? code.FirstLine : null,
+            WrapLines = code.WrapLines,
+            LineActionId = code.LineActionId,
+            SideBySide = code.SideBySide,
+            Notes = code.Notes.Count == 0 ? null : code.Notes.Select(n => new CodeNoteDto(n.Line)
+            {
+                EndLine = n.EndLine > 0 && n.EndLine != n.Line ? n.EndLine : null,
+                Side = n.Side,
+                Content = n.Content is null ? null : Map(n.Content),
+            }).ToList(),
+        }),
         Image img => Dto(img, new ImageMetadataDto(img.Src) { Alt = img.Alt }),
         Badge bd => Dto(bd, new BadgeMetadataDto(bd.Text)
         {
@@ -263,7 +284,7 @@ internal static class ComponentMapper
             ag.MaxItemsVisible)),
         Chart ch => Dto(ch, new ChartMetadataDto(ch.ChartType, ch.ChartData is null ? null
             : new ChartDataDto(ch.ChartData.Labels, ch.ChartData.Datasets.Select(d => new ChartDatasetDto(d.Label, d.Data)).ToList()),
-            ch.ChartOptions)),
+            ch.ChartOptions) { ActionId = ch.ActionId }),
         Bpmn bp => Dto(bp, new BpmnMetadataDto(bp.Xml)),
         ProgressBar pb2 => Dto(pb2, new ProgressBarMetadataDto(pb2.Value)
         {
@@ -467,7 +488,10 @@ internal static class ComponentMapper
             FieldIdOr(dt.Id), [], dt.Style, dt.CssClasses, null),
         // a missing pane still travels, as an empty Div (Java's Children.orEmptySlot)
         SplitLayout sp => Dto(sp,
-            new SplitLayoutMetadataDto(LowerName(sp.Orientation), LowerName(sp.Variant), sp.FullWidth),
+            new SplitLayoutMetadataDto(LowerName(sp.Orientation), LowerName(sp.Variant), sp.FullWidth)
+            {
+                MasterWidth = sp.MasterWidth, MasterLabel = sp.MasterLabel,
+            },
             [SlotOrEmpty(sp.Master), SlotOrEmpty(sp.Detail)]),
         Breadcrumbs bc => new ClientSideComponentDto(
             new BreadcrumbsMetadataDto(bc.CurrentItemText,
@@ -976,6 +1000,12 @@ internal static class ComponentMapper
 
     private static string LowerName<T>(T value) where T : struct, Enum =>
         value.ToString().ToLowerInvariant();
+
+    private static string? Hour(TimeOnly? time) => time?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>2027-01-04, or 2027-01-04T08:10 when the block says its time.</summary>
+    private static string? Moment(DateOnly? date, TimeOnly? time) =>
+        date is null || time is null ? Iso(date) : $"{Iso(date)}T{Hour(time)}";
 
     private static string? Iso(DateOnly? d) => d?.ToString("yyyy-MM-dd");
 

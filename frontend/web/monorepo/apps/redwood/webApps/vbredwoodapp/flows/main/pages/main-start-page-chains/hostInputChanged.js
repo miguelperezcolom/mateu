@@ -84,7 +84,9 @@ define([
       const vcAction = bridge.valueChangeActionOf(vcHost, fieldId,
         Object.assign({}, (vcHost && vcHost.state) || {}, $page.variables.mateuDraft));
       if (vcAction) {
-        await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: vcAction } });
+        await bridge.runValueChange(
+          () => ($application.variables.mateuRegistry.contexts || {})[bridge.HOST_ID], vcAction,
+          () => Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: vcAction } }));
         return;
       }
       const host = ($application.variables.mateuRegistry.contexts || {})[bridge.HOST_ID];

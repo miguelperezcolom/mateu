@@ -10,7 +10,7 @@ import {
   type MatrixColumnMeta, type MatrixGridMeta, type MatrixRowMeta, type MatrixSelectionActionMeta,
 } from '@rn/renderer/matrixGrid'
 import {
-  acceptValue, cellKey, emptySelection, normalisedMode, pasteEdits, selectClick, selectDrag, selectedCount, selectExtend,
+  acceptValue, cellKey, emptySelection, normalisedMode, pasteAnchor, pasteEdits, selectClick, selectDrag, selectedCount, selectExtend,
   selectionEntries, selectionFromEntries, selectToggle, withEdit, type CellRef, type MatrixEdits, type MatrixSelection,
 } from '@rn/renderer/matrixModel'
 import {
@@ -216,7 +216,7 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
     const text = e.clipboardData.getData('text/plain')
     if (!text) return
     e.preventDefault()
-    const anchor = drawnEntries.length ? { rowId: drawnEntries[0].rowId, columnId: drawnEntries[0].columnIds[0] } : refAt(focus.r, focus.c)
+    const anchor = pasteAnchor(drawnEntries, refAt(focus.r, focus.c)) ?? refAt(focus.r, focus.c)
     const { rows, columns: cols } = editableShape(m, lines)
     const next = pasteEdits(rows, cols, anchor, text, edits, (r, c) => rowsOnScreen[r]?.row.cells?.[c]?.value ?? '')
     if (next === edits) return

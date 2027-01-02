@@ -142,6 +142,35 @@ class CapabilityListingSyncTest {
     }
   }
 
+  /** The version is the guard of two people editing the same record; the save moves it forward. */
+  public record Ticket(
+      String id,
+      String title,
+      @io.mateu.uidl.annotations.Hidden @io.mateu.uidl.annotations.Version int version) {}
+
+  static final java.util.Map<String, Ticket> TICKETS =
+      new java.util.concurrent.ConcurrentHashMap<>();
+
+  @UI("/editable-tickets")
+  public static class EditableTickets implements Listing<Ticket>, Editable<Ticket, String> {
+    @Override
+    public ListingData<Ticket> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(List.copyOf(TICKETS.values()));
+    }
+
+    @Override
+    public Ticket edit(String id, HttpRequest httpRequest) {
+      return TICKETS.get(id);
+    }
+
+    @Override
+    public String save(HttpRequest httpRequest) {
+      var edited = httpRequest.getComponentState(Ticket.class);
+      TICKETS.put(edited.id(), new Ticket(edited.id(), edited.title(), edited.version() + 1));
+      return edited.id();
+    }
+  }
+
   @UI("/creatable-books")
   public static class CreatableBooks implements Listing<Book>, Creatable<Book, String> {
     static volatile String lastCreatedTitle;
@@ -599,6 +628,40 @@ class CapabilityListingSyncTest {
         null);
     assertThat(BOOKINGS.get("B1")).isEqualTo(new Booking("B1", "Ana Maria", 300.0));
     assertThat(BOOKINGS).hasSize(1);
+  }
+
+  private String saveTicket(Map<String, Object> state, Map<String, Object> parameters) {
+    return com.fasterxml.jackson.databind.json.JsonMapper.builder()
+        .build()
+        .valueToTree(run(EditableTickets.class, "/editable-tickets", "save", state, parameters))
+        .toString();
+  }
+
+  @Test
+  void twoPeopleEditingTheSameRecordDoNotOverwriteEachOther() {
+    TICKETS.clear();
+    TICKETS.put("t1", new Ticket("t1", "Leak", 1));
+    saveTicket(Map.of("id", "t1", "title", "Leak in 204", "version", 1), null);
+    assertThat(TICKETS.get("t1")).isEqualTo(new Ticket("t1", "Leak in 204", 2));
+
+    // the second one opened it before that save: told, and nothing is written
+    var late = Map.<String, Object>of("id", "t1", "title", "Broken tap", "version", 1);
+    assertThat(saveTicket(late, null)).contains("changed while you were editing", "cancel-edit");
+    assertThat(TICKETS.get("t1").title()).isEqualTo("Leak in 204");
+
+    // overwriting on purpose goes on from the stored version, not from the old one
+    saveTicket(late, Map.of("_forceOverwrite", true));
+    assertThat(TICKETS.get("t1")).isEqualTo(new Ticket("t1", "Broken tap", 3));
+  }
+
+  @Test
+  void aVersionAheadOfTheStoredOneOrMissingIsSavedFromTheStoredOne() {
+    TICKETS.clear();
+    TICKETS.put("t1", new Ticket("t1", "Leak", 4));
+    saveTicket(Map.of("id", "t1", "title", "a", "version", "999"), null);
+    assertThat(TICKETS.get("t1")).isEqualTo(new Ticket("t1", "a", 5));
+    saveTicket(Map.of("id", "t1", "title", "b"), null);
+    assertThat(TICKETS.get("t1")).isEqualTo(new Ticket("t1", "b", 6));
   }
 
   @Test

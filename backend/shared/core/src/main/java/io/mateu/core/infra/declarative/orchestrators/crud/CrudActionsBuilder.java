@@ -76,6 +76,11 @@ final class CrudActionsBuilder {
       if (InlineEditingGate.offered(orchestrator)) {
         actions.add(Action.builder().id("update-row").build());
       }
+      // what its list sends up by its own name; asked there, not again here
+      ListingOwnActions.actions(orchestrator.behaviourSource()).stream()
+          .map(Action::id)
+          .filter(id -> !id.startsWith(ListingOwnActions.PREFIX))
+          .forEach(id -> actions.add(Action.builder().id(id).build()));
     }
     if (httpRequest.getAttribute("list") != null) {
       actions.add(Action.builder().id("search").build());
@@ -125,6 +130,7 @@ final class CrudActionsBuilder {
                                 placement.rowsSelectedRequired()))
                         .withBubble(true));
               });
+      actions.addAll(ListingOwnActions.actions(orchestrator.behaviourSource()));
     }
     if (httpRequest.getAttribute("view") != null) {
       actions.addAll(

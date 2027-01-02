@@ -56,6 +56,10 @@
                         </oj-bind-for-each>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
                     </oj-bind-if>
@@ -103,9 +107,9 @@
                         :data-row-ids="[[ $current.data.rowIds ]]" :data-row-labels="[[ $current.data.rowLabels ]]"
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
-                        row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        row-axis.rendered="on" row-axis.width="[[ $current.data.rowAxisWidth ]]" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
                         viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
-                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]" task-defaults.overlap.behavior="stack"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -378,7 +382,9 @@
                         <oj-chart :type="[[ $current.data.chartType ]]" data="[[ $current.data.provider ]]"
                           coordinate-system="[[ $current.data.coordinateSystem ]]"
                           style-defaults.pie-inner-radius="[[ $current.data.innerRadius ]]"
-                          style-defaults.line-type="[[ $current.data.lineType ]]"
+                          style-defaults.line-type="[[ $current.data.lineType ]]" style-defaults.line-width="2"
+                          drilling="[[ $current.data.drilling || 'off' ]]" :data-mateu-chart-action="[[ $current.data.actionId || null ]]"
+                          :data-mateu-surface-id="[[ $current.data.surfaceId ]]"
                           style-defaults.marker-displayed="[[ $current.data.markerDisplayed ]]"
                           legend.rendered="[[ $current.data.legend ]]" legend.position="bottom"
                           x-axis.tick-label.rendered="[[ $current.data.axisRendered || 'on' ]]"
@@ -531,7 +537,7 @@
                                 :data-mx-disabled="[[ '' + cell.item.data.data.disabled ]]"
                                 :aria-disabled="[[ cell.item.data.data.disabled ? 'true' : null ]]"
                                 :title="[[ cell.item.data.data.tooltip ]]"
-                                :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.v ]]"></oj-bind-text></span></span>
+                                :aria-label="[[ cell.item.data.data.label ]]"><oj-bind-if test="[[ !!cell.item.data.data.iconClass ]]"><span :class="[[ 'mateu-matrix-icon ' + cell.item.data.data.iconClass ]]" aria-hidden="true"></span></oj-bind-if><oj-bind-if test="[[ !!cell.item.data.data.iconText ]]"><span class="mateu-matrix-icon" aria-hidden="true"><oj-bind-text value="[[ cell.item.data.data.iconText ]]"></oj-bind-text></span></oj-bind-if><span class="mateu-matrix-text"><oj-bind-text value="[[ cell.item.data.data.d ]]"></oj-bind-text></span></span>
                             </oj-bind-if>
                           </template>
                         </oj-data-grid>
@@ -864,6 +870,9 @@
                         </oj-bind-for-each>
                       </ul>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isCode ]]">
+                      <mateu-code class="oj-sm-margin-2x-bottom" :spec="[[ $current.data.spec ]]" on-code-line="[[ $listeners.{{codeLine}} ]]"></mateu-code>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isRichText ]]">
                       <div class="oj-sm-margin-2x-bottom">
                         <oj-bind-if test="[[ !!$current.data.label ]]">
@@ -928,6 +937,13 @@
                             <oj-bind-for-each data="[[ $current.data.cards ]]">
                               <template>
                                 <div :class="[[ $current.data.cellClass || 'oj-flex-item oj-sm-12 oj-md-6 oj-lg-4 oj-sm-padding-2x-end oj-sm-padding-2x-bottom' ]]">
+                                  <oj-bind-if test="[[ !!$current.data.selectable ]]">
+                                    <oj-checkboxset class="mateu-nested-card-select" label-edge="none" label-hint="[[ $current.data.title ]]"
+                                      value="[[ $current.data.checked ]]" :data-nested-key="[[ $current.data.nestedKey ]]" :data-row-key="[[ $current.data.rowKey ]]"
+                                      on-value-changed="[[ $listeners.nestedCardSelected ]]">
+                                      <oj-option value="selected"><span class="oj-helper-hidden-accessible"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></span></oj-option>
+                                    </oj-checkboxset>
+                                  </oj-bind-if>
                                   <oj-bind-if test="[[ !!$current.data.uiKey ]]">
                                     <oj-action-card :class="[[ $current.data.cardClass || 'mateu-nested-card' ]]" style="width:100%"
                                       on-oj-action="[[ $listeners.uiValueChanged ]]">
@@ -1383,7 +1399,7 @@
                          button per row and "+" under them. A cell edits the list through
                          mateuFieldChanged (its id `<list>#<row>#<column>`); a refused save marks it. -->
                     <oj-bind-if test="[[ $current.data.isRowsInPlace ]]">
-                      <div class="mateu-rows-in-place oj-sm-margin-4x-bottom" :data-rows-in-place="[[ $current.data.fieldId ]]" :data-stack-below="[[ $current.data.stackBelow ]]">
+                      <div class="mateu-rows-in-place oj-sm-margin-4x-bottom" :data-rows-in-place="[[ $current.data.fieldId ]]" :data-list-field="[[ $current.data.fieldId ]]" :data-stack-below="[[ $current.data.stackBelow ]]">
                         <oj-bind-if test="[[ !!$current.data.label ]]">
                           <h3 class="oj-typography-subheading-xs oj-sm-margin-2x-bottom"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></h3>
                         </oj-bind-if>
@@ -1440,22 +1456,22 @@
                                   </template>
                                 </oj-bind-for-each>
                                 <div class="mateu-rows-in-place-cell mateu-rows-in-place-actions" role="cell">
-                                  <oj-button display="icons" chroming="borderless" :data-action-id="[[ $current.data.removeActionId ]]" :data-row-key="[[ $current.data.key ]]"
-                                    on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $current.data.removeLabel ]]"></oj-bind-text></oj-button>
+                                  <oj-bind-if test="[[ !!$current.data.removeActionId ]]"><oj-button display="icons" chroming="borderless" :data-action-id="[[ $current.data.removeActionId ]]" :data-row-key="[[ $current.data.key ]]"
+                                    on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $current.data.removeLabel ]]"></oj-bind-text></oj-button></oj-bind-if>
                                 </div>
                               </div>
                             </template>
                           </oj-bind-for-each>
                         </div>
-                        <oj-button class="oj-sm-margin-2x-top mateu-rows-in-place-add" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
-                          on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button>
+                        <oj-bind-if test="[[ !!$current.data.addActionId ]]"><oj-button class="oj-sm-margin-2x-top mateu-rows-in-place-add" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
+                          on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button></oj-bind-if>
                       </div>
                     </oj-bind-if>
                     <!-- TABLE embedded in the content (a list with columns inside a
                          form). The atom brings the data provider ready-made: there are several per
                          page and one variable per table cannot be declared in advance. -->
                     <oj-bind-if test="[[ $current.data.isGrid ]]">
-                      <div :data-row-select-action="[[ $current.data.selectActionId || null ]]" :data-row-select-field="[[ $current.data.fieldId || null ]]"
+                      <div :data-list-field="[[ $current.data.fieldId || null ]]" :data-row-select-action="[[ $current.data.selectActionId || null ]]" :data-row-select-field="[[ $current.data.fieldId || null ]]"
                         :data-row-select-shortcut="[[ $current.data.selectShortcut || null ]]" :data-row-select-rows="[[ $current.data.selectRows || null ]]"
                         :data-bulk-host="[[ $current.data.bulkBar ? 'true' : null ]]"
                         :class="[[ ($current.data.gridClass || 'oj-sm-margin-4x-bottom') + ($current.data.selectActionId ? ' mateu-grid-selectable' : '') ]]">
@@ -1513,9 +1529,9 @@
                               <oj-button display="icons" chroming="borderless"
                                 :data-action-id="[[ $current.row.__editActionId ]]" :data-row-key="[[ $current.row.__rowKey ]]"
                                 on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-edit"></span><oj-bind-text value="[[ $application.translations.appBundle.edit ]]"></oj-bind-text></oj-button>
-                              <oj-button display="icons" chroming="borderless"
+                              <oj-bind-if test="[[ !!$current.row.__removeActionId ]]"><oj-button display="icons" chroming="borderless"
                                 :data-action-id="[[ $current.row.__removeActionId ]]" :data-row-key="[[ $current.row.__rowKey ]]"
-                                on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $application.translations.appBundle.remove ]]"></oj-bind-text></oj-button>
+                                on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $application.translations.appBundle.remove ]]"></oj-bind-text></oj-button></oj-bind-if>
                             </div>
                           </template>
                           <!-- a tree Grid: the first column carries the indentation and the disclosure -->
@@ -1525,6 +1541,16 @@
                                 <oj-button display="icons" chroming="borderless" class="oj-button-sm" on-oj-action="[[ $listeners.gridTreeToggled ]]"><span slot="startIcon" :class="[[ $current.row.__toggleIcon ]]"></span><oj-bind-text value="[[ $current.row.__toggleLabel ]]"></oj-bind-text></oj-button>
                               </oj-bind-if>
                               <oj-bind-text value="[[ $current.data ]]"></oj-bind-text>
+                            </span>
+                          </template>
+                          <!-- a tree whose first column has an actionId: the caret opens, the text runs it with the row -->
+                          <template slot="cellTreeAction">
+                            <span class="mateu-tree-cell" :style="[[ $current.row.__indentStyle ]]">
+                              <oj-bind-if test="[[ $current.row.__hasChildren ]]">
+                                <oj-button display="icons" chroming="borderless" class="oj-button-sm" on-oj-action="[[ $listeners.gridTreeToggled ]]"><span slot="startIcon" :class="[[ $current.row.__toggleIcon ]]"></span><oj-bind-text value="[[ $current.row.__toggleLabel ]]"></oj-bind-text></oj-button>
+                              </oj-bind-if>
+                              <oj-button chroming="borderless" class="oj-button-sm mateu-grid-action-link" :data-action-id="[[ $current.data.actionId ]]"
+                              on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></oj-button>
                             </span>
                           </template>
                         </oj-table>
@@ -1539,8 +1565,8 @@
                           </div>
                         </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.rowEditable ]]">
-                          <oj-button class="oj-sm-margin-2x-top" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
-                            on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button>
+                          <oj-bind-if test="[[ !!$current.data.addActionId ]]"><oj-button class="oj-sm-margin-2x-top" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
+                            on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button></oj-bind-if>
                         </oj-bind-if>
                       </div>
                     </oj-bind-if>
@@ -1770,7 +1796,7 @@
                             <section class="mateu-kanban-col oj-panel" role="listitem" :data-column-id="[[ $current.data.columnId ]]">
                               <div :class="[[ $current.data.headerClass ]]" :style="[[ $current.data.headerStyle ]]">
                                 <span class="oj-typography-subheading-xs"><oj-bind-text value="[[ $current.data.title ]]"></oj-bind-text></span>
-                                <span class="oj-badge oj-badge-neutral oj-badge-subtle"><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text></span>
+                                <span :class="[[ $current.data.countClass ]]"><oj-bind-text value="[[ $current.data.countText ]]"></oj-bind-text></span>
                               </div>
                               <oj-bind-for-each data="[[ $current.data.cards ]]">
                                 <template>
@@ -2231,6 +2257,11 @@
                           on-keydown="[[ $listeners.{{messageKey}} ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.{{messageAction}} ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->

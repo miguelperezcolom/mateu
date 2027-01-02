@@ -78,7 +78,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-          PATTERN: '^doc/src/content/docs/|^doc/scripts/(check-snippets\.mjs|snippets/)|^backend/shared/(uidl|core|dtos|test)/(src/main/|pom\.xml$)|^backend/shared/uidl/specs-schema\.json$|^backend/python/(mateu_|pyproject\.toml$)|^backend/dotnet/(src/|Directory\.)|^\.github/workflows/docs\.yml$'
+          PATTERN: '^doc/src/content/docs/|^doc/public/.*\.md$|^ai/claude-plugin/|^doc/scripts/(check-snippets\.mjs|snippets/)|^backend/shared/(uidl|core|dtos|test)/(src/main/|pom\.xml$)|^backend/shared/uidl/specs-schema\.json$|^backend/python/(mateu_|pyproject\.toml$)|^backend/dotnet/(src/|Directory\.)|^\.github/workflows/docs\.yml$'
         run: scripts/ci-changes.sh
 
   build:

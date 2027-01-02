@@ -1,0 +1,8 @@
+{
+  "route": "/conformance/focus-command",
+  "actionId": "addLine",
+  "componentState": {
+    "product": "Coffee",
+    "amount": 1
+  }
+}

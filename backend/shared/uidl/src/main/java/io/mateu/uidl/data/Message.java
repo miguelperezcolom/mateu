@@ -2,6 +2,8 @@ package io.mateu.uidl.data;
 
 import io.mateu.uidl.annotations.Experimental;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.Builder;
@@ -32,10 +34,43 @@ public record Message(
     Map<String, Object> undoParameters,
     @Experimental("progress and notifications patterns (3.0)") MessagePersistence persistence,
     @Experimental("progress and notifications patterns (3.0)") List<MessageAction> actions,
-    @Experimental("progress and notifications patterns (3.0)") String key) {
+    @Experimental("progress and notifications patterns (3.0)") String key,
+    Map<String, String> fieldErrors) {
 
   public Message {
     actions = actions != null ? List.copyOf(actions) : List.of();
+    fieldErrors =
+        fieldErrors != null
+            ? Collections.unmodifiableMap(new LinkedHashMap<>(fieldErrors))
+            : Map.of();
+  }
+
+  /** The shape before fieldErrors (kept for existing callers). */
+  public Message(
+      NotificationVariant variant,
+      NotificationPosition position,
+      String title,
+      String text,
+      int duration,
+      String undoLabel,
+      String undoActionId,
+      Map<String, Object> undoParameters,
+      MessagePersistence persistence,
+      List<MessageAction> actions,
+      String key) {
+    this(
+        variant,
+        position,
+        title,
+        text,
+        duration,
+        undoLabel,
+        undoActionId,
+        undoParameters,
+        persistence,
+        actions,
+        key,
+        null);
   }
 
   /** The shape before persistence, actions and key (kept for existing callers). */
@@ -59,6 +94,7 @@ public record Message(
         undoParameters,
         null,
         List.of(),
+        null,
         null);
   }
 
@@ -73,6 +109,24 @@ public record Message(
 
   public static Message error(String message) {
     return Message.builder().variant(NotificationVariant.error).text(message).build();
+  }
+
+  /**
+   * A field of the form is wrong, and only the server can tell ("that email is already used"): the
+   * field says it in its place, like one of the form's own rules, until it is edited or the form is
+   * sent again. {@code field} is the name of the field in the form.
+   */
+  public static Message invalid(String field, String message) {
+    return invalid(Map.of(field, message));
+  }
+
+  /** Several fields are wrong: the name of each and what it has to say. */
+  public static Message invalid(Map<String, String> fieldErrors) {
+    return Message.builder()
+        .variant(NotificationVariant.error)
+        .text(String.join("\n", fieldErrors.values()))
+        .fieldErrors(fieldErrors)
+        .build();
   }
 
   public static Message warning(String message) {
@@ -110,6 +164,18 @@ public record Message(
     var more = new ArrayList<>(actions);
     more.add(action);
     return toBuilder().actions(more).build();
+  }
+
+  /** The same message, naming one more field that is wrong. */
+  public Message withFieldError(String field, String message) {
+    var more = new LinkedHashMap<>(fieldErrors);
+    more.put(field, message);
+    // the text is the list of the fields' messages unless somebody wrote another
+    var listed = String.join("\n", fieldErrors.values()).equals(text == null ? "" : text);
+    return toBuilder()
+        .fieldErrors(more)
+        .text(listed ? String.join("\n", more.values()) : text)
+        .build();
   }
 
   /** The same message with another persistence (toast, sticky, inbox). */

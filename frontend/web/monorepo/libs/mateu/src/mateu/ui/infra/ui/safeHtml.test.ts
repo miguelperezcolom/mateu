@@ -17,6 +17,17 @@ describe('sanitizeHtml (HTML sinks fed with data: header texts, texts, html cell
         expect(out).not.toMatch(/onerror|<script|javascript:/i)
     })
 
+    it('what only looks like a tag is read as it was written', () => {
+        const text = (html: string) => new DOMParser().parseFromString(sanitizeHtml(html), 'text/html').body.textContent
+        expect(text('a List<String> b')).toBe('a List<String> b')
+        expect(text('Map<K, V> and <b2> by <jane@mirador.test>')).toBe('Map<K, V> and <b2> by <jane@mirador.test>')
+        expect(text('1 < 2 <b>bold</b><br>')).toBe('1 < 2 bold')
+        expect(sanitizeHtml('<B>x</B><vaadin-icon icon="vaadin:x"></vaadin-icon>')).toBe('<b>x</b><vaadin-icon icon="vaadin:x"></vaadin-icon>')
+        expect(sanitizeHtml('<svg><linearGradient id="g"></linearGradient></svg>')).toContain('linearGradient')
+        // turning something into text opens nothing: what is left is sanitized as before
+        expect(sanitizeHtml('<scr<x>ipt>alert(1)</scr</x>ipt><y><img src=x onerror=alert(1)>')).not.toMatch(/<script|onerror/i)
+    })
+
     it('W-5: a value cannot paint a page-covering overlay — no <style>, no fixed/absolute position, no z-index', () => {
         const out = sanitizeHtml('<style>body{display:none}</style>'
             + '<div style="position:fixed;inset:0;background:#fff;z-index:9999;color:red">Session expired — '

@@ -43,6 +43,7 @@ public enum UICommandTypeDto {
    * pending each cell that still has that value.
    */
   MatrixEditsAccepted,
+  Focus,
   /**
    * A declared flow that waits (data: {@code {v: 1, steps: [...]}}): its steps run one after
    * another, a {@code RunAction} waits for its action and goes on with {@code onSuccess} or {@code

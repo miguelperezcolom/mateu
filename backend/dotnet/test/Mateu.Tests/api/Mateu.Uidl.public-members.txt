@@ -192,6 +192,7 @@ Mateu.Uidl.AggregateFunction enum Count
 Mateu.Uidl.AggregateFunction enum Max
 Mateu.Uidl.AggregateFunction enum Min
 Mateu.Uidl.AggregateFunction enum Sum
+Mateu.Uidl.AllowCustomValueAttribute ctor()
 Mateu.Uidl.Anchor ctor(System.String, System.String)
 Mateu.Uidl.Anchor property System.String Target { get;init; }
 Mateu.Uidl.Anchor property System.String Text { get;init; }
@@ -235,10 +236,12 @@ Mateu.Uidl.AppAttribute property System.String Title { get; }
 Mateu.Uidl.AppAttribute property System.String Variant { get;set; }
 Mateu.Uidl.AppAttribute property System.String[] Requires { get;set; }
 Mateu.Uidl.AppContextAttribute ctor(System.String = "")
+Mateu.Uidl.AppContextAttribute property System.String DefaultValue { get;set; }
 Mateu.Uidl.AppContextAttribute property System.String Label { get; }
 Mateu.Uidl.AppContextSelector ctor(System.String, System.String = null, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> = null)
 Mateu.Uidl.AppContextSelector property Mateu.Uidl.RestDataSource OptionsSource { get;init; }
 Mateu.Uidl.AppContextSelector property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options { get;init; }
+Mateu.Uidl.AppContextSelector property System.String DefaultValue { get;init; }
 Mateu.Uidl.AppContextSelector property System.String FieldName { get;init; }
 Mateu.Uidl.AppContextSelector property System.String Label { get;init; }
 Mateu.Uidl.AppGlobalSearchSource ctor(Mateu.Uidl.RestDataSource)
@@ -541,6 +544,7 @@ Mateu.Uidl.ChangeOp enum Update
 Mateu.Uidl.Chart ctor()
 Mateu.Uidl.Chart property Mateu.Uidl.ChartData ChartData { get;init; }
 Mateu.Uidl.Chart property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> ChartOptions { get;init; }
+Mateu.Uidl.Chart property System.String ActionId { get;init; }
 Mateu.Uidl.Chart property System.String ChartType { get;init; }
 Mateu.Uidl.ChartData ctor()
 Mateu.Uidl.ChartData property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ChartDataset> Datasets { get;init; }
@@ -564,6 +568,22 @@ Mateu.Uidl.Chip property System.String Color { get;init; }
 Mateu.Uidl.Chip property System.String Label { get;init; }
 Mateu.Uidl.CloseOverlay ctor(System.String = null)
 Mateu.Uidl.CloseOverlay property System.String Event { get;init; }
+Mateu.Uidl.Code ctor()
+Mateu.Uidl.Code property System.Boolean LineNumbers { get;init; }
+Mateu.Uidl.Code property System.Boolean SideBySide { get;init; }
+Mateu.Uidl.Code property System.Boolean WrapLines { get;init; }
+Mateu.Uidl.Code property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CodeNote> Notes { get;init; }
+Mateu.Uidl.Code property System.Int32 FirstLine { get;init; }
+Mateu.Uidl.Code property System.String Before { get;init; }
+Mateu.Uidl.Code property System.String CodeText { get;init; }
+Mateu.Uidl.Code property System.String FileName { get;init; }
+Mateu.Uidl.Code property System.String Language { get;init; }
+Mateu.Uidl.Code property System.String LineActionId { get;init; }
+Mateu.Uidl.CodeNote ctor()
+Mateu.Uidl.CodeNote property Mateu.Uidl.IComponent Content { get;init; }
+Mateu.Uidl.CodeNote property System.Int32 EndLine { get;init; }
+Mateu.Uidl.CodeNote property System.Int32 Line { get;init; }
+Mateu.Uidl.CodeNote property System.String Side { get;init; }
 Mateu.Uidl.CollectionDetail<TRow> abstract method Mateu.Uidl.IComponent Detail(TRow)
 Mateu.Uidl.CollectionDetail<TRow> abstract method System.Collections.Generic.IEnumerable<TRow> Rows(System.String)
 Mateu.Uidl.CollectionDetail<TRow> abstract method System.String IdOf(TRow)
@@ -592,6 +612,20 @@ Mateu.Uidl.ColorScheme enum Light
 Mateu.Uidl.ColorScheme enum System
 Mateu.Uidl.ColspanAttribute ctor(System.Int32)
 Mateu.Uidl.ColspanAttribute property System.Int32 Value { get; }
+Mateu.Uidl.ColumnAction ctor(System.String, System.String, System.String = null, System.Boolean = False, System.String = null, System.String = null)
+Mateu.Uidl.ColumnAction property System.Boolean Disabled { get;init; }
+Mateu.Uidl.ColumnAction property System.Boolean Populated { get;init; }
+Mateu.Uidl.ColumnAction property System.Boolean SeparatorBefore { get;init; }
+Mateu.Uidl.ColumnAction property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ColumnAction> Children { get;init; }
+Mateu.Uidl.ColumnAction property System.Int32? Count { get;init; }
+Mateu.Uidl.ColumnAction property System.String Confirm { get;init; }
+Mateu.Uidl.ColumnAction property System.String DisabledReason { get;init; }
+Mateu.Uidl.ColumnAction property System.String Icon { get;init; }
+Mateu.Uidl.ColumnAction property System.String Label { get;init; }
+Mateu.Uidl.ColumnAction property System.String MethodNameInCrud { get;init; }
+Mateu.Uidl.ColumnAction property System.String Section { get;init; }
+Mateu.Uidl.ColumnActionGroup ctor(System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ColumnAction>)
+Mateu.Uidl.ColumnActionGroup property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ColumnAction> Actions { get;init; }
 Mateu.Uidl.ColumnMapping ctor()
 Mateu.Uidl.ColumnMapping property System.String CsvColumn { get;set; }
 Mateu.Uidl.ColumnMapping property System.String Sample { get;set; }
@@ -819,6 +853,8 @@ Mateu.Uidl.Dialog property System.String Width { get;init; }
 Mateu.Uidl.DirectoryMenu ctor()
 Mateu.Uidl.DirectoryMenu property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MenuOption> Menu { get;init; }
 Mateu.Uidl.DisabledAttribute ctor()
+Mateu.Uidl.DisabledAttribute ctor(System.String)
+Mateu.Uidl.DisabledAttribute property System.String Value { get; }
 Mateu.Uidl.DisabledUnlessAttribute ctor()
 Mateu.Uidl.Div ctor()
 Mateu.Uidl.Div property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Children { get;init; }
@@ -1238,6 +1274,7 @@ Mateu.Uidl.Grid ctor()
 Mateu.Uidl.Grid property Mateu.Uidl.GridPage Page { get;init; }
 Mateu.Uidl.Grid property System.Boolean ColumnBorders { get;init; }
 Mateu.Uidl.Grid property System.Boolean Compact { get;init; }
+Mateu.Uidl.Grid property System.Boolean Expanded { get;init; }
 Mateu.Uidl.Grid property System.Boolean NoBorder { get;init; }
 Mateu.Uidl.Grid property System.Boolean NoRowBorder { get;init; }
 Mateu.Uidl.Grid property System.Boolean RowStripes { get;init; }
@@ -1622,6 +1659,7 @@ Mateu.Uidl.IncomingRequest method System.String Header(System.String)
 Mateu.Uidl.IncomingRequest property Mateu.Uidl.Identity Identity { get; }
 Mateu.Uidl.IncomingRequest property System.String TraceIdentifier { get; }
 Mateu.Uidl.IncomingRequest property System.String UserName { get; }
+Mateu.Uidl.InfiniteScrollingAttribute ctor()
 Mateu.Uidl.InlineAttribute ctor()
 Mateu.Uidl.InlineAttribute property System.Boolean ParticipatesInHostSave { get;init; }
 Mateu.Uidl.InlineEditingAttribute ctor()
@@ -1651,6 +1689,7 @@ Mateu.Uidl.KanbanCard property System.String Id { get;init; }
 Mateu.Uidl.KanbanCard property System.String Title { get;init; }
 Mateu.Uidl.KanbanColumn ctor()
 Mateu.Uidl.KanbanColumn property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.KanbanCard> Cards { get;init; }
+Mateu.Uidl.KanbanColumn property System.Int32? Limit { get;init; }
 Mateu.Uidl.KanbanColumn property System.String Color { get;init; }
 Mateu.Uidl.KanbanColumn property System.String Id { get;init; }
 Mateu.Uidl.KanbanColumn property System.String Title { get;init; }
@@ -2033,11 +2072,13 @@ Mateu.Uidl.MergeRecord property System.String Label { get;init; }
 Mateu.Uidl.Message const field System.String StyleUndo
 Mateu.Uidl.Message ctor(System.String, Mateu.Uidl.MessageVariant = Success, System.String = "")
 Mateu.Uidl.Message method Mateu.Uidl.Message WithAction(Mateu.Uidl.MessageAction)
+Mateu.Uidl.Message method Mateu.Uidl.Message WithFieldError(System.String, System.String)
 Mateu.Uidl.Message method Mateu.Uidl.Message WithKey(System.String)
 Mateu.Uidl.Message method Mateu.Uidl.Message WithPersistence(Mateu.Uidl.MessagePersistence)
 Mateu.Uidl.Message property Mateu.Uidl.MessagePersistence? Persistence { get;init; }
 Mateu.Uidl.Message property Mateu.Uidl.MessageVariant Variant { get; }
 Mateu.Uidl.Message property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> UndoParameters { get;init; }
+Mateu.Uidl.Message property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> FieldErrors { get;init; }
 Mateu.Uidl.Message property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MessageAction> Actions { get;init; }
 Mateu.Uidl.Message property System.Int32 Duration { get;init; }
 Mateu.Uidl.Message property System.String Key { get;init; }
@@ -2048,6 +2089,8 @@ Mateu.Uidl.Message property System.String UndoActionId { get;init; }
 Mateu.Uidl.Message property System.String UndoLabel { get;init; }
 Mateu.Uidl.Message static method Mateu.Uidl.Message Contrast(System.String)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Error(System.String)
+Mateu.Uidl.Message static method Mateu.Uidl.Message Invalid(System.Collections.Generic.IReadOnlyDictionary<System.String,System.String>)
+Mateu.Uidl.Message static method Mateu.Uidl.Message Invalid(System.String, System.String)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Success(System.String)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Undoable(System.String, System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Warning(System.String)
@@ -2061,11 +2104,23 @@ Mateu.Uidl.MessageAction property System.String Style { get;init; }
 Mateu.Uidl.MessageAction static method Mateu.Uidl.MessageAction Open(System.String, System.String)
 Mateu.Uidl.MessageAction static method Mateu.Uidl.MessageAction Run(System.String, System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null)
 Mateu.Uidl.MessageInput ctor(System.String)
+Mateu.Uidl.MessageInput property System.Boolean Attachments { get;init; }
+Mateu.Uidl.MessageInput property System.Boolean Busy { get;init; }
 Mateu.Uidl.MessageInput property System.String ActionId { get;init; }
+Mateu.Uidl.MessageInput property System.String Placeholder { get;init; }
+Mateu.Uidl.MessageInput property System.String StopActionId { get;init; }
+Mateu.Uidl.MessageInput property System.String Text { get;init; }
 Mateu.Uidl.MessageList ctor()
+Mateu.Uidl.MessageList property Mateu.Uidl.MessageInput Input { get;init; }
 Mateu.Uidl.MessageList property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MessageListItem> Items { get;init; }
+Mateu.Uidl.MessageList property System.String EmptyText { get;init; }
 Mateu.Uidl.MessageListItem ctor(System.String, System.String)
+Mateu.Uidl.MessageListItem property System.Boolean Mine { get;init; }
+Mateu.Uidl.MessageListItem property System.Boolean Writing { get;init; }
+Mateu.Uidl.MessageListItem property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Actions { get;init; }
+Mateu.Uidl.MessageListItem property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> Content { get;init; }
 Mateu.Uidl.MessageListItem property System.Int32? UserColorIndex { get;init; }
+Mateu.Uidl.MessageListItem property System.String Id { get;init; }
 Mateu.Uidl.MessageListItem property System.String Text { get;init; }
 Mateu.Uidl.MessageListItem property System.String Time { get;init; }
 Mateu.Uidl.MessageListItem property System.String UserAbbr { get;init; }
@@ -2168,6 +2223,8 @@ Mateu.Uidl.NoBreadcrumbsAttribute ctor()
 Mateu.Uidl.NoCrudNavigationAttribute ctor()
 Mateu.Uidl.NoSelection enum Empty
 Mateu.Uidl.NoSelection enum First
+Mateu.Uidl.NotCreatableAttribute ctor()
+Mateu.Uidl.NotDeletableAttribute ctor()
 Mateu.Uidl.NotFound ctor()
 Mateu.Uidl.NotFound property System.String BackLabel { get;init; }
 Mateu.Uidl.NotFound property System.String BackRoute { get;init; }
@@ -2406,17 +2463,22 @@ Mateu.Uidl.PlanningBlock property System.String Label { get;init; }
 Mateu.Uidl.PlanningBlock property System.String ResourceId { get;init; }
 Mateu.Uidl.PlanningBlock property System.String Status { get;init; }
 Mateu.Uidl.PlanningBlock property System.String Summary { get;init; }
+Mateu.Uidl.PlanningBlock property System.TimeOnly? EndTime { get;init; }
+Mateu.Uidl.PlanningBlock property System.TimeOnly? StartTime { get;init; }
 Mateu.Uidl.PlanningBoard ctor()
 Mateu.Uidl.PlanningBoard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.PlanningBlock> Blocks { get;init; }
 Mateu.Uidl.PlanningBoard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.PlanningResource> Resources { get;init; }
 Mateu.Uidl.PlanningBoard property System.Collections.Generic.IReadOnlyList<System.String> AttributeColumns { get;init; }
 Mateu.Uidl.PlanningBoard property System.DateOnly? From { get;init; }
 Mateu.Uidl.PlanningBoard property System.DateOnly? To { get;init; }
+Mateu.Uidl.PlanningBoard property System.Int32 SlotMinutes { get;init; }
 Mateu.Uidl.PlanningBoard property System.String MoveActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String OpenActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String RangeSelectActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String ResizeActionId { get;init; }
 Mateu.Uidl.PlanningBoard property System.String SelectActionId { get;init; }
+Mateu.Uidl.PlanningBoard property System.TimeOnly? DayEnd { get;init; }
+Mateu.Uidl.PlanningBoard property System.TimeOnly? DayStart { get;init; }
 Mateu.Uidl.PlanningResource ctor()
 Mateu.Uidl.PlanningResource property System.Collections.Generic.IReadOnlyList<System.String> Attributes { get;init; }
 Mateu.Uidl.PlanningResource property System.String Group { get;init; }
@@ -2739,6 +2801,7 @@ Mateu.Uidl.Scoreboard ctor()
 Mateu.Uidl.Scoreboard property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MetricCard> Metrics { get;init; }
 Mateu.Uidl.Scroller ctor()
 Mateu.Uidl.Scroller property Mateu.Uidl.IComponent Content { get;init; }
+Mateu.Uidl.SearchFirstAttribute ctor()
 Mateu.Uidl.SearchRequest ctor()
 Mateu.Uidl.SearchRequest ctor(System.String, System.Object = null, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FilterCriterion> = null, Mateu.Uidl.Pageable = null)
 Mateu.Uidl.SearchRequest property Mateu.Uidl.Pageable Pageable { get;init; }
@@ -2827,6 +2890,8 @@ Mateu.Uidl.SplitLayout property Mateu.Uidl.IComponent Master { get;init; }
 Mateu.Uidl.SplitLayout property Mateu.Uidl.Orientation? Orientation { get;init; }
 Mateu.Uidl.SplitLayout property Mateu.Uidl.SplitLayoutVariant? Variant { get;init; }
 Mateu.Uidl.SplitLayout property System.Boolean FullWidth { get;init; }
+Mateu.Uidl.SplitLayout property System.String MasterLabel { get;init; }
+Mateu.Uidl.SplitLayout property System.String MasterWidth { get;init; }
 Mateu.Uidl.SplitLayoutVariant enum Minimal
 Mateu.Uidl.SplitLayoutVariant enum Small
 Mateu.Uidl.Stat ctor()
@@ -2838,6 +2903,8 @@ Mateu.Uidl.Stat property System.String Label { get;init; }
 Mateu.Uidl.Stat property System.String Trend { get;init; }
 Mateu.Uidl.Stat property System.String Unit { get;init; }
 Mateu.Uidl.Stat property System.String Value { get;init; }
+Mateu.Uidl.State ctor(System.Object)
+Mateu.Uidl.State property System.Object Source { get;init; }
 Mateu.Uidl.StaticViewAttribute ctor()
 Mateu.Uidl.StatusAttribute ctor(Mateu.Uidl.StatusType = None)
 Mateu.Uidl.StatusAttribute property Mateu.Uidl.StatusType DefaultStatus { get; }
@@ -3164,6 +3231,7 @@ Mateu.Uidl.Wizard virtual method Mateu.Uidl.LongTaskRun StreamedCompletion()
 Mateu.Uidl.Wizard virtual method System.Boolean StepApplies(System.Int32)
 Mateu.Uidl.Wizard virtual method System.Boolean StepSkippable(System.Int32)
 Mateu.Uidl.Wizard virtual method System.Object BeforeStepNavigate(System.Int32, System.Int32)
+Mateu.Uidl.Wizard virtual method System.Object Completion()
 Mateu.Uidl.Wizard virtual method System.String StepTitle(System.Int32)
 Mateu.Uidl.Wizard virtual method System.Void OnNext(System.Int32, System.Int32)
 Mateu.Uidl.WizardDisplay ctor(Mateu.Uidl.Toggle = On, Mateu.Uidl.Toggle = On, Mateu.Uidl.Toggle = On)

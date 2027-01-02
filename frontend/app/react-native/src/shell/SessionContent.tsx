@@ -9,7 +9,7 @@ import { toastLifetime } from '../core/toastLifetime';
 import { askConfirm } from '../ui/ConfirmHost';
 import { FitsContent } from '../renderer/ScrollContext';
 import { useAppContext } from '../context/AppContext';
-import { bootFailureOf, loadFailureMessage } from '../core/uxRules';
+import { bootFailureOf, loadFailureMessage, redirectOfLoad } from '../core/uxRules';
 import { theme, themed } from '../theme';
 import { IconButton, Snackbar, Surface, Text as PaperText } from 'react-native-paper';
 import { MateuButton } from '../ui/controls';
@@ -470,6 +470,7 @@ function MateuRoot({ initialRoute }: { initialRoute: string }) {
   const [attempt, setAttempt] = useState(0);
   const loadingRef = useRef(false);
 
+  const [bootedRoute, setBootedRoute] = useState(initialRoute);
   useEffect(() => {
     // A server speaking another wire major: say so once, visibly, instead of rendering oddly.
     api.onWireMismatch = (message) => session.notify('Version mismatch', message, 'warning', { duration: 12000 });
@@ -504,7 +505,15 @@ function MateuRoot({ initialRoute }: { initialRoute: string }) {
       });
     }
     loadingRef.current = true;
-    bootLoadThroughOffline(session, initialRoute, appState)
+    // a page that only sends somewhere else gives its place to it: that one is loaded instead
+    const load = async (route: string, hops: number): Promise<unknown> => {
+      const result = await bootLoadThroughOffline(session, route, appState);
+      const to = hops < 5 ? redirectOfLoad(result) : null;
+      if (to) return load(to, hops + 1);
+      if (alive) setBootedRoute(route);
+      return result;
+    };
+    load(initialRoute, 0)
       .then((result) => {
         if (!alive) return;
         recordTiming('shell', Date.now() - started, 'network');
@@ -566,7 +575,7 @@ function MateuRoot({ initialRoute }: { initialRoute: string }) {
   }
 
   // No app shell: the root route IS a single view — host it directly.
-  const view = <MateuViewHost session={session} onController={(c) => { session.hasUnsavedChanges = () => (c.trackDirty && c.dirty) || session.anyUnsavedChanges(); }} target={{ label: '', route: initialRoute, consumedRoute: '_empty', serverSideType: '' }} />;
+  const view = <MateuViewHost session={session} onController={(c) => { session.hasUnsavedChanges = () => (c.trackDirty && c.dirty) || session.anyUnsavedChanges(); }} target={{ label: '', route: bootedRoute, consumedRoute: '_empty', serverSideType: '' }} />;
   // inside the hub, its bar carries the "waiting for the server" indicator; alone, the screen's top does
   if (session.hub) return view;
   return (

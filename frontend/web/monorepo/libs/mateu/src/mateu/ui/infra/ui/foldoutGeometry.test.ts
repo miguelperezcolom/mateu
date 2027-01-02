@@ -92,6 +92,13 @@ describe('foldout geometry (Vaadin, as Redwood)', () => {
         expect(col.metadata).toMatchObject({ id: 'amount', width: '12rem', flexGrow: '1', frozen: false, autoWidth: false })
     })
 
+    it('a fixed width is kept when another column can take the leftover', () => {
+        const fixed = { metadata: { type: 'GridColumn', id: 'line', width: '70px', flexGrow: '0' } }
+        expect(fitColumnToWidth(fixed, [], true).metadata).toMatchObject({ width: '70px', flexGrow: '0' })
+        expect(fitColumnToWidth(fixed, []).metadata).toMatchObject({ width: '70px', flexGrow: '1' })
+        expect(fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'code' } }, [], true).metadata).toMatchObject({ flexGrow: '1' })
+    })
+
     it('a read-only column is never narrower than the longest word of its header', () => {
         const col = fitColumnToWidth({ metadata: { type: 'GridColumn', id: 'description', label: 'Description', autoWidth: true } }, [])
         // 11 letters, one capital, header weight → 13ch

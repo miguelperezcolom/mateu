@@ -9,6 +9,11 @@ public abstract class Wizard
     /// <summary>Runs when the user finishes the last step.</summary>
     public abstract Message Complete();
 
+    /// <summary>What Finish answers: <see cref="Complete"/>'s message. Override to answer something else, as Java's
+    /// completion may: a route (a <see cref="Uri"/>), a view, a dialog. With a <see cref="CompletionActionLabel"/> it is
+    /// asked only when overridden: a success or a message that is no error lands on the result step and is said there.</summary>
+    public virtual object? Completion() => Complete();
+
     /// <summary>Runs when the user moves FORWARD from step <paramref name="from"/> to step
     /// <paramref name="to"/> (both 1-based), after the state has been bound and before the target
     /// step renders — the hook archetypes like the import wizard use to compute a step's content

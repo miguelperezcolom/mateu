@@ -39,6 +39,11 @@ for (const [id, name] of Object.entries({
   'deferred-hidden': 'DeferredHiddenPage',
 })) types.java.set(id, name)
 
+// A case that only Java answers is found by the route of its page.
+for (const [, id, name] of all('java').matchAll(/@UI\("\/conformance\/([\w-]+)"\)[^{]*?\bclass (\w+)/g)) {
+  if (!types.java.has(id)) types.java.set(id, name)
+}
+
 const lines = new Map([...code].map(([path, text]) => [path, text.split('\n')]))
 function extract(ext, name, id) {
   if (!name || name === 'YamlCase') return

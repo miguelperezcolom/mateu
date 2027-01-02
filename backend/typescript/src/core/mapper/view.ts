@@ -1,4 +1,5 @@
 // A plain view → its ServerSideComponent (Java's ReflectionPageMapper / Python's map_view).
+import { ADVERTISED as ROW_ADVERTISED, rowLists } from "../rowButtons.js";
 import { declaredSource, proxyActions, refuseRestMarker, restActionWire, sourceForClient } from "../declaredSources.js";
 import { nestedLookupActions } from "../lookups.js";
 import { mayReadField, readableState } from "../fieldAccess.js";
@@ -24,7 +25,8 @@ export function hasMethod(instance: object, actionId: string): boolean {
   return false;
 }
 import { pageTypeOf } from "./pageType.js";
-import { recordTitle, titledByData } from "./titles.js";
+import { composedPageHeader } from "./composedPageHeader.js";
+import { declaresTitle, recordTitle, titledByData } from "./titles.js";
 
 /** A view supplying its own component tree (no form reflection). */
 export interface ComponentTreeSupplier {
@@ -45,7 +47,9 @@ const ACTION_MARKERS = ["action", "button", "toolbar", "fab"];
 
 export function actionOf(id: string, cls: Function, overrides: Json = {}): Json {
   const m = methodMarkersByActionId(cls, id);
-  return withActionOptions({ id, validationRequired: true, ...overrides }, m);
+  // an async generator streams its answers (Java infers it from a Flux)
+  const streams = Object.getOwnPropertyNames(cls.prototype).some((n) => camelCase(n) === id && isAsyncGeneratorMethod(cls.prototype, n));
+  return withActionOptions({ id, validationRequired: true, ...(streams ? { sse: true } : {}), ...overrides }, m);
 }
 
 /** An action with the knobs its method declares (`@action` / `@actionOptions`). */
@@ -127,8 +131,9 @@ export function mapView(mapper: Mapper, cls: Function, instance: object, route: 
   }
 }
 
-function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
-  const title = mapper.T(recordTitle(cls, instance));
+/** The page's @toolbar and @button methods (or what its ToolbarSupplier / ButtonsSupplier give) and
+ *  the actions that run them: a page's, and a wizard's (Java's withPageBars). */
+export function pageBars(mapper: Mapper, cls: Function, instance: object): { toolbar: Json[]; buttons: Json[]; actions: Json[] } {
   const toolbarMethods = methodsWith(cls, "toolbar")
     .filter((m) => offered(mapper, m, instance))
     .sort((a, b) => (((a.markers["toolbar"] as Json)?.["order"] as number) ?? 0) - (((b.markers["toolbar"] as Json)?.["order"] as number) ?? 0));
@@ -139,7 +144,6 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   const pageButtonMethods = sortedByButtonOrder(buttonMethods.filter((m) => !forGridOf(m)));
   const pageButtons = pageButtonMethods.map((m) => disabledBySupplier(mapper.mapButton(m), m, instance));
   let buttons = groupedButtons(pageButtonMethods, pageButtons, "button");
-  const fabs = mapper.fabs(cls);
   let actions: Json[] = [...toolbarMethods, ...pageButtonMethods].map((m, i) =>
     actionOf(String([...toolbarButtons, ...pageButtons][i]!["actionId"]), cls, { shortcut: ([...toolbarButtons, ...pageButtons][i]!["shortcut"] as string) || undefined }),
   );
@@ -160,6 +164,14 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
       if (id && actions.every((a) => a["id"] !== id) && hasMethod(instance, id)) actions.push(actionOf(id, cls, { validationRequired: false }));
     }
   }
+  return { toolbar, buttons, actions };
+}
+
+function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
+  const title = mapper.T(recordTitle(cls, instance));
+  const { toolbar, buttons, actions: barActions } = pageBars(mapper, cls, instance);
+  let actions = barActions;
+  const fabs = mapper.fabs(cls);
   for (const fab of fabs) {
     if (actions.every((a) => a["id"] !== fab["actionId"])) actions.push(actionOf(String(fab["actionId"]), cls, { validationRequired: false }));
   }
@@ -171,6 +183,8 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   const nestedActions = [...nestedFormActions(mapper, cls, instance), ...nestedLookupActions(mapper, cls, instance)];
   if (nestedActions.length) fieldActions = [...nestedActions, ...fieldActions.filter((a) => nestedActions.every((b) => b["id"] !== a["id"]))];
   actions = [...fieldActions, ...actions.filter((a) => fieldActions.every((b) => b["id"] !== a["id"]))];
+  // the row buttons (ColumnAction) of the form's own lists: unadvertised, the browser drops the click
+  if (rowLists(cls).length) actions.push({ id: ROW_ADVERTISED, validationRequired: false });
   if (classMarker(cls, "autoSave")) {
     actions = [...fieldActions, { id: "*", validationRequired: false }, ...actions.slice(fieldActions.length)];
   }
@@ -196,7 +210,8 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     }
   } else {
     const compact = classMarker<boolean>(cls, "compact") === true ? "7em" : undefined;
-    children = mapper.formCards(cls, instance, false, compact);
+    // nothing but components: no form to lay out, each is drawn as it is (Java's FormDetector)
+    children = mapper.bareComponents(cls, instance) ?? mapper.formCards(cls, instance, false, compact);
   }
 
   const banner = classMarker<Json>(cls, "welcomeBanner");
@@ -253,7 +268,10 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     // The form template already owns the header and the layout.
     serverChildren = [options.layoutOverride];
   } else if (treeSupplier) {
-    serverChildren = children;
+    // its page bars and declared header pieces (or a title only a page would draw) wrap the tree
+    const titled = pageType === "form" && !currentRequest().levelIsland && declaresTitle(cls, instance);
+    const wrapper = composedPageHeader(pageMeta, children, titled);
+    serverChildren = wrapper ? [client(wrapper as never, { children })] : children;
     serverStyle =
       typeof (instance as ComponentTreeSupplier).style === "function"
         ? ((instance as ComponentTreeSupplier).style!() ?? undefined)
@@ -300,7 +318,8 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
   if (tree !== undefined) {
     for (const [k, v] of Object.entries(readableState(cls, instance as Json))) {
       if (k.startsWith("_")) continue;
-      if (v === null || ["string", "number", "boolean"].includes(typeof v)) initialData[k] = v;
+      // plain values, and a list of the application's own data (what a conversation said)
+      if (v === null || ["string", "number", "boolean"].includes(typeof v) || isDataList(v)) initialData[k] = v;
     }
   } else {
     initialData = mapper.formInitialData(cls, instance);
@@ -341,6 +360,12 @@ export const LIST_FIELD_ACTION_SUFFIXES = [
 ];
 const VALIDATING_SUFFIXES = new Set(["_create", "_create-and-stay", "_save"]);
 
+/** Whether a list field offers the row action of this suffix (@notCreatable / @notDeletable, Java's RowsOfField). */
+export function rowsAllow(f: FieldInfo, suffix: string): boolean {
+  if (suffix === "_add" || suffix === "_create" || suffix === "_create-and-stay") return !f.has("notCreatable");
+  return suffix !== "_remove" || !f.has("notDeletable");
+}
+
 function isListField(f: FieldInfo): boolean {
   return f.type.kind === "list" && !(f.type.of.kind === "class" && isComponentClass(f.type.of.cls)) && f.type.of.kind !== "component";
 }
@@ -366,6 +391,7 @@ export function fieldActionsOf(mapper: Mapper, cls: Function, only?: FieldInfo[]
           .join(",")
       : "";
     for (const suffix of LIST_FIELD_ACTION_SUFFIXES) {
+      if (!rowsAllow(f, suffix)) continue;
       const validating = VALIDATING_SUFFIXES.has(suffix);
       add(stripUndefined({ id: f.name + suffix, validationRequired: validating, fieldsToValidate: validating ? constrained || undefined : undefined }));
     }
@@ -460,6 +486,15 @@ function nestedFormActionsAt(mapper: Mapper, cls: Function, instance: object | n
     out.push(...own.map((a) => ({ ...a, id: prefix + a["id"] })));
   }
   return out;
+}
+
+function isAsyncGeneratorMethod(prototype: object, name: string): boolean {
+  const fn = Object.getOwnPropertyDescriptor(prototype, name)?.value as { constructor?: { name?: string } } | undefined;
+  return fn?.constructor?.name === "AsyncGeneratorFunction";
+}
+
+function isDataList(v: unknown): boolean {
+  return Array.isArray(v) && v.every((x) => x !== null && (["string", "number", "boolean"].includes(typeof x) || (typeof x === "object" && !isComponent(x))));
 }
 
 /** Every actionId / *ActionId a fluent tree references. */

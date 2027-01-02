@@ -143,6 +143,11 @@ export class MateuKanban extends LitElement {
             padding: 0 .5rem;
             font-size: var(--lumo-font-size-xs, .75rem);
         }
+        .count.over {
+            font-weight: 700;
+            color: var(--lumo-error-text-color, #b91c1c);
+            background: var(--lumo-error-color-10pct, rgba(220,38,38,.1));
+        }
         .drop-line {
             height: 3px;
             border-radius: 2px;
@@ -262,7 +267,9 @@ export class MateuKanban extends LitElement {
             const ours = (e: Event) => !!this.moveActionId && (e as CustomEvent).detail?.actionId === this.moveActionId
             const failed = (e: Event) => { if (ours(e)) this.revert() }
             const succeeded = (e: Event) => {
-                if (!ours(e) || !this.optimistic || !this.rowsSource) return
+                if (!ours(e)) return
+                this.taken()
+                if (!this.optimistic || !this.rowsSource) return
                 this.load(this.rowsSource)
                     .then(() => { this.optimistic = undefined })
                     .catch(() => { /* load() reports its own failure */ })
@@ -362,7 +369,16 @@ export class MateuKanban extends LitElement {
         }))
     }
 
+    /** What is said of the move in flight, once the server has taken it. */
+    private toSay?: string
+
+    private taken() {
+        if (this.toSay) announce(this.toSay)
+        this.toSay = undefined
+    }
+
     private revert() {
+        this.toSay = undefined
         if (!this.optimistic) return
         this.optimistic = undefined
         announce(chromeText('kanbanMoveFailed'), { politeness: 'assertive' })
@@ -376,7 +392,7 @@ export class MateuKanban extends LitElement {
         const after = moveCard(before, move)
         this.optimistic = after
         const column = before.find(c => c.id === move.toColumnId)
-        announce(chromeTextf('kanbanMoved', { card: card?.title ?? '', column: column?.title ?? '', position: move.toIndex + 1 }))
+        this.toSay = chromeTextf('kanbanMoved', { card: card?.title ?? '', column: column?.title ?? '', position: move.toIndex + 1 })
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
                 actionId: this.moveActionId,
@@ -388,6 +404,7 @@ export class MateuKanban extends LitElement {
                         this.revert()
                         return
                     }
+                    this.taken()
                     if (this.rowsSource) {
                         this.load(this.rowsSource)
                             .then(() => { this.optimistic = undefined })
@@ -513,7 +530,7 @@ export class MateuKanban extends LitElement {
                  @drop="${(e: DragEvent) => this.onDrop(e, column)}">
                 <div class="column-head">
                     <span class="column-title" title="${column.title ?? ''}">${column.title}</span>
-                    <span class="count">${cards.length}</span>
+                    <span class="count ${column.limit && cards.length > column.limit ? 'over' : ''}">${cards.length}${column.limit ? `/${column.limit}` : ''}</span>
                 </div>
                 ${visible.map((card, i) => html`
                     ${target && target.index === i ? html`<div class="drop-line"></div>` : nothing}

@@ -27,3 +27,8 @@ test('a pushed screen\'s back bar: what the screen calls itself, not the key it 
   assert.equal(backBarTitleOf('  ', 'New'), 'New');
   assert.equal(backBarTitleOf(undefined, ''), '');
 });
+
+test('a title the bar cannot hold in its one line stays in the page, where it wraps', () => {
+  const long = 'Vier kleine Hotels: Meer, Berge und Altstadt';
+  assert.equal(bodyRepeatsBar(long, long), false);
+});

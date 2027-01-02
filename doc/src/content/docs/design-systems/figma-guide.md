@@ -182,7 +182,7 @@ separated by `|`, and the last ones may be left out.
 | Calendar | `events` | title \| date \| start time \| end time |
 | FeatureGrid | `features` | title \| description \| icon |
 | CommentThread | `comments` | author \| text \| time |
-| MessageList | `items` | name \| text \| time |
+| MessageList, Conversation | `items` | name \| text \| time \| `true` if it is the person's own |
 | FileList | `files` | name \| size \| URL |
 | PricingTable | `plans` | name \| price \| period \| features, separated by commas |
 | ProcessMonitor | `items` | name \| status \| ok \| warnings \| errors |

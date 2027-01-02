@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { declaresSizing, defaultSizingOf, editorColumnWidth, textColumnStartWidth, isCompactColumn, withDefaultColumnSizing } from './columnSizing'
+import { declaresSizing, defaultSizingOf, editorColumnWidth, textColumnStartWidth, isCompactColumn, sizingByValues, withDefaultColumnSizing } from './columnSizing'
 
 const col = (metadata: any) => ({ id: metadata.id, metadata: { type: 'GridColumn', ...metadata } })
 
@@ -102,5 +102,33 @@ describe('columnSizing', () => {
     it('a column edited in place has room for its header as well as its editor', () => {
         expect(editorColumnWidth(6, 'Quantity')).toBe('max(6rem, calc(5rem + 3rem))')
         expect(editorColumnWidth(9, undefined)).toBe('max(9rem, calc(0rem + 3rem))')
+    })
+})
+
+describe('the room that is left goes where the values need it', () => {
+    const col = (id: string, more = {}) => ({ metadata: { type: 'GridColumn', id, label: id, dataType: 'string', ...more } })
+    const rows = [{ hotel: 'Hotel Marisol Beach', name: 'Ana' }, { hotel: 'Casa', name: 'Luis' }]
+    const grow = (c: unknown) => (c as { metadata: { flexGrow: string } }).metadata.flexGrow
+
+    it('a column whose values are short leaves it to the one whose values are cut', () => {
+        const [hotel, name] = withDefaultColumnSizing([col('hotel'), col('name')], rows)
+        expect(Number(grow(hotel))).toBeGreaterThan(5)
+        expect(grow(name)).toBe('1')
+    })
+
+    it('a very long value asks for no more than a long name', () => {
+        const long = sizingByValues({ id: 'a', label: 'a' }, [{ a: 'x'.repeat(900) }])
+        expect(long).toEqual(sizingByValues({ id: 'a', label: 'a' }, [{ a: 'x'.repeat(40) }]))
+    })
+
+    it('a link with short values does not keep the room of a name', () => {
+        expect(sizingByValues({ id: 'at', label: 'At', actionId: 'open' }, [{ at: '08:30' }]).start).toBe(5)
+        expect(sizingByValues({ id: 'at', label: 'At', actionId: 'open' }, [{ at: 'A rather long name' }]).start).toBe(8)
+    })
+
+    it('a declared weight rules, and the same rows give the same columns', () => {
+        expect(withDefaultColumnSizing([col('hotel'), col('name', { weight: 2 })], rows).map(grow)).toEqual(['1', '2'])
+        const columns = [col('hotel'), col('name')]
+        expect(withDefaultColumnSizing(columns, rows)[0]).toBe(withDefaultColumnSizing(columns, [...rows])[0])
     })
 })

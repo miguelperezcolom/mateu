@@ -257,6 +257,7 @@ final class YamlUidlMapperFactory {
         new NamedType(Listing.class, "Listing"),
         new NamedType(Map.class, "Map"),
         new NamedType(Markdown.class, "Markdown"),
+        new NamedType(io.mateu.uidl.data.Code.class, "Code"),
         new NamedType(MasterDetailLayout.class, "MasterDetailLayout"),
         new NamedType(MessageInput.class, "MessageInput"),
         new NamedType(MessageList.class, "MessageList"),

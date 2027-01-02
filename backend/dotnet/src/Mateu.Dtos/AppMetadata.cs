@@ -284,6 +284,10 @@ public record AppContextSelectorDto(string FieldName, string Label, IReadOnlyLis
     /// REST source). Omitted when null. (Java's AppContextSelectorDto.optionsSource.)</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public RestDataSourceDto? OptionsSource { get; init; }
+
+    /// <summary>The option taken while the user has picked none. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public object? DefaultValue { get; init; }
 }
 
 /// <summary>An app-wide keyboard shortcut / quick-launch code: Key and/or Code; it goes to Route or

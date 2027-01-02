@@ -1,0 +1,13 @@
+{
+  "commands" : [ {
+    "data" : "amount",
+    "type" : "Focus"
+  } ],
+  "messages" : [ {
+    "duration" : 3000,
+    "persistence" : "toast",
+    "text" : "Line added",
+    "variant" : "success"
+  } ],
+  "wireVersion" : "3.0"
+}

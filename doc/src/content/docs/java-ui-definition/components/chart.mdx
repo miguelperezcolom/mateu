@@ -37,6 +37,7 @@ Chart.builder()
 | `chartType` | `ChartType` | bar | Chart variety |
 | `chartData` | `ChartData` | — | Labels and datasets |
 | `chartOptions` | `ChartOptions` | — | Chart.js options object |
+| `actionId` | String | — | Runs when a point, a bar or a slice is pressed — see [below](#a-chart-that-answers) |
 | `style` | String | `""` | Inline CSS — use to set `height` |
 | `cssClasses` | String | `""` | CSS class names |
 
@@ -65,10 +66,42 @@ Chart.builder()
 | `maintainAspectRatio` | boolean | Whether the chart maintains its aspect ratio |
 | `scales` | `ChartScales` | Axis scale configuration |
 
-**Controlling the height.** Set `maintainAspectRatio(false)` and give the component an explicit
-height via `style` (e.g. `style("width: 100%; height: 200px;")`) — the renderer sizes the canvas
-to the host, so the chart takes exactly that height. With the default aspect ratio, a full-width
-chart grows proportionally tall (a 1400 px-wide bar chart would be ~700 px tall).
+**Height.** A chart is half as high as it is wide, and never more than 20rem. For another height, say it
+in `style` (`style("height: 240px;")`) and the chart takes exactly that. `maintainAspectRatio(true)`
+keeps Chart.js' own proportion at any width.
+
+**Look.** The series take their colours in a fixed order, chosen so that neighbours can be told apart
+with any kind of colour blindness, in light and in dark. To use your own, set the CSS variables
+`--mateu-chart-1` to `--mateu-chart-8` on the page. Beyond eight series (or slices) the rest share one
+grey: group them under "Other", or use a table. The legend is drawn when there is more than one series.
+
+## A chart that answers
+
+With an `actionId`, pressing a point, a bar or a slice runs that action. It is told `_label` (the
+category), `_dataset` (the label of the series), `_index` and `_value`. With the keyboard, the arrows go
+from one point to the next, and Enter presses it.
+
+The other backends say it the same way: `actionId` (TypeScript), `action_id` (Python, Rust), `ActionId` (.NET).
+
+```java
+@UI("/receivables")
+public class Receivables {
+
+    Chart byAge = Chart.builder()
+        .chartType(ChartType.bar)
+        .chartData(ChartData.builder()
+            .labels(List.of("Not due", "1-30 days", "Over 30 days"))
+            .datasets(List.of(ChartDataset.builder().label("Owed").data(List.of(1400d, 900d, 300d)).build()))
+            .build())
+        .actionId("open")
+        .build();
+
+    @Action
+    public URI open(HttpRequest request) {
+        return URI.create("/customers/" + request.runActionRq().parameters().get("_index"));
+    }
+}
+```
 
 ## Line chart with axis configuration
 

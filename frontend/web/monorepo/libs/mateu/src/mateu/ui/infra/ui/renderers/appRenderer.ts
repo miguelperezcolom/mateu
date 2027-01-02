@@ -11,6 +11,7 @@ import "@infra/ui/mateu-user-menu.ts";
 import { headerAccountControl } from "@infra/ui/userMenu.ts";
 import "@infra/ui/mateu-agent-connect.ts";
 import "@infra/ui/mateu-header-values.ts";
+import "@infra/ui/mateu-split-stack.ts";
 import { requireElement } from "@infra/ui/lazyElements.ts";
 import { dispatchAppHeaderAction } from "@infra/ui/renderers/appHeaderActions.ts";
 import AppHeaderAction from "@mateu/shared/apiClients/dtos/componentmetadata/AppHeaderAction.ts";
@@ -435,9 +436,17 @@ export const hasHeaderWidgets = (metadata: App, container: Pick<MateuApp, 'compo
     || ((container.component as { children?: { slot?: string }[] } | undefined)?.children ?? [])
         .some(child => child?.slot === 'widgets')
 
+/**
+ * With no logo and no more than the theme (and density) switch to hold, MENU_ON_TOP draws no band of
+ * its own for them: the switch goes at the end of the line with the app's name.
+ */
+export const switchesInMenuBand = (metadata: App, container: Pick<MateuApp, 'component'>): boolean =>
+    !metadata.logo && hasHeaderWidgets(metadata, container)
+    && !hasHeaderWidgets({ ...metadata, themeToggle: false, densityToggle: false }, container)
+
 /** MENU_ON_TOP's band 1 (logo on the start, widgets on the end) is drawn only when it holds either. */
 export const showsMenuOnTopBand1 = (metadata: App, container: Pick<MateuApp, 'component'>): boolean =>
-    !!metadata.logo || hasHeaderWidgets(metadata, container)
+    !!metadata.logo || (hasHeaderWidgets(metadata, container) && !switchesInMenuBand(metadata, container))
 
 /**
  * The agent's chat panel. It sits in the content row (.m-md), under the header, and mateu-app's
@@ -451,6 +460,17 @@ export const filterMenu = (e: CustomEvent, container: MateuApp) => {
     if (container.filter != e.detail.value) {
         container.filter = e.detail.value
     }
+}
+
+/**
+ * From a record of a @SplitCrud back to its list, in place: the list stays as it was (its page, its
+ * filters, what was scrolled); only the address and the record's pane change. Asks first about
+ * unsaved changes.
+ */
+export const backToSplitList = (container: MateuApp, listRoute: string | undefined) => {
+    if (!dirtyGuard.confirmLeave(() => backToSplitList(container, listRoute))) return
+    container.state = { ...container.state, _route: '' }
+    container.dispatchEvent(new CustomEvent('route-changed', { detail: { route: listRoute }, bubbles: true, composed: true }))
 }
 
 export const chooseRouteForDetail = (state: ComponentState, container: MateuApp, metadata: App) => {
@@ -630,11 +650,15 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                     ${metadata.variant == AppVariant.MEDIATOR?html`
 
                         ${metadata.layout == 'SPLIT'?html`
-                            <div class="m-md">
-                                <mateu-api-caller>
+                            <mateu-split-stack class="m-md" ?record="${_splitDetailRoute !== 'new'}"
+                                    .listRoute="${_splitConsumedRoute}"
+                                    @split-back="${() => backToSplitList(container, _splitConsumedRoute)}"
+                                    @split-moved="${(e: CustomEvent) => { container.state = { ...container.state, _route: e.detail.route } }}">
+                                <mateu-api-caller data-split-list-pane>
                                     <div style="display: block; width: calc(100% - 1rem);">
                                     <mateu-ux
                                             data-content-view
+                                            data-split-list
                                             route="${chooseConsumedRoute(container, metadata)}"
                                             id="${cuid}"
                                             baseUrl="${chooseBaseUrl(container, metadata)}"
@@ -653,7 +677,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                     <div style="padding-left: 1rem; width: calc(100% - 1rem);">
                                     <mateu-ux
                                             data-content-view
-                                            route="${chooseRouteForDetail(_state, container, metadata)}"
+                                            route="${_splitDetailRoute}"
                                             id="${cuid}_detail"
                                             baseUrl="${chooseBaseUrl(container, metadata)}"
                                             consumedRoute="${chooseConsumedRoute(container, metadata)}"
@@ -668,7 +692,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                     </div>
                                 </mateu-api-caller>
 
-                            </div>
+                            </mateu-split-stack>
                         `:lazyWhen(isLazyRoute(metadata.homeRoute), () => html`
                             <mateu-api-caller>
                                 <mateu-ux
@@ -774,6 +798,9 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                             // returns a <vaadin-menu-bar>); otherwise fall back to the neutral strip.
                             return renderTopBar(items, onSelect, 'menu-on-top menu-band')
                         })()}
+                        ${switchesInMenuBand(metadata, container) ? html`<div class="m-hl mateu-app-widgets" style="margin-left: auto; align-items: center;">
+                            ${renderHeaderWidgets(metadata, container)}
+                        </div>` : nothing}
                     </nav>
                     <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; width: 100%;">
                         <div class="m-md">
@@ -959,7 +986,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                                             consumedRoute="${chooseConsumedRoute(container, metadata)}"
                                             serverSideType="${chooseAppServerSideType(container, metadata)}"
                                             uriPrefix="${chooseUriPrefix(container, metadata)}"
-                                            style="width: 100%; padding: 1em;"
+                                            style="width: 100%; padding: 1em; box-sizing: border-box;"
                                             .appState="${appState}"
                                             .appData="${appData}"
                                             instant="${container.instant}"

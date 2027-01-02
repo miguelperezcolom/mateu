@@ -49,9 +49,17 @@ internal static class MoreComponentMapper
         Workflow wf => Client(new WorkflowMetadataDto(wf.Value), string.IsNullOrWhiteSpace(wf.Id) ? "fieldId" : wf.Id, [], wf),
         NotFound nf => Client(new NotFoundMetadataDto(nf.Title, nf.Message, nf.BackRoute, nf.BackLabel), nf.Id, [], nf),
         MessageList ml => Client(new MessageListMetadataDto(ml.Items.Select(m =>
-                new MessageListItemDto(m.Text, m.UserName, m.Time, m.UserImg, m.UserAbbr, m.UserColorIndex)).ToList()),
+                new MessageListItemDto(m.Text, m.UserName, m.Time, m.UserImg, m.UserAbbr, m.UserColorIndex)
+                {
+                    Id = m.Id, Mine = m.Mine, Writing = m.Writing,
+                    Content = Drawn(m.Content), Actions = Drawn(m.Actions),
+                }).ToList())
+            {
+                Input = ml.Input is { } box ? InputMetadata(box) : null,
+                EmptyText = ml.EmptyText,
+            },
             ml.Id ?? "messageList", [], ml),
-        MessageInput mi => Client(new MessageInputMetadataDto(mi.ActionId), mi.Id ?? "messageInput", [], mi),
+        MessageInput mi => Client(InputMetadata(mi), mi.Id ?? "messageInput", [], mi),
         VirtualList vl => Client(new VirtualListMetadataDto(new DataPageDto(
                 (vl.Page?.Content ?? vl.Content).Select(c => Map(c)).Select(d =>
                     (object)new DataPageComponentDto(d.Metadata, d.Id, d.Children, d.Style, d.CssClasses, d.Slot)).ToList(),
@@ -62,7 +70,7 @@ internal static class MoreComponentMapper
                 g.Page is { } page ? new DataPageDto(page.Content.Select(Readable).ToList(), page.TotalElements)
                 : g.Rows is null ? null : new DataPageDto(g.Rows.Select(Readable).ToList(), g.TotalElements ?? g.Rows.Count),
                 g.Tree, g.Size, g.WrapCellContent, g.Compact, g.NoBorder, g.NoRowBorder, g.ColumnBorders,
-                g.RowStripes, g.VaadinGridCellBackground, g.VaadinGridCellPadding),
+                g.RowStripes, g.VaadinGridCellBackground, g.VaadinGridCellPadding, g.Expanded),
             g.Id, [], g),
         GridColumn col => Client(ColumnOf(col), col.Id, [], col),
         GridGroupColumn gc => Client(new GridGroupColumnMetadataDto(gc.Id, gc.Label, gc.Style, gc.CssClasses,
@@ -207,17 +215,32 @@ internal static class MoreComponentMapper
         return sb.ToString();
     }
 
+    private static IReadOnlyList<ComponentDto>? Drawn(IReadOnlyList<IComponent> components) =>
+        components.Count == 0 ? null : components.Select(c => (ComponentDto)Map(c)).ToList();
+
+    private static MessageInputMetadataDto InputMetadata(MessageInput box) => new(box.ActionId)
+    {
+        Placeholder = box.Placeholder, Attachments = box.Attachments, Busy = box.Busy, StopActionId = box.StopActionId,
+        Text = box.Text,
+    };
+
     /// <summary>The action ids this family references and the components it holds, for the view to
     /// advertise (ComponentMapper.CollectActionIds).</summary>
     internal static IEnumerable<IComponent> ChildrenOf(IComponent c, List<string> ids)
     {
         switch (c)
         {
-            case MessageInput mi when !string.IsNullOrEmpty(mi.ActionId): ids.Add(mi.ActionId); break;
+            case MessageInput mi:
+                if (!string.IsNullOrEmpty(mi.ActionId)) ids.Add(mi.ActionId);
+                if (!string.IsNullOrEmpty(mi.StopActionId)) ids.Add(mi.StopActionId);
+                break;
             case GridColumn col when !string.IsNullOrEmpty(col.ActionId): ids.Add(col.ActionId); break;
         }
         return c switch
         {
+            MessageList ml => ml.Items.SelectMany(i => i.Content.Concat(i.Actions))
+                .Concat(ml.Input is { } box ? [box] : Array.Empty<IComponent>()),
+            Code code => code.Notes.Select(n => n.Content).OfType<IComponent>(),
             BoardLayout b => b.Rows,
             BoardLayoutRow r => r.Content,
             BoardLayoutItem { Content: { } i } => [i],

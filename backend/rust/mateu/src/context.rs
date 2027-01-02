@@ -34,6 +34,14 @@ impl Identity {
 
 #[derive(Debug, Clone, Default)]
 pub struct RequestContext {
+    /// The path of the page asked for, with no slashes around it and no query: `pl/Coast/Aug`.
+    pub route: String,
+    /// The parameters after the `?` of the address. They fill the fields of the page with their names.
+    pub query: std::collections::BTreeMap<String, String>,
+    /// The action being run; empty when a page is being loaded.
+    pub action_id: String,
+    /// What the application keeps in the browser: the values of the `#[app_context]` selectors, by their name.
+    pub app_state: serde_json::Map<String, serde_json::Value>,
     pub identity: Option<Identity>,
     pub locale: Option<String>,
     /// The path the UI is mounted at, with no trailing slash.
@@ -47,4 +55,11 @@ pub struct RequestContext {
     pub step_up_proof: Option<String>,
     /// Where it comes from. It only tells apart those who have no name, for the limits on each.
     pub client_address: Option<String>,
+}
+
+impl RequestContext {
+    /// Whether a page is being loaded, and not one of its actions run: `Page::opened` runs for both.
+    pub fn is_load(&self) -> bool {
+        self.action_id.is_empty()
+    }
 }

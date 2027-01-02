@@ -97,7 +97,7 @@ export function fromWire(type: FieldType, raw: unknown, current?: unknown): unkn
     case "bool":
       return raw === true || raw === "true";
     case "enum":
-      return enumValue(type.enum, raw) ?? null;
+      return enumValue(type.enum, raw, current) ?? null;
     case "date":
     case "dateTime":
     case "time":
@@ -111,12 +111,12 @@ export function fromWire(type: FieldType, raw: unknown, current?: unknown): unkn
     case "list":
       if (!Array.isArray(raw)) {
         if (typeof raw === "string" && type.of.kind !== "class") {
-          return raw.split(",").filter(Boolean).map((v) => fromWire(type.of, v));
+          return raw.split(",").filter(Boolean).map((v) => fromWire(type.of, v, Array.isArray(current) ? current[0] : undefined));
         }
         return current;
       }
       if (type.of.kind === "class") return current;
-      return raw.map((v) => fromWire(type.of, v));
+      return raw.map((v) => fromWire(type.of, v, Array.isArray(current) ? current[0] : undefined));
     default:
       return raw;
   }

@@ -171,6 +171,7 @@ export class MateuGrid extends MetadataDrivenElement {
 
     /** Asks the server for a new row; its first cell takes the focus once it is there. */
     private addRow() {
+        if (this.field?.rowsNotCreatable) return
         this.focusAfterAdd = this.currentItems().length
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.id + '_add' },
@@ -467,7 +468,9 @@ export class MateuGrid extends MetadataDrivenElement {
         const selectedItems = this.selectedItems || []
         // read-only (a record's view page): a plain table — all rows, columns fit, cells wrap
         const layout = readOnlyGridLayout(this.field?.readOnly, items?.length ?? 0)
-        const columns = this.field?.readOnly ? (this.field?.columns ?? []).map(column => fitColumnToWidth(column, items ?? [])) : this.field?.columns?.map(freezeRowEditorButton)
+        // some column without a width of its own takes what the fixed ones leave
+        const leftover = !!this.field?.columns?.some(column => !(column?.metadata as { width?: string } | undefined)?.width)
+        const columns = this.field?.readOnly ? (this.field?.columns ?? []).map(column => fitColumnToWidth(column, items ?? [], leftover)) : this.field?.columns?.map(freezeRowEditorButton)
         // the rows are all here (they travel in the form's state), so the totals follow an edited cell
         const metas = leafColumns(this.field?.columns)
         const totals = totalsOfRows(metas, items)
@@ -545,7 +548,7 @@ export class MateuGrid extends MetadataDrivenElement {
                 ${columns?.map((column: any) =>
             renderColumnOrGroup(column, this, this.baseUrl, this.state, this.data, this.appState, this.appData, footers))}
 
-                ${(this.field?.inlineEditing && !this.field?.readOnly)?html`
+                ${(this.field?.inlineEditing && !this.field?.readOnly && !this.field?.rowsNotDeletable)?html`
                     <vaadin-grid-column width="3.5rem" flex-grow="0" frozen-to-end
                             ${columnBodyRenderer<any>((row) => html`
                                 <vaadin-button theme="tertiary icon error" title="${chromeText('removeRow')}" aria-label="${chromeText('removeRow')}"
@@ -600,14 +603,15 @@ export class MateuGrid extends MetadataDrivenElement {
                     </vaadin-horizontal-layout>
                 `:html`
                     <vaadin-horizontal-layout theme="wrap">
-                        <vaadin-button theme="tertiary" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
+                        ${this.field?.rowsNotCreatable?nothing:html`<vaadin-button theme="tertiary" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.id + '_add' },
             bubbles: true, composed: true
-        }))}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>
-                        <vaadin-button theme="tertiary error" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
+        }))}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>`}
+                        ${this.field?.rowsNotDeletable?nothing:html`<vaadin-button theme="tertiary error" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.id + '_remove' },
             bubbles: true, composed: true
-        }))}"><vaadin-icon icon="vaadin:minus" slot="prefix"></vaadin-icon>${chromeText('removeRow')}</vaadin-button>
+        }))}"><vaadin-icon icon="vaadin:minus" slot="prefix"></vaadin-icon>${chromeText('removeRow')}</vaadin-button>`}
+                        ${!this.rowsMovable ? nothing : html`
                         <vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
                             detail: { actionId: this.id + '_move-up' },
                             bubbles: true, composed: true
@@ -615,16 +619,21 @@ export class MateuGrid extends MetadataDrivenElement {
                         <vaadin-button theme="tertiary icon" title="${chromeText('moveDown')}" aria-label="${chromeText('moveDown')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
                             detail: { actionId: this.id + '_move-down' },
                             bubbles: true, composed: true
-                        }))}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>
+                        }))}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>`}
                     </vaadin-horizontal-layout>
                 `}
         </vaadin-vertical-layout>`;
     }
 
     private renderRowsToolbar(): TemplateResult {
-        return html`<vaadin-button theme="tertiary" @click="${() => this.addRow()}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>
-            <vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('up')}"><vaadin-icon icon="vaadin:arrow-up"></vaadin-icon></vaadin-button>
-            <vaadin-button theme="tertiary icon" title="${chromeText('moveDown')}" aria-label="${chromeText('moveDown')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('down')}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>`
+        return html`${this.field?.rowsNotCreatable?nothing:html`<vaadin-button theme="tertiary" @click="${() => this.addRow()}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>`}
+            ${!this.rowsMovable ? nothing : html`<vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('up')}"><vaadin-icon icon="vaadin:arrow-up"></vaadin-icon></vaadin-button>
+            <vaadin-button theme="tertiary icon" title="${chromeText('moveDown')}" aria-label="${chromeText('moveDown')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('down')}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>`}`
+    }
+
+    /** Fixed rows (none added, none removed) have no order to change: no arrows. */
+    private get rowsMovable(): boolean {
+        return !(this.field?.rowsNotCreatable && this.field?.rowsNotDeletable)
     }
 
     /**
@@ -641,13 +650,13 @@ export class MateuGrid extends MetadataDrivenElement {
                 <div class="stacked-row" role="listitem">
                     <div class="stacked-head">
                         <span class="stacked-number">${index + 1}</span>
-                        <vaadin-button theme="tertiary icon error" title="${chromeText('removeRow')}" aria-label="${chromeText('removeRow')}"
+                        ${this.field?.rowsNotDeletable?nothing:html`<vaadin-button theme="tertiary icon error" title="${chromeText('removeRow')}" aria-label="${chromeText('removeRow')}"
                             @click="${() => {
                                 this.state[this.id + '_selected_items'] = [row]
                                 this.dispatchEvent(new CustomEvent('action-requested', {
                                     detail: { actionId: this.id + '_remove' }, bubbles: true, composed: true
                                 }))
-                            }}"><vaadin-icon icon="vaadin:trash"></vaadin-icon></vaadin-button>
+                            }}"><vaadin-icon icon="vaadin:trash"></vaadin-icon></vaadin-button>`}
                     </div>
                     ${columns.map(column => column.editable
                         ? renderEditableCell(row, column, this, this.state, { label: true })
@@ -684,6 +693,8 @@ export class MateuGrid extends MetadataDrivenElement {
     }
 
     static styles = css`
+        /* a number typed in a cell lines up with its header */
+        [theme~="align-end"] > input { text-align: end; --_lumo-text-field-overflow-mask-image: none; -webkit-mask-image: none; mask-image: none; }
         ${badge}
 
         /* Clickable grids (a row-selection action is wired) give visual feedback: the host sets a

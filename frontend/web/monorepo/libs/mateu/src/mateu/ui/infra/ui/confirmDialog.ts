@@ -55,7 +55,10 @@ export const openConfirmDialog = (
         </div>
     `, card)
     backdrop.appendChild(card)
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close() }, { signal: modal.signal })
+    backdrop.addEventListener('click', (e) => {
+        // the second click of a double click on the button that asked is no answer
+        if (e.target === backdrop && e.detail < 2) close()
+    }, { signal: modal.signal })
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() }, { signal: modal.signal })
     document.body.appendChild(backdrop)
     // a destructive question starts on the SAFE answer: Enter must not delete by accident

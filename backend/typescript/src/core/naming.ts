@@ -29,9 +29,9 @@ export function humanize(s: string): string {
   return text ? text[0]!.toUpperCase() + text.slice(1) : text;
 }
 
-const WORD_BOUNDARY = /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z])/g;
+const WORD_BOUNDARY = /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z'’])/g;
 const SHOWN_BOUNDARY =
-  /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])/g;
+  /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^A-Z])(?=[A-Z])|(?<=[A-Za-z])(?=[^A-Za-z0-9'’])|(?<=[A-Za-z][a-z]|[A-Z]{2})(?=[0-9])/g;
 
 /** An identifier as Java's `Humanizer.toUpperCaseFirst` shows it (enum members): `CHECK_OUT` → "Check out". */
 export function humanizeConstant(s: string): string {

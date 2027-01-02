@@ -24,6 +24,7 @@ Mateu.Uidl.AddOnPicker
 Mateu.Uidl.AdvancedCreateEditPage
 Mateu.Uidl.AggregateAttribute
 Mateu.Uidl.AggregateFunction
+Mateu.Uidl.AllowCustomValueAttribute
 Mateu.Uidl.Anchor
 Mateu.Uidl.Announce
 Mateu.Uidl.AppAiChat
@@ -89,10 +90,14 @@ Mateu.Uidl.Checklist
 Mateu.Uidl.ChecklistItem
 Mateu.Uidl.Chip
 Mateu.Uidl.CloseOverlay
+Mateu.Uidl.Code
+Mateu.Uidl.CodeNote
 Mateu.Uidl.CollectionDetailPage
 Mateu.Uidl.CollectionDetail`1
 Mateu.Uidl.ColorScheme
 Mateu.Uidl.ColspanAttribute
+Mateu.Uidl.ColumnAction
+Mateu.Uidl.ColumnActionGroup
 Mateu.Uidl.ColumnMapping
 Mateu.Uidl.ColumnWidthAttribute
 Mateu.Uidl.Comment
@@ -365,6 +370,7 @@ Mateu.Uidl.Image
 Mateu.Uidl.ImportWizard`1
 Mateu.Uidl.IncomingFile
 Mateu.Uidl.IncomingRequest
+Mateu.Uidl.InfiniteScrollingAttribute
 Mateu.Uidl.InlineAttribute
 Mateu.Uidl.InlineEditingAttribute
 Mateu.Uidl.ItemOverview
@@ -460,6 +466,8 @@ Mateu.Uidl.Navigate
 Mateu.Uidl.NoBreadcrumbsAttribute
 Mateu.Uidl.NoCrudNavigationAttribute
 Mateu.Uidl.NoSelection
+Mateu.Uidl.NotCreatableAttribute
+Mateu.Uidl.NotDeletableAttribute
 Mateu.Uidl.NotFound
 Mateu.Uidl.Notice
 Mateu.Uidl.NoticeAttribute
@@ -562,6 +570,7 @@ Mateu.Uidl.RunAction
 Mateu.Uidl.SavedListingView
 Mateu.Uidl.Scoreboard
 Mateu.Uidl.Scroller
+Mateu.Uidl.SearchFirstAttribute
 Mateu.Uidl.SearchRequest
 Mateu.Uidl.SearchRequestExtensions
 Mateu.Uidl.SearchableAttribute
@@ -588,6 +597,7 @@ Mateu.Uidl.SplitCrudAttribute
 Mateu.Uidl.SplitLayout
 Mateu.Uidl.SplitLayoutVariant
 Mateu.Uidl.Stat
+Mateu.Uidl.State
 Mateu.Uidl.StaticViewAttribute
 Mateu.Uidl.StatusAttribute
 Mateu.Uidl.StatusItem

@@ -538,7 +538,8 @@
         },
         "optionsSource" : {
           "$ref" : "#/$defs/RestDataSource"
-        }
+        },
+        "defaultValue" : { }
       }
     },
     "AppData" : {
@@ -1894,6 +1895,9 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "actionId" : {
+          "type" : "string"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -2118,6 +2122,96 @@
         }
       }
     },
+    "Code" : {
+      "description" : "A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button.",
+      "type" : "object",
+      "required" : [ "type" ],
+      "properties" : {
+        "type" : {
+          "type" : "string",
+          "const" : "Code"
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "language" : {
+          "type" : "string"
+        },
+        "fileName" : {
+          "type" : "string"
+        },
+        "before" : {
+          "type" : "string"
+        },
+        "lineNumbers" : {
+          "type" : "boolean"
+        },
+        "firstLine" : {
+          "type" : "integer"
+        },
+        "wrapLines" : {
+          "type" : "boolean"
+        },
+        "lineActionId" : {
+          "type" : "string"
+        },
+        "sideBySide" : {
+          "type" : "boolean"
+        },
+        "notes" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CodeNote"
+          }
+        },
+        "style" : {
+          "type" : "string"
+        },
+        "cssClasses" : {
+          "type" : "string"
+        },
+        "note" : {
+          "type" : "string",
+          "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
+        },
+        "load" : {
+          "$ref" : "#/$defs/Load",
+          "description" : "How this part loads after the page: from a source or with an action."
+        },
+        "eyesOnly" : {
+          "$ref" : "#/$defs/Access",
+          "description" : "Who may SEE this component: removed for a caller whose token does not satisfy it (roles/groups/scopes/permissions — AND across, OR within). Decided on the server."
+        },
+        "readOnlyUnless" : {
+          "$ref" : "#/$defs/Access",
+          "description" : "Read-only (with every field under it) unless the caller satisfies it; the server also ignores the client's value for a locked field."
+        },
+        "disabledUnless" : {
+          "$ref" : "#/$defs/Access",
+          "description" : "Disabled unless the caller satisfies it (a FormField, which has no disabled state, becomes read-only)."
+        }
+      }
+    },
+    "CodeNote" : {
+      "type" : "object",
+      "properties" : {
+        "line" : {
+          "type" : "integer"
+        },
+        "endLine" : {
+          "type" : "integer"
+        },
+        "side" : {
+          "type" : "string"
+        },
+        "content" : {
+          "$ref" : "#/$defs/Component"
+        }
+      }
+    },
     "CollectionDetailPage" : {
       "description" : "Redwood's Collection detail page template (Spectra `oj-sp-collection-detail-page`): a collection beside the detail of the item selected in it.",
       "type" : "object",
@@ -2339,6 +2433,8 @@
         "$ref" : "#/$defs/Chat"
       }, {
         "$ref" : "#/$defs/Checklist"
+      }, {
+        "$ref" : "#/$defs/Code"
       }, {
         "$ref" : "#/$defs/CommentThread"
       }, {
@@ -2966,6 +3062,9 @@
         "type" : {
           "type" : "string",
           "const" : "CustomField"
+        },
+        "id" : {
+          "type" : "string"
         },
         "label" : {
           "type" : "string"
@@ -4606,6 +4705,15 @@
         "tones" : {
           "type" : "object"
         },
+        "allowCustomValue" : {
+          "type" : "boolean"
+        },
+        "rowsNotCreatable" : {
+          "type" : "boolean"
+        },
+        "rowsNotDeletable" : {
+          "type" : "boolean"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -5218,6 +5326,9 @@
         },
         "vaadinGridCellPadding" : {
           "type" : "string"
+        },
+        "expanded" : {
+          "type" : "boolean"
         },
         "note" : {
           "type" : "string",
@@ -6008,6 +6119,9 @@
           "items" : {
             "$ref" : "#/$defs/KanbanCard"
           }
+        },
+        "limit" : {
+          "type" : "integer"
         }
       }
     },
@@ -7067,7 +7181,7 @@
       }
     },
     "MessageInput" : {
-      "description" : "A chat-style message input.",
+      "description" : "Where a message is written.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7085,6 +7199,21 @@
           "type" : "string"
         },
         "cssClasses" : {
+          "type" : "string"
+        },
+        "placeholder" : {
+          "type" : "string"
+        },
+        "attachments" : {
+          "type" : "boolean"
+        },
+        "busy" : {
+          "type" : "boolean"
+        },
+        "stopActionId" : {
+          "type" : "string"
+        },
+        "text" : {
           "type" : "string"
         },
         "note" : {
@@ -7110,7 +7239,7 @@
       }
     },
     "MessageList" : {
-      "description" : "A read-only chat-style list of MessageListItems (the Vaadin message list).",
+      "description" : "A conversation: a list of MessageListItems.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7131,6 +7260,12 @@
           "type" : "string"
         },
         "cssClasses" : {
+          "type" : "string"
+        },
+        "input" : {
+          "$ref" : "#/$defs/Component"
+        },
+        "emptyText" : {
           "type" : "string"
         },
         "note" : {
@@ -7175,6 +7310,23 @@
         },
         "userColorIndex" : {
           "type" : "integer"
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "mine" : {
+          "type" : "boolean"
+        },
+        "content" : {
+          "type" : "array",
+          "items" : { }
+        },
+        "actions" : {
+          "type" : "array",
+          "items" : { }
+        },
+        "writing" : {
+          "type" : "boolean"
         }
       }
     },
@@ -8195,7 +8347,9 @@
         },
         "summary" : {
           "type" : "string"
-        }
+        },
+        "startTime" : { },
+        "endTime" : { }
       }
     },
     "PlanningBoard" : {
@@ -8251,6 +8405,11 @@
         "rangeSelectActionId" : {
           "type" : "string"
         },
+        "slotMinutes" : {
+          "type" : "integer"
+        },
+        "dayStart" : { },
+        "dayEnd" : { },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -9482,6 +9641,12 @@
           "type" : "string"
         },
         "cssClasses" : {
+          "type" : "string"
+        },
+        "masterWidth" : {
+          "type" : "string"
+        },
+        "masterLabel" : {
           "type" : "string"
         },
         "note" : {

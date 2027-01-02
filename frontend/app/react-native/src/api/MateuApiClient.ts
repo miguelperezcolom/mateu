@@ -270,6 +270,16 @@ export class MateuApiClient {
   }
 
   private async sendForm(url: string, form: FormData): Promise<unknown> {
+    const text = await this.formText(url, form);
+    return text ? JSON.parse(text) : {};
+  }
+
+  /** The same POST, answering its text (`/upload` answers the stored file's id, not JSON). */
+  async postUpload(url: string, form: FormData): Promise<string> {
+    return this.activity.track(() => this.formText(url, form));
+  }
+
+  private async formText(url: string, form: FormData): Promise<string> {
     const doFetch = async () => {
       const headers = await this.headers({}, url);
       delete headers['Content-Type'];
@@ -278,7 +288,7 @@ export class MateuApiClient {
     const response = await this.withReauth(url, doFetch);
     const text = await response.text();
     if (!response.ok) throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`);
-    return text ? JSON.parse(text) : {};
+    return text;
   }
 
   /** One re-authentication + retry on a 401 — only against a url trusted with the credentials. */

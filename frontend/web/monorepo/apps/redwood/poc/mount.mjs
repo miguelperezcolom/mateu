@@ -499,3 +499,14 @@ export function openExternalRoute(route, win = typeof window !== 'undefined' ? w
   }
   return true
 }
+
+/**
+ * A load that only sends somewhere else (`reg.redirect`, transport.mjs): the address says where it
+ * sends in its place — no step left in the history — and what to navigate to is returned, or null.
+ */
+export function redirectNavigationOf(reg, detail, win = typeof window !== 'undefined' ? window : null) {
+  const hops = (detail && detail.redirectHops) || 0
+  if (!reg || !reg.redirect || hops >= 5) return null
+  if (win && !isEmbedded()) win.history.replaceState(win.history.state, '', win.__mateuUrlPathMode ? urlOfRoute(reg.redirect) : '#' + reg.redirect)
+  return { route: reg.redirect, redirectHops: hops + 1 }
+}

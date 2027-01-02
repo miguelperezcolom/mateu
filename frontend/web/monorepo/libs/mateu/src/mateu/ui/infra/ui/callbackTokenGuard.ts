@@ -1,3 +1,6 @@
+/** The request whose answer gave an element the token it has. */
+export interface Answering { request: object, token: string }
+
 /**
  * Whether a fragment that names an element as its target is still wanted by that element.
  *
@@ -15,11 +18,20 @@
  * a wizard (the container is the same element, renamed guests-container, when the step changes).
  * Such a fragment is not stale for the element it goes to, so the guard only applies to the
  * element that fired the request.
+ *
+ * <p>A stream answers ONE request with many fragments, and each that draws the element again gives it
+ * a new token: the rest of the stream is not late for that. So the element remembers which request
+ * gave it the token it has (`answering`), and what else that request says is current — until something
+ * else draws the element, which changes the token again.
  */
 export function fragmentIsCurrent(
-    receiver: { callbackToken: string },
-    message: { callbackToken?: string, initiator?: unknown }
+    receiver: { callbackToken: string, answering?: Answering },
+    message: { callbackToken?: string, initiator?: unknown, request?: object }
 ): boolean {
+    if (message.request && receiver.answering?.request === message.request
+        && receiver.answering.token === receiver.callbackToken) {
+        return true
+    }
     if (!message.callbackToken || !receiver.callbackToken) {
         return true
     }

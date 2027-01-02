@@ -8,7 +8,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 ## Routing & app
 | Annotation | Use |
 |---|---|
-| `@UI("/path")` | register a class as a routed screen |
+| `@UI("/path")` | register a class as a routed screen; `@UI("/orders/:id")` works outside an app too (field `String id`; a literal `@UI("/orders/new")` wins) |
 | `specs/ui/routes.yaml` entry (`route: p/:id`, `viewModel: <FQCN>`) | extra / parameterised / nested inner routes — `@Route`/`@Routes` were **removed** (see https://mateu.io/concepts/routes-and-mounts/ and the **mateu-yaml** skill) |
 | `HomeRouteSupplier` (interface on the app class) | home route — `@HomeRoute` was **removed**; default home = first menu item. |
 | `@App(...)` | app-level layout/variant/theme toggle |
@@ -34,6 +34,8 @@ Use single-type imports: several names exist both as an annotation and as a reco
 ## Field meaning & presentation
 | Annotation | Use |
 |---|---|
+| `@NotCreatable` / `@NotDeletable` on a list field | its rows are all there are: no "+" (nor Enter adding rows) / no remove button |
+| `@AllowCustomValue` | with `@Stereotype(combobox)`: what is typed is a value too; on `List<String>`, one element per Enter (recipients, tags) |
 | `@Stereotype(FieldStereotype.X)` | override the control (textarea, email, password, money, badge, uploadableImage, …) |
 | `@Label`, `@Help`, `@Icon` | label / tooltip / icon |
 | `@LinkTo("/customers/${state.customerId}")` | navigation icon at the right of the field; href/title interpolate live against state (icon, title, target attrs; programmatic alternative: `LinkSupplier` returning `NavLink`) |
@@ -50,7 +52,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 |---|---|
 | `@Button`, `@Toolbar`, `@Action` | a method becomes a button/action (styles, confirm, background, sse, shortcut) |
 | `@WizardCompletionAction` | wizard completion button |
-| `ColumnActionGroup` row column, `@OnRowSelected` | per-row action / selection handler |
+| `ColumnAction` / `ColumnActionGroup` row component, `@OnRowSelected` | a button (or a menu) in each row, in listings and in a form's list: runs the page's method of that name with the row as parameter / selection handler |
 | `@AutoSave(debounceMillis=…)` | auto-save on change |
 | `@Fab` | floating action button |
 
@@ -107,7 +109,7 @@ single domain annotation that bundles configuration — model intent, not widget
 
 ```java
 @Lookup(search = ProveedorOptions.class, label = ProveedorLabel.class)
-@Target(ElementType.FIELD) @Retention(RUNTIME)
+@Target(ElementType.FIELD) @Retention(RetentionPolicy.RUNTIME)
 public @interface ProveedorId {}
 
 // usage

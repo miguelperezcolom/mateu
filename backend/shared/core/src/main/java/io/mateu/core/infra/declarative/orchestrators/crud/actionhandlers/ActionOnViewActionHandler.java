@@ -100,6 +100,47 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
         .withTargetComponentId(CrudTargetComponentId.view(httpRequest));
   }
 
+  /** Whether the action comes from the page of a record a crud opened to be read. */
+  public static boolean isOnARecordPage(HttpRequest httpRequest) {
+    var pageId = RoutedPage.id(httpRequest);
+    return pageId != null && pageId.endsWith("_view");
+  }
+
+  /**
+   * The answer of an action the record ran by itself, not through the crud: the record is drawn on
+   * the crud's page, as the answer of its toolbar is. A row's button that only has something to say
+   * shows the record again, as the store has it now.
+   */
+  public static Object answerOfTheRecord(
+      Object item, Object result, Crud orchestrator, HttpRequest httpRequest) {
+    java.util.function.Supplier<Object> stored =
+        () ->
+            io.mateu.core.infra.declarative.orchestrators.crud.RecordCalls.view(
+                orchestrator,
+                CrudIdExtractor.ofThePage(
+                    orchestrator, RoutedPage.recordId(httpRequest), httpRequest),
+                httpRequest);
+    var shown = recordIn(result, item, item.getClass());
+    if (shown != null) {
+      io.mateu.core.infra.security.PageScope.onScreen(item, false, httpRequest);
+      io.mateu.core.infra.security.PageScope.ofACrud(item, httpRequest);
+      io.mateu.core.infra.security.PageScope.ofRecord(
+          item, stored, !orchestrator.recordPageEdits(), httpRequest);
+      io.mateu.core.infra.security.PageScope.keepStored(item, stored);
+    } else if (messagesOnly(result) != null
+        && httpRequest.runActionRq().actionId().startsWith("action-on-row-")) {
+      shown = io.mateu.core.infra.security.PageScope.fromServer(stored.get(), httpRequest);
+    }
+    if (shown == null) {
+      return io.mateu.core.infra.declarative.orchestrators.crud.ListingOwnActions
+          .searchingTheListing(result);
+    }
+    var responses = new ArrayList<Object>();
+    responses.add(recordPage(shown, RoutedPage.id(httpRequest), orchestrator, httpRequest));
+    responses.addAll(messagesIn(result));
+    return responses;
+  }
+
   /**
    * The record the page shows, with the page's values. A crud declared {@code Crud<Object, ...>}
    * leaves its record's class to {@code view()}: built from {@code Object} there is no record, the

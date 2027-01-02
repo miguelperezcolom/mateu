@@ -290,7 +290,7 @@ App-level: global FAB at `right: 1.5rem`. Page-level: scoped FAB at `right: 5.5r
 ## Display & field type annotations
 
 ### `@KPI`
-Renders a field as a KPI tile (large metric number for dashboards).
+Shows the field as a key figure in the PAGE HEADER; it leaves the form body, wherever it was declared. Inside a section use `@PlainText` or a `MetricCard`.
 
 ### `@PlainText`
 Renders a field as plain read-only text — no input borders, no background.
@@ -451,8 +451,9 @@ public class BookingForm implements ValidationSupplier {
 
 ### `@Rule` (declarative)
 ```java
-@Rule(filter="accountType == 'BUSINESS'", field="vatNumber",
-      attribute=RuleFieldAttribute.visible, value="true")
+// the VAT number is hidden unless it is a business account
+@Rule(filter = "state.accountType != 'BUSINESS'", action = RuleAction.SetAttributeValue, fieldName = "vatNumber",
+      fieldAttribute = RuleFieldAttribute.hidden, value = "true", expression = "", actionId = "", result = RuleResult.Continue)
 ```
 `RuleFieldAttribute` values: `visible`, `enabled`, `required`, `readonly`, `value`.
 
@@ -462,11 +463,11 @@ public class AccountForm implements RuleSupplier {
     @Override
     public List<Rule> rules() {
         return List.of(Rule.builder()
-            .filter("accountType == 'BUSINESS'")
-            .action(RuleAction.set)
+            .filter("state.accountType != 'BUSINESS'")
+            .action(RuleAction.SetAttributeValue)
             .fieldName("vatNumber")
-            .fieldAttribute(RuleFieldAttribute.visible)
-            .value("true")
+            .fieldAttribute(RuleFieldAttribute.hidden)
+            .value(true)
             .build());
     }
 }
@@ -483,7 +484,8 @@ public class AccountForm implements RuleSupplier {
 | `new Message("text")` | Toast notification (bottom of screen) |
 | `Message.builder().text("...").build()` | Same, builder form |
 | Any Java object (form, listing, etc.) | Mateu navigates to that object as a new view |
-| `new State(this)` | Push updated field values to frontend without navigating |
+| `new State(this)` | Push updated field values to frontend without navigating (component fields are not built again) |
+| `this` | Draw the whole screen again, `Callable<Component>` fields included |
 | `PageBanner` | Show banner on current page (replaces previous action banners) |
 | `List<PageBanner>` | Same, multiple banners |
 | `PageBanners.replace(banner...)` | Explicit replace |
@@ -509,7 +511,8 @@ record Product(
     @NotEmpty @EditableOnlyWhenCreating String id,
     @NotEmpty String name,
     double price,
-    @Status(...) ProductStatus status
+    @Status(mappings = @StatusMapping(from = "ACTIVE", to = StatusType.SUCCESS), defaultStatus = StatusType.NONE)
+    ProductStatus status
 ) implements Identifiable {}
 ```
 
@@ -566,6 +569,11 @@ public class OrdersListing implements Listing<OrderRow> {
     @Override public boolean csvExportable()   { return true; }
     @Override public boolean excelExportable() { return true; }
     @Override public boolean pdfExportable()   { return true; }
+
+    @Override
+    public ListingData<OrderRow> search(SearchRequest request, HttpRequest httpRequest) {
+        return ListingData.of(orders.find(request.searchText()));
+    }
 }
 ```
 Excel and PDF need a `ListingExporter` bean of your own (Mateu ships no spreadsheet / PDF engine); without one those buttons are not shown. CSV is built in.
@@ -584,11 +592,12 @@ No code needed — deep-linking and browser back/forward work out of the box.
 @Title("Customer")
 @Trigger(type = TriggerType.OnLoad, actionId = "load")
 public class CustomerForm {
+    @Hidden String id;   // filled from the address: a field with the name of the :variable
     String name;
     String email;
 
-    Object load(HttpRequest req) {
-        var c = repo.find(req.pathVariable("id"));
+    Object load() {
+        var c = repo.find(id);
         name = c.name(); email = c.email();
         return new State(this);
     }
@@ -972,8 +981,11 @@ Object validate() {
     if (hasErrors()) return new PageBanner(BannerTheme.DANGER, "Error", errorSummary());
     return new PageBanner(BannerTheme.SUCCESS, "OK", "All checks passed.");
 }
-// Accumulate banners:
-return PageBanners.append(new PageBanner(BannerTheme.WARNING, "Warning", detail));
+
+@Toolbar
+Object warn() {   // keeps the banners already shown
+    return PageBanners.append(new PageBanner(BannerTheme.WARNING, "Warning", detail));
+}
 ```
 
 ---
@@ -1132,7 +1144,7 @@ Object openDetail() {
 
 // Or navigate to a Java object directly:
 @Toolbar
-Object openDetail() {
+Object openDetailView() {
     return new OrderDetailForm(orderId);              // Mateu builds the view
 }
 ```

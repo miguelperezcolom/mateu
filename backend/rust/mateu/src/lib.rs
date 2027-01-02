@@ -54,6 +54,7 @@ mod model;
 pub mod probe;
 pub mod push;
 pub mod rest;
+pub mod row_actions;
 pub mod saved_views;
 pub mod step_up;
 pub mod uploads;
@@ -67,7 +68,7 @@ pub use core::routes::Route;
 pub use core::{BuildError, Mateu, MateuBuilder};
 pub use document::{Document, DocumentRenderer, PageSetup};
 pub use editable::EditableView;
-pub use effect::{ActionError, Call, Effect, Forbidden, FromCall, IntoEffect, Message, PageBanner, Pending, UiCommand, UserError};
+pub use effect::{ActionError, Answers, Call, Effect, Forbidden, FromCall, IntoEffect, Message, Out, PageBanner, Pending, UiCommand, UserError};
 pub use hooks::{AppPage, AppShell, LookupPage, MenuEntry, Page, RemoteMenu};
 pub use live::Live;
 pub use mateu_macros::{Choices, actions, model, ui};
@@ -89,6 +90,7 @@ pub mod prelude {
     pub use crate::listing::{
         AuditEntry, AuditFilters, Audited, Bar, Creatable, Crud, Deletable, Editable, Found, Hero, List, ListLook, Navigable, NoFilters, Offer, Query, Sort,
     };
+    pub use crate::row_actions::{ColumnAction, ColumnActionGroup};
     pub use crate::{Choices, FieldValue, Identity, Mateu, RequestContext, actions, model, parts, ui, wire};
     pub use crate::{CollectionBadge, CollectionDetail, Draftable, EditableView, SkipButton, Wizard};
 }

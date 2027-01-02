@@ -10,4 +10,6 @@ export default interface AppContextSelector {
     /** A data-authored shell's `optionsSource:` — the browser fetches the options from this REST
      *  source (through the server's `_appsource` action when it is proxied). */
     optionsSource?: RestDataSource | null
+    /** The option taken while the user has picked none. */
+    defaultValue?: unknown
 }

@@ -61,7 +61,10 @@
 /* live header values */
 .mateu-header-values {
   display: flex;
-  gap: var(--base-size-12);
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  gap: var(--base-size-4) var(--base-size-12);
   list-style: none;
   margin: 0;
   padding: 0;
@@ -71,21 +74,21 @@
   gap: var(--base-size-4);
   align-items: baseline;
   font-size: var(--text-body-size-small, 12px);
-  white-space: nowrap;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.mateu-header-value-text { font-weight: var(--base-text-weight-semibold); }
-.mateu-header-values-band {
-  padding: var(--base-size-8) var(--base-size-16);
-  border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted);
-  overflow-x: auto;
-}
-.mateu-header-values-band:empty { display: none; }
+.mateu-header-value-text { font-weight: var(--base-text-weight-semibold); min-width: 0; }
+/* on a phone the values take as many lines as they need: none is cut or scrolled out of sight */
 .mateu-header-values-band {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--base-size-8);
-  white-space: nowrap;
+  padding: var(--base-size-8) var(--base-size-16);
+  border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted);
 }
+.mateu-header-values-band:empty { display: none; }
 
 /* notification bell */
 .mateu-bell { position: relative; display: inline-flex; }

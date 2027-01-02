@@ -471,6 +471,7 @@ export const SINGLE_SLOTS: Record<string, string[]> = {
     Form: ['avatar'],
     MasterDetailLayout: ['master', 'detail'],
     Menu: ['component'],
+    MessageList: ['input'],
     MethodLink: ['component'],
     Popover: ['wrapped'],
     RouteLink: ['component'],

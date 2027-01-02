@@ -360,11 +360,8 @@ ConfirmDialog.builder()
 
 ### MessageList
 
-Chat-style message thread.
-
-```java
-MessageList.builder().build()
-```
+A conversation: its messages and, with an `input`, the box to write the next one. See
+[MessageList](/java-ui-definition/components/message-list/).
 
 ---
 

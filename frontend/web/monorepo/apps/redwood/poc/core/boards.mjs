@@ -1,3 +1,4 @@
+import { mateuBundleResolver } from '../vendor/bundleResolver.mjs'
 import { appDensity } from '../density.mjs'
 import { ojIconOrGenericOf } from './shellNav.mjs'
 import { dataProviderFactory } from './content.mjs'
@@ -85,7 +86,77 @@ const DENSE_WHOLE_DAYS = 31
 /** The day of the month alone (an oj-gantt axis converter). */
 const DAY_NUMBER = { format: (value) => String(new Date(value).getDate()) }
 
+/** A wire date-time as the gantt takes it (local, to the second). */
+const instantOf = (value) => (String(value).length === 16 ? value + ':00' : String(value))
+const localDateTime = (date) => isoLocalDay(date) + 'T' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')
+const isoLocalDay = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+
+/**
+ * A board BY HOURS (`slotMinutes`): the same oj-gantt, whose own time scale reads hours. Blocks keep
+ * their times; those of one resource at the same time are stacked by the gantt. No range drag and no
+ * nudge tool row here (both count in days).
+ */
+function hourlyPlanningAtomOf(m, id) {
+  const blocks = (m.blocks || []).filter((b) => b && b.start && b.end)
+  const axis = mateuBundleResolver.planningAxis(m, blocks)
+  const from = axis ? axis.startAt(0) : ''
+  const base = planningAtomOf({ ...m, slotMinutes: null, blocks: [], from: from.slice(0, 10), to: axis ? axis.endAt(axis.count - 1).slice(0, 10) : '' }, id)
+  if (!axis) return base
+  const byId = new Map(blocks.map((b) => [b.id, b]))
+  const filled = planningAtomOf({ ...m, slotMinutes: null, from: base.startDay, to: plusDays(base.endDay, -1) }, id)
+  const rows = filled.rows.map((row) => ({
+    ...row,
+    tasks: row.tasks.map((task) => {
+      const b = byId.get(task.id)
+      return { ...task, start: instantOf(b.start), end: instantOf(b.end), shortDesc: b.summary || ((b.label || '') + ' · ' + axis.text(b.start) + ' → ' + axis.text(b.end)) }
+    }),
+  }))
+  const start = instantOf(from)
+  const end = instantOf(axis.endAt(axis.count - 1))
+  return {
+    ...filled,
+    byHours: true,
+    slotMinutes: Number(m.slotMinutes),
+    rows,
+    // blocks at the same time go one under another: their row is that much taller
+    ganttStyle: { height: ganttHeightOf(rows.reduce((n, r) => n + lanesOf(r.tasks), 0)) },
+    rowsProvider: dataProviderFactory ? dataProviderFactory(rows) : null,
+    referenceObjects: [],
+    start,
+    end,
+    viewportStart: undefined,
+    viewportEnd: undefined,
+    majorScale: 'days',
+    minorScale: 'hours',
+    minorConverter: undefined,
+    rangeSelectActionId: '',
+    rangeAction: '',
+    toolsModel: '',
+  }
+}
+
+/** As tall as its rows (a fixed 34rem left a large empty area under a short plan). */
+const ganttHeightOf = (lanes, laneHeight = 48) => Math.max(192, 104 + lanes * laneHeight) + 'px'
+
+/** How many blocks of a row run at the same time, at most (at least the row itself). */
+function lanesOf(tasks) {
+  const ends = []
+  for (const t of [...(tasks || [])].sort((a, b) => (a.start < b.start ? -1 : 1))) {
+    const free = ends.findIndex((end) => end <= t.start)
+    if (free < 0) ends.push(t.end)
+    else ends[free] = t.end
+  }
+  return Math.max(1, ends.length)
+}
+
+/** The width of the column of row names where the screen is narrow: left to itself oj-gantt keeps
+ *  some 60px there, and «Van 1» and «Van 2» both read «Va…». */
+const rowAxisWidthOf = (rows) => (globalThis.matchMedia?.('(max-width: 599px)').matches
+  ? Math.min(200, Math.max(88, 34 + 9 * Math.max(0, ...rows.map((r) => String(r.label || '').length)))) + 'px'
+  : null)
+
 export function planningAtomOf(m, id) {
+  if (Number(m.slotMinutes) > 0) return hourlyPlanningAtomOf(m, id)
   const dense = appDensity() === 'dense'
   const columns = m.attributeColumns || []
   const blocks = (m.blocks || []).map((b) => {
@@ -142,8 +213,8 @@ export function planningAtomOf(m, id) {
     // weekends shaded under the blocks while the axis shows days; today over them
     referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
       { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
-    // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
-    ganttStyle: { height: Math.max(192, 104 + rows.length * (dense ? 25 : 48)) + 'px' },
+    ganttStyle: { height: ganttHeightOf(rows.length, dense ? 25 : 48) },
+    rowAxisWidth: rowAxisWidthOf(rows),
     taskHeight: dense ? 17 : undefined,
     planningId: id || 'planning',
     attributeColumns: columns,
@@ -282,8 +353,28 @@ export function shadeOf(color, factor) {
  * An oj-gantt event → Mateu { actionId, parameters }, or null if there is no action. Dates to
  * days (inclusive end). `kind`: 'move' | 'resize' | 'open' | 'select' | 'range'.
  */
+/** A move or a resize on a board by hours: by whole slots, so a block keeps its minutes; local date and time. */
+function hourlyMoveOf(atom, kind, detail) {
+  const actionId = kind === 'move' ? atom.moveActionId : atom.resizeActionId
+  const context = detail && detail.taskContexts && detail.taskContexts[0]
+  const taskId = (context && (context.data ? context.data.id : context.id)) || (detail && detail.taskId)
+  const owner = atom.rows.find((r) => r.tasks.some((t) => String(t.id) === String(taskId)))
+  const task = owner && owner.tasks.find((t) => String(t.id) === String(taskId))
+  if (!actionId || !task) return null
+  const slot = atom.slotMinutes * 60000
+  const moved = (from, to) => (to ? Math.round((new Date(to).getTime() - new Date(from).getTime()) / slot) * slot : 0)
+  const rowId = (detail.rowContext && (detail.rowContext.rowData || detail.rowContext.data) || {}).id || detail.rowId || owner.id
+  if (String(rowId).startsWith(GROUP_ROW_PREFIX)) return null
+  const startShift = kind === 'move' ? moved(task.start, detail.start || detail.value) : 0
+  const endShift = kind === 'move' ? startShift : moved(task.end, detail.end)
+  if (!startShift && !endShift && rowId === owner.id) return null
+  const at = (value, shift) => localDateTime(new Date(new Date(value).getTime() + shift))
+  return { actionId, parameters: { _blockId: task.id, _resourceId: rowId, _start: at(task.start, startShift), _end: at(task.end, endShift) } }
+}
+
 export function planningActionOf(atom, kind, detail) {
   if (!atom) return null
+  if (atom.byHours && (kind === 'move' || kind === 'resize')) return hourlyMoveOf(atom, kind, detail)
   // the gantt returns instants (the exact point where it was dropped, in UTC): they are rounded to
   // the nearest LOCAL day — a stay starts and ends on days, not at 09:38
   const day = (v) => {

@@ -31,6 +31,8 @@ new SplitLayout(masterComponent, detailComponent)
 | `orientation` | `Orientation` | — | `horizontal` (side by side) or `vertical` (top/bottom) |
 | `variant` | `SplitLayoutVariant` | — | Visual style (`minimal`, etc.) |
 | `fullWidth` | boolean | false | Stretches the layout to full width |
+| `masterWidth` | String | — | The width the master starts with, `"18rem"`; without it both panels start at half. The divider can still be dragged |
+| `masterLabel` | String | — | What the master is, `"Conversations"`. With it, on a phone the master folds behind a button with that name |
 | `style` | String | — | Inline CSS |
 | `cssClasses` | String | — | CSS class names |
 
@@ -43,6 +45,27 @@ SplitLayout.builder()
     .orientation(Orientation.horizontal)
     .build()
 ```
+
+## A side panel that folds on a phone
+
+Two panels side by side do not fit on a phone. Give the master a name and, where there is no room for both, the
+detail takes the whole width and a button with that name opens the master over it. Choosing something in it, a press
+outside or Escape close it.
+
+```java
+SplitLayout.builder()
+    .master(conversationsList)
+    .masterLabel("Conversations")
+    .masterWidth("18rem")
+    .detail(conversation)
+    .build()
+```
+
+Use it for what goes beside the content and is looked at now and then: a list of conversations, the folders of a mailbox,
+the files of a project. The sections of the application go in its [menu](/java-user-manual/build/navigation-and-menus/), which folds by itself.
+
+In the other backends the two are `MasterWidth` and `MasterLabel` (C#), `master_width` and `master_label`
+(Python and Rust), and `masterWidth` and `masterLabel` (TypeScript, and any YAML definition).
 
 ## Vertical split
 

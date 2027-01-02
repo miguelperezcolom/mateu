@@ -120,6 +120,13 @@ def _markers_kept(klass, name: str, hint):
         return eval(text, dict(module), dict(vars(klass)))  # noqa: S307 - the class's own annotation
     except Exception:  # noqa: BLE001 - a name it uses is not there
         pass
+    # a method of the class named like a type (Document.bytes) hides it: the annotation was written
+    # before the method was, so it is read without the class's methods
+    try:
+        types = {k: v for k, v in vars(klass).items() if isinstance(v, type)}
+        return eval(text, dict(module), types)  # noqa: S307 - the class's own annotation
+    except Exception:  # noqa: BLE001 - a name it uses is not there
+        pass
     try:
         lenient = eval(text, {}, _Names({**module, **vars(klass)}))  # noqa: S307
     except Exception as e:  # noqa: BLE001 - logged, not fatal

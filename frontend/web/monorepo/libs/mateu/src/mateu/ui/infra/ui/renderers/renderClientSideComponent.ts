@@ -21,9 +21,12 @@ import {
 import {renderAvatar, renderAvatarGroup} from "@infra/ui/renderers/avatarRenderer";
 import { renderVirtualList } from "@infra/ui/renderers/virtualRenderer";
 import { renderNeutralTable, gridRows } from "@infra/ui/renderers/neutralTableRenderer.ts";
+import { isConversation, isMessageBox, renderConversation, renderMessageBox } from "@infra/ui/renderers/conversationRenderer";
 import { renderMessageList } from "@infra/ui/renderers/messageListRenderer";
 import { renderContextMenu, renderMenuBar } from "@infra/ui/renderers/menuRenderer";
 import { customFieldRenderer } from "@infra/ui/renderers/customFieldRenderer";
+import type MessageInput from "@mateu/shared/apiClients/dtos/componentmetadata/MessageInput";
+import type MessageList from "@mateu/shared/apiClients/dtos/componentmetadata/MessageList";
 import { renderMessageInput } from "@infra/ui/renderers/messageInputRenderer";
 import { renderTooltip } from "@infra/ui/renderers/tooltipRenderer";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
@@ -42,11 +45,13 @@ import { renderDialog } from "@infra/ui/renderers/dialogRenderer";
 import { renderDrawer } from "@infra/ui/renderers/drawerRenderer";
 import { renderMicroFrontend } from "@infra/ui/renderers/microFrontendRenderer";
 import { renderMarkdown } from "@infra/ui/renderers/markdownRenderer";
+import { renderCode } from "@infra/ui/renderers/codeRenderer.ts";
 import { renderNotification } from "@infra/ui/renderers/notificationrenderer";
 import { renderProgressBar } from "@infra/ui/renderers/progressBarRenderer";
 import { renderPopover } from "@infra/ui/renderers/popoverRenderer";
 import { renderMap } from "@infra/ui/renderers/mapRenderer";
 import { renderImage } from "@infra/ui/renderers/imageRenderer";
+import { withInterpolatedTexts } from "@infra/ui/renderers/componentTexts";
 import { renderBreadcrumbs } from "@infra/ui/renderers/breadcrumbsRenderer";
 import { renderCarouselLayout } from "@infra/ui/renderers/carouselRenderer";
 import { renderDirectory } from "@infra/ui/renderers/directoryRenderer";
@@ -118,6 +123,7 @@ import { renderLedger } from "@infra/ui/renderers/ledgerRenderer.ts";
 import { renderPaymentPicker } from "@infra/ui/renderers/paymentPickerRenderer.ts";
 import { renderProcessMonitor } from "@infra/ui/renderers/processMonitorRenderer.ts";
 import { renderNotFound } from "@infra/ui/renderers/notFoundRenderer.ts";
+import { isSectionEmptied } from "@infra/ui/hiddenSection.ts";
 import { ruleRequires } from "@infra/ui/ruleRequired.ts";
 export const updateStyle = (component: ClientSideComponent, data: ComponentData): string => {
     let style = component.style
@@ -131,6 +137,9 @@ export const updateStyle = (component: ClientSideComponent, data: ComponentData)
         if (data[component.id + '.hidden'] == true) {
             style += 'display: none;'
         }
+    }
+    if (isSectionEmptied(component, data)) {
+        style = (style ? style.replace(/;?\s*$/, ';') : '') + 'display: none;'
     }
     return style
 }
@@ -303,15 +312,17 @@ export const RENDERERS: Record<SwitchRenderedType, (c: RenderContext) => Templat
     [ComponentMetadataType.Drawer]: ({ component, baseUrl, state, data, appState, appData }) => renderDrawer(component, baseUrl, state, data, appState, appData),
     [ComponentMetadataType.Image]: ({ component, state, data }) => renderImage(component, state, data),
     [ComponentMetadataType.Map]: ({ component }) => renderMap(component),
-    [ComponentMetadataType.Markdown]: ({ component }) => renderMarkdown(component),
+    [ComponentMetadataType.Markdown]: ({ component, state, data, appState, appData }) => renderMarkdown(component, state, data, appState, appData),
+    [ComponentMetadataType.Code]: ({ container, component, baseUrl, state, data, appState, appData }) => renderCode(container, component, baseUrl, state, data, appState, appData),
     [ComponentMetadataType.MicroFrontend]: ({ component }) => renderMicroFrontend(component),
     [ComponentMetadataType.Notification]: ({ component }) => renderNotification(component),
     [ComponentMetadataType.ProgressBar]: ({ component, state }) => renderProgressBar(component, state),
     [ComponentMetadataType.Popover]: full(renderPopover),
     [ComponentMetadataType.CarouselLayout]: full(renderCarouselLayout),
     [ComponentMetadataType.Tooltip]: full(renderTooltip),
-    [ComponentMetadataType.MessageInput]: ({ component }) => renderMessageInput(component),
-    [ComponentMetadataType.MessageList]: ({ component }) => renderMessageList(component),
+    [ComponentMetadataType.MessageInput]: ({ component }) => isMessageBox(component.metadata as MessageInput) ? renderMessageBox(component) : renderMessageInput(component),
+    [ComponentMetadataType.MessageList]: ({ container, component, baseUrl, state, data, appState, appData }) => isConversation(component.metadata as MessageList)
+        ? renderConversation(container, component, baseUrl, state, data, appState, appData) : renderMessageList(component),
     [ComponentMetadataType.CustomField]: full(customFieldRenderer),
     [ComponentMetadataType.MenuBar]: ({ container, component, baseUrl, state, data }) => renderMenuBar(container, component, baseUrl, state, data),
     [ComponentMetadataType.Grid]: ({ component, state }) => renderNeutralTable(component, gridRows(component, state)),
@@ -385,7 +396,7 @@ export const renderClientSideComponent = (container: LitElement, component: Clie
     }
 
     const type = component.metadata.type
-    const resolved = resolvedComponent(component, data)
+    const resolved = withInterpolatedTexts(resolvedComponent(component, data), state, data, appState, appData)
 
     const renderer = (RENDERERS as Partial<Record<string, (c: RenderContext) => TemplateResult>>)[type]
     if (renderer) {

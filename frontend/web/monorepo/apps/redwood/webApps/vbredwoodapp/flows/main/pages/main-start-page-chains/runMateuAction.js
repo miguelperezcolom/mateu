@@ -177,15 +177,18 @@ define([
       } else if (clientFlow) {
         applyInc({ commands: clientFlow, fragments: [], messages: [] });
       } else if (isSse) {
-        // LongTask: its Progress goes to the bridge's task center as it arrives (tasks.mjs: the
-        // dialog of a blocking task, the docked task list); the rest is applied here at the end
+        // Progress goes to the task center; the rest is painted AS IT ARRIVES, as this chain's «ready answer»
+        const streamed = [];
         const increments = await bridge.runMateuActionSse(
           base, transportCtx, route, id, componentState, {
             ...transportExtra, parameters: parameters || {}, appState,
+            onIncrement: async (inc) => {
+              streamed.push(inc);
+              return !!(await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: bridge.FLOW_STEP_ACTION, increment: inc, within } })) || true;
+            },
           });
         if (bridge.isDuplicateAnswer(increments)) return 'cancelled'; // a double press: the first one answers (R-4)
-        outcome = bridge.answerOutcomeOf(increments);
-        increments.forEach(applyInc);
+        return bridge.answerOutcomeOf(streamed); // every part is on screen already
       } else {
         const answered = await bridge.runMateuAction(
           base, transportCtx, route, id, componentState,
@@ -217,13 +220,12 @@ define([
       // ROUTE-FLIP of the HOST's mediator: a PAGE crud does not answer the detail, it answers
       // a state-only fragment whose `_route` points at it (row click → /2CSXZN, New →
       // /new, back → /list). Without following it NOTHING happens on click: the request goes
-      // out, the server answers 200 and the listing stays the same. The island already followed
-      // it; the host did not.
+      // out, the server answers 200 and the listing stays the same (the island already did).
       //
-      // The wire separates TWO things that look alike and are not the same: `_route` is the
-      // INTERNAL route to reload (`/list`) and the `PushStateToHistory` is the URL, relative
-      // to the mediator (`''` for the listing). Using the first as the URL leaves addresses that
-      // do not exist — /booking/bookings/list instead of /booking/bookings.
+      // `_route` is the INTERNAL route to reload (`/list`), `PushStateToHistory` the URL, relative to
+      // the mediator (`''` for the listing): using the first as the URL leaves addresses that do not
+      // exist — /booking/bookings/list instead of /booking/bookings.
+      let shownRoute = route; // a followed row's record: the header's way back is the record's
       const followRoute = async (previousState, answered) => {
         const urlPush = reg.effects ? reg.effects.urlPush : undefined;
         const flipRoute = bridge.routeFlipOf(previousState, reg.contexts[bridge.HOST_ID], answered, route);
@@ -241,6 +243,7 @@ define([
           // what is on screen from here on: Back is compared with it (else the listing's URL looked
           // like the screen already there, and nothing loaded)
           window.__mateuLoadedFull = urlRoute;
+          shownRoute = urlRoute;
           try {
             window.history.pushState(
               null, '', bridge.urlOfRoute(urlRoute));
@@ -442,7 +445,7 @@ define([
       vars.mateuToc = bridge.tocOf(hostAfter, reg);
       // inside a master (P1) the header carries the MASTER's title (the record) and the
       // tab's own label moves to the subtitle (withinAppLevels)
-      const summary = bridge.withinAppLevels(bridge.summarizeHost(reg, route), reg.appLevels);
+      const summary = bridge.withinAppLevels(bridge.summarizeHost(reg, shownRoute), reg.appLevels);
       vars.mateuHostTitle = summary.title;
       vars.mateuHostText = summary.text;
       vars.mateuFormMetadata = summary.formMetadata;

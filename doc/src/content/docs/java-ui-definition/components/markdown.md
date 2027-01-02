@@ -55,6 +55,24 @@ String content = new String(
 var readme = Markdown.builder().markdown(content).build();
 ```
 
+## Values of the page
+
+`${state.x}` and `${data.x}` take the value the page has, as in a `Text`, and follow it: a text that is being
+written (an `@Action(sse = true)` that emits `new State(this)`) appears as it comes, without drawing the page
+again. The value is Markdown too. Inside code a `${…}` is left as it is written.
+
+```java
+@Hidden String answer = "";
+
+Callable<Component> reply = () -> Markdown.builder().markdown("${state.answer}").build();
+```
+
+## Code and task lists
+
+A fenced block that says its language gets its colours (` ```json `), and every block has a Copy
+button. For a whole file, line numbers or a difference use [`Code`](/java-ui-definition/components/code/). `- [ ]` and `- [x]` are drawn as
+boxes, which are not for ticking: that is a field's job.
+
 ## Tip
 
 When building help panels, release notes, or any user-facing rich content, `Markdown` is more maintainable than constructing nested `Text` components by hand.

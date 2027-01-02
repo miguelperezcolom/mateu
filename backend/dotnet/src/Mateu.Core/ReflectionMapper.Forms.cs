@@ -89,7 +89,7 @@ internal sealed partial class ReflectionMapper
             // A record's view is a detail page (Java's crud view answers "detail"); the crud's own
             // type (collection) describes its listing, not its records.
             PageType = mode == "view" ? "detail" : "form",
-            ConfirmOnNavigationIfDirty = mode != "view",
+            ConfirmOnNavigationIfDirty = mode != "view" || element.Find<ConfirmOnNavigationIfDirtyAttribute>() != null,
         };
     }
 
@@ -135,7 +135,7 @@ internal sealed partial class ReflectionMapper
         // The optimistic-lock [Version] is plumbing, not an input: it rides in the state (the save
         // compares it) but an editable form never shows it — it was an editable number, so a user
         // could type their way past the conflict check (Java's FormFieldFilter.hiddenInEditor).
-        var props = EditableProperties(type).Where(Visible)
+        var props = EditableProperties(type).Where(Visible).Where(p => !RowButtons.Is(p))
             // hidden by the form for this request: out of the layout, its value kept in the state
             // (Java's VisibilitySupplier)
             .Where(p => instance is not IVisibilitySupplier visibility || !visibility.IsHidden(p.Name))
@@ -653,6 +653,13 @@ internal sealed partial class ReflectionMapper
         return Client(new CardMetadataDto(div), null, []) with { CssClasses = "mateu-section" };
     }
 
+    /// <summary>The options of a field, asked by its name on the wire and, when that answers nothing, by the
+    /// property's own name (<c>nameof(Country)</c>).</summary>
+    private static IReadOnlyList<Option>? SuppliedOptions(IOptionsSupplier supplier, string property) =>
+        supplier.Options(Naming.CamelCase(property)) is { Count: > 0 } byWireName
+            ? byWireName
+            : supplier.Options(property);
+
     private ClientSideComponentDto MapField(PropertyInfo p, object instance, bool readOnly = false)
     {
         // inside a nested form the id carries the nested fields' prefix ("supplier-name")
@@ -702,12 +709,12 @@ internal sealed partial class ReflectionMapper
         // an IOptionsSupplier view wins (its options may carry Children → tree selects);
         // enums keep contributing their constants
         var options = instance is IOptionsSupplier supplier
-                      && supplier.Options(Naming.CamelCase(p.Name)) is { Count: > 0 } supplied
+                      && SuppliedOptions(supplier, p.Name) is { Count: > 0 } supplied
             ? supplied.Select(MapOption).ToList()
             : (t.IsEnum ? t : ElementEnum(t)) is { } choices
                 // value = the constant name; label = its [Label], else the name humanized
                 // (Java: FieldMetadataExtractor.enumLabel) — a List<Enum> offers its constants too
-                ? Enum.GetNames(choices).Select(n => new OptionDto(n, EnumLabel(choices, n))).ToList()
+                ? Enum.GetNames(choices).Select(n => new OptionDto(n, T(EnumLabel(choices, n)))).ToList()
                 : new List<OptionDto>();
         // A [PlainText] field — or any field of a [PlainText] class — renders as read-only text.
         var plainText = p.Find<PlainTextAttribute>() != null
@@ -745,6 +752,7 @@ internal sealed partial class ReflectionMapper
             Multiline = multiline,
             Options = options,
             TreeLeavesOnly = p.Find<TreeSelectAttribute>()?.LeavesOnly ?? false,
+            AllowCustomValue = p.Find<AllowCustomValueAttribute>() != null,
             // An integer field shows the +/- step buttons; a textarea spans both columns (Java
             // parity). initialValue is NOT emitted per field — the values ride in initialData/state.
             StepButtonsVisible = t == typeof(byte) || t == typeof(short) || t == typeof(int) || t == typeof(long),
@@ -1008,8 +1016,18 @@ internal sealed partial class ReflectionMapper
         null => null,
         DateOnly d => d.ToString("yyyy-MM-dd"),
         Enum e => e.ToString(),
+        System.Collections.IEnumerable constants when ElementEnum(value.GetType()) is not null => NamesOf(constants),
         _ => TemporalWire.Format(value),
     };
+
+    /// <summary>Whether an action returning <paramref name="type"/> streams its answers.</summary>
+    private static bool Streams(Type type) =>
+        type == typeof(LongTaskRun)
+        || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>));
+
+    /// <summary>A list or set of enum constants as the wire says them: by name, as its options do.</summary>
+    private static List<string?> NamesOf(System.Collections.IEnumerable constants) =>
+        constants.Cast<object?>().Select(c => c?.ToString()).ToList();
 
     /// <summary>
     /// Copies the method's [ActionOptions] onto the action heading to the client. The action id is
@@ -1021,7 +1039,8 @@ internal sealed partial class ReflectionMapper
         var method = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .FirstOrDefault(m => Naming.CamelCase(m.Name) == actionId);
         // a method answering a LongTask streams its progress: the client calls it over SSE
-        if (method?.ReturnType == typeof(LongTaskRun)) action = action with { Sse = true };
+        // and so does one answering a stream of its own (Java's Flux)
+        if (method is not null && Streams(method.ReturnType)) action = action with { Sse = true };
         var options = method?.Find<ActionOptionsAttribute>();
         if (options is null) return action;
         return ActionOptionsOf(action, options);
@@ -1143,10 +1162,8 @@ internal sealed partial class ReflectionMapper
     /// ordered by its Order (stable), behaving as an [ActionOptions] on it declares —
     /// confirmation texts, transport knobs — with the placement's confirmation/selection flags
     /// OR-ed in. Methods the caller may not see are left out (refused on invocation anyway).</summary>
-    /// <para><paramref name="plain"/> (a listing with no interaction capability, Java's
-    /// PageListingBuilder): an unlabelled button carries the bare (camelCased) method name, as
-    /// Java's does there; a crud's or a bridged listing's is humanised and translated.</para>
-    private (List<ButtonDto> Buttons, List<ActionDto> Actions) BulkToolbar(Type type, string prefix, bool plain = false)
+    /// <para>An unlabelled button reads as words.</para>
+    private (List<ButtonDto> Buttons, List<ActionDto> Actions) BulkToolbar(Type type, string prefix)
     {
         var buttons = new List<ButtonDto>();
         var actions = new List<ActionDto>();
@@ -1159,7 +1176,7 @@ internal sealed partial class ReflectionMapper
             var look = m.Find<ToolbarAttribute>();
             var actionId = prefix + Naming.CamelCase(m.Name);
             var declared = m.Find<LabelAttribute>()?.Value;
-            var label = plain ? declared ?? Naming.CamelCase(m.Name) : T(declared ?? Naming.Humanize(m.Name));
+            var label = T(declared ?? Naming.Humanize(m.Name));
             var button = ActionEnablement.Dressed(new ButtonDto(label, actionId)
             {
                 ButtonStyle = Unset(look?.ButtonStyle),
@@ -1171,7 +1188,9 @@ internal sealed partial class ReflectionMapper
             buttons.Add(button);
             var action = new ActionDto(actionId, ValidationRequired: false,
                 ConfirmationRequired: bulk.ConfirmationRequired,
-                RowsSelectedRequired: button.RowsSelectedRequired);
+                RowsSelectedRequired: button.RowsSelectedRequired)
+                { Shortcut = m.Find<ShortcutAttribute>()?.Keys };
+            if (action.Shortcut is not null) button = button with { Shortcut = action.Shortcut };
             actions.Add(AsksWhatItWrites(m.Find<ActionOptionsAttribute>() is { } options
                 ? ActionOptionsOf(action, options) : action));
         }

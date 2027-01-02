@@ -70,3 +70,20 @@ describe('mateu-field: a disabled field is disabled whatever its kind', () => {
         expect(changes).toEqual([])
     })
 })
+
+describe('mateu-field: a list a rule disables', () => {
+    const column = (metadata: Record<string, unknown>) => ({ type: 'ClientSide', metadata: { type: 'GridColumn', ...metadata } })
+    const list = { dataType: 'array', stereotype: 'grid', inlineEditing: true, columns: [
+        column({ id: 'name', label: 'Name', editable: true }), column({ id: '_remove', label: '' })] }
+    const grid = async (over: Record<string, unknown>) =>
+        (await mount({ ...list, ...over }, { f: [{ name: 'Spring' }] })).querySelector('mateu-grid') as unknown as
+            { field: { readOnly: boolean, columns: { metadata: { id: string, editable: boolean } }[] } }
+
+    it('is shown to be read: no editable cell, no row button', async () => {
+        expect((await grid({})).field.columns.map((c) => [c.metadata.id, !!c.metadata.editable])).toEqual([['name', true], ['_remove', false]])
+        document.body.innerHTML = ''
+        const disabled = await grid({ disabled: true })
+        expect(disabled.field.readOnly).toBe(true)
+        expect(disabled.field.columns.map((c) => [c.metadata.id, c.metadata.editable])).toEqual([['name', false]])
+    })
+})

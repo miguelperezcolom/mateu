@@ -64,6 +64,7 @@ namespace Mateu.Dtos;
 [JsonDerivedType(typeof(DropZoneMetadataDto), "DropZone")]
 [JsonDerivedType(typeof(SeparatorMetadataDto), "Separator")]
 [JsonDerivedType(typeof(MarkdownMetadataDto), "Markdown")]
+[JsonDerivedType(typeof(CodeMetadataDto), "Code")]
 [JsonDerivedType(typeof(ImageMetadataDto), "Image")]
 [JsonDerivedType(typeof(BadgeMetadataDto), "Badge")]
 [JsonDerivedType(typeof(AvatarMetadataDto), "Avatar")]
@@ -243,14 +244,25 @@ public record PlanningBoardMetadataDto(
     IReadOnlyList<string>? AttributeColumns = null,
     string? ResizeActionId = null,
     string? OpenActionId = null,
-    string? RangeSelectActionId = null) : ComponentMetadataDto;
+    string? RangeSelectActionId = null) : ComponentMetadataDto
+{
+    /// <summary>The minutes of a column: the board goes by hours, between DayStart and DayEnd
+    /// (HH:mm); the blocks' start and end are then local dates and times.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int SlotMinutes { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DayStart { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DayEnd { get; init; }
+}
 
 /// <summary>One planning board row; group is an optional swimlane caption, attributes the values
 /// of the board's attribute columns, icon an optional icon name before the label.</summary>
 public record PlanningResourceDto(
     string? Id, string? Label, string? Group, IReadOnlyList<string>? Attributes = null, string? Icon = null);
 
-/// <summary>One planning board block; start/end are ISO-8601 dates (inclusive); icon before the
+/// <summary>One planning board block; start/end are ISO-8601 dates (inclusive), or local dates and
+/// times in a board by hours; icon before the
 /// label and summary = the hover text (lines separated by \n).</summary>
 public record PlanningBlockDto(
     string? Id, string? ResourceId, string? Start, string? End, string? Label, string? Color, string? Status,
@@ -272,7 +284,12 @@ public record KanbanMetadataDto(IReadOnlyList<KanbanColumnDto> Columns) : Compon
 }
 
 /// <summary>One kanban column with its cards.</summary>
-public record KanbanColumnDto(string? Id, string? Title, string? Color, IReadOnlyList<KanbanCardDto> Cards);
+public record KanbanColumnDto(string? Id, string? Title, string? Color, IReadOnlyList<KanbanCardDto> Cards)
+{
+    /// <summary>How many cards the column should hold. Omitted when null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Limit { get; init; }
+}
 
 /// <summary>One kanban card; ActionId — when set — makes the card clickable.</summary>
 public record KanbanCardDto(string? Id, string? Title, string? Description, string? Badge, string? Color, string? ActionId);

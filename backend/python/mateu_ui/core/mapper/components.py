@@ -134,6 +134,8 @@ from mateu_ui.dtos import (
     ScoreboardMetadata,
     SeparatorMetadata,
     MarkdownMetadata,
+    CodeMetadata,
+    CodeNoteRecord,
     ImageMetadata,
     BadgeMetadata,
     AvatarMetadata,
@@ -175,6 +177,17 @@ _RESOLVING: ContextVar[tuple[str, ...]] = ContextVar("mateu_component_refs", def
 _MAX_REF_DEPTH = 20
 
 
+def _hour(value) -> str | None:
+    return None if value is None else value.strftime("%H:%M")
+
+
+def _moment(day, at) -> str | None:
+    """``2027-01-04``, or ``2027-01-04T08:10`` when the block says its time."""
+    if day is None:
+        return None
+    return day.isoformat() if at is None else f"{day.isoformat()}T{_hour(at)}"
+
+
 class ComponentMapperMixin(MixinBase):
     def map_component(self, c) -> ClientSideComponent:
         """A fluent component (``mateu_ui.uidl.components``) -> its wire ClientSide component.
@@ -185,6 +198,8 @@ class ComponentMapperMixin(MixinBase):
         i: Any
         if isinstance(c, ClientSideComponent):  # pre-composed (archetype wrappers)
             return c
+        if isinstance(c, str):  # a text written where a component goes (a Card's title) is that Text
+            return self.map_component(fluent.Text(text=c))
         if isinstance(c, fluent.ComponentRef):
             # A business component reference resolves HERE, so a backend-driven app never ships
             # it; an unknown name is a visible placeholder, never an error (Java's
@@ -378,8 +393,9 @@ class ComponentMapperMixin(MixinBase):
                     PlanningBlockRecord(
                         id=b.id,
                         resource_id=b.resource_id,
-                        start=b.start.isoformat() if b.start is not None else None,
-                        end=b.end.isoformat() if b.end is not None else None,
+                        start=_moment(b.start, b.start_time),
+                        end=_moment(
+                            b.start if b.end is None and b.end_time is not None else b.end, b.end_time),
                         label=b.label,
                         color=b.color,
                         status=b.status,
@@ -396,6 +412,9 @@ class ComponentMapperMixin(MixinBase):
                 resize_action_id=c.resize_action_id,
                 open_action_id=c.open_action_id,
                 range_select_action_id=c.range_select_action_id,
+                slot_minutes=c.slot_minutes,
+                day_start=_hour(c.day_start),
+                day_end=_hour(c.day_end),
             )
             return self._fluent_client(meta, c)
         if isinstance(c, fluent.Kanban):
@@ -404,6 +423,7 @@ class ComponentMapperMixin(MixinBase):
                     id=col.id,
                     title=col.title,
                     color=col.color,
+                    limit=col.limit,
                     cards=[
                         KanbanCardRecord(
                             id=card.id,
@@ -1083,6 +1103,20 @@ class ComponentMapperMixin(MixinBase):
             )
         if isinstance(c, fluent.Separator):
             return self._fluent_client(SeparatorMetadata(), c)
+        if isinstance(c, fluent.Code):
+            return self._fluent_client(CodeMetadata(
+                code=c.code or "", language=c.language, file_name=c.file_name, before=c.before,
+                line_numbers=c.line_numbers, first_line=c.first_line if c.first_line > 1 else None,
+                wrap_lines=c.wrap_lines, line_action_id=c.line_action_id,
+                side_by_side=c.side_by_side,
+                notes=[
+                    CodeNoteRecord(
+                        line=n.line, end_line=n.end_line if n.end_line > 0 and n.end_line != n.line else None,
+                        side=n.side, content=self.map_component(n.content) if n.content is not None else None,
+                    )
+                    for n in c.notes
+                ] or None,
+            ), c)
         if isinstance(c, fluent.Markdown):
             return self._fluent_client(MarkdownMetadata(markdown=c.markdown), c)
         if isinstance(c, fluent.Image):
@@ -1127,6 +1161,7 @@ class ComponentMapperMixin(MixinBase):
                         ],
                     ),
                     chart_options=c.chart_options,
+                    action_id=c.action_id,
                 ),
                 c,
             )
@@ -1303,7 +1338,7 @@ class ComponentMapperMixin(MixinBase):
                 SplitLayoutMetadata(
                     orientation=getattr(c.orientation, "value", c.orientation),
                     variant=getattr(c.variant, "value", c.variant),
-                    full_width=c.full_width,
+                    full_width=c.full_width, master_width=c.master_width, master_label=c.master_label,
                 ), c, [self._slot_or_empty(x) for x in (c.master, c.detail)])
         if isinstance(c, fluent.AccordionLayout):
             # Java's AccordionLayoutMapper: the panels travel as children, never in metadata
@@ -1735,6 +1770,10 @@ def _option(o, text=str) -> Option:
             value=o.value, label=o.label, description=o.description, image=o.image,
             image_style=o.image_style, icon=o.icon, children=[_option(x, text) for x in o.children],
         )
+    if isinstance(o, Option):
+        return o
+    if not isinstance(o, (tuple, list)) or len(o) != 2:
+        raise TypeError(f"FormField(options=…) takes (value, label) pairs, Option(value, label) or OptionItem, got {o!r}")
     v, label = o
     return Option(value=text(v), label=label if isinstance(label, str) else text(label))
 

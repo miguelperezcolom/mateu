@@ -1,8 +1,52 @@
 import { html, nothing, TemplateResult } from 'lit'
 import { ifDefined } from 'lit/directives/if-defined.js'
+import type FormField from '@mateu/shared/apiClients/dtos/componentmetadata/FormField.ts'
 import type { FieldLabel, FieldValue } from './fieldEvents'
 import type { MateuField } from './mateu-field'
 import { asSelectValues, pickedOptionsOf, selectValuesChanged, sourcedOptions } from './string/select'
+
+const disabledLists = new WeakMap<object, FormField>()
+
+type GridColumnNode = { metadata?: { id?: string, editable?: boolean, columns?: GridColumnNode[] } }
+
+const readColumns = (columns: GridColumnNode[] | undefined): GridColumnNode[] => (columns ?? [])
+    // (the row buttons the server adds to an editable list: edit, remove)
+    .filter((c) => !c.metadata?.id?.startsWith('_'))
+    .map((c) => ({ ...c, metadata: { ...c.metadata, editable: false, ...(c.metadata?.columns ? { columns: readColumns(c.metadata.columns) } : {}) } }))
+
+/** A list a rule disables is shown to be read: no cell, row button or "+" to change it with. */
+interface Picked { value?: unknown, label?: string }
+
+/** The picked options plus the values that are none of them: what was typed (`allowCustomValue`), in the value's order. */
+const customCache = new WeakMap<unknown[], { known: Picked[], items: Picked[] }>()
+export const withCustomValues = (known: Picked[] | undefined, value: unknown): Picked[] => {
+    if (!Array.isArray(value) || value.length === 0) return known ?? []
+    const picked = known ?? []
+    // the same array for the same value and picks: a new one would be a new selection, and answered as such
+    const cached = customCache.get(value)
+    if (cached && cached.known.length === picked.length && cached.known.every((each, i) => each === picked[i])) return cached.items
+    const items = value.map(each => picked.find(option => String(option.value) === String(each)) ?? { value: each, label: String(each) })
+    customCache.set(value, { known: picked, items })
+    return items
+}
+
+/** A text typed and confirmed is one more element of the value. */
+const customValueSet = (e: CustomEvent) => {
+    const combo = e.target as HTMLElement & { selectedItems: { value: unknown, label: string }[] }
+    const text = String(e.detail ?? '').trim()
+    if (!text || combo.selectedItems.some(each => String(each.value) === text)) return
+    combo.selectedItems = [...combo.selectedItems, { value: text, label: text }]
+}
+
+export const listFieldOf = (field: FormField): FormField => {
+    if (!field.disabled || field.readOnly) return field
+    let copy = disabledLists.get(field)
+    if (!copy) {
+        copy = { ...field, readOnly: true, columns: readColumns(field.columns as GridColumnNode[]) } as FormField
+        disabledLists.set(field, copy)
+    }
+    return copy
+}
 
 /** dataType array: multi-selects, checkbox groups, grids, list boxes. */
 
@@ -39,7 +83,7 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                 >
                 <mateu-grid
                         id="${host.field.fieldId}"
-                    .field="${host.field}"
+                    .field="${listFieldOf(host.field)}"
                     .state="${host.state}"
                     .data="${host.data}"
                         .appState="${host.appState}"
@@ -66,7 +110,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                                  .selectedValues="${ifDefined(host.selectedIndexes(value))}"
                                  @selected-values-changed="${host.listItemsSelected}"
                         id="${host.field.fieldId}"
-                        ?autofocus="${host.field.wantsFocus}"
                 >
                     ${host.data[host.id]?.content?.map((option: any) => html`
                         <vaadin-item>${option.label}</vaadin-item>
@@ -85,7 +128,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                 <vaadin-list-box ?disabled="${host.field.disabled}" multiple
                                  .selectedValues="${ifDefined(host.selectedIndexes(value))}"
                                  @selected-values-changed="${host.listItemsSelected}"
-                                 ?autofocus="${host.field.wantsFocus}"
                                  data-colspan="${host.field.colspan}"
                 >
                     ${(host.field.optionsSource ? sourcedOptions(host) : host.field.options)?.map(option => html`
@@ -96,6 +138,7 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
             `
         }
         if (host.field?.stereotype == 'combobox') {
+            const custom = !!host.field.allowCustomValue
             if (host.field?.remoteCoordinates) {
                 const coords = host.field.remoteCoordinates;
 
@@ -110,8 +153,9 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                         item-value-path="value"
                         .dataProvider="${dataProvider}"
                         .helperText="${host.helperText()}"
-                        .selectedItems="${host.selectedItems(value)}"
-                        ?autofocus="${host.field.wantsFocus}"
+                        .selectedItems="${custom ? withCustomValues(host.selectedItems(value), value) : host.selectedItems(value)}"
+                        ?allow-custom-value="${custom}"
+                        @custom-value-set="${customValueSet}"
                         ?required="${host.field.required || nothing}"
                         @selected-items-changed="${host.multiComboBoxValueChanged}"
                         data-colspan="${host.field.colspan}"
@@ -132,8 +176,9 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                         item-value-path="value"
                         .items="${options}"
                         .helperText="${host.helperText()}"
-                        .selectedItems="${pickedOptionsOf(options, value)}"
-                        ?autofocus="${host.field.wantsFocus}"
+                        .selectedItems="${custom ? withCustomValues(pickedOptionsOf(options, value), value) : pickedOptionsOf(options, value)}"
+                        ?allow-custom-value="${custom}"
+                        @custom-value-set="${customValueSet}"
                         ?required="${host.field.required || nothing}"
                         @selected-items-changed="${host.multiComboBoxValueChanged}"
                         data-colspan="${host.field.colspan}"
@@ -156,7 +201,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                     theme="vertical"
                     @value-changed="${host.valueChanged}"
                     .helperText="${host.helperText()}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     data-colspan="${host.field.colspan}"
                     .value="${value}"
@@ -182,7 +226,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                     @value-changed="${selectValuesChanged(host, options)}"
                     theme="vertical"
                     .helperText="${host.helperText()}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     data-colspan="${host.field.colspan}"
                     class="mateu-checkbox-group-${host.field.optionsColumns > 1?'multi-column':''}"

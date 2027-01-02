@@ -283,7 +283,7 @@ jobs:
           test.mjs test-pms.mjs test-display.mjs test-chains.mjs test-editor.mjs test-embedded.mjs
           test-live-reload.mjs test-patterns.mjs test-sources.mjs test-dom.mjs test-busy.mjs test-subheader-overflow.mjs test-e2.mjs test-agent-push.mjs test-agent-screen.mjs test-webmcp.mjs test-e2-dom.mjs test-mobile.mjs
           test-vb-chains.mjs test-projections.mjs test-conformance.mjs test-security.mjs test-chat-events.mjs
-          test-templates.mjs test-progress.mjs test-explorer-findings.mjs test-explorer-w4.mjs test-explorer-islands.mjs test-explorer-island-actions.mjs test-explorer-layout.mjs test-explorer-display.mjs test-explorer-coverage.mjs test-static-remotes.mjs test-sign-in.mjs test-auth-store.mjs test-action-origin.mjs test-offline.mjs test-step-up.mjs test-sideways.mjs test-level-switcher.mjs test-actions.mjs test-record-editing.mjs test-grid-rows.mjs test-page-box.mjs test-density.mjs test-list-in-tab.mjs test-type-stamp.mjs test-grid-layouts.mjs
+          test-templates.mjs test-progress.mjs test-explorer-findings.mjs test-explorer-w4.mjs test-explorer-islands.mjs test-explorer-island-actions.mjs test-explorer-layout.mjs test-explorer-display.mjs test-explorer-coverage.mjs test-static-remotes.mjs test-sign-in.mjs test-auth-store.mjs test-action-origin.mjs test-offline.mjs test-step-up.mjs test-sideways.mjs test-level-switcher.mjs test-actions.mjs test-record-editing.mjs test-grid-rows.mjs test-page-box.mjs test-density.mjs test-list-in-tab.mjs test-type-stamp.mjs test-grid-layouts.mjs test-cases.mjs
 
       - name: Redwood atom template is expanded in every surface
         run: cd frontend/web/monorepo/apps/redwood/poc && node make-html.mjs --check
@@ -309,6 +309,9 @@ jobs:
 
       - name: The docs' component list is the component catalogue (uidl-catalog.json)
         run: node scripts/gen-supported-components.mjs --check
+
+      - name: The component references of Python, C#, TypeScript and Rust match their sources
+        run: python3 doc/scripts/gen-language-references.py --check
       # File.deleteRecursively() follows symlinks: on the macOS dmg stage (a link to /Applications) it
       # deleted the developer's /Applications. The build uses deleteTree and the plugin (the desktop
       # updater's staging) a walk that never follows links; no deleteRecursively() may return to either.
@@ -660,13 +663,20 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install the package
         run: pip install "./backend/python[dev,all]"
+      # every interpreter runs every test; the coverage — which multiplies the time by ten before
+      # Python 3.14 and says the same on each of them — is measured on one
+      - name: Tests
+        if: matrix.python-version != '3.13'
+        run: cd backend/python && python -m pytest -q -p no:cacheprovider tests/
       - name: Tests (with the coverage floor of pyproject's [tool.coverage.report])
+        if: matrix.python-version == '3.13'
         run: |
           cd backend/python
           python -m coverage run -m pytest -q -p no:cacheprovider tests/
           python -m coverage report
       # coverage.py's fail_under is lines+branches COMBINED; gate each one on its own floor too
       - name: Line and branch coverage floors (pyproject's [tool.mateu.coverage])
+        if: matrix.python-version == '3.13'
         run: |
           cd backend/python
           python -m coverage json -q -o "$RUNNER_TEMP/python-coverage.json"

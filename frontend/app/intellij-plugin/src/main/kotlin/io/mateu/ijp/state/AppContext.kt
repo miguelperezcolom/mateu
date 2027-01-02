@@ -121,6 +121,11 @@ class AppContext(val session: AppSession) {
 
     /** Field editors funnel user edits here: writes the state AND flips the dirty flag when tracked. */
     fun putState(fieldId: String, value: Any?) {
+        // what the server said of it is about the value it had
+        if (currentComponentState[fieldId] != value && refusedFields.remove(fieldId)) {
+            currentFieldErrors.remove(fieldId)
+            rerenderCurrentForm()
+        }
         currentComponentState[fieldId] = value
         markUserEdit()
         refreshLiveLabels()
@@ -654,6 +659,9 @@ class AppContext(val session: AppSession) {
             }
         }
 
+        // what is sent now is judged again (a trigger's own request judges nothing)
+        if (told.kind != "trigger") forgetRefusals()
+
         // Client-side validation: actions flagged validationRequired (and the crud mediator's
         // submits, see ScreenDeclarations.requiresValidation) only fire if every validation
         // condition holds; otherwise surface inline field errors and re-render in place.
@@ -1066,29 +1074,65 @@ class AppContext(val session: AppSession) {
     }
 
     /**
-     * A service refused a write naming fields (its problem+json): each lands on the form field it
-     * names ([io.mateu.ijp.api.ServiceErrors.fieldTarget]), the form is re-drawn with the messages,
-     * the user is told and the focus goes to the first. False when there is nothing to show.
+     * A service refused a write naming fields (its problem+json), or a server message does
+     * (`Message.invalid`): each lands on the form field it names
+     * ([io.mateu.ijp.api.ServiceErrors.fieldTarget]), the form is re-drawn with the messages, the user
+     * is told (by the fields' labels) and the focus goes to the first. Each lasts until its field is
+     * edited, all of them until the form is sent again. False when there is nothing to show.
      */
-    private fun showServiceFieldErrors(fieldErrors: Map<String, String>): Boolean {
+    private fun showServiceFieldErrors(fieldErrors: Map<String, String>, title: String = "", text: String = ""): Boolean {
         if (fieldErrors.isEmpty()) return false
-        val ids = currentComponentState.keys + fieldAttributes.keys
+        val labels = fieldLabels()
+        val ids = labels.keys + currentComponentState.keys + fieldAttributes.keys
         val placed = LinkedHashMap<String, String>()
-        val unplaced = ArrayList<String>()
+        val lines = ArrayList<String>()
         for ((name, message) in fieldErrors) {
             val id = io.mateu.ijp.api.ServiceErrors.fieldTarget(name, ids)
-            if (id != null) placed[id] = message else unplaced += "$name: $message"
+            if (id != null) placed[id] = message
+            lines += "${id?.let { labels[it] ?: it } ?: name}: $message"
         }
-        val summary = (placed.entries.map { "${it.key}: ${it.value}" } + unplaced).joinToString("; ")
+        val summary = (listOfNotNull(text.ifBlank { null }) + lines).joinToString("; ")
+        val header = title.ifBlank { "There are validation errors" }
         if (placed.isNotEmpty()) {
             currentFieldErrors.clear()
             currentFieldErrors.putAll(placed)
+            refusedFields.clear()
+            refusedFields.addAll(placed.keys)
             rerenderCurrentForm()
         }
-        showMessage(summary, "warning", "There are validation errors")
-        contentPane?.let { io.mateu.ijp.ui.announce(it, "There are validation errors. $summary") }
+        showMessage(summary, "warning", header)
+        contentPane?.let { io.mateu.ijp.ui.announce(it, "$header. $summary") }
         placed.keys.firstOrNull()?.let { focusFirstInvalidField(it) }
         return true
+    }
+
+    /** A message's `fieldErrors`, said by this view's form; with none it is a notice like any other. */
+    private fun saidByTheForm(spec: MessageSpec): Boolean {
+        if (spec.fieldErrors.isEmpty() || fieldLabels().isEmpty()) return false
+        // the server's own text is only worth saying when it is not the list of the fields' messages
+        return showServiceFieldErrors(spec.fieldErrors, spec.title, spec.text.takeIf { it != spec.fieldErrors.values.joinToString("\n") }.orEmpty())
+    }
+
+    /** The fields the server refused. */
+    private val refusedFields = HashSet<String>()
+
+    private fun forgetRefusals() {
+        if (refusedFields.isEmpty()) return
+        refusedFields.forEach { currentFieldErrors.remove(it) }
+        refusedFields.clear()
+        rerenderCurrentForm()
+    }
+
+    /** The labels of the form's fields, by id: the whole tree, metadata included. */
+    private fun fieldLabels(): Map<String, String> {
+        val labels = LinkedHashMap<String, String>()
+        fun visit(node: JsonNode) {
+            val id = node.text("fieldId")
+            if (node.text("type") == "FormField" && id.isNotBlank()) labels.putIfAbsent(id, node.text("label").ifBlank { id })
+            node.forEach { visit(it) }
+        }
+        screenTree?.let { visit(it) }
+        return labels
     }
 
     /**
@@ -1271,6 +1315,8 @@ class AppContext(val session: AppSession) {
         // them as IDE notifications. Their actions — Undo among them (style `undo`) — run on THIS
         // context, the initiator component whose action produced the message.
         for (spec in MessageSpecs.messagesOf(increment)) {
+            // a message that names fields belongs to the form that asked: each says it in its place
+            if (saidByTheForm(spec)) continue
             if (spec.text.isBlank()) continue
             session.rememberMessage(io.mateu.ijp.mcp.ScreenSummary.Message(spec.variant, spec.title, spec.text))
             // an inbox message while the IDE is not in front: the OS too (@App(osNotifications))
@@ -2157,6 +2203,9 @@ class AppContext(val session: AppSession) {
                 val params: Map<String, Any?> = if (payload != null && payload.isObject) {
                     @Suppress("UNCHECKED_CAST")
                     mapper.convertValue(payload, Map::class.java) as Map<String, Any?>
+                } else if (payload != null && !payload.isNull && !payload.isMissingNode) {
+                    // one value and not an object: the web's `value`
+                    mapOf("value" to mapper.convertValue(payload, Any::class.java))
                 } else {
                     emptyMap()
                 }

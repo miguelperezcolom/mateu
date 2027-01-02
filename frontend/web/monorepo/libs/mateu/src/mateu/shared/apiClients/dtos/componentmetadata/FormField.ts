@@ -15,7 +15,7 @@ export default interface FormField extends ComponentMetadata {
     dataType: string
     stereotype: string
     observed?: boolean | undefined
-    wantsFocus?: boolean | undefined
+    autofocus?: boolean | undefined
     label: string | undefined
     placeholder?: string | undefined
     /** The HTML autocomplete token naming the input's purpose (WCAG 1.3.5): `email`, `given-name`… */
@@ -59,6 +59,12 @@ export default interface FormField extends ComponentMetadata {
     optionsColumns: number
     mainFilter?: boolean
     treeLeavesOnly?: boolean
+    /** A combobox whose options are suggestions: what is typed is a value too (`@AllowCustomValue`). */
+    allowCustomValue?: boolean
+    /** An editable list whose rows are all there are (`@NotCreatable`): nothing adds one. */
+    rowsNotCreatable?: boolean
+    /** An editable list whose rows stay (`@NotDeletable`): no remove button. */
+    rowsNotDeletable?: boolean
     multiline?: boolean
     propertyRow?: boolean
     /** A field of a `@Section(dense = true)` section: read-only, drawn as a PROPERTY CELL — the

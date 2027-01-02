@@ -46,3 +46,8 @@ export function addOnToggleA11y(item: { id?: string; title?: string }, isAdded: 
   const name = item.title || item.id || '';
   return { label: `${isAdded ? 'Remove' : 'Add'} ${name}`.trim(), selected: isAdded };
 }
+
+/** The line under an empty state: its description, else — only where it has no title to say it — the stock one. */
+export function emptyStateText(state: { title?: string | null; description?: string | null }): string | null {
+  return state.description ?? (state.title ? null : 'Nothing here yet.');
+}

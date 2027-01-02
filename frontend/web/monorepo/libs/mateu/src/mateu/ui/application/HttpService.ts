@@ -10,6 +10,7 @@ import UIIncrement from "@mateu/shared/apiClients/dtos/UIIncrement";
 import {Service} from "@application/service.ts";
 import {showServerMessage} from "@infra/notify/messageToast.ts";
 import {addressed, applyGlobalCommand} from "@infra/progress/globalCommands.ts";
+import {asRedirect} from "@infra/ui/redirectOfLoad.ts";
 import {LitElement} from "lit";
 import {nanoid} from "nanoid";
 import {ComponentState} from "@infra/ui/renderers/types.ts";
@@ -123,6 +124,8 @@ export class HttpService implements Service {
                 options.flowSettle?.('cancelled')
                 return
             }
+
+            if (uiIncrement?.commands) uiIncrement.commands = asRedirect(uiIncrement.commands, actionId, baseUrl, route)!
 
             if (callback) {
                 callback(uiIncrement)

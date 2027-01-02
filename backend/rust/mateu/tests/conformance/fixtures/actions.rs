@@ -109,6 +109,21 @@ impl ActionEffectsPage {
     }
 }
 
+#[ui("/conformance/focus-command", title = "Till")]
+struct FocusTill {
+    product: String,
+    amount: i64,
+}
+fresh!(FocusTill { product = "Coffee", amount = 1 });
+
+#[actions]
+impl FocusTill {
+    #[action]
+    fn add_line(&self) -> Vec<Effect> {
+        vec![Message::success("Line added").into(), UiCommand::focus("amount").into()]
+    }
+}
+
 #[ui("/conformance/drawer", title = "Drawer")]
 struct DrawerPage {
     name: String,
@@ -385,6 +400,7 @@ impl DenseHeaderOrder {
 }
 
 cases! {
+    "focus-command" => FocusTill,
     "fab" => FabPage,
     "fab-style" => StyledFabPage,
     "auto-save" => AutoSaveForm,

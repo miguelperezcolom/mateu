@@ -22,6 +22,8 @@ import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { gridCell } from "@infra/ui/renderers/gridPrimitive.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { lazyTabPanel } from '@infra/ui/lazyTabPanel.ts'
+import '@infra/ui/mateu-split-fold.ts'
+import { SPLIT_FOLD_CSS } from '@infra/ui/mateu-split-fold.ts'
 
 /*
  * Design-system-neutral layout renderers — flex / CSS grid / native <details>, no `@vaadin`.
@@ -159,18 +161,28 @@ export const renderHorizontalLayout = (container: LitElement, component: Compone
 export const renderVerticalLayout = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) =>
     flexLayout('column', container, component, baseUrl, state, data, appState, appData)
 
+/** The width the master starts with: what it says, or its half. */
+export const splitMasterStyle = (metadata: SplitLayout): string =>
+    `flex: ${metadata.masterWidth ? '0 0 ' + metadata.masterWidth.replace(/[;{}]/g, '') : '1'}; min-width: 0; min-height: 0;`
+
+/** A split layout whose master has a name folds it where there is no room for both. */
+export const foldingSplit = (metadata: SplitLayout, slot: string | undefined, split: TemplateResult): TemplateResult =>
+    metadata.masterLabel
+        ? html`<mateu-split-fold label="${metadata.masterLabel}" slot="${slot ?? nothing}" style="align-self: stretch;"><style>${SPLIT_FOLD_CSS}</style>${split}</mateu-split-fold>`
+        : split
+
 export const renderSplitLayout = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     const metadata = (component as ClientSideComponent).metadata as SplitLayout
     const dir = metadata.orientation === 'vertical' ? 'column' : 'row'
     let style = `display: flex; flex-direction: ${dir}; gap: var(--lumo-space-s, 0.5rem);`
     if (metadata.fullWidth) style += ' width: 100%;'
     style += component.style ?? ''
-    return html`
-        <div id="${domIdOf(component.id)}" style="${style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
-            <div style="flex: 1; min-width: 0; min-height: 0;">${renderComponent(container, component.children![0], baseUrl, state, data, appState, appData)}</div>
-            <div style="flex: 1; min-width: 0; min-height: 0;">${renderComponent(container, component.children![1], baseUrl, state, data, appState, appData)}</div>
+    return foldingSplit(metadata, component.slot, html`
+        <div id="${domIdOf(component.id)}" style="${style}" class="${component.cssClasses}" slot="${metadata.masterLabel ? nothing : component.slot ?? nothing}">
+            <div data-split-master style="${splitMasterStyle(metadata)}">${renderComponent(container, component.children![0], baseUrl, state, data, appState, appData)}</div>
+            <div data-split-detail style="flex: 1; min-width: 0; min-height: 0;">${renderComponent(container, component.children![1], baseUrl, state, data, appState, appData)}</div>
         </div>
-    `
+    `)
 }
 
 export const renderMasterDetailLayout = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {

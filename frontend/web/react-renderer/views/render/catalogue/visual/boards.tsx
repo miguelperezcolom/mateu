@@ -3,13 +3,14 @@ import { ActionList, ActionMenu, Avatar, Button, Checkbox, CounterLabel, FormCon
 import { KebabHorizontalIcon } from '@kit/icons'
 import type { KanbanCard, KanbanColumn } from '@rn/api/metadata'
 import { interpolate, interpolateUrl } from '@rn/core/expressions'
-import { cardRouteOf, cardsFromRows, itemsOf, moveCard, moveParameters, movesOf, type BoardCard, type BoardColumn, type KanbanMove } from '@rn/core/kanban'
+import { cardCount, cardRouteOf, cardsFromRows, itemsOf, moveCard, moveParameters, movesOf, overLimit, type BoardCard, type BoardColumn, type KanbanMove } from '@rn/core/kanban'
 import { fetchExternalJson } from '@rn/core/restFetch'
 import { isExternalRoute } from '@rn/core/rowOpen'
 import { initialOrgPath, orgAncestors, orgChildren, orgDisplay, orgInitials, orgNodeLabel, reportsLabel, type OrgChartNode } from '@rn/renderer/orgChart'
 import {
   CUSTOM, initialPicks, mergeParameters, mergeSummary, pickLabel, summaryText, valueText, visibleFields, type MergePicks, type RecordMergeMeta,
 } from '@rn/renderer/recordMerge'
+import { announce } from '@infra/a11y/announcer.ts'
 import { useController } from '@mr/render/ViewHost'
 import { BOX_STYLE, styleOf } from '@mr/render/styleOf'
 import type { CatalogueProps } from '../types'
@@ -65,8 +66,13 @@ export function Kanban({ component, metadata: m }: CatalogueProps) {
     const after = moveCard(shown, move)
     setOptimistic(after)
     const ok = await controller.runAction(moveActionId, moveParameters(card, move, m['orderField'] as string | undefined, after))
-    if (!ok) setOptimistic(undefined)
-    else if (rowsSource) setReload((r) => r + 1)
+    if (!ok) return setOptimistic(undefined)
+    // said only once the server took the move
+    announce(tx('kanbanMoved', {
+      card: card.title ?? card.id, column: after.find((c) => c.id === move.toColumnId)?.title ?? move.toColumnId,
+      position: move.toIndex + 1,
+    }))
+    if (rowsSource) setReload((r) => r + 1)
   }
   const open = (card: BoardCard) => {
     const route = cardRouteOf(m['cardRoute'] as string | undefined, card)
@@ -104,7 +110,8 @@ export function Kanban({ component, metadata: m }: CatalogueProps) {
             <header className="mv-col-head">
               <span className="mv-swatch" style={{ background: colorOf(col.color, 'var(--borderColor-default)'), borderRadius: 999 }} />
               <span style={{ flex: 1 }}>{col.title}</span>
-              <CounterLabel>{cards.length}</CounterLabel>
+              {/* past its limit: a warning colour, drawn here because each kit's counter has its own look */}
+              {overLimit(col) ? <span className="mv-over-limit">{cardCount(col)}</span> : <CounterLabel>{cardCount(col)}</CounterLabel>}
             </header>
             <div className="mv-col-body">
               {cards.map((card, i) => {
