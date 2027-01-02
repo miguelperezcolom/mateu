@@ -213,7 +213,7 @@ public class WireConformanceTests
     /// position in its own state), .NET lists next/back/skip/the completion and keeps
     /// <c>__step</c> — so its actions and state stay out as well.</para>
     private static readonly HashSet<string> Mediated =
-        ["record-page-banner-buttons", "split-listing", "crud", "crud-grouped", "listing-navigable", "listing-navigable-header", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
+        ["wizard-rules", "wizard-rules-next", "wizard-rules-veto", "wizard-step-button", "wizard-toolbar-run", "record-page-banner-buttons", "split-listing", "crud", "crud-grouped", "listing-navigable", "listing-navigable-header", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view",
          "record-edit-in-place", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new",
          "crud-hidden-constraints-edit", "crud-hidden-constraints-new",
          "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing",
@@ -345,6 +345,11 @@ public class WireConformanceTests
         { "app-extras", typeof(ExtrasApp) },
         { "welcome-banner", typeof(WelcomeBannerPage) },
         { "crud-search", typeof(ProductsCrud) },
+        { "wizard-rules", typeof(Wire.RulesWizard) },
+        { "wizard-rules-next", typeof(Wire.RulesWizard) },
+        { "wizard-rules-veto", typeof(Wire.RulesWizard) },
+        { "wizard-step-button", typeof(Wire.RulesWizard) },
+        { "wizard-toolbar-run", typeof(Wire.RulesWizard) },
         { "wizard", typeof(Wire.SignUpWizard) },
         { "rest-source", typeof(Wire.RestSourceForm) },
         { "action-effects", typeof(Wire.ActionEffectsPage) },

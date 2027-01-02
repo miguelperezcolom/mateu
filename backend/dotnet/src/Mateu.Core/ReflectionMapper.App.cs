@@ -392,7 +392,7 @@ internal sealed partial class ReflectionMapper
             var attribute = property.Find<AppContextAttribute>();
             if (attribute is null || !property.PropertyType.IsEnum || !ReadableValues.MayRead(property)) continue;
             var options = Enum.GetNames(property.PropertyType)
-                .Select(name => new OptionDto(name, EnumLabel(property.PropertyType, name)))
+                .Select(name => new OptionDto(name, T(EnumLabel(property.PropertyType, name))))
                 .ToList();
             selectors.Add(new AppContextSelectorDto(
                 Naming.CamelCase(property.Name),

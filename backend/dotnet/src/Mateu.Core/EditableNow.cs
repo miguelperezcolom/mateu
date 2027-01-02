@@ -18,7 +18,7 @@ internal static class EditableNow
     /// <summary>Whether what is DECLARED of the property, for this caller, leaves it without an input.</summary>
     private static bool Declared(Type type, PropertyInfo p) =>
         !ReflectionMapper.IsEditable(type, p)
-        || p.Find<DisabledAttribute>() is not null
+        || p.Find<DisabledAttribute>() is { Value.Length: 0 }
         // always: one hidden while an expression holds is an input when it does not
         || p.Find<HiddenAttribute>() is { Value: "" }
         // drawn as a value, or not at all

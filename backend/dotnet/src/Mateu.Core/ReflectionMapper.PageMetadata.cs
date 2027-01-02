@@ -358,27 +358,31 @@ internal sealed partial class ReflectionMapper
     /// <summary>Client-side rules of a view (mirrors Java's RuleMapper.createRules): [Disabled]
     /// fields disable unconditionally, [Hidden(expr)] fields hide while the expression is truthy,
     /// and an IRuleSupplier contributes programmatic rules.</summary>
-    internal List<RuleDto> MapRules(Type type, object? instance)
+    internal List<RuleDto> MapRules(Type type, object? instance, IReadOnlyList<PropertyInfo>? only = null)
     {
+        var properties = only ?? [.. EditableProperties(type)];
         // the class's own [Rule]s first, in declaration order (Java: getAnnotationsByType(Rule))
         var rules = type.GetCustomAttributes<RuleAttribute>(inherit: true).Select(r => new RuleDto(
             r.Filter, r.Action, r.FieldName, r.FieldAttribute, string.IsNullOrEmpty(r.Value) ? null : r.Value,
             r.Expression, r.Result, string.IsNullOrEmpty(r.ActionId) ? null : r.ActionId)).ToList();
-        foreach (var p in EditableProperties(type))
+        // Java's order: what disables, then what hides
+        foreach (var p in properties)
         {
-            var fieldId = Naming.CamelCase(p.Name);
-            if (p.Find<DisabledAttribute>() != null
-                || !ActionGuard.LeavesEnabled(p))
-                rules.Add(new RuleDto("true", "SetDataValue", fieldId, "disabled", null, "true", "Continue", null));
-            if (p.Find<HiddenAttribute>() is { } hidden)
-                rules.Add(new RuleDto("true", "SetDataValue", fieldId, "hidden", null,
-                    string.IsNullOrWhiteSpace(hidden.Value) ? "true" : hidden.Value, "Continue", null));
+            var disabled = p.Find<DisabledAttribute>();
+            var locked = !ActionGuard.LeavesEnabled(p);
+            if (disabled != null || locked)
+                rules.Add(new RuleDto("true", "SetDataValue", Naming.CamelCase(p.Name), "disabled", null,
+                    locked || string.IsNullOrWhiteSpace(disabled!.Value) ? "true" : disabled.Value, "Continue", null));
         }
         // fields the form disables for this request, after the declared ones (Java's RuleMapper:
         // DisabledSupplier → a disabled rule)
         if (instance is IDisabledSupplier disabledSupplier)
-            foreach (var p in EditableProperties(type).Where(p => disabledSupplier.IsDisabled(p.Name)))
+            foreach (var p in properties.Where(p => disabledSupplier.IsDisabled(p.Name)))
                 rules.Add(new RuleDto("true", "SetDataValue", Naming.CamelCase(p.Name), "disabled", null, "true", "Continue", null));
+        foreach (var p in properties)
+            if (p.Find<HiddenAttribute>() is { } hidden)
+                rules.Add(new RuleDto("true", "SetDataValue", Naming.CamelCase(p.Name), "hidden", null,
+                    string.IsNullOrWhiteSpace(hidden.Value) ? "true" : hidden.Value, "Continue", null));
         if (instance is IRuleSupplier supplier)
             rules.AddRange(supplier.Rules().Select(r => new RuleDto(
                 r.Filter, r.Action, r.FieldName, r.FieldAttribute, r.Value, r.Expression, r.Result, r.ActionId)));

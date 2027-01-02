@@ -217,32 +217,31 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     internal static object AutoSaveTrigger(string actionId, int debounceMillis) =>
         new { type = "AutoSave", actionId, debounceMillis };
 
-    public ServerSideComponentDto MapView(Type type, object instance, string route, IComponent? layoutOverride = null,
-        bool embedded = false, bool inline = false)
+    private static MethodInfo[] DeclaredMethods(Type type) =>
+        type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder().ToArray();
+
+    /// <summary>An [EyesOnly] action the caller may not run is refused on invocation (ActionGuard) and not
+    /// advertised either: no button, no action id (Java's Authorizer.isVisible).</summary>
+    private bool Offers(MethodInfo m, object? instance) =>
+        ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
+        // hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
+        && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name));
+
+    /// <summary>The header toolbar and button row of a page, and the methods behind them (none of them are the
+    /// page's own when a supplier wins).</summary>
+    private (List<ButtonDto> Toolbar, List<ButtonDto> Buttons, List<MethodInfo> Methods, bool Supplied) PageBars(
+        Type type, object instance)
     {
-        var crudElement = CrudElementType(type);
-        if (crudElement is not null) return MapCrud(type, crudElement, route, instance);
-        if (CapabilityProfile.Of(type) is { } capability) return MapCapabilityListing(capability, route);
-        if (ListingTypes(type) is { } listing) return MapListing(type, listing.Filters, listing.Row, route);
-
-        // the declared [Title], else the record's own name, else the class name (TitleOf)
-        var title = TitleOf(type, instance);
-
-        var declaredMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder().ToArray();
-        // an [EyesOnly] action the caller may not run is refused on invocation (ActionGuard)
-        // and not advertised either: no button, no action id (Java's Authorizer.isVisible)
-        bool Offered(MethodInfo m) => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
-            // hidden by the view for this request (Java's PageButtonsBuilder.isVisible)
-            && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name));
+        var declaredMethods = DeclaredMethods(type);
         // [Toolbar] methods: the header toolbar (Java's @Toolbar); advertised before the buttons
-        var toolbarMethods = declaredMethods.Where(m => m.Find<ToolbarAttribute>() != null && Offered(m))
+        var toolbarMethods = declaredMethods.Where(m => m.Find<ToolbarAttribute>() != null && Offers(m, instance))
             .OrderBy(m => m.Find<ToolbarAttribute>()!.Order).ToList();
         var toolbar = GroupedToolbar(toolbarMethods);
         var buttonMethods = toolbarMethods
-            .Concat(declaredMethods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null && Offered(m)))
+            .Concat(declaredMethods.Where(m => m.Find<ButtonAttribute>() != null && m.Find<ToolbarAttribute>() == null && Offers(m, instance)))
             .ToList();
         // a bulk-bar button ([Button(ForGrid)]) is drawn above its grid (the grid field's
-        // bulkActions), not in the page's button row — but it is still advertised below
+        // bulkActions), not in the page's button row — but it is still advertised
         var buttons = GroupedButtons(buttonMethods.Skip(toolbarMethods.Count).Where(m => ForGridOf(m) is null));
         if (instance is IDisabledSupplier disabledSupplier)
         {
@@ -255,11 +254,28 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // an IToolbarSupplier / IButtonsSupplier wins over the [Toolbar] / [Button] methods; the ids
         // its buttons name are advertised when the view has a method for them (Java's
         // TreeActionHarvester over the page's toolbar and buttons)
-        var suppliedBars = instance is IToolbarSupplier || instance is IButtonsSupplier;
         if (instance is IToolbarSupplier toolbarSupplier)
             toolbar = (toolbarSupplier.Toolbar() ?? []).Select(ComponentMapper.FormButton).ToList();
         if (instance is IButtonsSupplier buttonsSupplier)
             buttons = (buttonsSupplier.Buttons() ?? []).Select(ComponentMapper.FormButton).ToList();
+        return (toolbar, buttons, buttonMethods, instance is IToolbarSupplier || instance is IButtonsSupplier);
+    }
+
+    public ServerSideComponentDto MapView(Type type, object instance, string route, IComponent? layoutOverride = null,
+        bool embedded = false, bool inline = false)
+    {
+        var crudElement = CrudElementType(type);
+        if (crudElement is not null) return MapCrud(type, crudElement, route, instance);
+        if (CapabilityProfile.Of(type) is { } capability) return MapCapabilityListing(capability, route);
+        if (ListingTypes(type) is { } listing) return MapListing(type, listing.Filters, listing.Row, route);
+
+        // the declared [Title], else the record's own name, else the class name (TitleOf)
+        var title = TitleOf(type, instance);
+        ExpressionNames.Check(type);
+
+        var declaredMethods = DeclaredMethods(type);
+        bool Offered(MethodInfo m) => Offers(m, instance);
+        var (toolbar, buttons, buttonMethods, suppliedBars) = PageBars(type, instance);
         if (suppliedBars) buttonMethods = [];
         var fabs = Fabs(type);
         // [Button] methods are server-side actions the renderer can invoke; a [RestAction] button

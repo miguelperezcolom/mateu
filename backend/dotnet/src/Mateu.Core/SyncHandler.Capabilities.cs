@@ -143,8 +143,24 @@ internal sealed partial class SyncHandler
             // a plain listing dispatches its bulk methods by their own name (Java's Listing.actions)
             { } aid when ActionGuard.ResolveRowAction(profile.ListingType, aid) is not null =>
                 CapabilityActionOnRows(profile, listing, rq, aid),
+            // the listing's own [Toolbar] methods (Java's @Toolbar)
+            { } aid when OwnToolbarMethod(profile.ListingType, aid) is { } own =>
+                RunOwnToolbar(profile.ListingType, own, listing, rq, () => CapabilitySearch(profile, listing, rq)),
             _ => throw ActionGuard.NoSuchAction($"{rq.ActionId}"),
         };
+    }
+
+    private static MethodInfo? OwnToolbarMethod(Type type, string actionId) =>
+        type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .FirstOrDefault(m => m.Find<ToolbarAttribute>() is not null && m.Find<ListToolbarButtonAttribute>() is null
+                                 && Naming.CamelCase(m.Name) == actionId);
+
+    private static UIIncrementDto RunOwnToolbar(Type type, MethodInfo method, object listing, RunActionRqDto rq,
+        Func<UIIncrementDto> search)
+    {
+        ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, listing, rq);
+        var result = method.Invoke(listing, BuildArguments(method, rq));
+        return result is null ? search() : MapResult(result, rq);
     }
 
     /// <summary>Claims the request's Idempotency-Key (<see cref="IdempotencyKeys.Checkpoint"/>) — the
