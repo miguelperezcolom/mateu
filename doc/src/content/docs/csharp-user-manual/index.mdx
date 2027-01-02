@@ -612,6 +612,75 @@ Names travel in camelCase, so an expression says `state.birthDate`, not `state.B
 the source does is logged once, with the name it should have. `IOptionsSupplier.Options` is asked with the wire name
 and, if that answers nothing, with the property's name (`nameof(Country)`).
 
+## The pieces a screen usually needs
+
+A button over the selected rows of a list (`rows` are the ticked ones; answering only a `Message`
+searches the list again):
+
+```csharp
+[ListToolbarButton]
+public Message Assign(List<OrderRow> rows) => new($"{rows.Count} assigned");
+```
+
+A page title taken from the record, and buttons that depend on its state (they replace the
+`[Toolbar]` methods; a button runs the method its action id names). On the record page of an
+`INavigable` listing, `[HeaderBadge]` and `[Kpi]` members are drawn in the header:
+
+```csharp
+public class WorkOrder : ITitleSupplier, IToolbarSupplier
+{
+    public string Id { get; set; } = "";
+    [HeaderBadge] public string State { get; set; } = "Open";
+
+    public string? Title() => $"Work order {Id}";
+
+    public IReadOnlyList<Button> Toolbar() =>
+        State == "Open" ? [new Button("Start", "start")] : [new Button("Close", "close")];
+
+    public Message Start() => new("Started");
+    public Message Close() => new("Closed");
+}
+```
+
+A field the server refuses, said next to it (`WithFieldError` adds one to any message):
+
+```csharp
+return Message.Invalid("roomNumber", "That room is closed");
+return Message.Invalid("from", "After the end date").WithFieldError("to", "Before the start date");
+```
+
+A file, and the labels of an enum's values:
+
+```csharp
+[FileUpload(".pdf,.jpg", MaxBytes = 5_000_000)] public string Invoice { get; set; } = "";
+
+public enum Currency { [Label("Convertible mark")] Mir, [Label("Euro")] Eur }
+```
+
+Options computed in code. Answer an empty list for every other field, or they all become selects:
+
+```csharp
+public class Booking : IOptionsSupplier
+{
+    public string Country { get; set; } = "";
+    public string Notes { get; set; } = "";
+
+    public IReadOnlyList<Option> Options(string fieldName) =>
+        fieldName == "country" ? [new Option("es", "Spain"), new Option("pt", "Portugal")] : [];
+}
+```
+
+A `Wizard` without `CompletionActionLabel` stays on its last step, with no buttons, once
+`Complete()` has answered a message. To go somewhere else, override `Completion()`:
+
+```csharp
+public override object? Completion()
+{
+    Complete();
+    return new Uri("/orders", UriKind.Relative);
+}
+```
+
 ## Page decorations
 
 - `[Subtitle("…")]` — a subtitle under the page title.
