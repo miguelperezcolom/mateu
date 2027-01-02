@@ -353,6 +353,10 @@ def advertised_ids(mapper, type_, instance, layout_override=None) -> set[str]:
     # an app's menu: a rule leaf's RunAction names a method of the app (the shell dispatches it on
     # the app-level rail, like a header action) — Java's MenuRuleActions
     collect(lambda: mapper.map_app(type_) if "__mateu_app__" in getattr(type_, "__dict__", {}) else None)
+    # a component may name an action as the method is written (action_names): the wire's id is advertised too
+    from .action_names import aliases, named
+
+    ids.update([named(aliases(type_), i) for i in ids])
     return ids
 
 

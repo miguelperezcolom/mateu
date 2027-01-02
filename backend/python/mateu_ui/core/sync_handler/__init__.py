@@ -496,7 +496,7 @@ class SyncHandler(
             return step_up.verify(rq)
         try:
             try:
-                return self._as_the_caller_reads(self._handle_guarded(rq, request_base_url))
+                return self._as_the_wire_names(self._as_the_caller_reads(self._handle_guarded(rq, request_base_url)), rq)
             except RecordNotFound as missing:
                 if rq.action_id not in (None, "", "__load__"):
                     raise
@@ -509,6 +509,14 @@ class SyncHandler(
                 raise
             # a @step_up action without its proof: it did not run, the renderer asks the user
             return step_up.answer(required, rq)
+
+    def _as_the_wire_names(self, increment: UIIncrement, rq: RunActionRq) -> UIIncrement:
+        from .. import action_names
+
+        if increment is not None:
+            type_ = self.registry.known_type(rq.server_side_type) if rq.server_side_type else None
+            action_names.name_the_actions(increment, self.registry, type_ or self.registry.resolve(None, rq.route))
+        return increment
 
     def _as_the_caller_reads(self, increment: UIIncrement) -> UIIncrement:
         """What the application's own code answers to be sent as it is (the data of a command, of a fragment, of the
