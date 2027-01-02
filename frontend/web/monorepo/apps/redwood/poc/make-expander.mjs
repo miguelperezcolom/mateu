@@ -24,7 +24,8 @@ export const OUT = join(here, 'vendor', 'bundleResolver.mjs')
 // the entry points: what the static-remote path needs (transport.mjs staticRemoteLoad)
 // plus the pure rules a case added to the web renderer, so this core does not write them twice
 const ENTRIES = ['http/bundleResolver.ts', 'i18n/translations.ts',
-  'ui/codeText.ts', 'ui/hiddenSection.ts', 'ui/infiniteRows.ts', 'ui/appContextDefaults.ts', 'ui/unitFormat.ts']
+  'ui/codeText.ts', 'ui/hiddenSection.ts', 'ui/infiniteRows.ts', 'ui/appContextDefaults.ts', 'ui/unitFormat.ts',
+  'ui/tagsAsText.ts', 'ui/markdownFill.ts', 'ui/planningAxis.ts']
 
 const idOf = (file) => relative(INFRA, file).split('\\').join('/')
 
@@ -106,6 +107,9 @@ ${modules}
     nextRowsPage: __mateuRequire('ui/infiniteRows.ts').nextRowsPage,
     appContextDefaultsOf: __mateuRequire('ui/appContextDefaults.ts').appContextDefaultsOf,
     withUnit: __mateuRequire('ui/unitFormat.ts').withUnit,
+    unknownTagsAsText: __mateuRequire('ui/tagsAsText.ts').unknownTagsAsText,
+    filledMarkdown: __mateuRequire('ui/markdownFill.ts').filledMarkdown,
+    planningAxis: __mateuRequire('ui/planningAxis.ts').planningAxis,
     parseBundleManifest: resolver.parseBundleManifest,
     isBundleManifest: resolver.isBundleManifest,
     resolveLoad: resolver.resolveLoad,

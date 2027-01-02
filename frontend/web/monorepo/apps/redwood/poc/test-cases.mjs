@@ -8,6 +8,9 @@ import { HOST_ID, islandContentOf, nestedListingAtomOf, setUiValue, toggleNested
 import { kanbanAtomOf, meterAtomOf, appendListingRows, withCheckedCards } from './reduceContexts.mjs'
 import { markdownToHtml, sanitizeHtml } from './richtext.mjs'
 import { outboundActionOf } from './actionPlan.mjs'
+import { planningAtomOf, planningActionOf, kanbanMovePlanOf, kanbanKeyOf } from './reduceContexts.mjs'
+import { chromeText } from './i18n.mjs'
+import { redirectOfLoad } from './transport.mjs'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 const node = (metadata, extra = {}) => ({ type: 'ClientSide', metadata, ...extra })
@@ -146,6 +149,45 @@ test('the next page of an infinite listing is added under the rows that are ther
 test('cards drawn again keep what is checked', () => {
   const listing = withCheckedCards({ cards: [{ key: 0 }, { key: 1 }] }, { keys: [1] })
   assert.deepEqual(listing.cards.map((c) => c.checked), [undefined, ['selected']])
+})
+
+test('what only looks like a tag is shown, not dropped by the sanitiser', () => {
+  assert.equal(sanitizeHtml('a List<String> <b>here</b><script>x()</script>'), 'a List&lt;String&gt; <b>here</b>')
+})
+
+test('a Markdown takes the values of the page outside its code', () => {
+  const ctx = hostOf([node({ type: 'Markdown', markdown: 'There are ${state.n} of `${state.n}`, ${state.none}' })], { n: 3 })
+  const html = atomsOf(ctx).find((a) => a.isRichText).html
+  assert.equal(html, '<p>There are 3 of <code>${state.n}</code>, ${state.none}</p>')
+})
+
+const hourly = {
+  slotMinutes: 30, dayStart: '06:00', dayEnd: '14:00', from: '2027-01-05', to: '2027-01-05', moveActionId: 'move', resizeActionId: 'resize', rangeSelectActionId: 'range',
+  resources: [{ id: 'v1', label: 'Van 1' }, { id: 'v2', label: 'Van 2' }],
+  blocks: [{ id: 'a', resourceId: 'v1', label: 'Airport', start: '2027-01-05T08:10', end: '2027-01-05T09:40' }],
+}
+
+test('a planning board by hours reads hours and keeps the minutes of a moved block', () => {
+  const atom = planningAtomOf(hourly, 'p')
+  assert.deepEqual([atom.minorScale, atom.start, atom.end], ['hours', '2027-01-05T06:00:00', '2027-01-05T14:00:00'])
+  assert.deepEqual([atom.rows[0].tasks[0].start, atom.rows[0].tasks[0].end], ['2027-01-05T08:10:00', '2027-01-05T09:40:00'])
+  const moved = planningActionOf(atom, 'move', { taskId: 'a', rowId: 'v2', start: '2027-01-05T09:12:00' })
+  assert.deepEqual(moved, { actionId: 'move', parameters: { _blockId: 'a', _resourceId: 'v2', _start: '2027-01-05T09:10', _end: '2027-01-05T10:40' } })
+  const resized = planningActionOf(atom, 'resize', { taskId: 'a', end: '2027-01-05T10:35:00' })
+  assert.deepEqual(resized.parameters, { _blockId: 'a', _resourceId: 'v1', _start: '2027-01-05T08:10', _end: '2027-01-05T10:40' })
+})
+
+test('a move is told to a screen reader with the card, its column and its place', () => {
+  const tree = node({ type: 'Kanban', moveActionId: 'm', columns: [{ id: 'todo', title: 'To do', cards: [{ id: 't1', title: 'Write' }] }, { id: 'done', title: 'Done', cards: [] }] }, { id: 'k' })
+  const key = kanbanKeyOf(tree.metadata, tree.id)
+  const plan = kanbanMovePlanOf({ tree, data: {} }, key, { cardId: 't1', fromColumnId: 'todo', toColumnId: 'done', toIndex: 0 })
+  assert.equal(chromeText('kanbanMoved', plan.said, 'en'), 'Write moved to Done, position 1')
+})
+
+test('a load that only sends somewhere else is a redirect', () => {
+  const redirect = { commands: [{ type: 'NavigateTo', data: 'bookings/7' }], fragments: [] }
+  assert.equal(redirectOfLoad(redirect), 'bookings/7')
+  assert.equal(redirectOfLoad({ ...redirect, fragments: [{ component: {} }] }), null)
 })
 
 let failed = 0

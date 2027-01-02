@@ -197,6 +197,7 @@
   "kanbanMoveUp": "Sposta su",
   "kanbanMoveDown": "Sposta giù",
   "kanbanMoveFailed": "Impossibile spostare la scheda; è tornata al suo posto",
+  "kanbanMoved": "{card} spostata in {column}, posizione {position}",
   "matrixSelection": "Selezione",
   "matrixSelected": "{count} selezionate",
   "matrixClearSelection": "Cancella selezione",

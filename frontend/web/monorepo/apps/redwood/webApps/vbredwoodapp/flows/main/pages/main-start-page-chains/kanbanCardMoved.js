@@ -68,6 +68,8 @@ define([
         bridge.announce(bridge.chromeText('kanbanMoveFailed'), { politeness: 'assertive' });
         return;
       }
+      // said only once the server took the move
+      bridge.announce(bridge.chromeText('kanbanMoved', plan.said));
       if (plan.reloadActionId) {
         const hostNow = reg.contexts[owner];
         try {
