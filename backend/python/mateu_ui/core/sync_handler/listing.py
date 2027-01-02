@@ -28,10 +28,10 @@ from mateu_ui.uidl import (
     Selector,
     SortSpec,
 )
-from mateu_ui.uidl.suppliers import TitleSupplier
+from mateu_ui.uidl.suppliers import TitleSupplier, ToolbarSupplier
 
 from mateu_ui.uidl.more_components import NotFound
-from .. import action_guard, id_set_filter, searchable_selection, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
+from .. import action_guard, row_buttons, id_set_filter, searchable_selection, idempotency_keys, nested_lookups, page_scope, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -39,6 +39,7 @@ from ..mapper import (
 )
 from mateu_ui.uidl.messages import UserFacingException
 
+from ..mapper.crud import LISTING_CHANGED_EVENT
 from ..mapper.crud_modes import record_id_field
 from ..naming import camel_case
 from ..registry import normalize
@@ -63,6 +64,24 @@ _BUILT_IN = ("view", "edit", "new", "search", "create", "delete", "cancel-new", 
 
 
 log = logging.getLogger("mateu.sync")
+
+def _searching_the_listing(answer):
+    """``RunAction("search")`` with no target answered by one of its actions means the listing's search: run by
+    the component that sent the action, which is the page around the listing, the rows stayed as they were."""
+    def is_search(a) -> bool:
+        return (isinstance(a, UICommand) and a.type == "RunAction" and isinstance(a.data, dict)
+                and a.data.get("actionId") == "search" and not a.data.get("targetComponentId"))
+
+    def searching(a):
+        if not is_search(a):
+            return a
+        return UICommand.dispatch_event(LISTING_CHANGED_EVENT).model_copy(
+            update={"target_component_id": a.target_component_id})
+
+    if isinstance(answer, (list, tuple)) and any(is_search(a) for a in answer):
+        return [searching(a) for a in answer]
+    return searching(answer)
+
 
 #: editors whose Version() was already looked at after a save (the warning is said once)
 _VERSIONS_LOOKED_AT: set[type] = set()
@@ -266,8 +285,23 @@ class ListingHandlerMixin(MixinBase):
         # A @list_toolbar_button bulk method declared on the listing itself: a plain listing
         # dispatches it by the method's own name (Java's Listing.actions), a bridged one — and
         # any listing, through the open wildcard — as action-on-row-<method>.
+        bridged = navigable or editable or creatable or deletable
         if aid and aid.startswith("action-on-row-"):
-            return self.listing_bulk_action(view, cls, row_type, rq, aid[len("action-on-row-"):])
+            if navigable:
+                # a row button of a list the record holds, pressed on its page
+                mode, id_ = self.parse_crud_route(base_route, rq.route)
+                if mode == "view" and id_ is not None:
+                    answer = self._record_action(view, cls, base_route, id_, rq, real_id)
+                    if answer is not None:
+                        return answer
+            name = aid[len("action-on-row-"):]
+            if action_guard.resolve_row_action(cls, name) is None:
+                # a @toolbar method, as a listing with capabilities sends it
+                fn = action_guard.user_method(cls, name)
+                if fn is not None and hasattr(fn, "__mateu_toolbar__"):
+                    return self._own_action(view, cls, rq.model_copy(update={"action_id": name}),
+                                            lambda: self.listing_search(view, rq))
+            return self.listing_bulk_action(view, cls, row_type, rq, name)
         if aid and hasattr(action_guard.resolve_row_action(cls, aid), action_guard.ROW_ACTION_MARKER):
             return self.listing_bulk_action(view, cls, row_type, rq, aid)
 
@@ -502,7 +536,21 @@ class ListingHandlerMixin(MixinBase):
                 )
             return self.render(cls, view, rq)
         # Anything else: a @button/@toolbar method declared on the listing class.
+        if bridged:
+            changed = UICommand.dispatch_event(LISTING_CHANGED_EVENT).model_copy(
+                update={"target_component_id": self.target(rq)})
+            return self._own_action(view, cls, rq, lambda: UIIncrement(commands=[changed]))
         return self.run_action(cls, view, rq)
+
+    def _own_action(self, view, cls, rq: RunActionRq, nothing) -> UIIncrement:
+        """An action of the listing itself: ``nothing`` is what is answered when it answers nothing."""
+        def rewrite(result):
+            if result is None:
+                return nothing()
+            searching = _searching_the_listing(result)
+            return None if searching is result else self.map_result(searching, rq)
+
+        return self.run_action(cls, view, rq, rewrite=rewrite)
 
     def _warn_of_a_version_that_stays(self, cls, view, editor_class, name, was, row_id, rq: RunActionRq) -> None:
         """Said once per editor: a ``Version()`` its own save does not move forward guards
@@ -539,18 +587,37 @@ class ListingHandlerMixin(MixinBase):
         aid = rq.action_id or ""
         toolbar = aid.startswith("action-on-view-")
         name = aid[len("action-on-view-"):] if toolbar else aid
-        if aid.startswith("action-on-row-"):
-            return None
+        on_row = aid.startswith("action-on-row-")
+        if on_row:
+            name = aid[len("action-on-row-"):]
         self.ensure_record_reachable(cls, base_route, id_, real_id=real_id)
         from .. import page_scope
 
         detail = page_scope.drawn_record(self._invoke(view.view, id_, rq))
         if detail is None:
             raise RecordNotFound(id_)
-        fn = action_guard.resolve_record_action(type(detail), name, toolbar)
+        record = type(detail)
+        if on_row:
+            if not row_buttons.row_lists(record):
+                return None
+            fn = action_guard.resolve_action(record, name, lambda: row_buttons.offered(detail))
+        else:
+            fn = action_guard.resolve_record_action(record, name, toolbar)
+        button = fn is not None and not on_row
+        if fn is None and toolbar and isinstance(detail, ToolbarSupplier) and any(
+                b.action_id == name for b in (detail.toolbar() or [])):
+            fn = action_guard.resolve_action(record, name, lambda: {name})
+            button = fn is not None
+        if fn is None and not toolbar and not on_row:
+            # an @action of the record, a row selected in one of its lists, a button of its components
+            # (a @toolbar / @button method goes by action-on-view-, unless something drawn names it)
+            drawn = action_guard.advertised_ids(self.mapper, record, detail, None)
+            if name in drawn or hasattr(action_guard.user_method(record, name), "__mateu_action__"):
+                fn = action_guard.resolve_action(record, name, lambda: drawn)
         if fn is None and toolbar and not issubclass(cls, Editable):
             # a @button of a record with no edit form is pressed on this page
-            fn = action_guard.resolve_record_action(type(detail), name, False)
+            fn = action_guard.resolve_record_action(record, name, False)
+            button = fn is not None
         if fn is None:
             if toolbar:
                 action_guard.no_such_action(cls, aid)
@@ -561,10 +628,17 @@ class ListingHandlerMixin(MixinBase):
             action_guard.deny(f"action '{name}' is hidden on this record")
         action_guard.ensure_may_invoke(self.mapper, type(detail), fn, aid, detail)
         method = fn.__get__(detail, type(detail))
-        result = awaited(method(*self._build_arguments(method, rq)))
+        result = _searching_the_listing(awaited(method(*self._build_arguments(method, rq))))
         items = list(result) if isinstance(result, (list, tuple)) else [result]
         messages = [i for i in items if isinstance(i, Message)]
-        if any(i is not None and i is not detail and not isinstance(i, Message) for i in items):
+        # the record answered again (a fresh one of its class) is shown as this one is
+        shown = next((i for i in items if type(i) is record), None)
+        if any(i is not None and i is not shown and not isinstance(i, Message) for i in items):
+            return self.map_result(result, rq)
+        if shown is not None:
+            detail = shown
+        elif result is not None and not on_row and not button and not toolbar:
+            # a button of its content that only says something leaves the page as it is
             return self.map_result(result, rq)
         if result is not None and not any(i is detail for i in items):
             # it only has something to say: the record is shown again, reloaded
@@ -606,7 +680,7 @@ class ListingHandlerMixin(MixinBase):
             action_guard.no_such_action(cls, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, cls, fn, rq.action_id)
         method = fn.__get__(view, cls)
-        result = method(*self._build_bulk_arguments(method, row_type, rq))
+        result = _searching_the_listing(method(*self._build_bulk_arguments(method, row_type, rq)))
         if _messages_only(result):
             # only messages: the rows changed all the same — refresh and tell
             return _with_messages_of(self.listing_search(view, rq), self.map_result(result, rq))

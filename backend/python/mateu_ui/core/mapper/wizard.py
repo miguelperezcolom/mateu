@@ -70,7 +70,8 @@ def completion_available_from(cls) -> int | None:
 
 def last_regular_step(cls, total: int) -> int:
     """The last step that is not the read-only result screen."""
-    return total - 1 if completion_method(cls) is not None else total
+    # (the only step of a wizard is no result: nothing was done before it)
+    return total - 1 if completion_method(cls) is not None and total > 1 else total
 
 
 def step_applies(cls, instance, step: int, total: int) -> bool:
