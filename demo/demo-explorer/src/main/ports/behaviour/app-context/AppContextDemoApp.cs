@@ -7,7 +7,7 @@ public enum FiscalYear { FY2025, FY2026, FY2027 }
 [App("App context demo")]
 public class AppContextDemoApp
 {
-    [AppContext("Year")] public FiscalYear FiscalYear { get; set; }
+    [AppContext("Year", DefaultValue = "FY2026")] public FiscalYear FiscalYear { get; set; }
 
     [AppContext("Hotel")]
     public IEnumerable<OptionDto> Hotel()

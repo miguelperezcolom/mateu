@@ -47,3 +47,11 @@ public class Books : IListing<Book>, ISearchable, IFilterable<BookFilters>,
 
     public void DeleteAllById(IReadOnlyList<string> selectedIds) => Store.RemoveAll(b => selectedIds.Contains(b.Id));
 }
+
+// The same books with the record beside the list.
+[UI("split-books"), Title("Books, split"), SplitCrud]
+public class SplitBooks : Books;
+
+// The same books without a pager: the next rows arrive as the user nears the last one.
+[UI("endless-books"), Title("Books, without a pager"), InfiniteScrolling]
+public class EndlessBooks : Books;

@@ -17,7 +17,7 @@ class BookingsToday:
 
 @app("App context demo")
 class AppContextDemoApp:
-    @app_context("Year")
+    @app_context("Year", default_value="FY2026")
     def fiscal_year(self) -> FiscalYear:
         return FiscalYear.FY2025
 
