@@ -5,6 +5,7 @@ import { hasSelection, requiresSelection, sameSelection, selectionStillOnScreen,
 import { splitForBulkBar, withSelectionCleared } from "@infra/ui/bulkBar.ts";
 import "@infra/ui/mateu-bulk-bar.ts";
 import { byLine, isMultiLine, linePairTitle, rowLines, splitLines } from './listingLines'
+import { needsItsColumns, onAPhone, sortChoices } from './narrowCards'
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
 import {customElement, property, state} from "lit/decorators.js";
 import { emptyStateTemplate, noMatchesTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
@@ -376,6 +377,12 @@ export class MateuTableCrud extends LitElement {
         return this.cols.find(c => c.id === 'id')?.id
     }
 
+    /** Whether this listing, declaring no layout, is drawn as cards on a phone. */
+    private get narrowAsCards(): boolean {
+        const metadata = this.component?.metadata as Crud | undefined
+        return !!metadata && onAPhone() && !needsItsColumns(metadata, this.cols)
+    }
+
     /**
      * The layout the listing renders in: what the model DECLARES, and a table when it declares
      * nothing.
@@ -388,10 +395,10 @@ export class MateuTableCrud extends LitElement {
      * A table is what a listing is, so that is what an undeclared one gets; a listing that wants
      * to be cards, a list or a master/detail says so with {@code gridLayout()}.
      *
-     * <p>Narrow windows keep the table and scroll it sideways rather than turning it into
-     * something else — a predictable listing that needs a swipe beats an unpredictable one. The one
-     * exception is DECLARED: rows on several lines (@Line) say how a row reads as a card, so an
-     * undeclared multi-line listing is drawn as that card list below {@link NARROW_LISTING_PX}.
+     * <p>On a phone a table pushes its columns off the screen, so there an undeclared listing is
+     * cards, unless it needs its columns (narrowCards.ts); a listing that declares {@code table}
+     * keeps it. Rows on several lines (@Line) are cards in any listing narrower than
+     * {@link NARROW_LISTING_PX}.
      */
     private get effectiveGridLayout(): ResolvedGridLayout {
         const metadata = this.component?.metadata as Crud | undefined
@@ -407,6 +414,8 @@ export class MateuTableCrud extends LitElement {
             // screen it is drawn as that card list instead of a table scrolled sideways (a listing that
             // declares `table` keeps it).
             if (this.narrow && isMultiLine((metadata?.columns ?? []).map(c => c.metadata as GridColumn))) return 'cards'
+            // on a phone any listing that can be is cards (narrowCards.ts)
+            if (this.narrow && this.narrowAsCards) return 'cards'
             return 'table'
         }
         return raw as ResolvedGridLayout
@@ -469,7 +478,7 @@ export class MateuTableCrud extends LitElement {
         // A list embedded in a record is as tall as its rows: it shares the page with the header above
         // it and the other lists of its tab, and filling the window pushed its pager, and the next
         // list, off the screen.
-        if (this.growsWithRows()) { this.pendingMeasure = false; this.fillHeightPx = undefined; return }
+        if (this.growsWithRows() || this.isPhoneCards()) { this.pendingMeasure = false; this.fillHeightPx = undefined; return }
         // Measure the NATURAL layout without ever showing it.
         //
         // The rule this component is built on stands: a filled box must not be measured, or its
@@ -675,9 +684,15 @@ export class MateuTableCrud extends LitElement {
             && (this.data?.[this.id]?.page?.content?.length ?? 0) <= MateuTableCrud.MAX_ROWS_DRAWN_WHOLE
     }
 
+    /** Cards on a phone go down the page with it: no box that scrolls inside the page's scroll. */
+    private isPhoneCards(): boolean {
+        return this.narrow && onAPhone() && this.effectiveGridLayout === 'cards'
+    }
+
     private boxStyle(): string {
         const base = 'border: var(--mateu-section-border, none); background: var(--mateu-section-bg, transparent);'
             + ' overflow: hidden; padding: var(--mateu-section-padding, 0); display: flex; flex-direction: column;'
+        if (this.isPhoneCards()) return base
         return this.fillHeightPx != undefined
             ? `${base} ${this.fitsRows() ? 'max-height' : 'height'}: ${this.fillHeightPx}px;`
             : this.isPiece() ? base : `${base} max-height: calc(100dvh - 12rem);`
@@ -1308,6 +1323,28 @@ export class MateuTableCrud extends LitElement {
             if (entries.some(entry => entry.isIntersecting)) this.askForMoreRows()
         })
         this._moreObserver.observe(end)
+    }
+
+    /** Cards have no headers to press: the order is picked from a list. */
+    private renderCardOrder(columns: GridColumn[]) {
+        const choices = sortChoices(columns, c => this.evalLabel(c.label ?? c.id ?? ''))
+        if (!choices.length) return nothing
+        const now = (this.state as { sort?: { fieldId: string, direction: string }[] }).sort?.[0]
+        const value = now ? `${now.fieldId}:${now.direction}` : ''
+        return html`
+            <label class="crud-card-order" style="flex: none; display: flex; gap: var(--lumo-space-s, .5rem); align-items: center; font-size: var(--lumo-font-size-s);">
+                ${chromeText('sortBy')}
+                <select style="font: inherit; min-height: var(--lumo-size-m, 2.25rem); border-radius: var(--lumo-border-radius-m, 6px); border: 1px solid var(--lumo-contrast-30pct, #ccc); background: var(--lumo-base-color, #fff); color: inherit; padding-inline: .5rem;"
+                        .value="${live(value)}"
+                        @change="${(e: Event) => {
+                            const choice = choices.find(c => c.value === (e.target as HTMLSelectElement).value)
+                            this.state = { ...this.state, sort: choice ? [{ fieldId: choice.fieldId, direction: choice.direction }] : [] }
+                            this.handleSearchRequested(undefined)
+                        }}">
+                    <option value="" ?selected="${!value}">—</option>
+                    ${choices.map(c => html`<option value="${c.value}" ?selected="${c.value === value}">${c.label}</option>`)}
+                </select>
+            </label>`
     }
 
     directionChanged = (e: CustomEvent) => {
@@ -2202,20 +2239,25 @@ export class MateuTableCrud extends LitElement {
                     </div>` : nothing
             }
 
+            // cards nobody asked for (a table drawn as cards on a phone) open on a tap only where
+            // the table's rows do; declared cards answer every tap, as they did
+            const asTable = (metadata.gridLayout ?? 'auto') === 'auto' && metadata.crudlType !== 'card' && this.isPhoneCards()
+                && !isMultiLine(allCols)
+            const opens = !asTable || isSelector || !!metadata.rowRoute || allCols.some(isNavCol)
+            const onCard = (item: any) => (e: Event) => isSelector
+                ? dispatchRowAction(e, 'action-on-row-select', item)
+                : handleCardClick(e.target as HTMLElement, 'view', item)
+
             return html`
                 <div style="flex: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--lumo-space-m); padding: var(--lumo-space-s) 0;">
                     ${rows.length === 0 ? html`<div style="grid-column: 1 / -1;">${emptyBlock()}</div>` : nothing}
                     ${rows.map(item => withPicker(item, titleCol ? rowCellText(item, titleCol) : '', html`
-                        <div role="button" tabindex="0" class="crud-card"
+                        <div role="${opens ? 'button' : nothing}" tabindex="${opens ? 0 : nothing}" class="crud-card"
                             data-mateu-row-id="${idField && item[idField] != null ? String(item[idField]) : nothing}"
                             ?data-last-opened="${idField && this.lastOpenedRowId !== undefined && String(item[idField]) === this.lastOpenedRowId}"
                             ?data-selected="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId)}"
-                            style="cursor: pointer;"
-                            @click="${(e: Event) => isSelector
-                                ? dispatchRowAction(e, 'action-on-row-select', item)
-                                : handleCardClick(e.target as HTMLElement, 'view', item)}" @keydown="${onActivate((e: Event) => isSelector
-                                ? dispatchRowAction(e, 'action-on-row-select', item)
-                                : handleCardClick(e.target as HTMLElement, 'view', item))}"
+                            style="cursor: ${opens ? 'pointer' : 'default'};"
+                            @click="${opens ? onCard(item) : nothing}" @keydown="${opens ? onActivate(onCard(item)) : nothing}"
                         >
                             ${imageCols.length ? cardImage(item[imageCols[0].id], titleCol ? String(item[titleCol.id] ?? '') : '') : nothing}
                             ${titleCol ? html`<div class="crud-card-title">${rowCellText(item, titleCol) ?? ''}</div>` : nothing}
@@ -2414,6 +2456,7 @@ export class MateuTableCrud extends LitElement {
             ${metadata.infiniteScrolling ? html`
                 <div style="flex: none;">${chromeTextf('itemsFound', { count: this.data[this.id]?.page?.totalElements ?? 0 })}</div>
             ` : nothing}
+            ${!rendererOwnsLayouts && gridLayout === 'cards' && this.narrow && onAPhone() ? this.renderCardOrder(allCols) : nothing}
             ${!rendererOwnsLayouts && gridLayout === 'list' ? renderTwoLineList()
             : !rendererOwnsLayouts && gridLayout === 'cards' ? (metadata.contentHeight ? html`
                 <div class="m-scroll" style="width: 100%; height: ${metadata.contentHeight};">

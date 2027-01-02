@@ -616,6 +616,7 @@ A data grid: its `content` columns (GridColumn / GridGroupColumn) over a `page` 
 - `content: tuple[Component, ...] = ()`
 - `page: Any`
 - `tree: bool = False`
+- `expanded: bool = False`
 - `size: int = 0`
 - `wrap_cell_content: bool = False`
 - `compact: bool = False`

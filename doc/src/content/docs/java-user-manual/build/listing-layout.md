@@ -68,11 +68,12 @@ outcome was not: the same screen looked like a different screen on a narrower wi
 monitor, or the day somebody added a column — and nothing in the model said it would. A listing is
 a table until it says otherwise; if you want cards, say `cards`.
 
-A **narrow window keeps the table** and scrolls it sideways inside the listing box (the page itself
-never scrolls sideways). On a phone, prefer `list` or `cards` explicitly. The Redwood renderer is the
-exception: at phone width it draws an `auto` table as list items (title and status first, the other
-values under them, the row's menu beside). Listings that need their columns — inline editing, groups,
-totals, a tree — keep the table, and so does `gridLayout = table`.
+**On a phone, a listing that says no layout is drawn as cards** (a `Crud` and a plain `Listing` alike), so no
+column is pushed off the screen (since 3.13; Redwood draws list items). The cards go down the page with it, keep the
+row buttons and the selection boxes, and have a **Sort by** list where the table had its headers. A tap opens a card
+where a click on the row opens it. Listings that need their columns keep the table and scroll it sideways inside
+the listing box: inline editing, totals, groups, a detail under the row. So does `gridLayout = table`, and a
+`tree` stays a tree. A listing in a narrow part of a wide window keeps the table.
 
 **What a card shows** (web and Redwood renderers alike): the first `image` column as its picture,
 the identifier column (or the first one) as its title, `Status` columns as badges, the `@Line(2)`
@@ -343,7 +344,7 @@ return Listing.builder()
 | Situation | Layout |
 |---|---|
 | Anything you did not configure | table |
-| The same listing on a phone | table, scrolled sideways |
+| The same listing on a phone | cards; the table if it needs its columns (inline editing, totals, groups, row detail) or says `table` |
 | 20 columns and no `gridLayout()` | table (a wide one) — ask for `masterDetail` if that is what you want |
 | `gridLayout(GridLayout.cards)`, or `listingType(ListingType.card)` | cards |
 | Rows carry a `children` list and `gridLayout(GridLayout.tree)` set | tree (expandable) |

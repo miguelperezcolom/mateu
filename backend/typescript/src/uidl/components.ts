@@ -521,7 +521,7 @@ export interface PageOf<T> {
 export const GridColumn = fluent<ComponentProps & { label?: string; dataType?: string; stereotype?: string; width?: string; align?: string; sortable?: boolean; frozen?: boolean }>("GridColumn");
 export const GridGroupColumn = fluent<ComponentProps & { label?: string; columns?: Component[] }>("GridGroupColumn");
 /** A fluent grid: its columns (`content`, GridColumn / GridGroupColumn) over a page of rows. */
-export const Grid = fluent<ComponentProps & { content?: Component[]; page?: PageOf<Record<string, unknown>>; rowStripes?: boolean; compact?: boolean; noBorder?: boolean; wrapCellContent?: boolean }>("Grid");
+export const Grid = fluent<ComponentProps & { content?: Component[]; page?: PageOf<Record<string, unknown>>; tree?: boolean; expanded?: boolean; rowStripes?: boolean; compact?: boolean; noBorder?: boolean; wrapCellContent?: boolean }>("Grid");
 export const VirtualList = fluent<ComponentProps & { page?: PageOf<Component> }>("VirtualList");
 
 export const Chat = fluent<ComponentProps & { sseUrl?: string }>("Chat");

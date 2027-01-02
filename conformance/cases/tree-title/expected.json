@@ -1,0 +1,31 @@
+{
+  "commands" : [ {
+    "data" : "Stock room",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "container" : "div",
+            "text" : "Counted on Monday.",
+            "type" : "Text"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Stock room",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

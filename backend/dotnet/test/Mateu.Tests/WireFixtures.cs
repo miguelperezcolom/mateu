@@ -1881,7 +1881,7 @@ public class MoreComponentsPage : IComponentTreeSupplier
                     },
                 ],
                 Rows = [new Dictionary<string, object> { ["name"] = "Ada", ["adults"] = 2, ["children"] = 1 }],
-                RowStripes = true,
+                Tree = true, Expanded = true, RowStripes = true,
             },
             new Chat("/chat/sse"),
             new MessageList { Id = "messages", Items = [new MessageListItem("Hello", "Ada")] },
@@ -2702,6 +2702,13 @@ public class PlanningHoursPage
     };
 
     [Action] public Message Move() => new("ok");
+}
+
+/// <summary>A tree that declares nothing but its title: the title is not dropped.</summary>
+[UI("conformance/tree-title"), Title("Stock room")]
+public class TreeTitlePage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Text("Counted on Monday.") { Id = "note" };
 }
 
 /// <summary>Code as it is written, and the difference between two versions of it.</summary>

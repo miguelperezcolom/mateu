@@ -1941,6 +1941,15 @@ export class W1Routes extends RouteEntrySupplier {
   }
 }
 
+// A tree that declares nothing but its title: the title is not dropped.
+@ui("/conformance/tree-title")
+@title("Stock room")
+class TreeTitlePage {
+  component() {
+    return new Text({ id: "note", text: "Counted on Monday." });
+  }
+}
+
 // Code as it is written, and the difference between two versions of it.
 @ui("/conformance/code")
 @title("Code")
@@ -2111,6 +2120,7 @@ const cases: Record<string, Function> = {
   conversation: ConversationPage,
   "code-review": CodeReviewPage,
   code: CodePage,
+  "tree-title": TreeTitlePage,
   "app-context-default": ContextDefaultApp,
   "kanban-column-limit": LimitedBoard,
   "focus-command": FocusTill,

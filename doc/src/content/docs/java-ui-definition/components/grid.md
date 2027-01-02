@@ -34,6 +34,7 @@ Rows are `List<Map<String, Object>>` where each key matches a column `id`.
 | `content` | `List<GridContent>` | — | Column definitions (and optionally group columns) |
 | `page` | `Page<?>` | — | Current page of data |
 | `tree` | boolean | false | Enables tree/hierarchical mode |
+| `expanded` | boolean | false | A tree whose branches start open (since 3.13) |
 | `size` | int | 0 | Row count hint |
 | `wrapCellContent` | boolean | false | Wraps long text inside cells |
 | `compact` | boolean | false | Reduces row height |
@@ -174,6 +175,6 @@ Object open(HttpRequest httpRequest) {
 }
 ```
 
-Give every row an `id`: with it, the branches the user opened stay open when the answer brings the rows again.
+The branches the user opened or closed stay as they are when the answer brings the rows again. Rows are told apart by their `id`; without one, by where they are and their first value, so give every row an `id` when two can read the same. `.expanded(true)` opens every branch the first time it is shown.
 
 **See it live in the Explorer:** [Grid, GridColumn & GridGroupColumn](https://explorer.mateu.io/components/listings-and-data/grid)

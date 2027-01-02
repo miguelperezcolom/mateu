@@ -3342,6 +3342,9 @@
             "$ref" : "#/$defs/ComponentDto"
           }
         },
+        "expanded" : {
+          "type" : "boolean"
+        },
         "noBorder" : {
           "type" : "boolean"
         },

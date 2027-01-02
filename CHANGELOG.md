@@ -23,6 +23,7 @@ and closing what was missing or wrong on the way.
 
 ### Added
 
+- A fluent tree `Grid` can start `expanded`, and its open rows stay open when the rows come again (Vaadin).
 - **Review a change with `Code`**: `sideBySide` shows a difference in two columns whose lines face each other, and `notes` draw
   any component under the lines they talk about. Shift+click or Shift+Enter picks several lines, and the action gets
   `_endLine`. In the five languages. The Explorer and the docs have the whole screen, "Review a change".
@@ -55,6 +56,12 @@ and closing what was missing or wrong on the way.
 - A record's page shows its banners and its own buttons.
 - Java: `@UI("/orders/:id")` works outside an app on the five adapters (it was a 404): the page, its deep links and its
   actions live at `/orders/7`, and the field `id` takes the value. A literal `@UI("/orders/new")` wins.
+
+### Changed
+- A page that draws its own components and declares only a `@Title` shows that title, in the five languages. It was drawn
+  nowhere. A page whose components already name it does not change.
+- On a phone (Vaadin), a listing or `Crud` with no layout of its own is drawn as cards, with a "Sort by". One that is edited in
+  its rows, has totals, groups or a detail per row, or declares `table`, stays a table.
 
 ### Fixed
 
@@ -99,6 +106,7 @@ and closing what was missing or wrong on the way.
 - Redwood: a guided process without a primary button in its toolbar is no longer blank, yes/no fields outside a form are
   drawn, and the embedded component takes the phone layout from its own width. IntelliJ: `Code` is drawn.
 - `FormField.autofocus` did nothing on Vaadin: the field now takes the focus when its page opens.
+- A menu on top whose tabs do not fit shows that there are more (Vaadin).
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.

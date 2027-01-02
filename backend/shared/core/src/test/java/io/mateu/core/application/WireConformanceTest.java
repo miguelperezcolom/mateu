@@ -2237,6 +2237,8 @@ class WireConformanceTest {
                       1,
                       List.of(java.util.Map.of("name", "Ada", "adults", 2, "children", 1))))
               .rowStripes(true)
+              .tree(true)
+              .expanded(true)
               .build(),
           new io.mateu.uidl.data.Chat("/chat/sse", null, null, null),
           new io.mateu.uidl.data.MessageList(
@@ -3035,6 +3037,16 @@ class WireConformanceTest {
         selection = io.mateu.uidl.annotations.ActionSelection.MANY)
     public Message archive(List<Book> selection) {
       return Message.success(selection.size() + " archived");
+    }
+  }
+
+  /** A tree that declares nothing but its title: the title is not dropped. */
+  @UI("/conformance/tree-title")
+  @Title("Stock room")
+  public static class TreeTitlePage implements ComponentTreeSupplier {
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return new io.mateu.uidl.data.Text("note", "Counted on Monday.");
     }
   }
 
@@ -4287,6 +4299,7 @@ class WireConformanceTest {
           "code",
           "code-review",
           "conversation",
+          "tree-title",
           "side-panel",
           "planning-hours",
           "chart",
@@ -4540,6 +4553,7 @@ class WireConformanceTest {
             BulkBarBooks.class,
             CodePage.class,
             CodeReviewPage.class,
+            TreeTitlePage.class,
             ConversationPage.class,
             SidePanelPage.class,
             PlanningHoursPage.class,

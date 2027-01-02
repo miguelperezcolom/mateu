@@ -80,7 +80,9 @@ public class MapTests
         Assert.Equal("#c74634", palma.GetProperty("color").GetString());
 
         // the view handles the marker action, so it is advertised and the client sends it
-        Assert.Contains(host.GetProperty("actions").EnumerateArray(),
+        // (the declared title gives the tree a page, so they are on the view's own component, above it)
+        Assert.Contains(Objects(root).Where(o => o.TryGetProperty("actions", out var all) && all.ValueKind == JsonValueKind.Array)
+                .SelectMany(o => o.GetProperty("actions").EnumerateArray()),
             a => a.GetProperty("id").GetString() == "openHotel");
     }
 

@@ -70,7 +70,7 @@ internal static class MoreComponentMapper
                 g.Page is { } page ? new DataPageDto(page.Content.Select(Readable).ToList(), page.TotalElements)
                 : g.Rows is null ? null : new DataPageDto(g.Rows.Select(Readable).ToList(), g.TotalElements ?? g.Rows.Count),
                 g.Tree, g.Size, g.WrapCellContent, g.Compact, g.NoBorder, g.NoRowBorder, g.ColumnBorders,
-                g.RowStripes, g.VaadinGridCellBackground, g.VaadinGridCellPadding),
+                g.RowStripes, g.VaadinGridCellBackground, g.VaadinGridCellPadding, g.Expanded),
             g.Id, [], g),
         GridColumn col => Client(ColumnOf(col), col.Id, [], col),
         GridGroupColumn gc => Client(new GridGroupColumnMetadataDto(gc.Id, gc.Label, gc.Style, gc.CssClasses,

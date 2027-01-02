@@ -7,13 +7,20 @@
     "action" : "Replace",
     "component" : {
       "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "actionId" : "review",
+            "actionLabel" : "Review",
+            "slim" : true,
+            "text" : "2 complaints pending",
+            "theme" : "warning",
+            "type" : "Notice"
+          },
+          "type" : "ClientSide"
+        } ],
         "metadata" : {
-          "actionId" : "review",
-          "actionLabel" : "Review",
-          "slim" : true,
-          "text" : "2 complaints pending",
-          "theme" : "warning",
-          "type" : "Notice"
+          "title" : "Notice",
+          "type" : "Page"
         },
         "type" : "ClientSide"
       } ],

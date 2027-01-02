@@ -567,6 +567,8 @@ A fluent grid: its columns (`content`, GridColumn / GridGroupColumn) over a page
 
 - `content: Component[]`
 - `page: PageOf<Record<string, unknown>>`
+- `tree: boolean`
+- `expanded: boolean`
 - `rowStripes: boolean`
 - `compact: boolean`
 - `noBorder: boolean`

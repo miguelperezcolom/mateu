@@ -87,7 +87,8 @@ def test_the_map_travels_with_its_markers_and_marker_action():
         "color": "#c74634",
     }
     # the view handles the marker action, so it is advertised and the client sends it
-    assert "openHotel" in [a["id"] for a in host["actions"]]
+    # the declared title gives the tree a page, so the actions are on the view's own component, above it
+    assert "openHotel" in [a["id"] for o in walk(root) for a in o.get("actions") or []]
 
 
 def test_a_map_without_id_answers_as_map():

@@ -381,6 +381,8 @@ A data table with columns, rows and optional tree, striping and border options
 
 - `content: Vec<Component> (new)`
 - `page: Value`
+- `tree: bool`
+- `expanded: bool`
 - `row_stripes: bool`
 - `compact: bool`
 - `no_border: bool`
@@ -397,6 +399,7 @@ A column of a grid or listing: header label, data type, alignment, sorting and w
 - `align: start|center|end`
 - `sortable: bool`
 - `frozen: bool`
+- `action_id: String`
 
 ### GridGroupColumn
 

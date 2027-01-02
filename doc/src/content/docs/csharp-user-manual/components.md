@@ -619,6 +619,7 @@ A fluent data table: its Content columns (and column groups) over Rows (any obje
 - `Rows: IReadOnlyList<object>?`
 - `TotalElements: long?`
 - `Tree: bool`
+- `Expanded: bool`
 - `Size: int`
 - `WrapCellContent: bool`
 - `Compact: bool`

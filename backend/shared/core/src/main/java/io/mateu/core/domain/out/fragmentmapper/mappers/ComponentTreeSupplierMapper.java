@@ -113,7 +113,7 @@ public class ComponentTreeSupplierMapper {
     var header =
         ReflectionPageMapper.headerOf(
             owner, !opensWithHero, baseUrl, route, initiatorComponentId, httpRequest);
-    if (toolbar.isEmpty() && buttons.isEmpty() && header == null) {
+    if (toolbar.isEmpty() && buttons.isEmpty() && header == null && !losesItsTitle(owner, tree)) {
       return tree;
     }
     if (tree instanceof io.mateu.uidl.fluent.PageView page) {
@@ -153,6 +153,27 @@ public class ComponentTreeSupplierMapper {
               .banners(header.banners());
     }
     return wrapper.build();
+  }
+
+  /**
+   * Whether the title the view declares ({@code @Title} or a {@code TitleSupplier}) would be drawn
+   * nowhere: the tree does not name the page, and the view is not of the composed families whose
+   * heading the browser writes from the window title (dashboard, collection, detail — {@code
+   * composedHeading.ts}); a wizard writes its own.
+   */
+  private static boolean losesItsTitle(Object view, io.mateu.uidl.fluent.Component tree) {
+    var declared =
+        view instanceof io.mateu.uidl.interfaces.TitleSupplier supplier
+            ? supplier.title() != null && !supplier.title().isBlank()
+            : io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
+                view.getClass(), io.mateu.uidl.annotations.Title.class);
+    if (!declared
+        || tree instanceof io.mateu.uidl.fluent.PageView
+        || SelfNamingTree.namesItself(tree)) {
+      return false;
+    }
+    var type = PageTypeResolver.resolve(view);
+    return type == io.mateu.uidl.annotations.PageType.FORM;
   }
 
   /** What the tree's own page leaves unset is taken from the view's declared header. */

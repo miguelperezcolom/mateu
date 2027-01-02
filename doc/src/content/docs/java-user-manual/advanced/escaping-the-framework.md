@@ -38,7 +38,7 @@ At page altitude — the bigger drop — this is measured, not asserted:
 | **State binding** | ✅ fields still hydrate from and round-trip through `componentState` |
 | **The shell** | ✅ menus, app header, navigation — the screen stays part of the app |
 | **Every renderer** | ✅ you composed wire components, so it paints on web, mobile and inside an IDE with no renderer work — on Redwood, as far as its [component coverage](/reference/parity/#redwood-component-coverage) goes |
-| **The canonical page header** | ⚠️ **only if you ask for it** — see below |
+| **The canonical page header** | ⚠️ **the declared title; the rest only if you ask for it** — see below |
 | **Action *discovery*** | ⚠️ you drew the screen, so advertising what can be fired is now your job |
 
 ### The header is the one that surprises people
@@ -50,12 +50,14 @@ wildcard imports of both packages fail with "reference is ambiguous" — see
 [Java imports](/reference/java-imports/).
 :::
 
-A `ComponentTreeSupplier` that returns a bare layout gets **exactly that** — no page metadata, so no
-title, badges, `@KPI` facts or peer navigation, even if the class carries `@Title`:
+A `ComponentTreeSupplier` that returns a bare layout gets **exactly that**, plus one thing: a title you declare
+(`@Title` or `TitleSupplier`) is drawn as the page heading (since 3.13). Declare none and no header is drawn. Badges,
+`@KPI` facts and peer navigation are not inferred for a tree; a tree that names itself (a hero, an `h1`, its own
+`PageView`) is not titled twice.
 
 ```java
 @UI("/special")
-@Title("Ignored here")           // ← no page metadata is emitted
+@Title("Special screen")         // ← the heading; leave it out for a full-bleed screen
 public class Special implements ComponentTreeSupplier {
   public Component component(HttpRequest request) {
     return VerticalLayout.builder().content(List.of(new Text("Anything you like"))).build();
@@ -63,8 +65,7 @@ public class Special implements ComponentTreeSupplier {
 }
 ```
 
-To escape *and* stay inside the shell's page grammar, return a `PageView` — it carries the header
-itself:
+To escape *and* keep the whole page grammar, return a `PageView` — it carries the header itself:
 
 ```java
 public Component component(HttpRequest request) {

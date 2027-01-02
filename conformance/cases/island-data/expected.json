@@ -7,90 +7,97 @@
     "action" : "Replace",
     "component" : {
       "children" : [ {
-        "actions" : [ {
-          "id" : "search-supplier"
-        } ],
         "children" : [ {
+          "actions" : [ {
+            "id" : "search-supplier"
+          } ],
           "children" : [ {
-            "cssClasses" : "mateu-section",
-            "metadata" : {
-              "content" : {
-                "children" : [ {
+            "children" : [ {
+              "cssClasses" : "mateu-section",
+              "metadata" : {
+                "content" : {
                   "children" : [ {
                     "children" : [ {
                       "children" : [ {
-                        "metadata" : {
-                          "colspan" : 1,
-                          "dataType" : "string",
-                          "fieldId" : "supplier",
-                          "label" : "Supplier",
-                          "optionsColumns" : 1,
-                          "remoteCoordinates" : {
-                            "action" : "search-supplier"
+                        "children" : [ {
+                          "metadata" : {
+                            "colspan" : 1,
+                            "dataType" : "string",
+                            "fieldId" : "supplier",
+                            "label" : "Supplier",
+                            "optionsColumns" : 1,
+                            "remoteCoordinates" : {
+                              "action" : "search-supplier"
+                            },
+                            "sliderMax" : 100,
+                            "stereotype" : "combobox",
+                            "type" : "FormField"
                           },
-                          "sliderMax" : 100,
-                          "stereotype" : "combobox",
-                          "type" : "FormField"
+                          "type" : "ClientSide"
+                        } ],
+                        "metadata" : {
+                          "type" : "FormRow"
                         },
                         "type" : "ClientSide"
                       } ],
                       "metadata" : {
-                        "type" : "FormRow"
+                        "autoResponsive" : true,
+                        "expandColumns" : true,
+                        "maxColumns" : 1,
+                        "type" : "FormLayout"
                       },
                       "type" : "ClientSide"
                     } ],
                     "metadata" : {
-                      "autoResponsive" : true,
-                      "expandColumns" : true,
-                      "maxColumns" : 1,
-                      "type" : "FormLayout"
+                      "type" : "VerticalLayout"
                     },
+                    "style" : "width: 100%;",
                     "type" : "ClientSide"
                   } ],
                   "metadata" : {
-                    "type" : "VerticalLayout"
+                    "type" : "Div"
                   },
-                  "style" : "width: 100%;",
+                  "style" : "flex: 1; min-width: 0; width:100%;",
                   "type" : "ClientSide"
-                } ],
-                "metadata" : {
-                  "type" : "Div"
                 },
-                "style" : "flex: 1; min-width: 0; width:100%;",
-                "type" : "ClientSide"
+                "type" : "Card",
+                "variants" : [ "outlined" ]
               },
-              "type" : "Card",
-              "variants" : [ "outlined" ]
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "noBreadcrumbs" : true,
+              "pageTitle" : "Supplier island",
+              "pageType" : "form",
+              "title" : "Supplier island",
+              "type" : "Page"
             },
             "type" : "ClientSide"
           } ],
-          "metadata" : {
-            "noBreadcrumbs" : true,
-            "pageTitle" : "Supplier island",
-            "pageType" : "form",
-            "title" : "Supplier island",
-            "type" : "Page"
+          "data" : {
+            "supplier" : {
+              "content" : [ {
+                "label" : "Acme",
+                "value" : "a2"
+              } ],
+              "pageSize" : 1,
+              "searchSignature" : "Acme",
+              "totalElements" : 1
+            },
+            "supplier-label" : "Acme"
           },
-          "type" : "ClientSide"
+          "initialData" : {
+            "supplier" : "a2"
+          },
+          "pageType" : "form",
+          "route" : "_empty",
+          "type" : "ServerSide"
         } ],
-        "data" : {
-          "supplier" : {
-            "content" : [ {
-              "label" : "Acme",
-              "value" : "a2"
-            } ],
-            "pageSize" : 1,
-            "searchSignature" : "Acme",
-            "totalElements" : 1
-          },
-          "supplier-label" : "Acme"
+        "metadata" : {
+          "title" : "Island",
+          "type" : "Page"
         },
-        "initialData" : {
-          "supplier" : "a2"
-        },
-        "pageType" : "form",
-        "route" : "_empty",
-        "type" : "ServerSide"
+        "type" : "ClientSide"
       } ],
       "pageType" : "form",
       "route" : "_empty",

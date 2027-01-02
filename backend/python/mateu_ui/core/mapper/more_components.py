@@ -135,6 +135,7 @@ class MoreComponentsMapperMixin(MixinBase):
                     column_borders=c.column_borders, row_stripes=c.row_stripes,
                     vaadin_grid_cell_background=c.vaadin_grid_cell_background,
                     vaadin_grid_cell_padding=c.vaadin_grid_cell_padding,
+                    expanded=c.expanded or None,
                 ),
                 c.id, [], c,
             )

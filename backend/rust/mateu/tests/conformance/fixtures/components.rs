@@ -123,7 +123,9 @@ drawn!(MoreComponentsPage => VerticalLayout::new(parts![
     ])
     .id("grid")
     .page(json!({"content": [{"name": "Ada", "adults": 2, "children": 1}], "totalElements": 1}))
-    .row_stripes(true),
+    .row_stripes(true)
+    .tree(true)
+    .expanded(true),
     Chat::new("/chat/sse"),
     MessageList::new(vec![wire::MessageListItemDto::new().text("Hello").user_name("Ada")]).id("messages"),
     MessageInput::new("send").id("input"),
@@ -206,6 +208,17 @@ drawn!(FluentCrudlOptionsPage => Listing::new("orders")
     .row_status_field("status")
     .drag_type("order")
     .rows_selection_enabled(true));
+
+/// A tree that declares nothing but its title: the title is not dropped.
+#[ui("/conformance/tree-title", title = "Stock room")]
+#[derive(Default)]
+struct TreeTitlePage {}
+
+impl Page for TreeTitlePage {
+    fn component(&self) -> Option<Component> {
+        Some(Text::new("Counted on Monday.").id("note").into())
+    }
+}
 
 #[ui("/conformance/code", title = "Code")]
 struct CodePage {
@@ -414,6 +427,7 @@ cases! {
     "conversation" => ConversationPage,
     "code-review" => CodeReviewPage,
     "code" => CodePage,
+    "tree-title" => TreeTitlePage,
     "kanban-column-limit" => LimitedBoard,
     "notice" => NoticePage,
     "field-hints" => FieldHintsPage,

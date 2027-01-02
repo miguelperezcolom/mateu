@@ -378,6 +378,7 @@ public class WireConformanceTests
         { "chart", typeof(Wire.ChartPage) },
         { "field-errors", typeof(Wire.FieldErrorsPage) },
         { "code", typeof(Wire.CodePage) },
+        { "tree-title", typeof(Wire.TreeTitlePage) },
         { "app-context-default", typeof(Wire.ContextDefaultApp) },
         { "kanban-column-limit", typeof(Wire.LimitedBoard) },
         { "generic-components", typeof(Wire.GenericComponentsPage) },

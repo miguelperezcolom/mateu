@@ -90,7 +90,9 @@ class MapSyncTest {
   @Test
   void theMapTravelsWithItsMarkersAndMarkerAction() {
     var host = (ServerSideComponentDto) mateu.sync("/hotels-map").fragments().get(0).component();
-    var map = (ClientSideComponentDto) host.children().get(0);
+    // the declared title gives the tree a page: the map is inside it
+    var page = (ClientSideComponentDto) host.children().get(0);
+    var map = (ClientSideComponentDto) page.children().get(0);
 
     assertThat(map.id()).isEqualTo("hotels");
     var dto = (MapDto) map.metadata();

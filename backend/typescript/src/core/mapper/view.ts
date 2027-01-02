@@ -25,7 +25,8 @@ export function hasMethod(instance: object, actionId: string): boolean {
   return false;
 }
 import { pageTypeOf } from "./pageType.js";
-import { recordTitle, titledByData } from "./titles.js";
+import { composedPageHeader } from "./composedPageHeader.js";
+import { declaresTitle, recordTitle, titledByData } from "./titles.js";
 
 /** A view supplying its own component tree (no form reflection). */
 export interface ComponentTreeSupplier {
@@ -267,7 +268,10 @@ function mapViewInner(mapper: Mapper, cls: Function, instance: object, route: st
     // The form template already owns the header and the layout.
     serverChildren = [options.layoutOverride];
   } else if (treeSupplier) {
-    serverChildren = children;
+    // its page bars and declared header pieces (or a title only a page would draw) wrap the tree
+    const titled = pageType === "form" && !currentRequest().levelIsland && declaresTitle(cls, instance);
+    const wrapper = composedPageHeader(pageMeta, children, titled);
+    serverChildren = wrapper ? [client(wrapper as never, { children })] : children;
     serverStyle =
       typeof (instance as ComponentTreeSupplier).style === "function"
         ? ((instance as ComponentTreeSupplier).style!() ?? undefined)

@@ -150,7 +150,9 @@ public record VirtualListMetadataDto(DataPageDto Page) : ComponentMetadataDto;
 public record GridMetadataDto(
     IReadOnlyList<ComponentDto> Content, DataPageDto? Page, bool Tree, int Size, bool WrapCellContent,
     bool Compact, bool NoBorder, bool NoRowBorder, bool ColumnBorders, bool RowStripes,
-    string? VaadinGridCellBackground, string? VaadinGridCellPadding) : ComponentMetadataDto;
+    string? VaadinGridCellBackground, string? VaadinGridCellPadding,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Expanded = false) : ComponentMetadataDto;
 
 /// <summary>A column of a fluent Grid as a component (mirrors GridColumnDto as Java's
 /// GridColumnMapper fills it). A listing's columns use <see cref="GridColumnMetaDto"/>.</summary>

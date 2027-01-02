@@ -43,6 +43,10 @@ final class SelfNamingTree {
     if (node instanceof HeroSection || node instanceof EntityHeader) {
       return true;
     }
+    // a page, a form or a listing of the tree carrying a title of its own names the page too
+    if (titled(node)) {
+      return true;
+    }
     if (node instanceof Text text
         && ((text.id() != null && text.id().endsWith("title"))
             || ((text.container() == io.mateu.uidl.data.TextContainer.h1
@@ -57,6 +61,14 @@ final class SelfNamingTree {
       }
     }
     return false;
+  }
+
+  private static boolean titled(Component node) {
+    String title = null;
+    if (node instanceof io.mateu.uidl.fluent.PageView page) title = page.title();
+    else if (node instanceof io.mateu.uidl.fluent.Form form) title = form.title();
+    else if (node instanceof io.mateu.uidl.fluent.Listing listing) title = listing.title();
+    return title != null && !title.isBlank();
   }
 
   /** The components a record component holds (a single one or a collection of them). */

@@ -13,6 +13,7 @@ from mateu_ui.uidl.suppliers import (
     PageTitleSupplier,
     PageWidthSupplier,
     SubtitleSupplier,
+    TitleSupplier,
     TitlePlaceholderSupplier,
     TitleSupplier,
     ToolbarSupplier,
@@ -406,7 +407,15 @@ class ViewMapperMixin(MixinBase):
             server_children = children
             server_style = instance.style()
             # its page bars and declared header pieces wrap the tree in a page that carries them
-            wrapper = composed_page_header(page_meta, children)
+            # a plain tree draws no heading of its own: a declared title needs the page (the
+            # browser writes it itself for a dashboard, a collection and a detail page)
+            titled = (
+                page_type == "form"
+                and not inline
+                and not is_level_request()
+                and (isinstance(instance, TitleSupplier) or class_flag(cls, "__mateu_title__", None) is not None)
+            )
+            wrapper = composed_page_header(page_meta, children, titled)
             if wrapper is not None:
                 server_children = [ClientSideComponent(metadata=wrapper, children=children)]
         else:
