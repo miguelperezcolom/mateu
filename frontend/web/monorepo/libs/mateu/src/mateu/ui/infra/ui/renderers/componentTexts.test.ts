@@ -68,3 +68,13 @@ describe('${…} in the props of the components drawn from their metadata', () =
         expect(texts({ type: 'Code', code: '${state.name}' }).code).toBe('${state.name}')
     })
 })
+
+describe('a ConfirmDialog component', () => {
+    it('names the page in its header and buttons', () => {
+        const dialog = draw({ type: 'ConfirmDialog', header: 'Cancel ${state.name}', confirmText: 'Pay ${state.price}',
+            canReject: true, rejectText: 'Keep ${state.name}' })
+        expect(dialog.querySelector('h3')!.textContent).toBe('Cancel Mirador')
+        expect(dialog.textContent).toContain('Pay 120 €')
+        expect(dialog.textContent).toContain('Keep Mirador')
+    })
+})

@@ -98,6 +98,23 @@ const rowNameOf = (row: Dict, tree: unknown): string => {
     return ''
 }
 
+/** The action with the `${…}` of its declared question resolved (`text` resolves one). */
+export const withResolvedTexts = (action: Action, text: (s: string) => string): Action => {
+    const one = (v: string | undefined) => v?.includes('${') ? text(v) : v
+    const texts = action.confirmationTexts
+    return {
+        ...action,
+        modalTitle: one(action.modalTitle),
+        confirmationTexts: texts && {
+            ...texts,
+            title: one(texts.title),
+            message: one(texts.message),
+            confirmationText: one(texts.confirmationText),
+            denialText: one(texts.denialText),
+        },
+    } as Action
+}
+
 /** What the screen knows of the question an action asks: see {@link confirmationAskedOf}. */
 export interface ConfirmationAsked {
     /** what the action is called on its button: the title, and the confirm button */
