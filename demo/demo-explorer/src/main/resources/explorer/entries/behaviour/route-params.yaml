@@ -28,7 +28,7 @@ examples:
   - title: A parameter in the page's own address
     tab: "@UI with :id"
     description: '`@UI("/x/behaviour/route-params/rooms/:id")`: the field `id` takes what the address says.'
-    route: x/behaviour/route-params/rooms/305
+    java: io.mateu.explorer.examples.behaviour.routeparams.RoomLinks
 code:
   - {label: "C#", path: src/main/ports/behaviour/route-params/RateRoutes.cs}
   - {label: "TypeScript", path: src/main/ports/behaviour/route-params/rate-routes.ts}
