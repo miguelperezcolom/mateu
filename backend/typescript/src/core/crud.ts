@@ -7,7 +7,7 @@ import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import { aboutToRun } from "./stepUp.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
-import { Component, Notice } from "../uidl/components.js";
+import { Button, Component, Dialog, HorizontalLayout, Notice, Text, VerticalLayout } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, RecordNotFound, UICommand, UserFacingException } from "../uidl/messages.js";
@@ -1636,6 +1636,12 @@ export class CrudHandler {
   }
 
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    const answer = await this.listingAnswer(cls, baseRoute, rq);
+    // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes
+    return fromConflictDialog(rq) ? { ...answer, commands: [...this.commandsFor(rq, UICommand.closeModal()), ...((answer.commands ?? []) as Json[])] } : answer;
+  }
+
+  private async listingAnswer(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     const nothing = ofNoParent(this.mapper.uploads, cls, baseRoute, rq);
     if (nothing) return nothing;
     if (isEmbeddedList(rq)) {
@@ -1643,6 +1649,46 @@ export class CrudHandler {
       return insideIsland(this.mapper.uploads, cls, baseRoute, rq, (r) => this.orNotFound(() => this.runListing(cls, baseRoute, r), baseRoute, r), [row, options.filters]);
     }
     return this.orNotFound(() => this.runListing(cls, baseRoute, rq), baseRoute, rq);
+  }
+
+  /** Reload (discard my changes) or Overwrite (mine win): Java's OptimisticLock.conflictDialog. */
+  private conflictDialog(rq: RunActionRq): Promise<Increment> {
+    const T = (text: string) => this.mapper.T(text);
+    const reload = { [FROM_CONFLICT_DIALOG]: true };
+    return this.handler.mapResult(
+      new Dialog({
+        headerTitle: T("Modified by another user"),
+        width: "30rem",
+        content: new VerticalLayout({
+          content: [
+            new Text({ text: T("This record changed while you were editing it. Reload to see the changes (losing yours) or overwrite them with your version.") }),
+            new HorizontalLayout({
+              style: "justify-content: flex-end; gap: 0.5rem;",
+              content: [
+                new Button({ label: T("Reload"), actionId: "cancel-edit", parameters: reload }),
+                new Button({ label: T("Overwrite"), actionId: "save", buttonStyle: "primary", parameters: { ...reload, _forceOverwrite: true } }),
+              ],
+            }),
+          ],
+        }),
+      }),
+      rq,
+    );
+  }
+
+  /** Said once per editor: a @version its own save does not move forward guards nothing. */
+  private async warnOfAVersionThatStays(cls: Function, editor: Function, field: string, was: unknown, edit: () => unknown): Promise<void> {
+    if (versionsLookedAt.has(editor)) return;
+    versionsLookedAt.add(editor);
+    try {
+      const after = (await edit()) as Json | null;
+      if (after && sameValue(after[field], was))
+        this.handler.logger.warn(
+          `${typeName(cls)} saved a ${editor.name} and its @version '${field}' is still ${String(was)}: move it forward in save(), or two people editing the same record overwrite each other`,
+        );
+    } catch {
+      // only a warning
+    }
   }
 
   private recordPage(cls: Function, detail: object, baseRoute: string, id: string, rq: RunActionRq): Increment {
@@ -1743,6 +1789,16 @@ export class CrudHandler {
       if (rowId !== undefined) return this.navigate(`${baseRoute}/${rowId}`, undefined, rq);
     }
     if (fromDrawer) {
+      // the conflict dialog's Reload: the drawer shows the stored record, as a crud's does
+      if (aid === "cancel-edit" && caps.editable && fromConflictDialog(rq)) {
+        const reloadId = id ?? this.rowId(rq);
+        if (reloadId !== undefined) {
+          const editor = drawnRecord(await view["edit"]!(reloadId)) as object | null;
+          if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
+          const reloaded = await this.drawer(cls, editor.constructor as Function, editor, "edit", baseRoute, reloadId, rq);
+          return { ...reloaded, commands: [...((reloaded.commands ?? []) as Json[]), ...this.commandsFor(rq, UICommand.markAsClean())] };
+        }
+      }
       if (CANCELS.includes(aid)) return this.closeDrawer(rq);
       // from the record beside the list, Edit opens its form in the same drawer
       if (split && aid === "edit" && id !== undefined) {
@@ -1770,10 +1826,25 @@ export class CrudHandler {
       if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
+      // somebody saved it since the form was opened: the conflict dialog. The posted version answers only that:
+      // the app is handed the STORED one, and moves it itself
+      const version = viewFields(editor.constructor as Function).find((f) => f.has("version"));
+      const was = version && (editor as Json)[version.name];
+      if (version) {
+        const opened = state[version.name];
+        delete state[version.name];
+        const forced = String(rq.parameters?.["_forceOverwrite"]) === "true";
+        if (was !== undefined && was !== null && opened !== undefined && opened !== null && !forced && isPostedStale(was, opened)) return this.conflictDialog(rq);
+      }
       await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit"), { record: true, saves: "edit" }));
-      if (fromDrawer) return this.saveInDrawer(cls, editor, "edit", baseRoute, rowId, rq, () => view["save"]!(editor));
+      const save = async () => {
+        const saved = await view["save"]!(editor);
+        if (version) await this.warnOfAVersionThatStays(cls, editor.constructor as Function, version.name, was, () => view["edit"]!(rowId!));
+        return saved;
+      };
+      if (fromDrawer) return this.saveInDrawer(cls, editor, "edit", baseRoute, rowId, rq, save);
       aboutToRun(cls, methodMarkers(cls, "save"), aid); // the capability is declared: the write may replay
-      const savedId = await view["save"]!(editor);
+      const savedId = await save();
       return this.navigate(savedId !== undefined && savedId !== null ? `${baseRoute}/${savedId}` : baseRoute, "Saved", rq);
     }
     if (caps.creatable && aid === "create") {
@@ -1833,6 +1904,19 @@ export class CrudHandler {
     }
     return this.handler.runAction(cls, view, rq);
   }
+}
+
+/** Stamped on both conflict-dialog buttons: what they re-dispatch closes the dialog too (Java's FROM_CONFLICT_DIALOG). */
+const FROM_CONFLICT_DIALOG = "_conflictDialog";
+const fromConflictDialog = (rq: RunActionRq): boolean => String(rq.parameters?.[FROM_CONFLICT_DIALOG]) === "true";
+const versionsLookedAt = new WeakSet<Function>();
+const versionText = (v: unknown): string => (v instanceof Date ? v.toISOString() : String(v));
+const sameValue = (a: unknown, b: unknown): boolean => versionText(a) === versionText(b);
+
+/** A number may come back as text; any other version is the one that was sent, or it is not. */
+function isPostedStale(current: unknown, posted: unknown): boolean {
+  const [now, then] = [Number(versionText(current)), Number(String(posted))];
+  return Number.isFinite(now) && Number.isFinite(then) ? now > then : versionText(current) !== String(posted);
 }
 
 /** A detached deep copy of a record (an in-memory store may hand out the stored instance). */
