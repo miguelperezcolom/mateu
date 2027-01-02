@@ -1,4 +1,5 @@
 import { badgeLook, toneColors, toneOf } from '../ui/looks';
+import { usePagePlace } from './usePagePlace';
 import { headerToneOf } from '../core/headerTones';
 import { materialIconOf } from '../ui/wireIcons';
 import { bodyRepeatsBar } from '../core/barTitle';
@@ -150,6 +151,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   // which on a 360dp screen would cover the content) jumps to a section
   const scrollRef = React.useRef<ScrollView>(null);
   const scrollEnd = useScrollEndHost();
+  const place = usePagePlace(scrollRef);
   const contentRef = React.useRef<View>(null);
   const [sections, setSections] = useState<SectionEntry[]>([]);
   const registry = React.useMemo<SectionRegistry>(() => ({
@@ -297,7 +299,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
             ))}
           </ScrollView>
         )}
-        <ScrollView ref={scrollRef} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" onScroll={scrollEnd.onScroll} scrollEventThrottle={64}>
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" {...place} onScroll={(e) => { place.onScroll(e); scrollEnd.onScroll(e); }} scrollEventThrottle={64}>
           <View ref={contentRef} collapsable={false}>
           <SectionIndex.Provider value={registry}>
           <InsideVerticalScroll.Provider value><ScrollEndContext.Provider value={scrollEnd.end}><PageShowsToolbar.Provider value={toolbar.length > 0}>

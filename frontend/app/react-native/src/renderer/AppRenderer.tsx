@@ -1,4 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { backTo } from '../core/pagePlace';
+import { ScreenPlace } from './usePagePlace';
 import { remoteHomeBaseUrl } from '../core/homeTarget';
 import { createDrawerNavigator, DrawerContentScrollView } from '@react-navigation/drawer';
 import { CommonActions, NavigationContainer, createNavigationContainerRef, useIsFocused } from '@react-navigation/native';
@@ -175,17 +177,26 @@ function ContentScreen({ route: routeArg, consumedRoute, serverSideType, baseUrl
     (target: NavTarget, replaceTop: boolean) => setStack((s) => stackAfterGoTo(s, routeArg, target, replaceTop)),
     [routeArg],
   );
+  // going back returns the screen below to where it was scrolled (core/pagePlace)
+  const stackRef = React.useRef(stack);
+  stackRef.current = stack;
+  const placeOf = useCallback((depth: number) => {
+    const t = depth > 0 ? stackRef.current[depth - 1]! : { route: routeArg, consumedRoute };
+    return `${t.route}|${t.consumedRoute}|${depth}`;
+  }, [routeArg, consumedRoute]);
   const pop = useCallback(async () => {
     const c = topController.current;
     if (((c && c.trackDirty && c.dirty) || session.anyUnsavedChanges()) && !(await session.confirmDiscard())) return;
+    backTo(placeOf(stackRef.current.length - 1));
     setStack((s) => s.slice(0, -1));
-  }, [session]);
+  }, [session, placeOf]);
   // …or straight back to the section's first screen (a long press on the arrow), through the same guard
   const popToStart = useCallback(async () => {
     const c = topController.current;
     if (((c && c.trackDirty && c.dirty) || session.anyUnsavedChanges()) && !(await session.confirmDiscard())) return;
+    backTo(placeOf(0));
     setStack([]);
-  }, [session]);
+  }, [session, placeOf]);
 
   // Re-pressing the ACTIVE tab goes back to the tab's own screen (the iOS / Material convention):
   // without it a detail or a NavigateTo pushed over a tab (the starter's "Browse products" CTA)
@@ -237,6 +248,7 @@ function ContentScreen({ route: routeArg, consumedRoute, serverSideType, baseUrl
       <ScreenHasBack.Provider value={stack.length > 0}>
         {/* the screen's own bar names it: its page header does not say it twice (RN-22, core/barTitle.ts) */}
         <BarTitle.Provider value={stack.length > 0 && !hostBack ? backTitle : inheritedBarTitle}>
+        <ScreenPlace.Provider value={topKey}>
         <MateuViewHost
           key={topKey}
           session={session}
@@ -250,6 +262,7 @@ function ContentScreen({ route: routeArg, consumedRoute, serverSideType, baseUrl
             appSession.agentScreen.page = c;
           }}
         />
+        </ScreenPlace.Provider>
         </BarTitle.Provider>
       </ScreenHasBack.Provider>
     </View>

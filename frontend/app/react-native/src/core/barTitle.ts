@@ -17,9 +17,13 @@ export function barTitleOf(screenTitle: string | null | undefined, appTitle?: st
 
 const normal = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Whether a page header's title only repeats what the bar already says. No bar → never. */
+/** What the one line of a phone's bar holds before it cuts with an ellipsis (360–390 dp). */
+const BAR_ROOM = 26;
+
+/** Whether a page header's title only repeats what the bar already says. No bar → never, and never
+ *  for a title the bar cuts: the page is then the one place that says it whole. */
 export function bodyRepeatsBar(bodyTitle: string | null | undefined, barTitle: string | null | undefined): boolean {
-  if (!bodyTitle || !barTitle) return false;
+  if (!bodyTitle || !barTitle || barTitle.trim().length > BAR_ROOM) return false;
   return normal(bodyTitle) === normal(barTitle);
 }
 
