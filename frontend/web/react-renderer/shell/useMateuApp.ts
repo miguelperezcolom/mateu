@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { leavePage, returnToPage } from '@infra/ui/pageScroll.ts'
 import { MateuSession, declareMenuRemotes, navigationSession, type NavTarget } from '@rn/core/MateuSession'
 import type { MateuViewController } from '@rn/core/MateuViewController'
 import { remoteHomeBaseUrl } from '@rn/core/homeTarget'
@@ -101,9 +102,14 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
   const [preview, setPreview] = useState<ContentPreview | null>(null)
   const showPreview = useCallback((p: Omit<ContentPreview, 'version'>) => setPreview((old) => ({ ...p, version: (old?.version ?? 0) + 1 })), [])
 
+  // the address of the page on screen (the browser has already moved when popstate says so)
+  const shownAt = useRef(window.location.pathname + window.location.search)
   const go = useCallback((target: NavTarget, replace = false) => {
     const url = locationOfRoute(target.route, routeBase) + carriedQuery()
     if (url !== window.location.pathname + window.location.search) {
+      // a page opened by navigation starts at its top; the one left keeps its place for Back
+      leavePage(pageHost(), window.location.pathname + window.location.search)
+      shownAt.current = url
       if (replace) window.history.replaceState(null, '', url)
       else window.history.pushState(null, '', url)
     }
@@ -207,6 +213,9 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
         return
       }
       webCollections.revisited(next)
+      const href = window.location.pathname + window.location.search
+      returnToPage(pageHost, href, shownAt.current)
+      shownAt.current = href
       setContent(null)
       setRoute(next)
       setBoot((b) => ({ ...b, attempt: b.attempt + 1 }))
@@ -239,6 +248,9 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
 
 /** The backend a navigation names, when it is not the shell's (a federated menu entry, a remote home). */
 export const baseUrlOf = (t: NavTarget): string | undefined => (t as NavTarget & { baseUrl?: string }).baseUrl || undefined
+
+/** Where the page's scrollers are looked for: the content region and everything around it. */
+const pageHost = (): Element => document.getElementById('mateu-main') ?? document.body
 
 /** A screen on its own: no app shell, but its page FABs and screen shortcuts still need the global layer. */
 export const NO_APP: Record<string, unknown> = {}

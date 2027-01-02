@@ -102,7 +102,8 @@ function FioriDynamicPage(p: PageFrameProps & { h: NonNullable<PageFrameProps['h
         // name ("FloatingFooter") and gives it no role — an aria-label axe flags as prohibited
         footerArea={footer ? <div role="group" aria-label={tx('actions')} className="mateu-fiori-footer">{footer}</div> : undefined}
       >
-        <div className="mateu-fiori-content">
+        {/* data-content-view: what scrolls is around this (pageScroll.ts) */}
+        <div className="mateu-fiori-content" data-content-view>
           {p.toc && (
             <div ref={p.headerRef} className="mateu-fiori-anchorbar">
               <PageTocAside entries={p.tocEntries} active={p.activeSection} onJump={p.onJump} />

@@ -9574,7 +9574,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       subtitle: interpolate(String(md.subtitle || ''), state),
       // Spectra's step objects: { id, title } (the atoms ride along for our own stamp)
       steps,
-      primaryAction: primary ? { label: interpolate(String(primary.label || ''), state) } : null,
+      // never null: oj-sp reads its label as it is built, and the whole page stayed blank (a process
+      // whose last step has its own button declares no primary in the toolbar)
+      primaryAction: primary ? { label: interpolate(String(primary.label || ''), state) } : { label: '', display: 'off' },
       primaryId: primary ? (primary.actionId || '') : '',
       primaryRoute: primary ? (primary.route || '') : '',
       cancelId: cancel ? (cancel.actionId || '') : '',
@@ -10436,6 +10438,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return /^[a-z][a-z0-9+.-]*:/i.test(r) || r.startsWith('//')
   }
 
+  /** The types whose every text is drawn as it comes: nothing here interpolates them. */
+  const DRAWN_AS_THEY_COME = new Set(['Map', 'AddOnPicker', 'FileList', 'MessageList', 'Meter', 'PaymentPicker', 'ResourceGrid', 'TrendChart'])
+
   function interpolate(text, state, scope = {}) {
     // `${i18n.clave}` is resolved by the server (or the bundle) before it gets here; if it still
     // arrives, there is no catalogue behind it: the KEY is shown, never the raw expression.
@@ -10885,6 +10890,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // reducer from every answer: Return AppState / AppData) — not only `${state.x}`
     const scope = { data: ctx.data || {}, appState: appScope.appState || {}, appData: appScope.appData || {} }
     const interp = (t) => interpolate(t, state, scope)
+    const componentTextOf = (template, type) => {
+      const out = interp(template)
+      return DRAWN_AS_THEY_COME.has(type) || !out.includes('${') ? out : out.replace(/\\/g, '\\\\').replace(/\$\{/g, '\\${')
+    }
     const badgeOf = (b) => ({
       label: b.label,
       badgeClass: BADGE_CLASSES[b.color] || 'oj-badge oj-badge-neutral oj-badge-subtle',
@@ -11447,7 +11456,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const j = node.metadata.justification
       return { isButtons: true, fromRow: true, buttons, barClass: BAR_JUSTIFY[j] || BAR_JUSTIFY.START }
     }
-    const visit = (node, container) => {
+    const visit = (declared, container) => {
+      // `${state.x}` in the props of the components drawn from their metadata (componentTextProps.ts,
+      // the web's own table); a value holding `${…}` is escaped for the drawers that interpolate again
+      const node = declared && declared.metadata ? mateuBundleResolver.componentWithTexts(declared, componentTextOf) : declared
       const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
       const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
       if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
@@ -11815,6 +11827,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           const raw = state[fieldId] != null ? state[fieldId] : (ctx.data || {})[fieldId]
           const shown = readOnlyDisplayOf(m, raw, ctx.data)
           atom({ isPropertyRow: true, stacked: true, label: interp(m.label || fieldId), value: shown.text || EMPTY_VALUE, valueClass: shown.badgeClass }, container)
+          return
+        }
+        // a loose yes / no (a YAML step's own field, outside any FormLayout): a form of one, or it
+        // was not drawn at all
+        if (m.dataType === 'bool' || m.dataType === 'boolean') {
+          const field = layoutFieldOf(m, state, ctx.data, 1)
+          if (field) atom({ isFormLayout: true, columns: 1, fields: [field] }, container)
           return
         }
         // editable FLUENT FormField (e.g. the charge search box of the check-out mode):
@@ -19396,7 +19415,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(own, bulkField) }) : null
       return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
     }
-    return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+    // `${state.x}` / `${data.x}` in what the question says, as on the web
+    const scope = { data: ctx.data || {}, ...heldAppScope() }
+    const one = (v) => (typeof v === 'string' && v.includes('${') ? interpolate(v, st, scope) : v)
+    const texts = action.confirmationTexts
+    return confirmationTextsOf({ ...action, id: actionId, modalTitle: one(action.modalTitle),
+      confirmationTexts: texts && Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, one(v)])) }, asked, lang)
   }
 
   /** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
@@ -27506,6 +27530,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const onChange = (e) => listener(!!e.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
+  }
+
+  /**
+   * The same for an embedded component, which is as wide as its host makes it: `listener(narrow)` on
+   * every change of ITS width across the phone breakpoint (a hidden element, width 0, says nothing).
+   * Returns the unsubscribe.
+   */
+  function watchNarrowElement(element, listener, Observer = typeof ResizeObserver !== 'undefined' ? ResizeObserver : null) {
+    let last = null
+    const say = (width) => {
+      if (!width) return
+      const narrow = width <= 599
+      if (narrow === last) return
+      last = narrow
+      listener(narrow)
+    }
+    say(element?.getBoundingClientRect?.().width)
+    if (!Observer) return () => {}
+    const observer = new Observer((entries) => say(entries[entries.length - 1]?.contentRect.width))
+    observer.observe(element)
+    return () => observer.disconnect()
   }
 
   /**
@@ -38899,8 +38944,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
-  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts, ui/conversationModel.ts, ui/htmlText.ts
-  // source sha256 908ff039cfc4284b658faa8b24d47f9ef370547476d2ed7f1d525f99e6407344
+  // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts, ui/codeText.ts, ui/hiddenSection.ts, ui/infiniteRows.ts, ui/appContextDefaults.ts, ui/unitFormat.ts, ui/tagsAsText.ts, ui/markdownFill.ts, ui/interpolation.ts, ui/expression.ts, ui/planningAxis.ts, ui/conversationModel.ts, ui/htmlText.ts, ui/componentTextProps.ts
+  // source sha256 720452c9b838d141ef5d42799768946c3651c8681c07eb0db0c2603a5fdbb609
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -43592,6 +43637,123 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
     }
 
+    // ── ui/componentTextProps.ts ──
+    __defs["ui/componentTextProps.ts"] = function (exports, __mateuRequire) {
+      Object.defineProperty(exports, "componentWithTexts", { enumerable: true, get: () => componentWithTexts });
+      /**
+       * Which texts of which components are written with `${…}` and resolved before drawing — the table
+       * and the walk, with no import: the web's wrapper is renderers/componentTexts.ts, and React, the
+       * mobile app and Redwood load this same file with their own interpolation.
+       */
+
+      /** The texts of one object: its own, its string lists, and those of the objects it holds. */
+
+
+
+
+
+
+      const of = (...fields          )        => ({ fields })
+
+      /**
+       * The text props of the components whose renderer draws them as they come. A component that
+       * interpolates its own (Text, Button, Image, Avatar, MetricCard, HeroSection…) is NOT listed: a text
+       * is interpolated once, or a value that holds a `${…}` would be evaluated. Nor are Code (a `${` is
+       * part of the code) and what people write (comments, chat messages).
+       */
+      const TEXTS                        = {
+          Map: { fields: ['position', 'zoom'], objects: { markers: of('label', 'description') } },
+          ActionPanel: { fields: ['label'], objects: {
+              categories: { fields: ['title'], objects: { actions: of('label') } },
+          } },
+          AddOnPicker: { fields: ['totalLabel'], objects: { items: of('title', 'description', 'includedLabel') } },
+          Breadcrumbs: { fields: ['text', 'link', 'currentItemText'], objects: { breadcrumbs: of('text', 'link') } },
+          BulletedList: { strings: ['items'] },
+          CalloutCard: of('title', 'description', 'ctaLabel'),
+          Checklist: { fields: ['title'], objects: { items: of('label') } },
+          ComparisonCard: of('title', 'leftLabel', 'leftValue', 'rightLabel', 'rightValue', 'delta'),
+          CookieConsent: of('message', 'learnMore', 'learnMoreLink', 'dismiss'),
+          DashboardPanel: of('title', 'subtitle'),
+          EmptyState: of('title', 'description', 'actionLabel'),
+          Faq: { objects: { items: of('question', 'answer') } },
+          FeatureGrid: { objects: { features: of('title', 'description') } },
+          FileList: { objects: { files: of('name', 'size', 'url') } },
+          Funnel: { objects: { stages: of('label') } },
+          Ledger: { fields: ['totalLabel'], objects: { lines: of('concept', 'includedLabel') } },
+          MessageList: of('emptyText'),
+          Meter: of('label', 'unit', 'caption'),
+          NotFound: of('title', 'message', 'backRoute', 'backLabel'),
+          OfferCard: { fields: ['tag', 'title', 'subtitle', 'image', 'priceLabel', 'actionLabel', 'currentLabel',
+              'addedLabel'], strings: ['features'] },
+          PaymentPicker: { fields: ['contextLabel', 'contextValue', 'confirmLabel'], objects: { methods: of('label') } },
+          PricingTable: { objects: { plans: { fields: ['name', 'price', 'period', 'ctaLabel'], strings: ['features'] } } },
+          ProgressBar: of('text'),
+          ProgressSteps: { fields: ['resultTitle'], objects: { steps: of('title', 'description') } },
+          ResourceGrid: { fields: ['recommendedLabel'], objects: { items: of('title', 'subtitle', 'statusLabel', 'note') } },
+          StatusList: { objects: { items: { fields: ['title', 'description', 'status', 'actionLabel', 'actionLabel2',
+              'actionLabel3'], strings: ['lines'] } } },
+          TaskProgress: of('label', 'actionLabel'),
+          Testimonials: { objects: { items: of('quote', 'author', 'role', 'avatar') } },
+          Timeline: { objects: { items: of('title', 'description', 'timestamp') } },
+          Tooltip: of('text'),
+          TrendChart: { fields: ['title'], strings: ['labels'] },
+      }
+
+
+
+      /** `value` with its texts interpolated, or `value` itself when it holds no template. */
+      const resolveObject = (value     , texts       , text                       )      => {
+          let copy
+          const set = (key        , resolved         ) => {
+              if (resolved === value[key]) return
+              copy ??= { ...value }
+              copy[key] = resolved
+          }
+          const one = (v         ) => typeof v === 'string' && v.includes('${') ? text(v) : v
+          const many = (v         , map                            ) => {
+              if (!Array.isArray(v)) return one(v)
+              const out = v.map(map)
+              return out.every((item, i) => item === v[i]) ? v : out
+          }
+          for (const key of texts.fields ?? []) set(key, one(value[key]))
+          for (const key of texts.strings ?? []) set(key, many(value[key], one))
+          for (const [key, inner] of Object.entries(texts.objects ?? {})) {
+              const item = (v         ) => v && typeof v === 'object' ? resolveObject(v       , inner, text) : v
+              const held = value[key]
+              set(key, Array.isArray(held) ? many(held, item) : item(held))
+          }
+          return copy ?? value
+      }
+
+      const copies = new WeakMap                                        ()
+
+      /**
+       * `component` with its metadata's texts resolved by `text` (which is told the type). The same object
+       * while they resolve the same: an element bound to its metadata keeps its own state by identity.
+       */
+      const componentWithTexts =                   (component   ,
+          text                                            )    => {
+          const metadata = (component                      ).metadata
+          const type = String(metadata?.['type'] ?? '')
+          const texts = metadata && Object.prototype.hasOwnProperty.call(TEXTS, type) ? TEXTS[type] : undefined
+          if (!metadata || !texts) return component
+          const said           = []
+          const resolved = resolveObject(metadata, texts, (s) => {
+              const out = text(s, type)
+              said.push(out)
+              return out
+          })
+          if (resolved === metadata) return component
+          const key = JSON.stringify(said)
+          const last = copies.get(component)
+          if (last && last.said === key) return last.copy
+          const copy = { ...component, metadata: resolved }
+          copies.set(component, { said: key, copy })
+          return copy
+      }
+
+    }
+
     const resolver = __mateuRequire('http/bundleResolver.ts')
     const i18n = __mateuRequire('i18n/translations.ts')
     const code = __mateuRequire('ui/codeText.ts')
@@ -43608,6 +43770,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       filledMarkdown: __mateuRequire('ui/markdownFill.ts').filledMarkdown,
       planningAxis: __mateuRequire('ui/planningAxis.ts').planningAxis,
       isHtmlText: __mateuRequire('ui/htmlText.ts').isHtmlText,
+      componentWithTexts: __mateuRequire('ui/componentTextProps.ts').componentWithTexts,
       ...__mateuRequire('ui/conversationModel.ts'),
       parseBundleManifest: resolver.parseBundleManifest,
       isBundleManifest: resolver.isBundleManifest,
@@ -56208,6 +56371,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
+    watchNarrowElement,
     watchTableWidth,
     navigatorOpensAt,
     pendingActions,

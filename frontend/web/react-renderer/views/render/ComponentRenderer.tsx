@@ -6,6 +6,9 @@ import { ActionList, ActionMenu, Banner, Button, ButtonGroup, Heading, IconButto
 import { AlertIcon, CheckCircleIcon, InfoIcon, StopIcon, TriangleDownIcon } from '@kit/icons'
 import { Blankslate, SkeletonText, UnderlinePanels } from '@kit'
 import { interpolate } from '@rn/core/expressions'
+import { resolvedComponent } from '@rn/core/componentTexts'
+import { formColumnsOf } from '@mr/render/formColumns'
+import { StepNav } from './StepNav'
 import { headingLevel, rowJustification } from '@rn/core/uxRules'
 import { shortcutMatches } from '@rn/core/keyShortcuts'
 import { actionScopeOf } from '@rn/core/actionMenus'
@@ -96,8 +99,14 @@ interface NodeProps {
 }
 type Draw = (p: NodeProps) => React.ReactNode
 
-function ClientSide({ component, state, data }: { component: Dict; state: Dict; data?: unknown }) {
+/** The types whose drawer here interpolates its own texts too. */
+const INTERPOLATED_AGAIN: ReadonlySet<string> = new Set(['ActionPanel', 'CalloutCard', 'Checklist', 'ComparisonCard',
+  'DashboardPanel', 'Faq', 'FeatureGrid', 'Ledger', 'Meter', 'OfferCard', 'PricingTable', 'ProgressSteps', 'StatusList',
+  'TaskProgress', 'Timeline', 'Tooltip'])
+
+function ClientSide({ component: declared, state, data }: { component: Dict; state: Dict; data?: unknown }) {
   const controller = useController()
+  const component = resolvedComponent(declared, { state, data, appState: controller.session.appState, appData: controller.session.appData }, INTERPOLATED_AGAIN)
   const m = meta(component)
   const type = String(m['type'] ?? '')
   const p: NodeProps = {
@@ -179,7 +188,7 @@ const formLayout: Draw = ({ component, m, state, data }) => {
     <div className={`mateu-fluid-grid${labelsAside ? ' mateu-labels-aside' : ''}`} style={{
       ...(labelsAside && m['itemLabelWidth'] ? { '--mateu-label-width': String(m['itemLabelWidth']) } : {}),
       display: 'grid', gap: 'var(--stack-gap-normal)',
-      gridTemplateColumns: columns > 1 ? `repeat(auto-fit, minmax(min(16rem, 100%), 1fr))` : '1fr',
+      gridTemplateColumns: formColumnsOf(columns),
     }}>
       {childrenOf(component).map((child, i) => (
         <div key={i} style={{ gridColumn: spanOf(child, columns), minWidth: 0 }}>
@@ -674,6 +683,9 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
         </UnderlinePanels.Panel>
       ))}
     </UnderlinePanels>
+      {component['id'] === 'guided-process' && (
+        <StepNav index={selectedIndex} count={tabs.length} go={(i) => { choose(`t${i}`); box.current?.scrollIntoView({ block: 'nearest' }) }} />
+      )}
     </div>
   )
 }

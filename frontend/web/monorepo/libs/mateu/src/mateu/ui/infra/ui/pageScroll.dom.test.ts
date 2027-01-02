@@ -57,3 +57,32 @@ describe('where a page is scrolled after a navigation', () => {
         expect(main.scrollTop).toBe(0)
     })
 })
+
+describe('the way back in a renderer that rebuilds its content region', () => {
+    it('asks for the host on every try, and fills the box that really scrolls', async () => {
+        vi.useFakeTimers()
+        resetPageScrollForTests()
+        const box = (scrolls: boolean) => {
+            const el = document.createElement('div')
+            let top = 0
+            Object.defineProperty(el, 'scrollHeight', { value: 2000 })
+            Object.defineProperty(el, 'clientHeight', { value: 500 })
+            Object.defineProperty(el, 'scrollTop', { get: () => top, set: v => { if (scrolls) top = v } })
+            return el
+        }
+        const first = box(true)
+        document.body.appendChild(first)
+        first.scrollTop = 900
+        leavePage(first, '/a')
+        // the host found now is another element, inside a box that is tall but does not scroll
+        const outer = box(true), tall = box(false), host = document.createElement('div')
+        outer.appendChild(tall)
+        tall.appendChild(host)
+        document.body.appendChild(outer)
+        returnToPage(() => host, '/a')
+        await vi.advanceTimersByTimeAsync(2000)
+        expect(outer.scrollTop).toBe(900)
+        vi.useRealTimers()
+        document.body.replaceChildren()
+    })
+})

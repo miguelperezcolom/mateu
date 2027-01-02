@@ -1,4 +1,5 @@
 import { bodyRepeatsBar } from '../core/barTitle';
+import { usePagePlace } from './usePagePlace';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
@@ -36,6 +37,8 @@ interface Props {
 export function FormRenderer({ component, metadata, state }: Props) {
   const fits = useFitsContent();
   const controller = useViewController();
+  const scrollRef = React.useRef<ScrollView>(null);
+  const place = usePagePlace(scrollRef);
 
   // a YAML page's header texts are templates over its state (`title: ${state.name}`)
   // …unless a page template owns the header (WelcomePage, HeroSearchPage…): it draws them in its own
@@ -109,7 +112,7 @@ export function FormRenderer({ component, metadata, state }: Props) {
         </View>
       )}
 
-      <ScrollView contentContainerStyle={styles.fields} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.fields} keyboardShouldPersistTaps="handled" {...place} scrollEventThrottle={64}>
         <InsideVerticalScroll.Provider value>
         {children.map((child, i) => (
           <View key={i}>{renderChild(child)}</View>

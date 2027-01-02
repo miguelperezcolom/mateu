@@ -329,7 +329,7 @@ function PageHeaderRoot({ children, role, 'aria-label': ariaLabel, className }: 
               <div className="slds-page-header__name">
                 <div className="slds-page-header__name-title">
                   <Tag className={title?.props.className}>
-                    <span className="slds-page-header__title slds-truncate" title={typeof title?.props.children === 'string' ? title.props.children : undefined}>{title?.props.children}</span>
+                    <span className="slds-page-header__title" title={typeof title?.props.children === 'string' ? title.props.children : undefined}>{title?.props.children}</span>
                   </Tag>
                 </div>
                 {trailVisual.length > 0 && <div className="slds-page-header__name-switcher mateu-page-header__badges">{trailVisual.map((v, i) => <React.Fragment key={i}>{(v as React.ReactElement<P>).props.children}</React.Fragment>)}</div>}

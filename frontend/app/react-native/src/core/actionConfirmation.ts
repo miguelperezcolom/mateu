@@ -268,6 +268,18 @@ export function declineLabelOf(dialog: Dict, locale: string | null = uiLocale())
   return own ? String(own) : declineText([dialog['header'], dialog['confirmText']], locale);
 }
 
+/** The action with the `${…}` of its declared question resolved (`text` resolves one). */
+export function withResolvedTexts<A extends ActionLike>(action: A, text: (s: string) => string): A {
+  if (!action) return action;
+  const one = (v: unknown) => (typeof v === 'string' && v.includes('${') ? text(v) : v);
+  const texts = action.confirmationTexts as Dict | null | undefined;
+  return {
+    ...action,
+    modalTitle: one(action.modalTitle),
+    confirmationTexts: texts && Object.fromEntries(Object.entries(texts).map(([k, v]) => [k, one(v)])),
+  };
+}
+
 /** The dialog texts when the action asks for confirmation, null when it runs straight away. */
 export function confirmationOf(action: ActionLike, asked: ConfirmationAsked = {}, locale?: string | null): ConfirmationDialogTexts | null {
   if (!action || action.confirmationRequired !== true) return null;

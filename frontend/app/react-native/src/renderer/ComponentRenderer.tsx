@@ -9,6 +9,7 @@ import { TouchableOpacity } from '../ui/Touchable';
 import { Text } from '../ui/Text';
 import { CrudRenderer } from './CrudRenderer';
 import { interpolate } from '../core/expressions';
+import { resolvedComponent } from '../core/componentTexts';
 import { wireButtonAlignSelf } from '../core/phoneLayout';
 import { useButtonPress } from './useButtonPress';
 import { PendingAware } from './usePendingAction';
@@ -166,13 +167,17 @@ function MicroFrontendIsland({ metadata }: { metadata: Record<string, unknown> }
 /** Set by a FullWidth: the wire buttons it holds stretch across the row (wireButtonAlignSelf). */
 const FullWidthContext = React.createContext(false);
 
-function ClientSideComponent({ component, state, data }: { component: Record<string, unknown>; state: Record<string, unknown>; data: unknown }) {
+/** The types whose drawer here interpolates its own texts too. */
+const INTERPOLATED_AGAIN: ReadonlySet<string> = new Set(['ActionPanel', 'Tooltip']);
+
+function ClientSideComponent({ component: declared, state, data }: { component: Record<string, unknown>; state: Record<string, unknown>; data: unknown }) {
   const inFullWidth = React.useContext(FullWidthContext);
   const popoverTrigger = React.useContext(PopoverTrigger);
   const controller = useViewController();
   const pressButton = useButtonPress();
   const runAction = (actionId: string) => void controller.runAction(actionId);
 
+  const component = resolvedComponent(declared, { state, data: data ?? controller.rendered.data, appState: controller.session.appState, appData: controller.session.appData }, INTERPOLATED_AGAIN);
   const metadata = (component['metadata'] as Record<string, unknown>) ?? {};
   const metaType = (metadata['type'] as string) ?? '';
   // what a `${…}` in a text or a label reads: the state, the view's data, the app's state and data

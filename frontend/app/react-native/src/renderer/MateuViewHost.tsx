@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { usePagePlace } from './usePagePlace';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { Text } from '../ui/Text';
@@ -105,6 +106,8 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
   const fits = useFitsContent();
   const [view, setView] = useState<RenderedView>(controller.rendered);
   const scrollEnd = useScrollEndHost();
+  const hostScroll = React.useRef<ScrollView>(null);
+  const place = usePagePlace(hostScroll);
   const hasBack = React.useContext(ScreenHasBack);
   const windowlessView = !!embedded || !!serverSideNode;
 
@@ -242,7 +245,7 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
       {((serverSideNode || embedded) && !overlaid) || selfScrolling ? (
         content
       ) : (
-        <ScrollView style={fits ? FIT_CONTENT : styles.host} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled" onScroll={scrollEnd.onScroll} scrollEventThrottle={64}>
+        <ScrollView style={fits ? FIT_CONTENT : styles.host} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled" ref={hostScroll} {...place} onScroll={(e) => { place.onScroll(e); scrollEnd.onScroll(e); }} scrollEventThrottle={64}>
           <InsideVerticalScroll.Provider value><ScrollEndContext.Provider value={scrollEnd.end}>
           {content}
           </ScrollEndContext.Provider></InsideVerticalScroll.Provider>

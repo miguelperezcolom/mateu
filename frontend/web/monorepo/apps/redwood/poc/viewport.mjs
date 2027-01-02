@@ -31,6 +31,27 @@ export function watchNarrowViewport(listener, win = typeof window !== 'undefined
 }
 
 /**
+ * The same for an embedded component, which is as wide as its host makes it: `listener(narrow)` on
+ * every change of ITS width across the phone breakpoint (a hidden element, width 0, says nothing).
+ * Returns the unsubscribe.
+ */
+export function watchNarrowElement(element, listener, Observer = typeof ResizeObserver !== 'undefined' ? ResizeObserver : null) {
+  let last = null
+  const say = (width) => {
+    if (!width) return
+    const narrow = width <= 599
+    if (narrow === last) return
+    last = narrow
+    listener(narrow)
+  }
+  say(element?.getBoundingClientRect?.().width)
+  if (!Observer) return () => {}
+  const observer = new Observer((entries) => say(entries[entries.length - 1]?.contentRect.width))
+  observer.observe(element)
+  return () => observer.disconnect()
+}
+
+/**
  * Whether the shell's navigator is open when the shell loads, and after every crossing of the
  * breakpoint. Wide: a navigator drawer (HAMBURGER_MENU, MENU_ON_LEFT, RAIL — `chrome.drawer`) is
  * beside the page, open from the start. Narrow: JET turns it into an overlay over the whole page, so it

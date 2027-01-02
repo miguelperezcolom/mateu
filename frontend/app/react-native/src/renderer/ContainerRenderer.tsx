@@ -1,4 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { stepNavOf } from '../core/stepNav';
+import { chromeCatalogue } from '../shared/mateuLib';
+import { chromeLanguageOf } from '../core/chromeLanguage';
+import { uiLocale } from '../core/money';
+import { dialogTexts } from '../core/componentTexts';
 import { Modal, Pressable, ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { accordionLook, drawsNothing, segmentsFit, tabLayoutLook } from './patternGaps';
@@ -203,6 +208,9 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
   // a lone tab, or tabs carrying badges: the underlined tab bar (a lone segment is a full-width
   // pill, and a segment has no room for a badge)
   const segments = !badges.some(Boolean) && segmentsFit(labels, width);
+  // a guided process goes on from the foot of its step too, not only from the strip above it
+  const steps = stepNavOf((component as Dict)?.['id'], selected, tabs.length);
+  const stepWords = chromeCatalogue(chromeLanguageOf(uiLocale()));
   return (
     <View style={look.bordered ? styles.tabsBordered : null} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {segments ? (
@@ -255,6 +263,12 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
           ) : null,
         )}
       </View>
+      {!!steps && (
+        <View style={styles.stepNav}>
+          {steps.previous !== null ? <MateuButton label={stepWords.previous} onPress={() => setSelected(steps.previous!)} /> : <View />}
+          {steps.next !== null && <MateuButton label={stepWords.next} buttonStyle="primary" onPress={() => setSelected(steps.next!)} />}
+        </View>
+      )}
     </View>
   );
 }
@@ -471,7 +485,7 @@ export function PopoverRenderer({ component, state }: { component: unknown; stat
 export function ConfirmDialogRenderer({ metadata, state }: { metadata: Dict; state: Dict }) {
   const controller = useViewController();
   const runAction = (actionId: string) => void controller.runAction(actionId);
-  const m = metadata;
+  const m = dialogTexts(metadata, { state, appState: controller.session.appState, appData: controller.session.appData });
   return (
     <View style={styles.dialog}>
       {!!m['header'] && <PaperText variant="headlineSmall" style={styles.dialogTitle}>{m['header'] as string}</PaperText>}
@@ -490,6 +504,7 @@ export function ConfirmDialogRenderer({ metadata, state }: { metadata: Dict; sta
 }
 
 const styles = themed(() => StyleSheet.create({
+  stepNav: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginTop: 16 },
   card: { backgroundColor: theme.surface, borderColor: theme.border, borderRadius: theme.radiusMd, marginBottom: 16 },
   cardContent: { gap: 10, paddingTop: 16, paddingBottom: 16 },
   cardTitle: { color: theme.ink, fontWeight: '600', marginBottom: 2 },

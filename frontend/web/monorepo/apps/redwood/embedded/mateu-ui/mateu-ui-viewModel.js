@@ -171,6 +171,11 @@ define([
       this._element.addEventListener('click', this._onClick);
       this._element.addEventListener('navigation-requested', this._onNavigationRequested);
       document.addEventListener('navigation-requested', this._onNavigationRequested);
+      // the phone layouts (a list instead of a table, closed drawers) follow the width of the
+      // component: its host may give it a narrow column on a wide screen
+      this._unwatchNarrow = bridge.watchNarrowElement(this._element, (narrow) => {
+        this._runtime.$application.variables.mateuNarrow = narrow;
+      });
       this._onResize = () => this._applyPageMode();
       window.addEventListener('resize', this._onResize);
       this._applyPageMode();
@@ -185,6 +190,7 @@ define([
       this._element.removeEventListener('navigation-requested', this._onNavigationRequested);
       document.removeEventListener('navigation-requested', this._onNavigationRequested);
       window.removeEventListener('resize', this._onResize);
+      if (this._unwatchNarrow) this._unwatchNarrow();
       if (active === this) {
         active = null;
         bridge.setEmbeddedHost(null);

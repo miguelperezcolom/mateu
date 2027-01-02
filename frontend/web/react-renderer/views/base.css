@@ -169,3 +169,8 @@ mateu-unsupported {
 .mateu-html-text > :last-child { margin-bottom: 0; }
 .mateu-html-text img { max-width: 100%; height: auto; }
 .mateu-html-text pre { white-space: pre-wrap; }
+
+/* a guided process: previous / next under the step */
+.mateu-step-nav { display: flex; justify-content: space-between; gap: var(--base-size-16, 1rem); margin-block-start: var(--base-size-16, 1rem); }
+.mateu-step-nav button { min-height: 2.75rem; }
+.mateu-step-nav__next { margin-inline-start: auto; }
