@@ -113,7 +113,7 @@ in the same change.
 | Summary band per key that follows the filters (`@Summary(by, position)` → `ListingData.summary`; .NET `[Summary]`, Python `@summary`) (case `summary-band`) | ✅ | ✅ | ✅ |
 | Group header actions (`@GroupAction` buttons on group rows, `_groupValue` parameter; Python `@group_action` + `GroupActionVisibility`) | ✅ | ✅ | ✅ |
 | Group summaries synthesized for custom `Listing`s (`ListingData.withSynthesizedGroups`) | ✅ | ✅ | ✅ |
-| Optimistic locking (`@Version` → conflict dialog on save/update-row, `_forceOverwrite`) | ✅ | ✅ | ✅ |
+| Optimistic locking (`@Version` → conflict dialog on save/update-row, `_forceOverwrite`); also the editor of an `Editable` listing. TypeScript (`@version()`) and Rust (`#[field(version)]`) too, on save: they have no row edited in place | ✅ | ✅ | ✅ |
 | Notification inbox (`NotificationsSupplier` → header bell + `_notifications-*` actions) | ✅ | ✅ | ✅ |
 | Undoable toasts (`Message.undoable` → undo action id + parameters on the wire) | ✅ | ✅ | ✅ |
 | Global entity search (`GlobalSearchSupplier` → `globalSearchEnabled` + `_globalsearch`) | ✅ | ✅ | ✅ |
