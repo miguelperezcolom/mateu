@@ -10,6 +10,7 @@ import io.mateu.uidl.data.Button;
 import io.mateu.uidl.fluent.UserTrigger;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.ModelSupplier;
+import io.mateu.uidl.interfaces.ToolbarSupplier;
 import io.mateu.uidl.interfaces.VisibilitySupplier;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,8 +32,14 @@ final class ViewToolbarBuilder {
                         orchestrator.behaviourSource(),
                         ViewToolbarButton.class,
                         method -> RecordToolbarActions.PREFIX + method.getName()),
-                    new RecordToolbar.Source(item, Toolbar.class, RecordToolbarActions::actionId)),
+                    new RecordToolbar.Source(
+                        item instanceof ToolbarSupplier ? null : item,
+                        Toolbar.class,
+                        RecordToolbarActions::actionId)),
                 httpRequest));
+    if (item instanceof ToolbarSupplier) {
+      toolbar.addAll(RecordToolbarActions.supplied(item, httpRequest));
+    }
     if (!orchestrator.split()) {
       toolbar.add(
           new Button(

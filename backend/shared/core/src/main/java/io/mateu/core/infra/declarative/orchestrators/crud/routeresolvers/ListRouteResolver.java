@@ -180,12 +180,20 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
             ? List.<PageBanner>of()
             : io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageBanners(
                 declaring, httpRequest);
+    var kpis =
+        island
+            ? List.<KPI>of()
+            : io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageKpis(
+                declaring, httpRequest);
     var titleOnPage =
-        (subtitle != null && !subtitle.isBlank()) || (banners != null && !banners.isEmpty());
+        (subtitle != null && !subtitle.isBlank())
+            || (banners != null && !banners.isEmpty())
+            || !kpis.isEmpty();
     return PageView.builder()
         .title(titleOnPage ? title : null)
         .subtitle(subtitle)
         .banners(banners == null ? List.of() : banners)
+        .kpis(kpis)
         .style(orchestrator.getStyleForList(columns))
         .content(
             List.of(

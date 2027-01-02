@@ -1,5 +1,6 @@
 package io.mateu.core.infra.declarative.orchestrators;
 
+import io.mateu.core.infra.declarative.FormViewModel;
 import io.mateu.uidl.fluent.Component;
 import io.mateu.uidl.interfaces.ComponentTreeSupplier;
 import io.mateu.uidl.interfaces.DetailContentSupplier;
@@ -9,8 +10,9 @@ import java.util.function.Supplier;
 
 /**
  * The content of a record's read-only detail page (a CRUD's view route, an editable view's view
- * mode): what the record supplies through {@link DetailContentSupplier}, else the default read-only
- * form. Only the content: the callers keep building the header and the toolbar.
+ * mode): what the record supplies through {@link DetailContentSupplier}, else its own components
+ * when it is a {@link ComponentTreeSupplier}, else the default read-only form. Only the content:
+ * the callers keep building the header and the toolbar.
  */
 @io.mateu.uidl.annotations.Internal
 public final class DetailContent {
@@ -27,6 +29,13 @@ public final class DetailContent {
         // constructor to be hydrated with), so its buttons would never reach the page's handlers.
         content = tree.component(httpRequest);
       }
+      if (content != null) {
+        return List.of(content);
+      }
+    }
+    // a record page made of components (a form that is one draws its fields read-only, as any)
+    if (view instanceof ComponentTreeSupplier tree && !(view instanceof FormViewModel)) {
+      var content = tree.component(httpRequest);
       if (content != null) {
         return List.of(content);
       }

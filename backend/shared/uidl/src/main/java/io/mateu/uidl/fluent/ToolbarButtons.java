@@ -93,7 +93,16 @@ public final class ToolbarButtons {
             || (behaviour != null && behaviour.rowsSelectedRequired());
     return toolbarButton(actionId, label, appearance).toBuilder()
         .rowsSelectedRequired(guarded)
+        .shortcut(shortcutOf(behaviour))
         .build();
+  }
+
+  /**
+   * The key of the action, on its button too: the button shows it, and the list of shortcuts names
+   * the key by the button's label and not by the action's id.
+   */
+  public static String shortcutOf(io.mateu.uidl.annotations.Action behaviour) {
+    return behaviour == null || behaviour.shortcut().isBlank() ? null : behaviour.shortcut();
   }
 
   /** Declaration order for toolbar methods: {@code @Toolbar(order = N)}, 0 when undeclared. */
