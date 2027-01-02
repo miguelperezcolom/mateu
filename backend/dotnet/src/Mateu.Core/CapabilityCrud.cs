@@ -15,6 +15,9 @@ namespace Mateu.Core;
 /// </summary>
 internal sealed class CapabilityProfile
 {
+    /// <summary>The listings already told what of theirs is not drawn: once per class.</summary>
+    internal static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> WarnedAbout = new();
+
     public required Type ListingType { get; init; }
 
     /// <summary>The closed IListing&lt;TRow&gt; interface — Search is invoked through it so

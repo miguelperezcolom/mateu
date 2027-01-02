@@ -129,9 +129,16 @@ internal sealed partial class SyncHandler
     {
         var result = w.Completion();
         var said = result is null ? [] : result is IEnumerable<object> many ? many.ToList() : [result];
-        if (!said.All(s => s is Message { Variant: not MessageVariant.Error })) return MapResult(result, rq);
+        // done: nothing, a message that is no error or the wizard itself, with nothing else to look at first (a
+        // dialog, a page, an error). Commands and routes go along with it
+        var done = said.Count == 0 || said.Any(s => ReferenceEquals(s, w) || s is Message { Variant: not MessageVariant.Error });
+        if (!done || !said.All(s => ReferenceEquals(s, w) || s is Message { Variant: not MessageVariant.Error } or UICommandDto or Uri))
+            return MapResult(result, rq);
         var page = FragmentResponse(_mapper.WizardTitleOf(type, w), _mapper.MapWizard(type, w, route, step, finished: true), rq);
-        return page with { Messages = [.. page.Messages, .. MapResult(result, rq).Messages] };
+        var rest = said.Where(s => !ReferenceEquals(s, w)).ToList();
+        if (rest.Count == 0) return page;
+        var answered = MapResult(rest, rq);
+        return page with { Messages = [.. page.Messages, .. answered.Messages], Commands = [.. page.Commands, .. answered.Commands] };
     }
 
     private static MethodInfo? WizardMethod(Type type, Wizard wizard, string? actionId, int step)

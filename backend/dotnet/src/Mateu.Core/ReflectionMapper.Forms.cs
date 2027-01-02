@@ -1188,7 +1188,9 @@ internal sealed partial class ReflectionMapper
             buttons.Add(button);
             var action = new ActionDto(actionId, ValidationRequired: false,
                 ConfirmationRequired: bulk.ConfirmationRequired,
-                RowsSelectedRequired: button.RowsSelectedRequired);
+                RowsSelectedRequired: button.RowsSelectedRequired)
+                { Shortcut = m.Find<ShortcutAttribute>()?.Keys };
+            if (action.Shortcut is not null) button = button with { Shortcut = action.Shortcut };
             actions.Add(AsksWhatItWrites(m.Find<ActionOptionsAttribute>() is { } options
                 ? ActionOptionsOf(action, options) : action));
         }

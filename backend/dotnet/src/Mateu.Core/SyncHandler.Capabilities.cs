@@ -87,6 +87,7 @@ internal sealed partial class SyncHandler
         }
 
         var splits = profile.ListingType.IsDefined(typeof(SplitCrudAttribute), true);
+        var bridged = profile.CanView || profile.CanEdit || profile.CanCreate || profile.CanDelete;
         return rq.ActionId switch
         {
             // the detail's own buttons, on its record page
@@ -151,6 +152,11 @@ internal sealed partial class SyncHandler
                 _ => FragmentResponse(listing is ITitleSupplier ? _mapper.TitleOf(profile.ListingType, listing) : Title(profile.ListingType),
                     _mapper.MapCapabilityListing(profile, baseRoute), rq),
             },
+            // the listing's own [Toolbar] methods, as a bridged listing sends them
+            { } aid when aid.StartsWith("action-on-row-")
+                         && ActionGuard.ResolveRowAction(profile.ListingType, aid["action-on-row-".Length..]) is null
+                         && OwnToolbarMethod(profile.ListingType, aid["action-on-row-".Length..]) is { } toolbarMethod =>
+                RunOwnToolbar(profile.ListingType, toolbarMethod, listing, rq, () => CapabilitySearch(profile, listing, rq)),
             { } aid when aid.StartsWith("action-on-row-") =>
                 CapabilityActionOnRows(profile, listing, rq, aid["action-on-row-".Length..]),
             // a plain listing dispatches its bulk methods by their own name (Java's Listing.actions)
@@ -159,6 +165,12 @@ internal sealed partial class SyncHandler
             // the listing's own [Toolbar] methods (Java's @Toolbar)
             { } aid when OwnToolbarMethod(profile.ListingType, aid) is { } own =>
                 RunOwnToolbar(profile.ListingType, own, listing, rq, () => CapabilitySearch(profile, listing, rq)),
+            // its [Action] methods, by their own name (an undoable toast's, a dialog's button)
+            { } aid when bridged && OwnActionMethod(profile.ListingType, aid) is { } declared =>
+                RunOwnAction(profile.ListingType, declared, listing, rq),
+            // a button of the toolbar it supplies that names a method of it
+            { } aid when bridged && ReflectionMapper.SuppliedRecordMethod(listing, aid) is { } supplied =>
+                RunOwnAction(profile.ListingType, supplied, listing, rq),
             _ => throw ActionGuard.NoSuchAction($"{rq.ActionId}"),
         };
     }
@@ -176,7 +188,44 @@ internal sealed partial class SyncHandler
     {
         ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, listing, rq);
         var result = method.Invoke(listing, BuildArguments(method, rq));
-        return result is null ? search() : MapResult(result, rq);
+        return result is null ? search() : MapResult(SearchingTheListing(result), rq);
+    }
+
+    internal static MethodInfo? OwnActionMethod(Type type, string actionId) =>
+        type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .FirstOrDefault(m => m.Find<ActionAttribute>() is not null && m.Find<ListToolbarButtonAttribute>() is null
+                                 && m.Find<ToolbarAttribute>() is null && Naming.CamelCase(m.Name) == actionId);
+
+    private static UIIncrementDto RunOwnAction(Type type, MethodInfo method, object listing, RunActionRqDto rq)
+    {
+        ActionGuard.EnsureMayInvoke(type, method, rq.ActionId!, listing, rq);
+        var result = Awaited(method.Invoke(listing, BuildArguments(method, rq)));
+        return result is null ? UIIncrementDto.Of(commands: [ListingChanged(rq)]) : MapResult(SearchingTheListing(result), rq);
+    }
+
+    /// <summary>What makes the list search again with its own filters.</summary>
+    internal const string ListingChangedEvent = "mateu-crud:listing-changed";
+
+    private static UICommandDto ListingChanged(RunActionRqDto rq) =>
+        UICommandDto.DispatchEvent(ListingChangedEvent) with { TargetComponentId = Target(rq) };
+
+    /// <summary><c>RunAction("search")</c> with no target answered by one of its actions means the listing's search:
+    /// run by the component that sent the action, which is the page around the listing, the rows stayed as they were.</summary>
+    private static object SearchingTheListing(object answer) => answer switch
+    {
+        UICommandDto command when IsSearch(command) =>
+            UICommandDto.DispatchEvent(ListingChangedEvent) with { TargetComponentId = command.TargetComponentId },
+        System.Collections.IEnumerable many and not string when many.Cast<object>().Any(a => a is UICommandDto c && IsSearch(c)) =>
+            many.Cast<object>().Select(SearchingTheListing).ToList(),
+        _ => answer,
+    };
+
+    private static bool IsSearch(UICommandDto command)
+    {
+        if (command.Type != "RunAction" || command.Data is null) return false;
+        var data = JsonSerializer.SerializeToElement(command.Data);
+        return data.TryGetProperty("actionId", out var id) && id.GetString() == "search"
+               && !data.TryGetProperty("targetComponentId", out _);
     }
 
     /// <summary>Claims the request's Idempotency-Key (<see cref="IdempotencyKeys.Checkpoint"/>) — the
@@ -422,6 +471,7 @@ internal sealed partial class SyncHandler
         ActionGuard.EnsureMayInvoke(profile.ListingType, method, rq.ActionId!, listing, rq);
         var result = method.Invoke(listing, BuildBulkArguments(method, rq));
         if (result is null) return CapabilitySearch(profile, listing, rq);
+        result = SearchingTheListing(result);
         // only messages: the rows changed all the same, so they are searched again and told (as a crud's)
         if (!MessagesOnly(result)) return MapResult(result, rq);
         var said = MapResult(result, rq);
