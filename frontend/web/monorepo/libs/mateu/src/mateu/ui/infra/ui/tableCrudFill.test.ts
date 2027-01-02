@@ -37,6 +37,7 @@ const crud = (over: Record<string, any> = {}) => ({
     measureBottomInset: () => 0,
     closest: () => null,
     growsWithRows: () => false,
+    isPhoneCards: () => false,
     data: {},
     id: 'listing',
     loadingSince: undefined,

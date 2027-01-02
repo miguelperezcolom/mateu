@@ -1267,6 +1267,7 @@ Mateu.Uidl.Grid ctor()
 Mateu.Uidl.Grid property Mateu.Uidl.GridPage Page { get;init; }
 Mateu.Uidl.Grid property System.Boolean ColumnBorders { get;init; }
 Mateu.Uidl.Grid property System.Boolean Compact { get;init; }
+Mateu.Uidl.Grid property System.Boolean Expanded { get;init; }
 Mateu.Uidl.Grid property System.Boolean NoBorder { get;init; }
 Mateu.Uidl.Grid property System.Boolean NoRowBorder { get;init; }
 Mateu.Uidl.Grid property System.Boolean RowStripes { get;init; }

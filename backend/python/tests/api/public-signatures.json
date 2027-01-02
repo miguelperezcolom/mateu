@@ -12285,6 +12285,11 @@
      true
     ],
     [
+     "expanded",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
      "size",
      "POSITIONAL_OR_KEYWORD",
      true
