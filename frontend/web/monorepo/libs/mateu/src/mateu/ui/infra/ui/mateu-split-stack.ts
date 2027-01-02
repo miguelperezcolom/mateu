@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing, PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { registerSplit, splitMoveOf } from '@infra/ui/splitRecord.ts'
 
 /** Narrower than this there is no room for the list and the record side by side. */
 const NARROW = 720
@@ -17,8 +18,11 @@ export class MateuSplitStack extends LitElement {
     /** A record is open (not the "select one row" placeholder). */
     @property({ type: Boolean }) record = false
     @state() narrow = false
+    /** The list's route: a back/forward that stays on it changes only the record's pane. */
+    @property() listRoute = ''
 
     private observer?: ResizeObserver
+    private unregister?: () => void
     /** What was scrolled, from the list out, when the list was last used. */
     private scrolled: { element: Element, top: number }[] = []
 
@@ -39,6 +43,12 @@ export class MateuSplitStack extends LitElement {
         super.connectedCallback()
         this.addEventListener('click', this.remember, true)
         this.addEventListener('keydown', this.remember, true)
+        this.unregister = registerSplit((from, to) => {
+            const record = splitMoveOf(from, to, this.listRoute)
+            if (record === undefined) return false
+            this.dispatchEvent(new CustomEvent('split-moved', { detail: { route: record } }))
+            return true
+        })
         if (typeof ResizeObserver === 'undefined') return
         this.observer = new ResizeObserver(entries => {
             const width = entries[entries.length - 1].contentRect.width
@@ -53,6 +63,7 @@ export class MateuSplitStack extends LitElement {
         this.removeEventListener('click', this.remember, true)
         this.removeEventListener('keydown', this.remember, true)
         this.observer?.disconnect()
+        this.unregister?.()
     }
 
     private remember = (e: Event) => {
