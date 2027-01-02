@@ -15,7 +15,7 @@ export default interface FormField extends ComponentMetadata {
     dataType: string
     stereotype: string
     observed?: boolean | undefined
-    wantsFocus?: boolean | undefined
+    autofocus?: boolean | undefined
     label: string | undefined
     placeholder?: string | undefined
     /** The HTML autocomplete token naming the input's purpose (WCAG 1.3.5): `email`, `given-name`… */

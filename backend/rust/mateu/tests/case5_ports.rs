@@ -3,7 +3,7 @@
 
 use mateu::listing::{Found, List, ListLook, Navigable, NoFilters, Query};
 use mateu::prelude::*;
-use mateu::{Mateu, RequestContext, wire};
+use mateu::{Effect, Mateu, RequestContext, wire};
 use serde_json::{Value, json};
 
 #[model]
@@ -170,4 +170,47 @@ async fn the_code_travels_untouched_says_only_what_it_has_to_and_its_line_action
     let columns = &of_type(&answer, "Kanban")[0]["columns"];
     assert_eq!(columns[0]["limit"], 5);
     assert!(columns[1].get("limit").is_none());
+}
+
+/// A form under a line of the code: its field is the page's and its button runs an action of the page.
+#[ui("/review", title = "Review")]
+#[derive(Default)]
+struct ReviewPage {
+    comment: String,
+    said: String,
+}
+
+impl Page for ReviewPage {
+    fn component(&self) -> Option<Component> {
+        let form = VerticalLayout::new(parts![FormField::new("comment"), Button::new("Say", "say"), Text::new(self.said.clone())]);
+        Some(Code::new("a").before("b").side_by_side(true).notes(vec![CodeNote::new(1).end_line(1).content(form)]).into())
+    }
+}
+
+#[actions]
+impl ReviewPage {
+    #[action]
+    fn say(&mut self) -> Effect {
+        self.said = format!("Said: {}", self.comment);
+        Effect::Refresh
+    }
+}
+
+#[tokio::test]
+async fn a_note_holds_a_form_whose_field_and_action_are_the_pages() {
+    let app = Mateu::new().page::<ReviewPage>().build().unwrap();
+    let run = async |action: &str, state: Value| {
+        let rq = json!({"route": "/review", "consumedRoute": "/review", "actionId": action, "serverSideType": "ReviewPage", "componentState": state});
+        app.answer(&rq, &RequestContext::default()).await.unwrap_or_else(|refused| json!(refused.to_string()))
+    };
+    let first = run("", json!({})).await;
+    let code = of_type(&first, "Code")[0].clone();
+    assert_eq!(code["sideBySide"], true);
+    assert_eq!(code["notes"][0]["line"], 1);
+    assert!(code["notes"][0].get("endLine").is_none());
+    let fields: Vec<_> = of_type(&code["notes"], "FormField").iter().map(|f| f["fieldId"].clone()).collect();
+    assert_eq!(fields, [json!("comment")]);
+    assert!(first["fragments"][0]["component"]["actions"].as_array().unwrap().iter().any(|a| a["id"] == "say"), "{first}");
+    let answer = run("say", json!({"comment": "Why?"})).await;
+    assert!(all(&answer).iter().any(|n| n["text"] == "Said: Why?"), "{answer}");
 }

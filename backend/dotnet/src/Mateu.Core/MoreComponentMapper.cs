@@ -240,6 +240,7 @@ internal static class MoreComponentMapper
         {
             MessageList ml => ml.Items.SelectMany(i => i.Content.Concat(i.Actions))
                 .Concat(ml.Input is { } box ? [box] : Array.Empty<IComponent>()),
+            Code code => code.Notes.Select(n => n.Content).OfType<IComponent>(),
             BoardLayout b => b.Rows,
             BoardLayoutRow r => r.Content,
             BoardLayoutItem { Content: { } i } => [i],

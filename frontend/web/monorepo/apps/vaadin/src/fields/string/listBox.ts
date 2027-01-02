@@ -24,7 +24,6 @@ export function renderListBoxField(host: MateuField, value: FieldValue, label: F
                 aria-label="${host.field.label || host.field.fieldId}"
                 selected="${ifDefined(host.selectedIndex(value))}"
                 @selected-changed="${host.listItemSelected}"
-                ?autofocus="${host.field.wantsFocus}"
         >
             ${host.data[host.id]?.content?.map((option: any) => html`
                 <vaadin-item>${option.description || option.image || option.icon?html`
@@ -61,7 +60,6 @@ export function renderListBoxField(host: MateuField, value: FieldValue, label: F
                 aria-label="${host.field.label || host.field.fieldId}"
                 selected="${ifDefined(host.selectedIndex(value))}"
                 @selected-changed="${host.listItemSelected}"
-                ?autofocus="${host.field.wantsFocus}"
         >
             ${(host.field.optionsSource ? sourcedOptions(host) : host.field.options)?.map(option => html`
                 <vaadin-item>${option.description || option.image || option.icon?html`

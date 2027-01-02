@@ -372,6 +372,7 @@ public class WireConformanceTests
         { "record-page-banner-buttons", typeof(Wire.OverdueStays) },
         { "split-listing", typeof(Wire.SplitBooks) },
         { "conversation", typeof(Wire.ConversationPage) },
+        { "code-review", typeof(Wire.CodeReviewPage) },
         { "side-panel", typeof(Wire.SidePanelPage) },
         { "planning-hours", typeof(Wire.PlanningHoursPage) },
         { "chart", typeof(Wire.ChartPage) },

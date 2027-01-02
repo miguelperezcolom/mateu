@@ -143,3 +143,69 @@ public class Case5PortsTests
         Assert.False(columns[1]!.AsObject().ContainsKey("limit"));
     }
 }
+
+/// <summary>A form under a line of the code: its field is the page's and its button runs an action of the page.</summary>
+public class CodeReviewTests
+{
+    [UI("c5-review")]
+    public class ReviewPage : IComponentTreeSupplier
+    {
+        public string Comment { get; set; } = "";
+        public string Said { get; set; } = "";
+
+        public IComponent Component() => new Code
+        {
+            CodeText = "a", Before = "b", SideBySide = true,
+            Notes =
+            [
+                new CodeNote
+                {
+                    Line = 1,
+                    Content = new VerticalLayout
+                    {
+                        Content = [new FormField { FieldId = "comment" }, new Button("Say", "say"), new Text(Said)],
+                    },
+                },
+            ],
+        };
+
+        [Action] public object Say()
+        {
+            Said = "Said: " + Comment;
+            return this;
+        }
+    }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly SyncHandler Handler = new(new MateuRegistry(typeof(CodeReviewTests).Assembly));
+
+    private static JsonNode Run(string action, Dictionary<string, object?> state) =>
+        JsonSerializer.SerializeToNode(Handler.Handle(new RunActionRqDto
+        {
+            Route = "c5-review", ConsumedRoute = "c5-review", ActionId = action, ServerSideType = typeof(ReviewPage).FullName,
+            ComponentState = state, Parameters = new(), InitiatorComponentId = "page",
+        }), Json)!;
+
+    private static IEnumerable<JsonObject> Nodes(JsonNode? node) => node switch
+    {
+        JsonObject o => new[] { o }.Concat(o.SelectMany(m => Nodes(m.Value))),
+        JsonArray a => a.SelectMany(Nodes),
+        _ => [],
+    };
+
+    [Xunit.Fact]
+    public void A_note_holds_a_form_whose_field_and_action_are_the_pages()
+    {
+        var first = Run("", new());
+        var code = Nodes(first).First(n => n["type"]?.ToString() == "Code");
+        Assert.True((bool)code["sideBySide"]!);
+        var note = code["notes"]![0]!.AsObject();
+        Assert.Equal(1, (int)note["line"]!);
+        Assert.False(note.ContainsKey("endLine"));
+        Assert.Equal(["comment"], Nodes(code["notes"]).Where(n => n["type"]?.ToString() == "FormField")
+            .Select(n => n["fieldId"]!.ToString()));
+        Assert.Contains("say", first["fragments"]![0]!["component"]!["actions"]!.AsArray().Select(a => a!["id"]!.ToString()));
+        var answer = Run("say", new() { ["comment"] = "Why?" });
+        Assert.Contains(Nodes(answer), n => n["text"]?.ToString() == "Said: Why?");
+    }
+}

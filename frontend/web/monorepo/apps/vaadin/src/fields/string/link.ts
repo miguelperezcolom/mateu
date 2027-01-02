@@ -26,7 +26,6 @@ export function renderLinkField(host: MateuField, value: FieldValue, label: Fiel
                         @value-changed="${host.valueChanged}"
                         value="${value}"
                         .helperText="${host.helperText()}"
-                        ?autofocus="${host.field.wantsFocus}"
                 >
                     <vaadin-icon slot="suffix"
                                  icon="vaadin:external-link"

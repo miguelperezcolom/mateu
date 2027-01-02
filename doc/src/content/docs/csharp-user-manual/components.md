@@ -238,6 +238,8 @@ A piece of code as it is written: monospaced, with its spaces, in colour, with a
 - `FirstLine: int`
 - `WrapLines: bool`
 - `LineActionId: string?`
+- `SideBySide: bool`
+- `Notes: IReadOnlyList<CodeNote> = []`
 
 ### CommentThread
 
@@ -1303,6 +1305,15 @@ A small status chip: a label on a badge-palette color (normal|success|warning|er
 
 - `Label: string?`
 - `Color: string?`
+
+### CodeNote
+
+Something about some lines of a Code, drawn under the last one of them: Content is any component (a discussion, a form with its buttons), whose fields and actions are the page's; without it the lines are only marked
+
+- `Line: int`
+- `EndLine: int`
+- `Side: string?`
+- `Content: IComponent?`
 
 ### Comment
 

@@ -22,7 +22,6 @@ export function renderIconField(host: MateuField, value: FieldValue, label: Fiel
                         @value-changed="${host.valueChanged}"
                         value="${value}"
                         .helperText="${host.helperText()}"
-                        ?autofocus="${host.field.wantsFocus}"
                         data-colspan="${host.field.colspan}"
                 item-label-path="displayName"
                 style="--vaadin-combo-box-overlay-width: 16em"

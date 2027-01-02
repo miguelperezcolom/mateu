@@ -2,8 +2,10 @@
 // the option a context selector starts with, a Kanban column's limit and the Code viewer.
 import { describe, expect, test } from "vitest";
 import {
-  action, app, appContext, Code, createSyncHandler, hidden, Kanban, Listing, MateuRegistry, Text, ui,
+  action, app, appContext, Button, Code, createSyncHandler, FormField, hidden, Kanban, Listing, MateuRegistry, Text, ui, VerticalLayout,
 } from "../src/index.js";
+import { mapYamlNode } from "../src/core/yaml.js";
+import { Mapper } from "../src/core/mapper/mapper.js";
 
 type Json = Record<string, any>;
 
@@ -144,5 +146,51 @@ describe("cases 4", () => {
     const columns = walk(answer).find((n) => n["type"] === "Kanban")!["columns"];
     expect(columns[0]["limit"]).toBe(5);
     expect("limit" in columns[1]).toBe(false);
+  });
+});
+
+// a form under a line of the code: its field is the page's and its button runs an action of the page
+@ui("c5-review")
+class ReviewPage {
+  comment = "";
+  said = "";
+
+  component() {
+    return new Code({
+      code: "a",
+      before: "b",
+      sideBySide: true,
+      notes: [{ line: 1, content: new VerticalLayout({ content: [new FormField({ fieldId: "comment", dataType: "string" }), new Button({ label: "Say", actionId: "say" }), new Text({ text: this.said })] }) }],
+    });
+  }
+
+  @action() say() {
+    this.said = `Said: ${this.comment}`;
+    return this;
+  }
+}
+
+describe("code review", () => {
+  test("a note holds a form whose field and action are the page's", async () => {
+    const handler = createSyncHandler(new MateuRegistry([ReviewPage]));
+    const run = async (actionId: string, componentState: Json) =>
+      (await handler.handle({ route: "/c5-review", consumedRoute: "c5-review", actionId, serverSideType: ReviewPage.name, componentState } as never)) as unknown as Json;
+    const first = await run("", {});
+    const code = walk(first).find((n) => n["type"] === "Code")!;
+    expect(code["sideBySide"]).toBe(true);
+    expect(code["notes"][0]["line"]).toBe(1);
+    expect("endLine" in code["notes"][0]).toBe(false);
+    expect(walk(code["notes"]).filter((n) => n["type"] === "FormField").map((n) => n["fieldId"])).toEqual(["comment"]);
+    expect(first["fragments"][0]["component"]["actions"].map((a: Json) => a["id"])).toContain("say");
+    const answer = await run("say", { comment: "Why?" });
+    expect(walk(answer).some((n) => n["text"] === "Said: Why?")).toBe(true);
+  });
+});
+
+describe("code review in YAML", () => {
+  test("a note of a `type: Code` holds a component", () => {
+    const mapper = new Mapper({});
+    const dto = mapYamlNode(mapper, { type: "Code", before: "a", code: "b", sideBySide: true, notes: [{ line: 1, endLine: 1, side: "before", content: { type: "Text", text: "why" } }] }) as unknown as Json;
+    expect(dto["metadata"]["notes"]).toEqual([{ line: 1, side: "before", content: expect.objectContaining({ metadata: expect.objectContaining({ text: "why" }) }) }]);
   });
 });

@@ -110,7 +110,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                                  .selectedValues="${ifDefined(host.selectedIndexes(value))}"
                                  @selected-values-changed="${host.listItemsSelected}"
                         id="${host.field.fieldId}"
-                        ?autofocus="${host.field.wantsFocus}"
                 >
                     ${host.data[host.id]?.content?.map((option: any) => html`
                         <vaadin-item>${option.label}</vaadin-item>
@@ -129,7 +128,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                 <vaadin-list-box ?disabled="${host.field.disabled}" multiple
                                  .selectedValues="${ifDefined(host.selectedIndexes(value))}"
                                  @selected-values-changed="${host.listItemsSelected}"
-                                 ?autofocus="${host.field.wantsFocus}"
                                  data-colspan="${host.field.colspan}"
                 >
                     ${(host.field.optionsSource ? sourcedOptions(host) : host.field.options)?.map(option => html`
@@ -158,7 +156,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                         .selectedItems="${custom ? withCustomValues(host.selectedItems(value), value) : host.selectedItems(value)}"
                         ?allow-custom-value="${custom}"
                         @custom-value-set="${customValueSet}"
-                        ?autofocus="${host.field.wantsFocus}"
                         ?required="${host.field.required || nothing}"
                         @selected-items-changed="${host.multiComboBoxValueChanged}"
                         data-colspan="${host.field.colspan}"
@@ -182,7 +179,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                         .selectedItems="${custom ? withCustomValues(pickedOptionsOf(options, value), value) : pickedOptionsOf(options, value)}"
                         ?allow-custom-value="${custom}"
                         @custom-value-set="${customValueSet}"
-                        ?autofocus="${host.field.wantsFocus}"
                         ?required="${host.field.required || nothing}"
                         @selected-items-changed="${host.multiComboBoxValueChanged}"
                         data-colspan="${host.field.colspan}"
@@ -205,7 +201,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                     theme="vertical"
                     @value-changed="${host.valueChanged}"
                     .helperText="${host.helperText()}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     data-colspan="${host.field.colspan}"
                     .value="${value}"
@@ -231,7 +226,6 @@ export function renderArrayField(host: MateuField, _fieldId: string, value: Fiel
                     @value-changed="${selectValuesChanged(host, options)}"
                     theme="vertical"
                     .helperText="${host.helperText()}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     data-colspan="${host.field.colspan}"
                     class="mateu-checkbox-group-${host.field.optionsColumns > 1?'multi-column':''}"

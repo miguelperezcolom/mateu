@@ -236,6 +236,8 @@ A piece of code as it is written: monospaced, with its spaces, in colour, with a
 - `first_line: int = 0`
 - `wrap_lines: bool = False`
 - `line_action_id: str?`
+- `side_by_side: bool = False`
+- `notes: tuple[CodeNote, ...] = ()`
 
 ### CommentThread
 
@@ -1314,6 +1316,15 @@ A small colored chip (badge palette: normal|success|warning|error|contrast)
 
 - `label: str?`
 - `color: str?`
+
+### CodeNote
+
+Something about some lines of a Code, drawn under the last one of them: `content` is any component (a discussion, a form with its buttons), whose fields and actions are the page's
+
+- `line: int = 0`
+- `end_line: int = 0`
+- `side: str?`
+- `content: Component?`
 
 ### Comment
 

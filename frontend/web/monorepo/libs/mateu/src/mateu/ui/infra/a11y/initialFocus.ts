@@ -68,9 +68,24 @@ export function mayTakeFocusOnItsOwn(doc: Document | undefined = typeof document
     return true
 }
 
+/** Who took the focus because it asked for it ({@link claimAutofocus}). */
+let autofocused: Element | null = null
+
+/**
+ * An `autofocus` the application declared: may this element have it? Only when it may take the focus
+ * on its own at all, and one a page — the first that asks keeps the claim while it is on the page.
+ */
+export function claimAutofocus(element: Element, doc: Document = element.ownerDocument): boolean {
+    if (!mayTakeFocusOnItsOwn(doc)) return false
+    if (autofocused && autofocused !== element && autofocused.isConnected) return false
+    autofocused = element
+    return true
+}
+
 /** Test seam: forget the user's actions. */
 export function resetInteractionForTests() {
     interacted = false
+    autofocused = null
 }
 
 watchForInteraction()

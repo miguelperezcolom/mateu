@@ -35,6 +35,7 @@ import "@vaadin/list-box"
 import './listBoxScroll'
 import '@vaadin/item'
 import './lazyFieldElements'
+import { claimAutofocus, mayTakeFocusOnItsOwn } from '@infra/a11y/initialFocus.ts'
 import { mateuFieldStyles } from './mateu-field.styles'
 import { renderFieldActionButtons } from './fieldActionButtons'
 import { renderStringField } from './string'
@@ -73,6 +74,14 @@ const OWN_READ_ONLY = new Set(['link', 'icon', 'color'])
 
 export { offersItsOptions } from './string/select'
 
+
+/** What an autofocused field hands the focus to: the first control it draws. */
+const FOCUSABLE_CONTROLS = [
+    ...['text-field', 'text-area', 'integer-field', 'number-field', 'password-field', 'email-field', 'big-decimal-field',
+        'date-picker', 'date-time-picker', 'time-picker', 'combo-box', 'multi-select-combo-box', 'select', 'checkbox',
+        'checkbox-group', 'radio-group', 'list-box'].map(name => `vaadin-${name}`),
+    'mateu-money-field', 'input', 'textarea', 'select',
+].join(', ')
 
 @customElement('mateu-field')
 export class MateuField extends LitElement {
@@ -766,6 +775,28 @@ export class MateuField extends LitElement {
         // It can only be known after the control exists, so it feeds the NEXT render — which Lit
         // schedules because it is @state.
         this.controlOwnsValidity = !!this.validatableControl()
+        if (changedProperties.has('field')) void this.takeAutofocus()
+    }
+
+    /** The field that has already had its chance: a redraw of it never takes the focus back. */
+    private autofocusedFor: string | undefined
+
+    /**
+     * `FormField.autofocus`, by code: the HTML attribute only works on the first load, exactly when the
+     * focus must stay where it is (see a11y/initialFocus.ts).
+     */
+    private async takeAutofocus() {
+        const field = this.field
+        if (!field?.autofocus || field.fieldId === this.autofocusedFor) return
+        this.autofocusedFor = field.fieldId
+        if (!claimAutofocus(this)) return
+        await this.updateComplete
+        const control = this.shadowRoot?.querySelector<HTMLElement & { updateComplete?: Promise<unknown> }>(FOCUSABLE_CONTROLS)
+        if (!control) return
+        if (control.localName.includes('-')) await customElements.whenDefined(control.localName)
+        await control.updateComplete
+        // somebody may have started writing meanwhile
+        if (mayTakeFocusOnItsOwn()) control.focus()
     }
 
     /**

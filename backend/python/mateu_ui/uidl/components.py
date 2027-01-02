@@ -88,13 +88,28 @@ class Card(Component):
 
 
 @dataclass(frozen=True)
+class CodeNote:
+    """Something about some lines of a :class:`Code`, drawn under the last one of them: ``content`` is any
+    component (a discussion, a form with its buttons), whose fields and actions are the page's. ``end_line``
+    0 is ``line`` itself; ``side`` (``before`` or ``after``, in a difference) says whose numbers they are.
+    Without ``content`` the lines are only marked. (Mirrors ``io.mateu.uidl.data.CodeNote``.)"""
+
+    line: int = 0
+    end_line: int = 0
+    side: str | None = None
+    content: Component | None = None
+
+
+@dataclass(frozen=True)
 class Code(Component):
     """A piece of code as it is written: monospaced, with its spaces, in colour, with a Copy button. A ``${…}``
     in it is code, never a template. With ``before`` it shows what changed from that text to ``code``.
 
     ``language`` (none: what the extension of ``file_name`` says), ``first_line`` is the number of the first line
     (0 reads as 1), ``wrap_lines`` goes on below instead of scrolling, and with a ``line_action_id`` each line's
-    number runs that action with ``_line`` (and, in a difference, ``_side``). Experimental.
+    number runs that action with ``_line`` and ``_end_line``, the same line; with Shift, the range from the last
+    line picked (and, in a difference, ``_side``). ``side_by_side`` puts the two texts of a difference in two
+    columns when there is room. ``notes`` are drawn under their lines. Experimental.
     (Mirrors ``io.mateu.uidl.data.Code``.)
     """
 
@@ -106,9 +121,14 @@ class Code(Component):
     first_line: int = 0
     wrap_lines: bool = False
     line_action_id: str | None = None
+    side_by_side: bool = False
+    notes: tuple[CodeNote, ...] = ()
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+
+    def __post_init__(self):
+        object.__setattr__(self, "notes", tuple(self.notes or ()))
 
 
 @dataclass(frozen=True)
@@ -3325,6 +3345,7 @@ __all__ = [
     "ListingColumn",
     "ListingComponent",
     "Code",
+    "CodeNote",
     "Markdown",
     "Notice",
     "Popover",

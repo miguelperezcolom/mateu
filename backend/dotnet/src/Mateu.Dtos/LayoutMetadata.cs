@@ -139,6 +139,22 @@ public record CodeMetadataDto(string Code) : ComponentMetadataDto
     public bool WrapLines { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? LineActionId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SideBySide { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<CodeNoteDto>? Notes { get; init; }
+}
+
+/// <summary>Something about some lines of a Code, drawn under the last one of them (mirrors Java's CodeNoteDto).
+/// EndLine only when it is another line; without Content the lines are only marked.</summary>
+public record CodeNoteDto(int Line)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? EndLine { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Side { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? Content { get; init; }
 }
 
 /// <summary>An image by url or data URI (mirrors Java's ImageDto).</summary>

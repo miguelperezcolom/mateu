@@ -246,5 +246,6 @@ different lines are shown as replaced.
 | `notes` | ✅ | not yet | not yet | not yet | not yet |
 | Several lines with Shift (`_endLine`) | ✅ | not yet | not yet | not yet | not yet |
 
-In the server, `sideBySide` and `notes` are in Java and YAML for now; C#, Python, TypeScript and Rust do not have
-them yet.
+In the server, `sideBySide` and `notes` are in all five: Java, C# (`SideBySide`, `Notes` of `CodeNote`), Python
+(`side_by_side`, `notes`), TypeScript (`sideBySide`, `notes`), Rust (`side_by_side`, `CodeNote::new(line)`) and YAML.
+A note's fields and buttons are the page's in every one. The Explorer's *Review a change* has the screen in each.

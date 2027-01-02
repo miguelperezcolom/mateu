@@ -2573,6 +2573,48 @@ public class BulkBarBooks : IListing<Book>
     public Message Archive(List<Book> selection) => Message.Success($"{selection.Count} archived");
 }
 
+/// <summary>A change under review: side by side, with a discussion and a form under the lines they are of.</summary>
+[UI("conformance/code-review"), Title("Code review")]
+public class CodeReviewPage : IComponentTreeSupplier
+{
+    public string Comment { get; set; } = "Why?";
+
+    public IComponent Component() => new Code
+    {
+        Id = "change",
+        Before = "rooms: 120\nbar: true\n",
+        CodeText = "rooms: 125\nbar: true\nspa: true\n",
+        SideBySide = true,
+        LineActionId = "note",
+        Notes =
+        [
+            new CodeNote
+            {
+                Line = 2, EndLine = 3, Side = "after",
+                Content = new CommentThread { Id = "thread", Comments = [new Comment { Author = "Ana", Text = "Since when?" }] },
+            },
+            new CodeNote
+            {
+                Line = 1, EndLine = 1, Side = "before",
+                Content = new VerticalLayout
+                {
+                    Id = "draft",
+                    Content =
+                    [
+                        // 0: Java's builder says no column count nor slider bound
+                        new FormField { FieldId = "comment", Label = "Comment", Stereotype = "textarea", OptionsColumns = 0, SliderMax = 0 },
+                        new Button("Add", "add"),
+                    ],
+                },
+            },
+            new CodeNote { Line = 1 },
+        ],
+    };
+
+    [Action] public object Note() => this;
+    [Action] public object Add() => this;
+}
+
 /// <summary>A conversation: whose each message is, what it holds, and the box to write the next one.</summary>
 [UI("conformance/conversation"), Title("Conversation")]
 public class ConversationPage

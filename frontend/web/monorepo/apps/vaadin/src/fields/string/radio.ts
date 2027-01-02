@@ -19,7 +19,6 @@ export function renderRadioField(host: MateuField, value: FieldValue, label: Fie
                 .value="${asSelectValue(value)}"
                 .helperText="${host.helperText()}"
                 theme="horizontal"
-                ?autofocus="${host.field.wantsFocus}"
                 required="${host.field.required || nothing}"
                 data-colspan="${host.field.colspan}"
         >
@@ -54,7 +53,6 @@ export function renderRadioField(host: MateuField, value: FieldValue, label: Fie
                 @value-changed="${selectValueChanged(host, options)}"
                 .value="${asSelectValue(value)}"
                 .helperText="${host.helperText()}"
-                ?autofocus="${host.field.wantsFocus}"
                 required="${host.field.required || nothing}"
                 data-colspan="${host.field.colspan}"
         >

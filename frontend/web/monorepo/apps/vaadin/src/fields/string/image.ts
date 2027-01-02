@@ -28,7 +28,6 @@ export function renderImageField(host: MateuField, value: FieldValue, label: Fie
                         placeholder="${host.field.placeholder ?? nothing}"
                         .value="${value ?? ''}"
                         @value-changed="${(e: CustomEvent) => { e.stopPropagation(); host.valueChanged(e) }}"
-                        ?autofocus="${host.field.wantsFocus}"
                         style="width: 100%;"
                 ></vaadin-text-field>
                 ${url ? html`<img

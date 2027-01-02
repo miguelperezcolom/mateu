@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name
-from mateu_ui.uidl import Editable, Hidden, Listing, ListingData, Navigable, action, app, app_context, ui
+from mateu_ui.uidl import ComponentTreeSupplier, Editable, Hidden, Listing, ListingData, Navigable, action, app, app_context, ui
 from mateu_ui.uidl import components as fl
 
 
@@ -167,3 +167,39 @@ def test_the_code_travels_untouched_and_its_line_action_is_advertised():
     assert "comment" in [a["id"] for a in answer["fragments"][0]["component"]["actions"]]
     columns = next(n for n in walk(answer) if n.get("type") == "Kanban")["columns"]
     assert columns[0]["limit"] == 5 and "limit" not in columns[1]
+
+
+@ui("c5-review")
+class ReviewPage(ComponentTreeSupplier):
+    """A form under a line of the code: its field is the page's and its button runs an action of the page."""
+
+    comment: str = ""
+    said: str = ""
+
+    def component(self):
+        return fl.Code(
+            code="a", before="b", side_by_side=True, notes=[fl.CodeNote(line=1, content=fl.VerticalLayout(content=(
+                fl.FormField(id="comment", field_id="comment", data_type="string"),
+                fl.Button(label="Say", action_id="say"),
+                fl.Text(self.said),
+            )))])
+
+    @action()
+    def say(self):
+        self.said = "Said: " + self.comment
+        return self
+
+
+def test_a_note_holds_a_form_whose_field_and_action_are_the_pages():
+    first = wire(ReviewPage)
+    code = next(n for n in walk(first) if n.get("type") == "Code")
+    assert code["sideBySide"] is True
+    assert code["notes"][0]["line"] == 1 and "endLine" not in code["notes"][0]
+    assert [n["fieldId"] for n in walk(code["notes"]) if n.get("type") == "FormField"] == ["comment"]
+    assert "say" in [a["id"] for a in first["fragments"][0]["component"]["actions"]]
+    registry = MateuRegistry([sys_module()])
+    answer = SyncHandler(registry).handle(RunActionRq(
+        server_side_type=type_name(ReviewPage), route="c5-review", action_id="say",
+        component_state={"comment": "Why?"},
+    )).model_dump(by_alias=True, mode="json")
+    assert any(n.get("text") == "Said: Why?" for n in walk(answer))

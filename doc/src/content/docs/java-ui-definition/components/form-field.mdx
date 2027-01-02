@@ -35,7 +35,7 @@ FormField.builder()
 | `stereotype` | `FieldStereotype` | regular | Rendering hint (password, email, textarea, …) |
 | `readOnly` | boolean | false | Disables editing |
 | `required` | boolean | false | Marks the field as mandatory |
-| `autofocus` | boolean | false | Gives the field focus on load |
+| `autofocus` | boolean | false | The field takes the focus when its screen opens after something the person did (a menu entry, a button). One field a page: the first that asks. Never on the first load of the page (the first Tab belongs to the skip link) nor while they are writing somewhere else, and a redraw does not take it back. Vaadin renderer only |
 | `placeholder` | String | — | Placeholder text |
 | `description` | String | — | Helper text shown below the field |
 | `options` | `List<Option>` | `[]` | Fixed choices for select / radio / checkbox fields |

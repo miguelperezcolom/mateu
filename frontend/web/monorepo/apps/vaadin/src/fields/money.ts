@@ -38,7 +38,6 @@ export function renderMoneyField(host: MateuField, _fieldId: string, value: Fiel
                     ?numeric="${isNumberDeclaredMoney(host.field)}"
                     ?wide="${(host.field.colspan ?? 1) > 1}"
                     .placeholder="${host.field.placeholder}"
-                    ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     ?disabled="${host.field.disabled}"
                     data-colspan="${host.field.colspan}"

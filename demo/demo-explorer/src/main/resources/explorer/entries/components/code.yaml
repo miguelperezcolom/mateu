@@ -17,6 +17,11 @@ examples:
   - tab: Review a change
     title: A difference side by side, with comments under its lines, in Java
     java: io.mateu.explorer.examples.components.code.ChangeReview
+    code:
+      - {label: "C#", path: src/main/ports/components/code/ChangeReview.cs}
+      - {label: "TypeScript", path: src/main/ports/components/code/change-review.ts}
+      - {label: "Python", path: src/main/ports/components/code/change_review.py}
+      - {label: "Rust", path: src/main/ports/components/code/change_review.rs}
 code:
   - {label: "C#", path: src/main/ports/components/code/TicketRules.cs}
   - {label: "TypeScript", path: src/main/ports/components/code/ticket-rules.ts}

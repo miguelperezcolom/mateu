@@ -132,6 +132,7 @@ impl Drawing<'_> {
             // Each optional member only when it says something; an empty `before` (a new file) does.
             "Code" => props.retain(|name, v| match name.as_str() {
                 "firstLine" => v.as_i64().is_some_and(|n| n > 1),
+                "notes" => v.as_array().is_some_and(|n| !n.is_empty()),
                 _ => !v.is_null() && *v != Value::Bool(false),
             }),
             "Text" => {

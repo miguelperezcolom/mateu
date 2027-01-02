@@ -53,7 +53,14 @@ public record Entry(
    * {@code tab}: the label of its tab, where the examples are tabs (see {@code ExampleTabs}).
    */
   public record Example(
-      String tab, String title, String description, String yaml, String java, String route, String embed) {}
+      String tab,
+      String title,
+      String description,
+      String yaml,
+      String java,
+      String route,
+      String embed,
+      List<CodeFile> code) {}
 
   /** An extra route: {@code layout} (a YAML definition) and/or {@code viewModel} (a class). */
   public record Page(String route, String layout, String viewModel) {}
@@ -87,6 +94,8 @@ public record Entry(
         addPage(own, page);
       }
     }
+    // the other languages of this example alone
+    example.code().forEach(c -> add(own, c.path(), c.label()));
     if (index == mirrored()) {
       var routes = examples.stream().map(Example::route).toList();
       pages.stream().filter(p -> !routes.contains(p.route())).forEach(p -> addPage(own, p));
@@ -135,6 +144,9 @@ public record Entry(
     for (var c : extraCode) {
       add(files, c.path(), c.label());
     }
+    for (var e : examples) {
+      e.code().forEach(c -> add(files, c.path(), c.label()));
+    }
     return List.copyOf(files.values());
   }
 
@@ -181,19 +193,15 @@ public record Entry(
               s(m.get("yaml")),
               s(m.get("java")),
               s(m.get("route")),
-              s(m.get("embed"))));
+              s(m.get("embed")),
+              codeFiles(m.get("code"))));
     }
     var pages = new ArrayList<Page>();
     for (var p : list(raw.get("pages"))) {
       var m = (Map<String, Object>) p;
       pages.add(new Page(s(m.get("route")), s(m.get("layout")), s(m.get("viewModel"))));
     }
-    var code = new ArrayList<CodeFile>();
-    for (var c : list(raw.get("code"))) {
-      var m = (Map<String, Object>) c;
-      var path = s(m.get("path"));
-      code.add(new CodeFile(s(m.get("label")), path, languageOf(path)));
-    }
+    var code = codeFiles(raw.get("code"));
     var covers = list(raw.get("covers")).stream().map(Object::toString).toList();
     return new Entry(
         required(raw, "id", file),
@@ -210,6 +218,17 @@ public record Entry(
         s(raw.get("knownIssue")),
         list(raw.get("probeAllows")).stream().map(Object::toString).toList(),
         file);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static List<CodeFile> codeFiles(Object declared) {
+    var files = new ArrayList<CodeFile>();
+    for (var c : list(declared)) {
+      var m = (Map<String, Object>) c;
+      var path = s(m.get("path"));
+      files.add(new CodeFile(s(m.get("label")), path, languageOf(path)));
+    }
+    return List.copyOf(files);
   }
 
   private static String required(Map<String, Object> raw, String key, String file) {
