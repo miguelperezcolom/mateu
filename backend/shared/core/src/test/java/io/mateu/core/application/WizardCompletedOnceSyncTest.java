@@ -58,11 +58,21 @@ class WizardCompletedOnceSyncTest {
     }
   }
 
+  @UI("/one-step")
+  public static class OneStep extends Wizard {
+    Fault fault = new Fault();
+
+    @WizardCompletionAction
+    void finish() {
+      times++;
+    }
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(Report.class);
+    mateu = TestMateu.withUis(Report.class, OneStep.class);
   }
 
   @AfterAll
@@ -117,6 +127,22 @@ class WizardCompletedOnceSyncTest {
   void anErrorStaysOnTheStep(String answered) {
     answer = answered;
     assertThat(finish(Map.of("what", "Leak")).toString()).doesNotContain("fieldId=number");
+  }
+
+  /** Its only step is its last, and nothing was done before it. */
+  @Test
+  void aWizardOfOneStepRuns() {
+    mateu.run(
+        RunActionRqDto.builder()
+            .route("/one-step")
+            .consumedRoute("/one-step")
+            .actionId("finish")
+            .componentState(Map.of("what", "Leak"))
+            .parameters(Map.of())
+            .serverSideType(OneStep.class.getName())
+            .initiatorComponentId("x")
+            .build());
+    assertThat(times).isEqualTo(1);
   }
 
   @Test

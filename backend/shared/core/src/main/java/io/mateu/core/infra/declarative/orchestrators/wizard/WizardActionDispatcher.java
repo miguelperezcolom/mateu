@@ -168,7 +168,8 @@ final class WizardActionDispatcher {
               .filter(method -> actionId.equals(method.getName()))
               .findFirst();
       if (found.isPresent()) {
-        if (wizard.position == wizard.numberOfSteps() - 1) {
+        // (the only step of a wizard is no result: nothing was done before it)
+        if (wizard.numberOfSteps() > 1 && wizard.position == wizard.numberOfSteps() - 1) {
           return wizard; // completed already: its result, never the work again
         }
         var stepField = wizard.currentStepField();
