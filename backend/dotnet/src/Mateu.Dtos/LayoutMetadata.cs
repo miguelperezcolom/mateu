@@ -170,7 +170,11 @@ public record ChartDatasetDto(string? Label, IReadOnlyList<double> Data);
 public record ChartDataDto(IReadOnlyList<string> Labels, IReadOnlyList<ChartDatasetDto> Datasets);
 
 /// <summary>A chart (mirrors Java's ChartDto).</summary>
-public record ChartMetadataDto(string? ChartType, ChartDataDto? ChartData, object? ChartOptions = null) : ComponentMetadataDto;
+public record ChartMetadataDto(string? ChartType, ChartDataDto? ChartData, object? ChartOptions = null) : ComponentMetadataDto
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ActionId { get; init; }
+}
 
 /// <summary>A BPMN diagram from its XML (mirrors Java's BpmnDto).</summary>
 public record BpmnMetadataDto(string? Xml) : ComponentMetadataDto;

@@ -1,5 +1,5 @@
 // Check the format on the form and reserve admin on the server.
-import { Message, UserFacingException, button, integer, max, min, pattern, required, title, ui } from "@mateu-io/server";
+import { Message, button, integer, max, min, pattern, required, title, ui } from "@mateu-io/server";
 
 @ui("sign-up")
 @title("Sign up")
@@ -11,7 +11,7 @@ export class SignUpForm {
   @button()
   signUp() {
     if (this.userName === "admin") {
-      throw new UserFacingException("Pick another one.", "That user name is taken");
+      return Message.invalid("userName", "That user name is taken");
     }
     return new Message("Welcome, " + this.userName + "!");
   }

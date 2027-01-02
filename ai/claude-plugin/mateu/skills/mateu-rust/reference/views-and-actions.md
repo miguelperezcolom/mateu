@@ -44,6 +44,8 @@ impl Contact {
 
 ## What an action returns
 
+`Message::invalid("email", "Already used")`: a field is wrong and only the server can tell, and it says so in its place.
+
 A `Message`, a `String` (shown as a message), a `UiCommand` (`UiCommand::focus("amount")`), a
 component (`Drawer`, `Dialog`), an `Effect` (`Effect::Refresh` draws the page again), a `Vec` of
 them, or a `Result` of any. An action takes `&self` or `&mut self` and may be `async`. The text of a

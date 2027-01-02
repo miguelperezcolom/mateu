@@ -24,7 +24,10 @@ internal static class ErrorBoundary
         if (Find<UserFacingException>(error) is { } userFacing)
             return (Message(userFacing.Title ?? "Error", userFacing.Message), null);
         if (Find<ValidationException>(error) is { } validation)
-            return (Message("Validation error", validation.ValidationResult?.ErrorMessage ?? validation.Message), null);
+        {
+            var text = validation.ValidationResult?.ErrorMessage ?? validation.Message;
+            return (Message("Validation error", text) with { FieldErrors = FieldsOf(validation, text) }, null);
+        }
         reference ??= Guid.NewGuid().ToString("N")[..12];
         var showDetails = detailed ?? DetailedByEnvironment();
         if (showDetails)
@@ -38,6 +41,19 @@ internal static class ErrorBoundary
     /// <summary>Whether <c>MATEU_ERRORS_DETAILED=true</c> asks for the raw exception.</summary>
     public static bool DetailedByEnvironment() => string.Equals(
         Environment.GetEnvironmentVariable(DetailedEnv), "true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The fields the violation is about, by their path in the form: each says it in its
+    /// place (mirrors Java's ErrorBoundary.fieldsOf).</summary>
+    private static IReadOnlyDictionary<string, string>? FieldsOf(ValidationException e, string text)
+    {
+        var fields = (e.ValidationResult?.MemberNames ?? [])
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Select(n => string.Join('.', n.Split('.').Select(Naming.CamelCase)))
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToDictionary(n => n, _ => text);
+        return fields.Count > 0 ? fields : null;
+    }
 
     private static MessageDto Message(string title, string text) => new("error", "middle", title, text, 0);
 

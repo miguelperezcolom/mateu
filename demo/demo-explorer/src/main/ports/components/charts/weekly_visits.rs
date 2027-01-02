@@ -11,6 +11,16 @@ impl Page for WeeklyVisits {
         let data = wire::ChartDataDto::new()
             .labels(["Mon", "Tue", "Wed"].map(String::from))
             .datasets(vec![visits]);
-        Some(wire::ChartDto::new().chart_type(wire::ChartTypeDto::Bar).chart_data(data).into())
+        Some(wire::ChartDto::new().chart_type(wire::ChartTypeDto::Bar).chart_data(data).action_id("visits").into())
+    }
+}
+
+#[actions]
+impl WeeklyVisits {
+    // A bar was pressed: the chart says which one.
+    #[action]
+    fn visits(&self, parameters: Parameters) -> Message {
+        let bar = |name: &str| parameters.0.get(name).map(|v| v.as_str().map(String::from).unwrap_or_else(|| v.to_string())).unwrap_or_default();
+        Message::success(format!("{}: {} visitors", bar("_label"), bar("_value")))
     }
 }

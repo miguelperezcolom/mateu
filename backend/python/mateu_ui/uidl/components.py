@@ -194,6 +194,8 @@ class Chart(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    #: Runs when a point, a bar or a slice is pressed, told ``_label``, ``_dataset``, ``_index`` and ``_value``.
+    action_id: str | None = None
 
 
 @dataclass(frozen=True)

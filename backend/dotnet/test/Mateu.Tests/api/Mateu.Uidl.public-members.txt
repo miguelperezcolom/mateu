@@ -544,6 +544,7 @@ Mateu.Uidl.ChangeOp enum Update
 Mateu.Uidl.Chart ctor()
 Mateu.Uidl.Chart property Mateu.Uidl.ChartData ChartData { get;init; }
 Mateu.Uidl.Chart property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> ChartOptions { get;init; }
+Mateu.Uidl.Chart property System.String ActionId { get;init; }
 Mateu.Uidl.Chart property System.String ChartType { get;init; }
 Mateu.Uidl.ChartData ctor()
 Mateu.Uidl.ChartData property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ChartDataset> Datasets { get;init; }
@@ -2061,11 +2062,13 @@ Mateu.Uidl.MergeRecord property System.String Label { get;init; }
 Mateu.Uidl.Message const field System.String StyleUndo
 Mateu.Uidl.Message ctor(System.String, Mateu.Uidl.MessageVariant = Success, System.String = "")
 Mateu.Uidl.Message method Mateu.Uidl.Message WithAction(Mateu.Uidl.MessageAction)
+Mateu.Uidl.Message method Mateu.Uidl.Message WithFieldError(System.String, System.String)
 Mateu.Uidl.Message method Mateu.Uidl.Message WithKey(System.String)
 Mateu.Uidl.Message method Mateu.Uidl.Message WithPersistence(Mateu.Uidl.MessagePersistence)
 Mateu.Uidl.Message property Mateu.Uidl.MessagePersistence? Persistence { get;init; }
 Mateu.Uidl.Message property Mateu.Uidl.MessageVariant Variant { get; }
 Mateu.Uidl.Message property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> UndoParameters { get;init; }
+Mateu.Uidl.Message property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> FieldErrors { get;init; }
 Mateu.Uidl.Message property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MessageAction> Actions { get;init; }
 Mateu.Uidl.Message property System.Int32 Duration { get;init; }
 Mateu.Uidl.Message property System.String Key { get;init; }
@@ -2076,6 +2079,8 @@ Mateu.Uidl.Message property System.String UndoActionId { get;init; }
 Mateu.Uidl.Message property System.String UndoLabel { get;init; }
 Mateu.Uidl.Message static method Mateu.Uidl.Message Contrast(System.String)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Error(System.String)
+Mateu.Uidl.Message static method Mateu.Uidl.Message Invalid(System.Collections.Generic.IReadOnlyDictionary<System.String,System.String>)
+Mateu.Uidl.Message static method Mateu.Uidl.Message Invalid(System.String, System.String)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Success(System.String)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Undoable(System.String, System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> = null)
 Mateu.Uidl.Message static method Mateu.Uidl.Message Warning(System.String)

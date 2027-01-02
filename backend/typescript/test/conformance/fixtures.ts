@@ -41,6 +41,9 @@ import {
   Code,
   MessageInput,
   PlanningBoard,
+  fluent,
+  type ComponentProps,
+  type wire,
   MessageList,
   Kanban,
   menuItem,
@@ -1966,6 +1969,31 @@ class SidePanelPage {
 }
 
 // A planning board by hours: what is assigned to each vehicle, against the clock of a day.
+const Chart = fluent<ComponentProps & Partial<Omit<wire.ChartDto, "type">>>("Chart");
+
+@ui("/conformance/chart")
+@title("Chart")
+class ChartPage {
+  byAge = new Chart({
+    chartType: "bar",
+    chartData: { labels: ["Not due", "Late"], datasets: [{ label: "Owed", data: [1400, 300.5] }] },
+    actionId: "open",
+  });
+  @action() open() {
+    return Message.success("ok");
+  }
+}
+
+@ui("/conformance/field-errors")
+@title("Field errors")
+class FieldErrorsPage {
+  email = "ada@example.com";
+  code = "X1";
+  @action() create() {
+    return Message.invalid("email", "That email is already used").withFieldError("code", "Unknown code");
+  }
+}
+
 @ui("/conformance/planning-hours")
 @title("Planning by hours")
 class PlanningHoursPage {
@@ -1987,6 +2015,8 @@ class PlanningHoursPage {
 const cases: Record<string, Function> = {
   "side-panel": SidePanelPage,
   "planning-hours": PlanningHoursPage,
+  chart: ChartPage,
+  "field-errors": FieldErrorsPage,
   conversation: ConversationPage,
   code: CodePage,
   "app-context-default": ContextDefaultApp,

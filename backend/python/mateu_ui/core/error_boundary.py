@@ -16,6 +16,7 @@ import uuid
 
 from pydantic import ValidationError
 
+from mateu_ui.core.naming import camel_case
 from mateu_ui.uidl import UserFacingException
 
 log = logging.getLogger("mateu.errors")
@@ -86,7 +87,11 @@ def _intended(error: BaseException) -> dict | None:
                     for err in e.errors()
                 )
             )
-            return _message("Validation error", text)
+            message = _message("Validation error", text)
+            fields = _fields_of(e)
+            if fields:
+                message["fieldErrors"] = fields
+            return message
     return None
 
 
@@ -100,6 +105,22 @@ def _logged(error: BaseException, action_id: str | None, reference: str | None) 
 def for_the_user(error: BaseException) -> bool:
     """Whether ``error`` is shown as written (a UserFacingException or a validation error), not a bug."""
     return any(isinstance(e, (UserFacingException, ValidationError)) for e in _chain(error))
+
+
+def _fields_of(error: ValidationError) -> dict[str, str]:
+    """The fields the errors are about, by their path in the form: each says it in its place."""
+    fields: dict[str, str] = {}
+    for err in error.errors():
+        path = ""
+        for part in err.get("loc") or ():
+            if isinstance(part, int):
+                path += f"[{part}]"
+            else:
+                path += ("." if path else "") + camel_case(str(part))
+        if path:
+            text = str(err.get("msg", ""))
+            fields[path] = min(fields.get(path, text), text)
+    return dict(sorted(fields.items()))
 
 
 def _field_label(loc) -> str:

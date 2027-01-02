@@ -15,6 +15,8 @@ export interface MessageOptions {
   key?: string;
   /** What the user can do from the message ("Open report", "Retry"…). */
   actions?: MessageAction[];
+  /** The fields of the form that are wrong (field → message), in order; see {@link Message.invalid}. */
+  fieldErrors?: Record<string, string>;
 }
 
 /**
@@ -70,6 +72,22 @@ export class Message {
   static error(text: string): Message {
     return new Message(text, { variant: "error", duration: 0, position: null });
   }
+  /** A field of the form is wrong, and only the server can tell ("that email is already used"): the
+   *  field says it in its place until it is edited or the form is sent again. Several at once: a map. */
+  static invalid(field: string, text: string): Message;
+  static invalid(fieldErrors: Record<string, string>): Message;
+  static invalid(field: string | Record<string, string>, text?: string): Message {
+    const fieldErrors = typeof field === "string" ? { [field]: text ?? "" } : { ...field };
+    return new Message(Object.values(fieldErrors).join("\n"), { variant: "error", duration: 0, position: null, fieldErrors });
+  }
+  /** The same message, naming one more field that is wrong. */
+  withFieldError(field: string, text: string): Message {
+    const before = this.options.fieldErrors ?? {};
+    const fieldErrors = { ...before, [field]: text };
+    // the text is the list of the fields' messages unless somebody wrote another
+    const listed = Object.values(before).join("\n") === this.text;
+    return new Message(listed ? Object.values(fieldErrors).join("\n") : this.text, { ...this.options, fieldErrors });
+  }
   static contrast(text: string): Message {
     return new Message(text, { variant: "contrast", duration: 3000, position: null });
   }
@@ -93,6 +111,7 @@ export class Message {
       persistence: o.persistence,
       key: o.key,
       actions: o.actions?.length ? o.actions.map((a) => a.toWire()) : undefined,
+      fieldErrors: o.fieldErrors && Object.keys(o.fieldErrors).length ? o.fieldErrors : undefined,
     };
   }
 }

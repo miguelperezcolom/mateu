@@ -90,6 +90,7 @@ camelCased method name (`browse_products` ↔ `browseProducts`).
 | `None` | nothing changes on screen (state changes are NOT shown — return `self`) |
 | `self` | re-render in place with the new state |
 | `Message("…")` / any other `str` | toast (`Message(text, variant=MessageVariant.ERROR)` …) |
+| `Message.invalid("email", "Already used")` | a field is wrong and only the server can tell: it says so in its place |
 | `"/route"` (str starting with `/`) | navigate |
 | `Drawer(...)` / `Dialog(...)` (components) | open an overlay |
 | `PageBanner(...)` / `PageBanners` | banner(s) |
