@@ -183,6 +183,9 @@ define([
       bridge.setFactActionSink(runPageAction);
       // the KPI band is oj-sp-scoreboard: each card's icon, and its drill-in (MetricCard.actionId)
       bridge.installScoreboards();
+      // a conversation's box to write in, and its following of the last message (conversation.mjs)
+      bridge.setMessageBoxActionSink(runPageAction);
+      bridge.installConversations();
       bridge.installPaymentPickers();
       bridge.installRowClickSelectionGuard();
       bridge.setScoreboardActionSink(runPageAction);

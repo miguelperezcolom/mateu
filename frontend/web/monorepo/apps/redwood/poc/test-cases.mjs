@@ -11,6 +11,8 @@ import { outboundActionOf } from './actionPlan.mjs'
 import { planningAtomOf, planningActionOf, kanbanMovePlanOf, kanbanKeyOf } from './reduceContexts.mjs'
 import { chromeText } from './i18n.mjs'
 import { redirectOfLoad } from './transport.mjs'
+import { fillMessageBox, setMessageBoxActionSink, uploadMultipart } from './conversation.mjs'
+import { makeDom, FakeEvent } from './test-harness-dom.mjs'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 const node = (metadata, extra = {}) => ({ type: 'ClientSide', metadata, ...extra })
@@ -188,6 +190,79 @@ test('a load that only sends somewhere else is a redirect', () => {
   const redirect = { commands: [{ type: 'NavigateTo', data: 'bookings/7' }], fragments: [] }
   assert.equal(redirectOfLoad(redirect), 'bookings/7')
   assert.equal(redirectOfLoad({ ...redirect, fragments: [{ component: {} }] }), null)
+})
+
+const chat = (metadata) => hostOf([node({ type: 'MessageList', ...metadata }, { id: 'talk' })], { answer: 'Working' })
+const talk = {
+  input: { type: 'MessageInput', actionId: 'send', stopActionId: 'stop', busy: true, attachments: true },
+  items: [
+    { mine: true, text: 'Plan ${state.answer}', userName: 'You', actions: [node({ type: 'Button', actionId: 'edit', label: 'Edit' }, { id: 'edit' })] },
+    { text: '${state.answer} ![x](https://evil.example/p.png)', userName: 'Assistant', writing: true,
+      content: [node({ type: 'Text', text: 'A chart', container: 'div' })] },
+  ],
+}
+
+test('a conversation is a box of message cells with their content and actions, then the box to write in', () => {
+  const [box, write] = atomsOf(chat(talk))
+  assert.equal(box.isCells, true)
+  assert.match(box.boxClass, /mateu-conversation mateu-conv-talk mateu-conversation-fill/)
+  assert.deepEqual(box.cells.map((c) => c.cellClass), ['mateu-msg mateu-msg-mine', 'mateu-msg mateu-msg-writing'])
+  const [mine, theirs] = box.cells.map((c) => c.items)
+  // only what is being written takes the page's values
+  assert.match(mine.find((a) => a.isRichText).html, /\$\{state\.answer\}/)
+  assert.match(theirs.find((a) => a.isRichText).html, /Working/)
+  assert.doesNotMatch(sanitizeHtml(theirs.find((a) => a.isRichText).html), /<img/)
+  assert.equal(mine.some((a) => a.isButtons), true)
+  assert.equal(theirs.some((a) => a.isAvatar), true)
+  assert.equal(theirs.some((a) => a.isText && a.text === 'A chart'), true)
+  assert.equal(theirs.some((a) => a.cls === 'mateu-writing'), true)
+  assert.equal(write.isMessageBox, true)
+  assert.deepEqual(JSON.parse(write.spec), { boxId: 'talk', conversationId: 'talk', actionId: 'send', stopActionId: 'stop', placeholder: '', text: '', attachments: true, busy: true })
+})
+
+test('a content no cell can paint is stacked between the messages', () => {
+  const atoms = atomsOf(chat({ ...talk, items: [talk.items[0], { text: 'Here', content: [node({ type: 'Table', columns: [] }, { id: 't' })] }] }))
+  assert.equal(atoms[0].isCells, true)
+  assert.doesNotMatch(atoms[0].boxClass, /fill/)
+  assert.equal(atoms.at(-1).isMessageBox, true)
+})
+
+test('a plain list and a plain input keep their own look', () => {
+  const atoms = atomsOf(hostOf([node({ type: 'MessageList', items: [{ text: 'hi' }] }), node({ type: 'MessageInput', actionId: 'a' })]))
+  assert.deepEqual(atoms.map((a) => [!!a.isMessages, !!a.isMessageInput]), [[true, false], [false, true]])
+})
+
+test('the box to write in: Enter sends, Shift+Enter does not, Stop while busy, the page\'s text', () => {
+  const { doc, el } = makeDom()
+  const sent = []
+  setMessageBoxActionSink((actionId, parameters) => sent.push([actionId, parameters]))
+  const slot = el('div', {})
+  doc.body.appendChild(slot)
+  const spec = (more) => slot.setAttribute('data-mateu-message-box', JSON.stringify({ boxId: 'b1', conversationId: '', actionId: 'send', stopActionId: 'stop', ...more }))
+  spec({ text: 'Again please' })
+  fillMessageBox(doc, slot)
+  let area = slot.querySelector('textarea')
+  assert.equal(area.value, 'Again please')
+  area.dispatchEvent(new FakeEvent('keydown', { key: 'Enter', shiftKey: true }))
+  assert.equal(sent.length, 0)
+  area.dispatchEvent(new FakeEvent('keydown', { key: 'Enter' }))
+  assert.deepEqual(sent, [['send', { message: 'Again please' }]])
+  assert.equal(area.value, '')
+  spec({ busy: true, text: 'Again please' })
+  fillMessageBox(doc, slot)
+  area = slot.querySelector('textarea')
+  assert.equal(area.value, '', 'a text already put is not put again')
+  slot.querySelector('.mateu-box-stop').click()
+  assert.deepEqual(sent.at(-1), ['stop', {}])
+})
+
+test('a file goes to /upload as multipart and answers its id', async () => {
+  let call
+  const file = new File(['x'], 'a.txt')
+  const id = await uploadMultipart(file, async (url, init) => { call = [url, init]; return { ok: true, text: async () => 'id-1' } })
+  assert.equal(id, 'id-1')
+  assert.equal(call[0], '/upload')
+  assert.equal(call[1].body.get('file').name, 'a.txt')
 })
 
 let failed = 0

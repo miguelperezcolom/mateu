@@ -3592,6 +3592,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -7370,6 +7375,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -10388,6 +10398,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -13441,6 +13456,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -16459,6 +16479,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -19540,6 +19565,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -22613,6 +22643,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -25637,6 +25672,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -28673,6 +28713,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -31732,6 +31777,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -34761,6 +34811,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                           <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                         </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                        <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                        <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                          :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                         <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -37810,6 +37865,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                         </div>
                       </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                        <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                        <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                          :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                      </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                         <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                         <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -40844,6 +40904,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                               <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                             </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                            <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                            <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                              :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                             <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -44353,6 +44418,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                               </div>
                             </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                              <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                              <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                                :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                            </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                               <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                               <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -47387,6 +47457,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                                 <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                               </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                              <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                              <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                                :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                               <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -50433,6 +50508,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -53472,6 +53552,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                                 <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                               </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                              <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                              <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                                :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                               <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -56976,6 +57061,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                         </div>
                       </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                        <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                        <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                          :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                      </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                         <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                         <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -59999,6 +60089,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -63047,6 +63142,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                 </div>
               </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                  :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+              </oj-bind-if>
               <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                 <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                 <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -66081,6 +66181,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                   <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                 </div>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                  :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                 <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -69130,6 +69235,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -72730,6 +72840,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                           </div>
                         </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                          <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                          <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                            :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                           <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                           <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -76241,6 +76356,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                           </div>
                         </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                          <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                          <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                            :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                           <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                           <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -79738,6 +79858,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                           </div>
                         </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                          <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                          <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                            :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                           <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                           <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -83214,6 +83339,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -86230,6 +86360,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -90224,6 +90359,11 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.islandMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -93240,6 +93380,11 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.islandMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.islandMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -96337,6 +96482,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -99355,6 +99505,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -102389,6 +102544,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -105407,6 +105567,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -108498,6 +108663,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                               <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                             </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                            <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                            <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                              :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                             <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -112016,6 +112186,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                     </div>
                   </oj-bind-if>
+                  <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                    <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                    <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                      :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                  </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                     <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                     <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -115053,6 +115228,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                     </div>
                   </oj-bind-if>
+                  <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                    <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                    <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                      :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                  </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                     <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                     <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -118072,6 +118252,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
                       <div class="mateu-chat-component oj-panel oj-sm-margin-2x-bottom" :id="[[ $current.data.chatId ]]"
@@ -121090,6 +121275,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->
@@ -124122,6 +124312,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           on-keydown="[[ $listeners.hostMessageKey ]]"></oj-input-text>
                         <oj-button chroming="callToAction" class="oj-sm-margin-2x-start" on-oj-action="[[ $listeners.hostMessageSend ]]"><span slot="startIcon" class="oj-ux-ico-send"></span><oj-bind-text value="[[ $current.data.sendLabel ]]"></oj-bind-text></oj-button>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMessageBox ]]">
+                      <!-- a conversation's box to write in (poc/conversation.mjs) -->
+                      <div class="mateu-message-box oj-sm-margin-2x-bottom" :id="[[ $current.data.boxId ]]" :data-mateu-message-box="[[ $current.data.spec ]]"
+                        :data-mateu-conversation-box="[[ $current.data.conversationId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isChatComponent ]]">
                       <!-- Chat (the component): installChatComponents mounts the conversation and streams it (poc/chat.mjs) -->

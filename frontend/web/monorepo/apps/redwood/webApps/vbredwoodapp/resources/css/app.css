@@ -3470,3 +3470,46 @@ pre.mateu-code-colours { background: var(--mateu-code-background); color: var(--
 :is(mateu-code, pre.mateu-code-colours) :is(.hljs-number, .hljs-attr, .hljs-attribute, .hljs-symbol, .hljs-bullet, .hljs-type, .hljs-built_in, .hljs-title.class_) { color: var(--mateu-code-number); }
 :is(mateu-code, pre.mateu-code-colours) :is(.hljs-title, .hljs-section, .hljs-name, .hljs-selector-class, .hljs-selector-id) { color: var(--mateu-code-title); }
 :is(mateu-code, pre.mateu-code-colours) :is(.hljs-meta, .hljs-deletion, .hljs-template-variable) { color: var(--mateu-code-meta); }
+
+/* ── Conversation (MessageList with its input; poc/conversation.mjs) ───────────────────────── */
+.mateu-cells.mateu-cells-column.mateu-conversation { flex-wrap: nowrap; align-items: stretch; gap: 1.5rem; width: 100%; max-width: 52rem; margin-inline: auto; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: .25rem .25rem .5rem; box-sizing: border-box; }
+.mateu-conversation > .mateu-cell { flex: none !important; min-width: 0; max-width: 100%; }
+.mateu-msg { position: relative; }
+.mateu-msg > * { margin-block-end: .375rem !important; }
+.mateu-msg:not(.mateu-msg-mine) { padding-inline-start: 3.5rem; }
+.mateu-msg:not(.mateu-msg-mine) > div:first-child:has(oj-avatar) { position: absolute; inset-inline-start: 0; inset-block-start: 0; }
+.mateu-conversation > .mateu-msg.mateu-msg-mine { align-self: flex-end; align-items: flex-end; max-width: min(85%, 38rem); }
+.mateu-msg-mine .mateu-atom-richtext { background: var(--oj-core-bg-color-secondary, #f1efed); border-radius: 1rem; padding: .625rem 1rem; }
+.mateu-msg .mateu-atom-richtext { line-height: 1.6; overflow-wrap: anywhere; }
+.mateu-msg .mateu-atom-richtext > :first-child { margin-block-start: 0; }
+.mateu-msg .mateu-atom-richtext > :last-child { margin-block-end: 0; }
+.mateu-msg-empty { text-align: center; padding-block: 3rem; }
+.mateu-msg .mateu-writing { position: relative; width: 2rem; height: 1rem; overflow: hidden; white-space: nowrap; color: transparent; user-select: none; }
+.mateu-msg .mateu-writing::after { content: ''; position: absolute; left: 0; top: .3rem; width: .4rem; height: .4rem; border-radius: 50%; background: var(--oj-core-text-color-secondary, #6f6964); box-shadow: .65rem 0 var(--oj-core-text-color-secondary, #6f6964), 1.3rem 0 var(--oj-core-text-color-secondary, #6f6964); animation: mateu-writing 1.2s ease-in-out infinite; }
+@keyframes mateu-writing { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mateu-msg .mateu-writing::after { animation: none; opacity: .6; } }
+@media (max-width: 40rem) { .mateu-msg:not(.mateu-msg-mine) { padding-inline-start: 0; } .mateu-msg > div:first-child:has(oj-avatar) { display: none; } .mateu-conversation > .mateu-msg.mateu-msg-mine { max-width: 92%; } }
+.mateu-message-box { position: relative; width: 100%; max-width: 52rem; margin-inline: auto; min-width: 0; }
+.mateu-box { border: 1px solid var(--oj-core-neutral-color-3, #8c8580); border-radius: 1rem; background: var(--oj-core-bg-color-content, #fff); padding: .375rem; box-sizing: border-box; }
+.mateu-box:focus-within { border-color: var(--oj-core-focus-border-color, #227e9e); box-shadow: 0 0 0 1px var(--oj-core-focus-border-color, #227e9e); }
+.mateu-box[data-dropping] { border-style: dashed; }
+.mateu-box-line { display: flex; align-items: flex-end; gap: .25rem; }
+.mateu-box textarea { flex: 1; min-width: 0; max-height: 12rem; box-sizing: border-box; resize: none; border: 0; outline: 0; background: none; font: inherit; line-height: 1.5; color: inherit; padding: .5rem; }
+.mateu-box button, .mateu-box-latest { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+.mateu-box button:focus-visible, .mateu-box-latest:focus-visible, .mateu-copy-code:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+.mateu-box svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.mateu-box-stop svg path { fill: currentColor; }
+.mateu-box button.mateu-box-attach, .mateu-box button.mateu-box-go { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+.mateu-box button.mateu-box-go { background: var(--oj-button-call-to-action-chrome-bg-color, #312d2a); color: var(--oj-button-call-to-action-chrome-text-color, #fff); }
+.mateu-box button.mateu-box-go[disabled] { cursor: default; background: var(--oj-core-bg-color-secondary, #e9e6e3); color: var(--oj-core-text-color-disabled, #8c8580); }
+.mateu-box-files { display: flex; flex-wrap: wrap; gap: .375rem; list-style: none; margin: 0; padding: 0; }
+.mateu-box-files:not(:empty) { padding: .25rem .25rem .375rem; }
+.mateu-box-files li { display: flex; align-items: center; gap: .25rem; max-width: 100%; border-radius: .5rem; padding: .25rem .25rem .25rem .625rem; font-size: .875em; background: var(--oj-core-bg-color-secondary, #f1efed); }
+.mateu-box-files li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mateu-box-files li[data-waiting] { opacity: .6; }
+.mateu-box-files li button { width: 2rem; height: 2rem; border-radius: 50%; padding: 0; }
+.mateu-box-status:not(:empty) { padding: .25rem .5rem; color: var(--oj-core-text-color-danger, #b3261e); font-size: .875em; }
+.mateu-box button.mateu-box-latest, .mateu-message-box > .mateu-box-latest { position: absolute; bottom: calc(100% + .25rem); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: .5rem .875rem; border-radius: 1.25rem; background: var(--oj-core-bg-color-content, #fff); border: 1px solid var(--oj-core-divider-color, #e0ddd9); box-shadow: 0 2px 8px rgb(0 0 0 / .12); font-size: .875rem; z-index: 2; }
+.mateu-code-wrap { position: relative; }
+.mateu-code-wrap > pre { overflow-x: auto; padding-block-start: 2.25rem; }
+.mateu-copy-code { position: absolute; top: .25rem; right: .25rem; cursor: pointer; font: inherit; font-size: .75rem; color: var(--oj-core-text-color-primary, #161513); background: var(--oj-core-bg-color-content, #fff); border: 1px solid var(--oj-core-divider-color, #e0ddd9); border-radius: var(--oj-core-border-radius-md, 4px); padding: .25rem .5rem; min-height: 1.75rem; }

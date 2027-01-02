@@ -177,15 +177,18 @@ define([
       } else if (clientFlow) {
         applyInc({ commands: clientFlow, fragments: [], messages: [] });
       } else if (isSse) {
-        // LongTask: its Progress goes to the bridge's task center as it arrives (tasks.mjs: the
-        // dialog of a blocking task, the docked task list); the rest is applied here at the end
+        // Progress goes to the task center; the rest is painted AS IT ARRIVES, as this chain's «ready answer»
+        const streamed = [];
         const increments = await bridge.runMateuActionSse(
           base, transportCtx, route, id, componentState, {
             ...transportExtra, parameters: parameters || {}, appState,
+            onIncrement: async (inc) => {
+              streamed.push(inc);
+              return !!(await Actions.callChain(context, { chain: 'runMateuAction', params: { actionId: bridge.FLOW_STEP_ACTION, increment: inc, within } })) || true;
+            },
           });
         if (bridge.isDuplicateAnswer(increments)) return 'cancelled'; // a double press: the first one answers (R-4)
-        outcome = bridge.answerOutcomeOf(increments);
-        increments.forEach(applyInc);
+        return bridge.answerOutcomeOf(streamed); // every part is on screen already
       } else {
         const answered = await bridge.runMateuAction(
           base, transportCtx, route, id, componentState,
