@@ -298,7 +298,9 @@ class ListingHandlerMixin(MixinBase):
             if action_guard.resolve_row_action(cls, name) is None:
                 # a @toolbar method, as a listing with capabilities sends it
                 fn = action_guard.user_method(cls, name)
-                if fn is not None and hasattr(fn, "__mateu_toolbar__"):
+                if fn is not None and (hasattr(fn, "__mateu_toolbar__") or (
+                        isinstance(view, ToolbarSupplier)
+                        and any(b.action_id == name for b in (view.toolbar() or [])))):
                     return self._own_action(view, cls, rq.model_copy(update={"action_id": name}),
                                             lambda: self.listing_search(view, rq))
             return self.listing_bulk_action(view, cls, row_type, rq, name)
@@ -609,10 +611,10 @@ class ListingHandlerMixin(MixinBase):
             fn = action_guard.resolve_action(record, name, lambda: {name})
             button = fn is not None
         if fn is None and not toolbar and not on_row:
-            # an @action of the record, a row selected in one of its lists, a button of its components
-            # (a @toolbar / @button method goes by action-on-view-, unless something drawn names it)
+            # a row selected in one of its lists, a button of its components
+            # (only what is drawn names it: a method nothing on the page offers is not run)
             drawn = action_guard.advertised_ids(self.mapper, record, detail, None)
-            if name in drawn or hasattr(action_guard.user_method(record, name), "__mateu_action__"):
+            if name in drawn:
                 fn = action_guard.resolve_action(record, name, lambda: drawn)
         if fn is None and toolbar and not issubclass(cls, Editable):
             # a @button of a record with no edit form is pressed on this page

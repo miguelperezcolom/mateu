@@ -692,8 +692,12 @@ class CrudMapperMixin(MixinBase):
             # a listing with capabilities runs them as it runs its list buttons
             own_buttons = [b.model_copy(update={"action_id": "action-on-row-" + b.action_id}) for b in own_buttons]
             if isinstance(instance, ToolbarSupplier):
-                supplied = [self._form_button(b) for b in (instance.toolbar() or [])]
-                own_buttons += supplied
+                # what it supplies wins over its @toolbar methods; a button naming a method of it runs it
+                own_buttons = [
+                    b.model_copy(update={"action_id": "action-on-row-" + b.action_id})
+                    if action_guard.user_method(cls, b.action_id) is not None else b
+                    for b in (self._form_button(b) for b in (instance.toolbar() or []))
+                ]
         # (none bubbles: unlike Java, no component sits above the list to claim it)
         actions.extend(Action(id=b.action_id, validation_required=False, shortcut=b.shortcut)
                        for b in own_buttons)
@@ -705,7 +709,8 @@ class CrudMapperMixin(MixinBase):
                     actions.append(Action(id=camel_case(name), validation_required=False,
                                           shortcut=getattr(fn, "__mateu_shortcut__", None)))
             _warn_of_what_is_not_drawn(cls)
-            toolbar += own_buttons[len(own):]
+            # in the listing's own toolbar, after its list buttons, as Java draws them
+            toolbar[len(bulk_buttons):len(bulk_buttons)] = own_buttons
         if issubclass(cls, Selector):
             # The rows of a selector dialog show a Select button (the frontend keys on the
             # "select" action column) and clicking dispatches action-on-row-select.
@@ -785,7 +790,7 @@ class CrudMapperMixin(MixinBase):
             # unless it declares a subtitle or banners
             page = self.client(
                 PageMetadata(title=routed_tabs.dedupe_title(title) if title_on_page else None,
-                             subtitle=subtitle, banners=banners, kpis=kpis, toolbar=own_buttons),
+                             subtitle=subtitle, banners=banners, kpis=kpis),
                 None, page_children,
             )
             page_style = FULL_WIDTH

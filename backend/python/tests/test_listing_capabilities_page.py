@@ -104,6 +104,21 @@ class Inbox(MailBox):
         DONE.append("helped")
 
 
+@ui("supplying")
+class Supplying(Listing[Mail], Navigable[Mail, str], ToolbarSupplier):
+    def search(self, request, http=None):
+        return ListingData.from_list([])
+
+    def view(self, id, http=None):
+        return Mail(id)
+
+    def toolbar(self, http=None):
+        return [Button("Sync", "sync")]
+
+    def sync(self):
+        return Message("synced")
+
+
 STATES: dict[str, str] = {}
 
 
@@ -223,6 +238,12 @@ def test_an_action_of_the_listing_runs_and_an_unmarked_method_does_not():
 
 def test_running_the_search_from_an_action_refreshes_the_list():
     assert "mateu-crud:listing-changed" in inbox("/inbox", "again")
+
+
+def test_a_supplied_button_naming_a_method_of_the_listing_runs_it():
+    page = text(send(Supplying, "/supplying", "/supplying", ""))
+    assert '"actionId":"action-on-row-sync"' in page
+    assert "synced" in text(send(Supplying, "/supplying", "/supplying", "action-on-row-sync"))
 
 
 def test_the_record_a_toolbar_button_answers_is_shown_with_its_new_values():
