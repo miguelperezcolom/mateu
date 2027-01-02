@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
+
 from typing import Any
 
 import inspect
+import logging
 
 from mateu_ui.dtos import (
     Message as MessageDto,
@@ -40,7 +43,8 @@ from ..mapper.crud_modes import record_id_field
 from ..naming import camel_case
 from ..registry import normalize
 from ._base import MixinBase
-from .crud import _messages_only, _real_id, _with_messages_of
+from ._common import version_field
+from .crud import _from_conflict_dialog, _messages_only, _real_id, _with_messages_of
 from . import island_lists
 from ..awaiting import awaited
 from .record_not_found import RECORD_GONE, RecordNotFound
@@ -56,6 +60,24 @@ from mateu_ui.uidl import UploadEnabled
 
 #: what a Navigable listing answers itself, never a method of the record
 _BUILT_IN = ("view", "edit", "new", "search", "create", "delete", "cancel-new", "cancel-edit", "cancel-view")
+
+
+log = logging.getLogger("mateu.sync")
+
+#: editors whose Version() was already looked at after a save (the warning is said once)
+_VERSIONS_LOOKED_AT: set[type] = set()
+
+
+def _is_posted_stale(current: Any, posted: Any) -> bool:
+    """A number may come back as text; any other version is the one that was sent, or it is not."""
+    if hasattr(current, "isoformat"):
+        text = current.isoformat()
+    else:
+        text = str(getattr(current, "value", current))
+    try:
+        return Decimal(text) > Decimal(str(posted))
+    except InvalidOperation:
+        return text != str(posted)
 
 
 class ListingHandlerMixin(MixinBase):
@@ -154,6 +176,14 @@ class ListingHandlerMixin(MixinBase):
         ]
 
     def handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
+        answer = self._listing_answer(cls, base_route, rq)
+        if _from_conflict_dialog(rq) and answer is not None:
+            # a conflict-dialog button: whatever it answers, the dialog it was pressed in closes
+            close = UICommand.close_modal().model_copy(update={"target_component_id": self.target(rq)})
+            answer = answer.model_copy(update={"commands": [close, *answer.commands]})
+        return answer
+
+    def _listing_answer(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
         nothing = island_lists.of_no_parent(self.mapper, cls, base_route, rq)
         if nothing is not None:
             return nothing
@@ -300,6 +330,23 @@ class ListingHandlerMixin(MixinBase):
                 return self.crud_drawer(
                     cls, form_type or type(form), form, "new", f"{base_route}/new", rq,
                 )
+            if aid == "cancel-edit" and _from_conflict_dialog(rq):
+                # the conflict dialog's Reload: the drawer shows the stored record, as a crud's does
+                keys = [k for k in (record_id_field(editor_type), record_id_field(row_type), "id") if k]
+                row_id = self._keyed_id(rq, keys)
+                if row_id is not None:
+                    self.ensure_record_reachable(cls, base_route, row_id, edits=True, real_id=real_id)
+                    editor = page_scope.drawn_record(self._invoke(view.edit, row_id, rq))
+                    if editor is None:
+                        raise UserFacingException(RECORD_GONE)
+                    reloaded = self.crud_drawer(
+                        cls, editor_type or type(editor), editor, "edit",
+                        f"{base_route}/{row_id}/edit", rq, save_action_id="save",
+                    )
+                    return reloaded.model_copy(update={"commands": [
+                        *reloaded.commands,
+                        UICommand(target_component_id=self.target(rq), type="MarkAsClean", data=None),
+                    ]})
             if aid in ("cancel-new", "cancel-edit", "cancel-view"):
                 close = UICommand.close_modal()
                 return UIIncrement(commands=[
@@ -341,10 +388,27 @@ class ListingHandlerMixin(MixinBase):
             # record carrying this one's protected values (GA round 2, D6 in .NET, the same here)
             key_names = set(keys) | {camel_case(k) for k in keys}
             state = {k: v for k, v in (rq.component_state or {}).items() if k not in key_names}
+            # somebody saved it since the form was opened: the conflict dialog, as in a Crud. The
+            # posted version answers only that: the app is handed the STORED one, and moves it itself
+            version = version_field(type(editor))
+            was = getattr(editor, version.name, None) if version is not None else None
+            if version is not None:
+                key = camel_case(version.name)
+                opened = state.pop(key, None)
+                if was is not None and opened is not None and not self._force_overwrite(rq) and _is_posted_stale(was, opened):
+                    return self.conflict_response(
+                        "This record changed while you were editing it. Reload to see the"
+                        " changes (losing yours) or overwrite them with your version.",
+                        "cancel-edit",
+                        aid,
+                        rq,
+                    )
             self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False), record=True, creating=False, by=view)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             saved_id = self._invoke(view.save, editor, rq)
+            if version is not None:
+                self._warn_of_a_version_that_stays(cls, view, type(editor), version.name, was, row_id, rq)
             if drawer_editor or split:
                 return self._close_drawer_and_research(rq)
             back = f"{base_route}/{saved_id}" if saved_id is not None else base_route
@@ -439,6 +503,23 @@ class ListingHandlerMixin(MixinBase):
             return self.render(cls, view, rq)
         # Anything else: a @button/@toolbar method declared on the listing class.
         return self.run_action(cls, view, rq)
+
+    def _warn_of_a_version_that_stays(self, cls, view, editor_class, name, was, row_id, rq: RunActionRq) -> None:
+        """Said once per editor: a ``Version()`` its own save does not move forward guards
+        nothing, and nobody would know until a change is lost."""
+        if editor_class in _VERSIONS_LOOKED_AT:
+            return
+        _VERSIONS_LOOKED_AT.add(editor_class)
+        try:
+            after = self._invoke(view.edit, row_id, rq)
+            if after is not None and getattr(after, name, None) == was:
+                log.warning(
+                    "%s saved a %s and its Version() '%s' is still %s: move it forward in save(), or two"
+                    " people editing the same record overwrite each other",
+                    cls.__name__, editor_class.__name__, name, was,
+                )
+        except Exception:  # noqa: BLE001 - only a warning
+            log.debug("The version of %s could not be looked at", editor_class.__name__, exc_info=True)
 
     def _record_page(self, cls, detail, base_route, id_, rq: RunActionRq) -> UIIncrement:
         if isinstance(detail, NotFound):  # view answered the page for it itself

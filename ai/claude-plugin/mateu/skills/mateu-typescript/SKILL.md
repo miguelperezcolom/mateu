@@ -69,6 +69,7 @@ an array of rows = grid, an object = nested form). When the value cannot say it,
 - A field initialised with `null`/`undefined` has no type: give it a decorator.
 - Client values of `@readOnly()` / `@hidden()` fields come back as sent: load again before trusting them.
 - Mateu never authenticates: pass `identity` to the adapter.
+- Editable list: `@version()` on the editor stops one user overwriting another (reload/overwrite dialog); `save` gets the stored version and must increment it.
 
 ## References (read on demand)
 

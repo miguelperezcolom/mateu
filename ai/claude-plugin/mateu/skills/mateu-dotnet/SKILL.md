@@ -120,6 +120,11 @@ JSON action id is the camelCased method name.
 - A record that does not exist: answer `null` (or throw `KeyNotFoundException`) from `View` — the not-found page.
 - Page width: `[PageWidth(PageWidthStyle.Fixed | FullWidth | EdgeToEdge)]`.
 - A wide field in a form: `[Colspan(2)]`.
+- Editable listing: `[Hidden, Version] int Version` on the editor stops one user overwriting another (reload/overwrite dialog); `Save` gets the stored version and must increment it.
+- Over selected rows: `[ListToolbarButton] Message Assign(List<Row> rows)`. Per-state buttons: `IToolbarSupplier` (`new Button("Start", "start")` runs `Start()`); title: `ITitleSupplier`.
+- Refused field: `Message.Invalid("room", "Closed").WithFieldError("from", "Too late")`. Upload: `[FileUpload(".pdf")] string`. Enum value labels: `[Label("Euro")]` on the member.
+- `IOptionsSupplier.Options(fieldName)` answers `[]` for fields it does not feed.
+- `[Hidden]` on a row property hides its column. A wizard's Finish may answer a route: override `Completion()`.
 
 ## References (read on demand)
 

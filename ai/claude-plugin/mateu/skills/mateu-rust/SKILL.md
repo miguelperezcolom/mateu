@@ -63,6 +63,7 @@ and check in your store whose data it is. https://mateu.io/deploy/who-secures-wh
 - Ids above 2^53 are rounded by a browser: make them `String`.
 - `Page::opened` runs before every action too: guard what the user can change with `is_load()`.
 - Views are per request: keep data in a store (`static` with a lock, or a database).
+- `Editable` list: `#[field(version)]` on the editor stops one user overwriting another (reload/overwrite dialog); `save` gets the stored version and must increment it.
 
 ## References (read on demand)
 

@@ -695,6 +695,10 @@ What else a list can do:
 and it says what else it does by implementing `Navigable` (a row opens its detail), `Editable`,
 `Creatable` or `Deletable`.
 
+For two people editing the same record, give the `Editable`'s editor a `#[field(version)]`: a save over a newer
+record than `edit(id)` now answers opens the reload/overwrite dialog, and `save` gets the stored version and
+must move it forward (or let its store do it).
+
 ```rust
 use mateu::prelude::*;
 

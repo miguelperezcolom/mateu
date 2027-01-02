@@ -21,7 +21,22 @@ use crate::definitions::REST_FETCH;
 use crate::effect::{ActionError, Forbidden, UiCommand, UserError};
 use crate::meta::{FieldMeta, TypeMeta};
 use serde_json::{Value, json};
+use std::sync::Mutex;
 const FORM: &str = "max-width:900px;margin: auto;";
+
+/// On both buttons of the conflict dialog: what they send closes it too.
+pub const FROM_CONFLICT_DIALOG: &str = "_conflictDialog";
+
+/// A number may come back as text; any other version is the one that was sent, or it is not.
+fn is_posted_stale(current: &Value, posted: &Value) -> bool {
+    let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_string);
+    let (now, then) = (text(current), text(posted));
+    match (now.parse::<f64>(), then.parse::<f64>()) {
+        (Ok(now), Ok(then)) => now > then,
+        _ => now != then,
+    }
+}
+
 /// What the drawer says when it closes, for the list to search again.
 pub const SAVED_IN_DRAWER: &str = "mateu-crud:saved-in-drawer";
 const DRAWER: &str = "crud-edit-drawer";
@@ -135,7 +150,13 @@ impl<'a> Served<'a> {
 
     /// Stores what the form has. In a drawer, what goes wrong is said in it, with what the user wrote.
     pub async fn save(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
-        let saved = self.stored(list, form, posted).await;
+        let mut conflict = false;
+        let saved = self.stored(list, form, posted, &mut conflict).await;
+        if conflict {
+            // Nothing was stored: a repeat is asked again, and a drawer stays.
+            self.ex.once.failed();
+            return saved;
+        }
         if !form.in_drawer {
             return saved;
         }
@@ -166,16 +187,35 @@ impl<'a> Served<'a> {
         Ok(again.and(Increment::command(UiCommand::announce_assertive(why).wire(target))))
     }
 
-    async fn stored(&self, list: &dyn Model, form: &Form, posted: &Json) -> Result<Increment, ActionError> {
+    async fn stored(&self, list: &dyn Model, form: &Form, posted: &Json, conflict: &mut bool) -> Result<Increment, ActionError> {
         let facets = list.facets();
         let creating = form.id.is_none();
         // Who asks may store it: a repeat has the first answer, and not that the record is already there.
         self.ex.about_to_run(Some(self.meta), &[if creating { "create" } else { "save" }, &self.ex.rq.action_id]).await?;
-        let (mut record, unread) = self.on_screen(list, form, posted).await?;
+        // The version of an Editable's editor: what the browser posts only says whether the user saw the latest. The
+        // application is handed the stored one, and moves it itself. (A Crud compares in its own `save`.)
+        let version = match (facets.crud, facets.editable, &form.id) {
+            (None, Some(edit), Some(_)) => edit.record().fields.iter().find(|f| f.version).map(|f| f.id),
+            _ => None,
+        };
+        let mut unversioned = posted.clone();
+        version.map(|v| unversioned.remove(v));
+        let (mut record, unread) = self.on_screen(list, form, &unversioned).await?;
         let was = match &form.id {
             Some(id) => self.find(list, id, true).await?,
             None => None,
         };
+        let opened_as = version.and_then(|v| was.as_ref()?.field_values(&[v]).pop().map(|(_, stored)| (v, stored)));
+        if let Some((v, now)) = &opened_as
+            && let Some(then) = posted.get(*v).filter(|then| !then.is_null())
+            && self.ex.rq.parameter("_forceOverwrite") != Some("true")
+            && self.ex.rq.parameters.get("_forceOverwrite") != Some(&Value::Bool(true))
+            && !now.is_null()
+            && is_posted_stale(now, then)
+        {
+            *conflict = true;
+            return Ok(self.conflict_dialog());
+        }
         // With another id it would be written over the record that has it.
         if let (Some(crud), Some(was)) = (facets.crud, &was)
             && let Some(chosen) = crud.id_of(&*record)
@@ -216,8 +256,12 @@ impl<'a> Served<'a> {
         match (facets.crud, facets.editable, facets.creatable) {
             (Some(crud), ..) => crud.save(record).await?,
             (None, Some(edit), _) if !creating => {
+                let editor = record.meta();
                 if let Some(id) = edit.save(record).await? {
                     next = self.at(&id);
+                }
+                if let (Some((v, was)), Some(id)) = (&opened_as, &form.id) {
+                    self.warn_of_a_version_that_stays(list, editor, id, v, was).await;
                 }
             }
             (None, _, Some(create)) => create.create(record).await?,
@@ -231,6 +275,47 @@ impl<'a> Served<'a> {
             return Ok(self.go(&next).and(Increment::message(saved)));
         }
         Ok(self.go(&next).and(self.done("Saved")))
+    }
+
+    /// Reload (discard my changes) or Overwrite (mine win): Java's `OptimisticLock.conflictDialog`.
+    fn conflict_dialog(&self) -> Increment {
+        let drawing = self.drawing();
+        let button = |label: &str, id: &str, style: Option<&str>, parameters: Value| {
+            Node::new("Button", json!({"label": drawing.t(label), "actionId": id, "buttonStyle": style, "parameters": parameters})).done()
+        };
+        let text = "This record changed while you were editing it. Reload to see the changes (losing yours) or overwrite them with your version.";
+        let buttons = Node::new("HorizontalLayout", json!({}))
+            .style("justify-content: flex-end; gap: 0.5rem;")
+            .children(vec![
+                button("Reload", "cancel-edit", None, json!({FROM_CONFLICT_DIALOG: true})),
+                button("Overwrite", "save", Some("primary"), json!({FROM_CONFLICT_DIALOG: true, "_forceOverwrite": true})),
+            ])
+            .done();
+        let content = Node::new("VerticalLayout", json!({})).children(vec![Node::new("Text", json!({"text": drawing.t(text)})).done(), buttons]).done();
+        let props = json!({"headerTitle": drawing.t("Modified by another user"), "width": "30rem", "content": content});
+        let dialog = Node::new("Dialog", props).id(&new_id()).done();
+        Increment::fragment(json!({"targetComponentId": self.ex.rq.initiator, "component": dialog, "action": "Add"}))
+    }
+
+    /// Said once per editor: a version its own save does not move forward guards nothing.
+    async fn warn_of_a_version_that_stays(&self, list: &dyn Model, editor: &'static TypeMeta, id: &str, field: &str, was: &Value) {
+        static LOOKED_AT: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+        {
+            let mut seen = LOOKED_AT.lock().unwrap_or_else(|e| e.into_inner());
+            let key = std::ptr::from_ref(editor) as usize;
+            if seen.contains(&key) {
+                return;
+            }
+            seen.push(key);
+        }
+        if let Ok(Some(after)) = self.find(list, id, true).await
+            && after.field_values(&[field]).first().is_some_and(|(_, now)| now == was)
+        {
+            self.ex.mateu.log(&format!(
+                "{} saved a {} and its version '{field}' is still {was}: move it forward in save, or two people editing the same record overwrite each other",
+                self.meta.name, editor.name
+            ));
+        }
     }
 
     fn parent_names(&self) -> Vec<&str> {

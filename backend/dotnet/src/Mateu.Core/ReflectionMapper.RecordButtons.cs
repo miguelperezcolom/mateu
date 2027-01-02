@@ -32,6 +32,22 @@ internal sealed partial class ReflectionMapper
         var actions = onToolbar.Select(m => ActionOnViewPrefix + Naming.CamelCase(m.Name))
             .Concat(below.Select(Id))
             .Select(id => new ActionDto(id, ValidationRequired: false)).ToList();
+        if (detail is IToolbarSupplier supplier)
+        {
+            // what the record supplies wins over its [Toolbar] methods; a button naming a method of it runs it
+            toolbar = (supplier.Toolbar() ?? []).Select(ComponentMapper.FormButton)
+                .Select(b => SuppliedRecordMethod(detail, b.ActionId) is not null
+                    ? b with { ActionId = ActionOnViewPrefix + b.ActionId } : b)
+                .ToList();
+            actions = toolbar.Select(b => new ActionDto(b.ActionId, ValidationRequired: false))
+                .Concat(below.Select(m => new ActionDto(Id(m), ValidationRequired: false))).ToList();
+        }
         return (toolbar, buttons, actions);
     }
+
+    internal static MethodInfo? SuppliedRecordMethod(object detail, string actionId) =>
+        detail is IToolbarSupplier supplier && (supplier.Toolbar() ?? []).Any(b => ComponentMapper.FormButton(b).ActionId == actionId)
+            ? ActionGuard.ResolveAction(detail.GetType(), detail, actionId, null)
+              ?? (ActionGuard.HandlesTreeAction(detail.GetType(), actionId) ? ActionGuard.RowMethod(detail.GetType(), actionId) : null)
+            : null;
 }

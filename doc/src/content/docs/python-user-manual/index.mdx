@@ -583,6 +583,10 @@ A bare `Listing[Row]` is just the table (sorting + pagination free). Then:
 | `Creatable[Form, Id]` | `creation_form()` + `create(form)` | the New button + `/new` form |
 | `Deletable[Id]` | `delete_all_by_id(ids)` | row selection + the Delete button |
 
+**Two people editing the same record:** give the editor a `version: Annotated[int, Version(), Hidden("true")]`.
+A save over a newer record than `edit(id)` now answers opens the reload/overwrite dialog; `save` gets the
+stored version and must move it forward (or let its store do it).
+
 Capability methods receive **typed objects** (the framework hydrates the submitted state —
 `save(editor)`, `create(form)`). `ListingData.of(rows)` sorts and pages in memory; pass an
 explicit `total_elements` to push paging to the database. `Crud[T]` is the full pack — all

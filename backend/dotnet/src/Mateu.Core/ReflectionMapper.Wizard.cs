@@ -8,7 +8,7 @@ namespace Mateu.Core;
 // Wizards (Java: Wizard + WizardButtonBuilder).
 internal sealed partial class ReflectionMapper
 {
-    public ServerSideComponentDto MapWizard(Type type, object instance, string route, int step)
+    public ServerSideComponentDto MapWizard(Type type, object instance, string route, int step, bool finished = false)
     {
         var stepProps = EditableProperties(type)
             .Select(p => (p, step: p.Find<StepAttribute>()?.Step ?? 1))
@@ -21,8 +21,8 @@ internal sealed partial class ReflectionMapper
         // button is the completion, the last step a read-only result with no navigation.
         var wizard = instance as Wizard;
         var completion = wizard?.CompletionActionLabel;
-        var onResult = completion is not null && current == total;
-        var fields = currentProps.Select(p => StepField(p, instance, readOnly: onResult && total > 1)).ToList();
+        var onResult = finished || (completion is not null && current == total);
+        var fields = currentProps.Select(p => StepField(p, instance, readOnly: finished || (onResult && total > 1))).ToList();
         var title = WizardTitleOf(type, instance);
         ExpressionNames.Check(type);
         // The heading, progress, step form and buttons are laid out exactly as Java's
@@ -193,6 +193,7 @@ internal sealed partial class ReflectionMapper
             .ToList();
 
         var initial = new Dictionary<string, object?> { ["__step"] = current };
+        if (finished) initial["__completed"] = true;
         foreach (var (p, _) in stepProps)
         {
             // a field hidden from the caller ([EyesOnly] / [Audience] projection) does not leak its
