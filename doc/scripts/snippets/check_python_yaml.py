@@ -312,6 +312,10 @@ def check_yaml(snippets: list[dict], schema_path: str) -> list[dict]:
         for doc in docs:
             if not isinstance(doc, dict):
                 continue
+            # the editor's schema line is no key of the file: the loaders ignore it
+            doc = {k: v for k, v in doc.items() if k != "$schema"}
+            if not doc:
+                continue
             if "type" not in doc and isinstance(doc.get("routes"), list):
                 doc = {"type": "Routes", **doc}
             kind = doc.get("type")
@@ -321,8 +325,10 @@ def check_yaml(snippets: list[dict], schema_path: str) -> list[dict]:
                         r["status"] = "fail"
                         r["errors"].append({"line": 0, "message":
                             f"routes[{i}]: `definition:` is the deprecated alias of `layout:` — use `layout:`"})
-            branch = SPEC_KINDS.index(kind) if kind in SPEC_KINDS else (
-                COMPONENT_BRANCH if kind else 11 if "layout" in doc or "layoutDelta" in doc else None)
+            # a file without `type:` is told by its key: a page's envelope, a partial, the component catalogue
+            branch = SPEC_KINDS.index(kind) if kind and kind in SPEC_KINDS else (
+                COMPONENT_BRANCH if kind else 11 if "layout" in doc or "layoutDelta" in doc
+                else 12 if isinstance(doc.get("content"), list) else 13 if "components" in doc else None)
             if branch is None:
                 r["status"] = "skipped"
                 continue

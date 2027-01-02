@@ -17,7 +17,7 @@ import { fillMessageBox, setMessageBoxActionSink, uploadMultipart, installConver
 import { defineCodeView, highlightedCode } from './codeView.mjs'
 import { treeToggleFor, boxesToPress, installTableKeys } from './tableKeys.mjs'
 import { makeDom, FakeEvent, waitFor } from './test-harness-dom.mjs'
-import { settleSplitFold } from './splitFold.mjs'
+import { installSplitFolds, settleSplitFold } from './splitFold.mjs'
 import { runQuietly, busyActionOf, busyPresentation } from './busy.mjs'
 import { refusedByTheForm } from './core/reducer.mjs'
 import { installChartActions, setChartActionSink } from './displayDom.mjs'
@@ -552,6 +552,42 @@ test('a tree listing and its checkboxes, as the page hears them: Right opens, a 
   assert.deepEqual(rows.map((r) => r.box.checked), [true, true, true, true])
   heard.click[0]({ target: { type: 'button' } })
   assert.deepEqual(clicks, [1, 2])
+})
+
+test('a folded master: its button opens it, choosing something closes it, and the page folds it when the window narrows', async () => {
+  const { doc, el } = makeDom()
+  const originals = [globalThis.MutationObserver, globalThis.window]
+  const calls = []
+  let resized, changed
+  const row = el('button', {})
+  const text = el('span', {})
+  const master = el('div', { class: 'mateu-split-master' }, row, text)
+  const fold = el('div', { class: 'mateu-master-fold', 'data-mateu-master-label': 'Mail' })
+  doc.body.appendChild(el('div', {}, master, el('div', {}, fold)))
+  master.togglePopover = () => calls.push('toggle')
+  master.hidePopover = () => calls.push('hide')
+  const matches = master.matches.bind(master)
+  master.matches = (q) => q === ':popover-open' || matches(q)
+  try {
+    globalThis.window = { innerWidth: 1200, addEventListener: (type, f) => { resized = f } }
+    globalThis.MutationObserver = class { constructor(f) { changed = f } observe() {} }
+    installSplitFolds(doc)
+    installSplitFolds(doc)
+    await new Promise((r) => setTimeout(r, 2))
+    assert.equal(fold.querySelector('button'), null, 'there is room')
+    globalThis.window.innerWidth = 390
+    resized(); changed()
+    await new Promise((r) => setTimeout(r, 2))
+    fold.querySelector('button').click()
+    assert.deepEqual(calls, ['toggle'])
+    text.click()
+    await new Promise((r) => setTimeout(r, 2))
+    assert.deepEqual(calls, ['toggle'], 'a press on a text chooses nothing')
+    row.click()
+    await new Promise((r) => setTimeout(r, 2))
+    assert.deepEqual(calls, ['toggle', 'hide'])
+    settleSplitFold(doc, el('div', {}), true)
+  } finally { [globalThis.MutationObserver, globalThis.window] = originals }
 })
 
 let failed = 0

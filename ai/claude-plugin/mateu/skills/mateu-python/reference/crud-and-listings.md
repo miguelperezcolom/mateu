@@ -107,13 +107,13 @@ class OrdersListing(Listing[OrderRow], Searchable, Filterable[OrderFilters],
         return ListingData.of(o for o in ORDERS if text in o.customer.lower()
                               and (not f or not f.customer or f.customer == o.customer))
 
-    def view(self, id):
+    def view(self, id, http=None):
         v = OrderView()
         v.customer = next(o for o in ORDERS if o.id == id).customer
         return v
 
-    def delete_all_by_id(self, ids):
-        ORDERS[:] = [o for o in ORDERS if o.id not in ids]
+    def delete_all_by_id(self, selected_ids, http=None):
+        ORDERS[:] = [o for o in ORDERS if o.id not in selected_ids]
 ```
 
 | Base class | Implement | You get |
