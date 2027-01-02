@@ -294,18 +294,13 @@ struct PlanningHoursPage {
 
 impl Default for PlanningHoursPage {
     fn default() -> Self {
-        let board = wire::PlanningBoardDto::new()
-            .from("2027-01-04")
+        let board = PlanningBoard::new("2027-01-04")
+            .id("board")
             .slot_minutes(30)
             .day_start("06:00")
             .day_end("22:00")
             .resources(vec![wire::PlanningResourceDto::new().id("v1").label("Van 1").group("Vans")])
-            .blocks(vec![wire::PlanningBlockDto::new()
-                .id("t1")
-                .resource_id("v1")
-                .start("2027-01-04T08:10")
-                .end("2027-01-04T08:55")
-                .label("Transfer")])
+            .blocks(vec![PlanningBlock::new("t1", "v1", "2027-01-04").start_time("08:10").end_time("08:55").label("Transfer")])
             .move_action_id("move");
         Self { board: board.into() }
     }
@@ -331,7 +326,50 @@ impl Default for LimitedBoard {
     }
 }
 
+#[ui("/conformance/chart", title = "Chart")]
+struct ChartPage {
+    by_age: Component,
+}
+
+impl Default for ChartPage {
+    fn default() -> Self {
+        let owed = wire::ChartDatasetDto::new().label("Owed").data(vec![1400.0, 300.5]);
+        let data = wire::ChartDataDto::new().labels(["Not due", "Late"].map(String::from)).datasets(vec![owed]);
+        Self { by_age: wire::ChartDto::new().chart_type(wire::ChartTypeDto::Bar).chart_data(data).action_id("open").into() }
+    }
+}
+
+#[actions]
+impl ChartPage {
+    #[action]
+    fn open(&self) -> Message {
+        Message::success("ok")
+    }
+}
+
+#[ui("/conformance/field-errors", title = "Field errors")]
+struct FieldErrorsPage {
+    email: String,
+    code: String,
+}
+
+impl Default for FieldErrorsPage {
+    fn default() -> Self {
+        Self { email: "ada@example.com".into(), code: "X1".into() }
+    }
+}
+
+#[actions]
+impl FieldErrorsPage {
+    #[action]
+    fn create(&self) -> Message {
+        Message::invalid("email", "That email is already used").with_field_error("code", "Unknown code")
+    }
+}
+
 cases! {
+    "chart" => ChartPage,
+    "field-errors" => FieldErrorsPage,
     "side-panel" => SidePanelPage,
     "planning-hours" => PlanningHoursPage,
     "conversation" => ConversationPage,

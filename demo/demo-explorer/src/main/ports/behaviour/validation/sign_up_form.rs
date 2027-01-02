@@ -21,10 +21,10 @@ impl Default for SignUpForm {
 #[actions]
 impl SignUpForm {
     #[button]
-    fn sign_up(&self) -> Result<Message, UserError> {
+    fn sign_up(&self) -> Message {
         if self.user_name == "admin" {
-            return Err(UserError::titled("That user name is taken", "Pick another one."));
+            return Message::invalid("userName", "That user name is taken");
         }
-        Ok(Message::new(format!("Welcome, {}!", self.user_name)))
+        Message::new(format!("Welcome, {}!", self.user_name))
     }
 }

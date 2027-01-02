@@ -140,7 +140,7 @@ macro_rules! wire_props {
         }
     )*};
 }
-wire_props!(StatusItemDto ActionPanelCategoryDto BreadcrumbDto OptionDto CalendarEventDto CalendarDayDto GanttTaskDto MenuOptionDto QueueGroupDto);
+wire_props!(PlanningResourceDto StatusItemDto ActionPanelCategoryDto BreadcrumbDto OptionDto CalendarEventDto CalendarDayDto GanttTaskDto MenuOptionDto QueueGroupDto);
 
 /// A list of components, whatever their types: `parts![Text::new("a"), Button::new("b", "c")]`.
 #[macro_export]
@@ -288,6 +288,13 @@ components! {
         rolling_days: i64, past_days: i64, view_action_id: String,
     }
     Gantt(tasks: Vec<wire::GanttTaskDto>) { on_task_selection_action_id: String, }
+    /// Resources (rooms, vehicles, people) by days, or, with `slot_minutes`, against the hours of a day (`day_start` to
+    /// `day_end`, `"06:00"`): the actions are then told local dates and times (`2027-01-04T08:30`).
+    PlanningBoard(from: String) {
+        to: String, resources: Vec<wire::PlanningResourceDto>, blocks: Vec<PlanningBlock>, attribute_columns: Vec<String>,
+        move_action_id: String, resize_action_id: String, open_action_id: String, select_action_id: String,
+        range_select_action_id: String, slot_minutes: i64, day_start: String, day_end: String,
+    }
     Container(content: Component) {}
     FullWidth(content: Component) {}
     Scroller(content: Component) {}
@@ -336,6 +343,74 @@ components! {
         content_height: String, search_on_enter: bool, auto_focus_on_search_text: bool, group_by: String, group_display: String,
         group_columns: Vec<String>, row_status_field: String, drag_type: String, rows_selection_enabled: bool, row_tone_when: Vec<Value>,
         summary_position: String, filters_layout: String, multiple_row_selection_enabled: bool,
+    }
+}
+
+/// A block of a `PlanningBoard`: `start` to `end` (ISO dates, inclusive) on a resource. In a board by hours it also says
+/// `start_time` and `end_time` (`"08:10"`), which travel inside `start` and `end`; without `end` it ends the day it starts.
+#[derive(Debug, Clone, Default)]
+pub struct PlanningBlock {
+    block: wire::PlanningBlockDto,
+    start: String,
+    end: Option<String>,
+    start_time: Option<String>,
+    end_time: Option<String>,
+}
+
+impl PlanningBlock {
+    pub fn new(id: impl Into<String>, resource_id: impl Into<String>, start: impl Into<String>) -> Self {
+        let block = wire::PlanningBlockDto::new().id(id.into()).resource_id(resource_id.into());
+        Self { block, start: start.into(), ..Self::default() }
+    }
+    pub fn end(mut self, date: impl Into<String>) -> Self {
+        self.end = Some(date.into());
+        self
+    }
+    pub fn start_time(mut self, time: impl Into<String>) -> Self {
+        self.start_time = Some(time.into());
+        self
+    }
+    pub fn end_time(mut self, time: impl Into<String>) -> Self {
+        self.end_time = Some(time.into());
+        self
+    }
+    pub fn label(mut self, label: impl Into<String>) -> Self {
+        self.block = self.block.label(label.into());
+        self
+    }
+    pub fn summary(mut self, summary: impl Into<String>) -> Self {
+        self.block = self.block.summary(summary.into());
+        self
+    }
+    pub fn color(mut self, color: impl Into<String>) -> Self {
+        self.block = self.block.color(color.into());
+        self
+    }
+    pub fn status(mut self, status: impl Into<String>) -> Self {
+        self.block = self.block.status(status.into());
+        self
+    }
+    pub fn icon(mut self, icon: impl Into<String>) -> Self {
+        self.block = self.block.icon(icon.into());
+        self
+    }
+    fn dto(self) -> wire::PlanningBlockDto {
+        let moment = |date: String, time: Option<String>| match time {
+            Some(time) => format!("{date}T{}", time.chars().take(5).collect::<String>()),
+            None => date,
+        };
+        let end = self.end.or_else(|| self.end_time.is_some().then(|| self.start.clone()));
+        let block = self.block.start(moment(self.start, self.start_time));
+        match end {
+            Some(end) => block.end(moment(end, self.end_time)),
+            None => block,
+        }
+    }
+}
+
+impl IntoProp for Vec<PlanningBlock> {
+    fn prop(self) -> Prop {
+        Prop::Json(serde_json::to_value(self.into_iter().map(PlanningBlock::dto).collect::<Vec<_>>()).unwrap_or_default())
     }
 }
 

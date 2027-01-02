@@ -366,6 +366,8 @@ pub struct Message {
     persistence: Option<String>,
     key: Option<String>,
     actions: Vec<wire::MessageActionDto>,
+    /// field → message, in the order written.
+    field_errors: Map<String, Value>,
 }
 
 impl Message {
@@ -386,6 +388,29 @@ impl Message {
     }
     pub fn error(text: impl Into<String>) -> Self {
         Self::of("error", 0, text)
+    }
+    /// A field of the form is wrong, and only the server can tell ("that email is already used"): the field says it
+    /// in its place, like one of the form's own rules, until it is edited or the form is sent again. `field` is the
+    /// name of the field in the form, as it travels (`userName`).
+    pub fn invalid(field: impl Into<String>, text: impl Into<String>) -> Self {
+        Self::invalid_fields([(field.into(), text.into())])
+    }
+    /// Several fields are wrong: the name of each and what it has to say, in the order given.
+    pub fn invalid_fields<F: Into<String>, T: Into<String>>(errors: impl IntoIterator<Item = (F, T)>) -> Self {
+        let mut out = Self { variant: Some("error"), duration: Some(0), ..Self::default() };
+        out.field_errors = errors.into_iter().map(|(f, t)| (f.into(), Value::String(t.into()))).collect();
+        out.text = listed(&out.field_errors);
+        out
+    }
+    /// The same message, naming one more field that is wrong.
+    pub fn with_field_error(mut self, field: impl Into<String>, text: impl Into<String>) -> Self {
+        // the text is the list of the fields' messages unless somebody wrote another
+        let was_listed = listed(&self.field_errors) == self.text;
+        self.field_errors.insert(field.into(), Value::String(text.into()));
+        if was_listed {
+            self.text = listed(&self.field_errors);
+        }
+        self
     }
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = title.into();
@@ -433,12 +458,20 @@ impl Message {
             list.push(json!({"label": label, "actionId": id, "parameters": parameters, "style": "undo"}));
         }
         let (label, id, parameters) = self.undo.clone().map_or((None, None, None), |(l, i, p)| (Some(l), Some(i), p));
-        json!({
+        let mut out = json!({
             "variant": variant, "position": self.position, "title": self.title, "text": self.text, "duration": duration,
             "undoLabel": label, "undoActionId": id, "undoParameters": parameters, "persistence": persistence, "key": self.key,
             "actions": actions,
-        })
+        });
+        if !self.field_errors.is_empty() {
+            out["fieldErrors"] = Value::Object(self.field_errors.clone());
+        }
+        out
     }
+}
+
+fn listed(errors: &Map<String, Value>) -> String {
+    errors.values().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")
 }
 
 /// Something the browser does besides drawing.
