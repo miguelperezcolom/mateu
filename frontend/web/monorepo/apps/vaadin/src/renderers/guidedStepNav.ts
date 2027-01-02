@@ -14,7 +14,7 @@ export class MateuStepNav extends LitElement {
     @state() private selected = 0
     @state() private count = 0
 
-    private tabs?: HTMLElement & { selected?: number }
+    private tabs?: HTMLElement & { selected?: number | null }
 
     static styles = css`
         :host { display: flex; justify-content: space-between; gap: var(--lumo-space-m, 1rem); align-self: stretch; }
