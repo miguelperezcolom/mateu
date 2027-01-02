@@ -435,7 +435,11 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     if (said.length && !(said.some(succeeded) && said.every((a) => succeeded(a) || a instanceof UICommand || a instanceof URL))) return handler.mapResult(outcome, rq);
     let response = render(steps.total);
     const rest = said.filter((a) => a !== wizard);
-    if (rest.length) response = merge(response, await handler.mapResult(rest, rq));
+    // something is said with it: the page did not change its name (Java's wire)
+    if (rest.length) {
+      response = { ...response, commands: ((response["commands"] ?? []) as Json[]).filter((c) => c["type"] !== "SetWindowTitle") };
+      response = merge(response, await handler.mapResult(rest, rq));
+    }
     return response;
   }
   if (completion && aid === "next" && step >= steps.completing()) return render(step);
