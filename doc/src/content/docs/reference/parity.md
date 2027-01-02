@@ -58,6 +58,7 @@ in the same change.
 | A listing that scrolls without end (`Listing.infiniteScrolling()`; .NET `[InfiniteScrolling]`, Python `infinite_scrolling()`, TypeScript `infiniteScrolling()`, Rust `ListLook { infinite_scrolling }`), and one that waits for the query (`searchesOnOpening()` false; .NET `[SearchFirst]`, Python `searches_on_opening()`, TypeScript `searchesOnOpening()`, Rust `ListLook { waits_for_search }`) | ✅ | ✅ | ✅ |
 | A component held by a field is hidden by its rule (`@Hidden("…")` → the `CustomField` carries the field's name) | ✅ | ✅ | ✅ |
 | `Code` viewer and its line action (`lineActionId`; case `code`; also in the TypeScript and Rust servers) | ✅ | ✅ | ✅ |
+| `Code` under review: `notes` under its lines, `sideBySide` (case `code-review`), and `_endLine` in its line action — drawn by the Vaadin renderer only for now | ✅ | — | — |
 | A Kanban column's `limit` (case `kanban-column-limit`) | ✅ | ✅ | ✅ |
 | `MessageList` as a whole conversation (`input`, items with `content`/`actions`/`writing`; case `conversation`) and an action that streams the view, then only its state (`new State(this)`; Python `yield State(self)`, TypeScript `yield new State(this)`, Rust `Effect::stream`) (also in the TypeScript and Rust servers) | ✅ | ✅ | ✅ |
 | `Anchor` (external links, `target` + rel=noopener) | ✅ | ✅ | ✅ |
@@ -523,6 +524,7 @@ gaps" on its page: [Primer](/design-systems/github-primer/), [SAP Fiori](/design
 
 | Feature | Vaadin (web) | Redwood (web) | IntelliJ plugin | React Native |
 |---|---|---|---|---|
+| `Code` under review (`notes`, `sideBySide`, several lines with Shift) | ✅ | — (the code and its difference together, one line at a time) | — (no `Code` yet) | — (as Redwood) |
 | Forms, CRUD, navigation | ✅ | ✅ | ✅ | ✅ |
 | Redwood pattern gaps (2026-10-10): header record/context switcher, `Announce`, hero tone, foldout `summary-N`, crud `preSearch`, a `Drawer` re-sent with an open drawer's id refreshing in place | ✅ shared DS-neutral elements | ✅ oj-sp header data switcher, `dark-<tone>` banner, `oj-sp-foldout-panel` summary slot | ✅ combo + speed search | ✅ bottom-sheet switcher |
 | Smart-search filter bar (chips, ranges, multi-select) | ✅ | ✅ | ✅ (native panel) | ✅ panel (ranges, multi-select, date pickers) |

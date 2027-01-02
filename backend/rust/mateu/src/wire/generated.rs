@@ -527,7 +527,16 @@ wire_object! { CodeDto "Code" {
     language "language": String,
     line_action_id "lineActionId": String,
     line_numbers "lineNumbers": bool,
+    notes "notes": Vec<CodeNoteDto>,
+    side_by_side "sideBySide": bool,
     wrap_lines "wrapLines": bool,
+} }
+
+wire_object! { CodeNoteDto {
+    content "content": Box<ComponentDto>,
+    end_line "endLine": i64,
+    line "line": i64,
+    side "side": String,
 } }
 
 wire_object! { CommentDto {

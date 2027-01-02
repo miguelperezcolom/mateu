@@ -132,6 +132,13 @@ Read this before generating; each line is a trap and its fix.
 
 - **A file or a snippet goes in `Code`, not in a `Text` or a Markdown fence**; with `before`, the difference.
 
+- **Comments on lines are `notes` of the `Code`**, never cards below it: `new CodeNote(line, endLine, side, content)`,
+  with a `CommentThread` or a form as `content`, drawn under `endLine`. The `lineActionId` action gets `_line`, `_endLine`
+  (Shift+click picks several) and, in a difference, `_side` (`before`/`after`): keep them in the page's state, draw the
+  form as one more note and answer `List.of(this, UICommand.focus("comment"))`. Comments kept and sent together are a list
+  in the page's state. Complete class: https://mateu.io/java-ui-definition/components/code/#recipe-review-a-change.
+  Only the Vaadin renderer draws `notes` and `sideBySide` for now.
+
 - **A clicked Kanban card arrives whole** as the parameter `_clickedCard`; a moved one as `_cardId`,
   `_toColumnId`, `_toIndex`. Throw in the move action to refuse it: the card goes back.
 

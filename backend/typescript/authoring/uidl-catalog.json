@@ -669,6 +669,12 @@
     }, {
       "name" : "lineActionId",
       "type" : "string"
+    }, {
+      "name" : "sideBySide",
+      "type" : "boolean"
+    }, {
+      "name" : "notes",
+      "type" : "list of CodeNote"
     } ]
   }, {
     "type" : "CommentThread",

@@ -3067,6 +3067,72 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * A change under review: side by side, with a discussion and a form under the lines they are of.
+   */
+  @UI("/conformance/code-review")
+  @Title("Code review")
+  public static class CodeReviewPage implements io.mateu.uidl.interfaces.ComponentTreeSupplier {
+    public String comment = "Why?";
+
+    @Override
+    public Component component(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+      return io.mateu.uidl.data.Code.builder()
+          .id("change")
+          .before("rooms: 120\nbar: true\n")
+          .code("rooms: 125\nbar: true\nspa: true\n")
+          .sideBySide(true)
+          .lineActionId("note")
+          .notes(
+              List.of(
+                  io.mateu.uidl.data.CodeNote.builder()
+                      .line(2)
+                      .endLine(3)
+                      .side("after")
+                      .content(
+                          io.mateu.uidl.data.CommentThread.builder()
+                              .id("thread")
+                              .comments(
+                                  List.of(
+                                      io.mateu.uidl.data.Comment.builder()
+                                          .author("Ana")
+                                          .text("Since when?")
+                                          .build()))
+                              .build())
+                      .build(),
+                  io.mateu.uidl.data.CodeNote.builder()
+                      .line(1)
+                      .endLine(1)
+                      .side("before")
+                      .content(
+                          io.mateu.uidl.data.VerticalLayout.builder()
+                              .id("draft")
+                              .content(
+                                  List.of(
+                                      io.mateu.uidl.data.FormField.builder()
+                                          .id("comment")
+                                          .label("Comment")
+                                          .dataType(io.mateu.uidl.data.FieldDataType.string)
+                                          .stereotype(io.mateu.uidl.data.FieldStereotype.textarea)
+                                          .build(),
+                                      new io.mateu.uidl.data.Button("Add", "add")))
+                              .build())
+                      .build(),
+                  io.mateu.uidl.data.CodeNote.builder().line(1).build()))
+          .build();
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Object note() {
+      return this;
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Object add() {
+      return this;
+    }
+  }
+
   /** A chart that answers: its action is told the point that was pressed. */
   @UI("/conformance/chart")
   @Title("Chart")
@@ -4219,6 +4285,7 @@ class WireConformanceTest {
           "dense-header-bulk-bar-refused",
           "bulk-bar-listing",
           "code",
+          "code-review",
           "conversation",
           "side-panel",
           "planning-hours",
@@ -4472,6 +4539,7 @@ class WireConformanceTest {
             DenseHeaderOrder.class,
             BulkBarBooks.class,
             CodePage.class,
+            CodeReviewPage.class,
             ConversationPage.class,
             SidePanelPage.class,
             PlanningHoursPage.class,

@@ -250,7 +250,8 @@ final class DisplayComponentDispatcher {
       return mapImageToDto(image);
     }
     if (component instanceof io.mateu.uidl.data.Code code) {
-      return io.mateu.core.domain.out.fragmentmapper.mappers.CodeMapper.mapCodeToDto(code);
+      return io.mateu.core.domain.out.fragmentmapper.mappers.CodeMapper.mapCodeToDto(
+          code, baseUrl, route, consumedRoute, initiatorComponentId, httpRequest);
     }
     if (component instanceof Markdown markdown) {
       return mapMarkdownToDto(markdown);
