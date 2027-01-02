@@ -165,6 +165,12 @@ function FormFieldBody({ metadata, state, onStateChange, error }: Props) {
   // the last committed value; an edit re-publishes the same state, and a value the SERVER changes
   // arrives with a remount (or replaces the echo below when it differs).
   const [localValue, setLocalValue] = useState<unknown>(undefined);
+  // what the server changes while the field stays mounted (a part of a stream) replaces the echo
+  const [seenValue, setSeenValue] = useState<unknown>(state[fieldId]);
+  if (state[fieldId] !== seenValue) {
+    setSeenValue(state[fieldId]);
+    setLocalValue(undefined);
+  }
   // the language a multilingual field shows (its @FieldAction buttons are told it)
   const multilingualLanguage = React.useRef<string | undefined>(undefined);
   const rawValue = (localValue !== undefined ? localValue : state[fieldId] ?? metadata.initialValue) ?? '';

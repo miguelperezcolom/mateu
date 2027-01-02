@@ -9,6 +9,7 @@ import { MateuViewController, RenderedView } from '../core/MateuViewController';
 import { ScrollEndContext, useScrollEndHost, BarTitle, EmbeddedChrome, FIT_CONTENT, InsideVerticalScroll, useFitsContent, ScreenHasBack } from './ScrollContext';
 import { ComponentRenderer } from './ComponentRenderer';
 import { firstComponentFragment } from '../core/chatStream';
+import { splitBackOf } from '../core/splitBack';
 import { theme, themed } from '../theme';
 import { MateuButton } from '../ui/controls';
 import { FAB } from 'react-native-paper';
@@ -104,6 +105,7 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
   const fits = useFitsContent();
   const [view, setView] = useState<RenderedView>(controller.rendered);
   const scrollEnd = useScrollEndHost();
+  const hasBack = React.useContext(ScreenHasBack);
   const windowlessView = !!embedded || !!serverSideNode;
 
   useEffect(() => {
@@ -114,6 +116,8 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
       kept.release = undefined;
     }
     controller.onRender = (v) => setView({ ...v });
+    // a part of a stream is drawn where the screen is: no remount under a scrolling finger
+    controller.keepsPlaceOnStream = true;
     controller.windowless = !!embedded || !!serverSideNode;
     controller.embeddedChrome = chrome ?? undefined;
     controller.detailOpener = onOpenDetail ?? null;
@@ -202,8 +206,21 @@ export function MateuViewHost({ session, target, serverSideNode, overlaid, overl
       'type'
     ] as string | undefined;
   const selfScrolling = rootType === 'Page' || rootType === 'Form' || rootType === 'Crud';
+  // a @SplitCrud is one pane at a time here: a record has a way back to its list
+  const splitBack = windowlessView ? null : splitBackOf(session.splitLists, controller.currentRoute, hasBack);
   const content = (
     <>
+      {!!splitBack && (
+        <MateuButton
+          label="Back"
+          icon="arrow-left"
+          accessibilityLabel="Back to the list"
+          style={styles.splitBack}
+          onPress={() => void session.confirmDiscard().then((leave) => {
+            if (leave) void controller.navigate(splitBack.route, splitBack.route, splitBack.serverSideType);
+          })}
+        />
+      )}
       {/* record presence (@App(presence)): only on a routed screen, never an island or an overlay */}
       {!windowlessView && !overlaid && session.presence.enabled && (
         <PresenceChip controller={controller} route={controller.currentRoute} view={controller.currentServerSideType} />
@@ -311,6 +328,7 @@ function AppFabs({ controller, pageFabs }: { controller: MateuViewController; pa
 }
 
 const styles = themed(() => StyleSheet.create({
+  splitBack: { alignSelf: 'flex-start', margin: 8 },
   skeletonScreen: { flex: 1, padding: 16 },
   skeletonEmbedded: { padding: 8, minHeight: 48 },
   appFabs: { position: 'absolute', right: FAB_MARGIN, gap: 12, alignItems: 'flex-end', zIndex: 40 },

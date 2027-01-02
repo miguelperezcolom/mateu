@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { htmlToMarkdown, stripHtml } from './htmlText.ts';
+import { inlineSpans } from './markdownInline.ts';
 
 test('tags are removed until none is left, even when removing one splices another', () => {
   assert.equal(stripHtml('<scr<b>ipt>alert(1)</scr</b>ipt>'), 'alert(1)');
@@ -23,4 +24,24 @@ test('HTML as the Markdown that draws its structure; no tag survives', () => {
 test('what only looks like a tag in a text is shown', () => {
   assert.equal(stripHtml('<p>a List<String> here</p>'), 'a List<String> here');
   assert.equal(htmlToMarkdown('<b>Map<K></b>'), '**Map<K>**');
+});
+
+test("the signs of Markdown in an HTML text stay as written", () => {
+  assert.equal(htmlToMarkdown('<p>2 * 3 * 4 and [1] and snake_case_name</p>'), '2 \\* 3 \\* 4 and \\[1\\] and snake\\_case\\_name');
+  assert.deepEqual(inlineSpans(htmlToMarkdown('<p>2 * 3 * 4</p>')), [{ kind: 'text', text: '2 * 3 * 4' }]);
+  assert.equal(htmlToMarkdown('<code>a_b*c</code>'), '`a_b*c`');
+});
+
+test('spaces inside bold go outside it, and scripts and styles say nothing', () => {
+  assert.equal(htmlToMarkdown('<p><b>Total: </b>3<script>x()</script><style>p{}</style></p>'), '**Total:** 3');
+});
+
+test('links: only what a phone may open, or a route of the app', () => {
+  const spans = inlineSpans(htmlToMarkdown('<a href="javascript:alert(1)">x</a> <a href="https://mateu.io/a_(b)">y</a> <a href="/rooms">z</a>'), true);
+  assert.deepEqual(spans.filter((s) => s.kind !== 'text'), [{ kind: 'link', text: 'y', url: 'https://mateu.io/a_%28b%29' }, { kind: 'route', text: 'z', route: '/rooms' }]);
+  assert.ok(spans.every((s) => !('url' in s) || !s.url.startsWith('javascript')));
+});
+
+test('numbered and named entities are drawn', () => {
+  assert.equal(stripHtml('<p>&quot;caf&#233;&#x21;&quot;</p>'), '"café!"');
 });

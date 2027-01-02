@@ -22,6 +22,10 @@ import { actionMenuWords, actionScopeOf, itemConfirmation, runConfirmed, trigger
 import { RichText } from './FieldWidgets';
 import { textEmphasis } from './displayFigures';
 import { ChartRenderer } from './ChartRenderer';
+import { isHtmlText } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/htmlText.ts';
+import { htmlToMarkdown } from './htmlText';
+import { MarkdownView } from './MarkdownView';
+import { useOpenHref } from './useOpenHref';
 import { FormFieldRenderer } from './FormFieldRenderer';
 import { propertyCellColumns } from '../core/bulkBar';
 import { FormRenderer } from './FormRenderer';
@@ -81,6 +85,18 @@ interface Props {
   component: unknown;
   state: Record<string, unknown>;
   data?: unknown;
+}
+
+/** A chart whose `actionId` is pressed on the view it is in. */
+function ChartPress({ metadata, style }: { metadata: Record<string, unknown>; style: string }) {
+  const controller = useViewController();
+  const actionId = String(metadata['actionId'] ?? '');
+  return <ChartRenderer metadata={metadata} style={style} onPoint={actionId ? (parameters) => void controller.runAction(actionId, parameters) : undefined} />;
+}
+
+function HtmlText({ html }: { html: string }) {
+  const openHref = useOpenHref();
+  return <MarkdownView value={htmlToMarkdown(html)} onRouteLink={(route) => openHref(route, route)} />;
 }
 
 export function ComponentRenderer({ component, state, data }: Props) {
@@ -306,6 +322,8 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
           </Text>
         );
       }
+      // a `div` Text is HTML (the web's rule): its basics drawn natively, no tag left, no web view
+      if (isHtmlText(metadata['container'], text)) return <HtmlText html={text} />;
       return <Text style={[styles.text, size ? { fontSize: size } : null, emphasis]}>{text}</Text>;
     }
 
@@ -385,7 +403,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
     case 'Skeleton':
       return <SkeletonRenderer metadata={metadata as unknown as Skeleton} />;
     case 'Chart':
-      return <ChartRenderer metadata={metadata} style={(component['style'] as string) ?? ''} />;
+      return <ChartPress metadata={metadata} style={(component['style'] as string) ?? ''} />;
     case 'Gantt':
       return <GanttRenderer component={component} />;
     case 'Kanban':

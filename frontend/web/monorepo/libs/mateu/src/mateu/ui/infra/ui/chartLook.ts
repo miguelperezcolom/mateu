@@ -6,14 +6,9 @@
  */
 import type { ChartConfiguration, ChartData, ChartOptions } from 'chart.js'
 
-/**
- * The series' colours, in THIS order: neighbours stay apart with any kind of colour blindness, in
- * light and in dark (checked with a validator). A page changes them with `--mateu-chart-1`…`-8`.
- */
-export const SERIES_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
-export const SERIES_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']
-/** Past the eighth there is no colour left that can be told apart: they are all the rest. */
-export const REST = '#8a8f98'
+import { REST, SERIES_DARK, SERIES_LIGHT, chartPointParameters } from './chartSeries.ts'
+
+export { REST, SERIES_DARK, SERIES_LIGHT, chartPointParameters }
 
 /** What the page says: its colours, its letter and its language. */
 export interface ChartLook { series: string[], text: string, grid: string, page: string, font?: string, locale?: string }
@@ -99,11 +94,4 @@ export const chartConfigOf = (type: string | undefined, data: ChartData, options
         data: { ...data, datasets: datasets.map((d, i) => dressed(d, i, kind, look)) },
         options: merged(base, options),
     } as unknown as ChartConfiguration
-}
-
-/** What an action is told of the point of a chart that was pressed. */
-export const chartPointParameters = (data: ChartData | undefined, dataset: number, index: number): Record<string, unknown> | undefined => {
-    const series = data?.datasets?.[dataset] as { label?: string, data?: unknown[] } | undefined
-    if (!series || index < 0 || index >= (series.data?.length ?? 0)) return undefined
-    return { _label: data?.labels?.[index] ?? null, _dataset: series.label ?? null, _index: index, _value: series.data![index] }
 }
