@@ -1413,6 +1413,12 @@ export class MateuApp extends ComponentElement {
         /* heading a side menu the name has the menu's width and no more: a long one takes a second line */
         .mateu-left-menu-brand .mateu-app-title { white-space: normal !important; text-align: start; line-height: 1.25; margin-inline-end: var(--lumo-space-s, .5rem) !important; }
         @media (max-width: 600px) {
+            /* over a side menu: the live values have a line of their own under the name, sliding sideways.
+               Beside it they cut the app's name to three letters and stacked up to the window's edge */
+            .mateu-left-header:has(mateu-header-values) { flex-wrap: wrap; row-gap: .25rem; padding-block: .5rem !important; }
+            .mateu-left-header .mateu-app-widgets:has(> mateu-header-values) { display: contents; }
+            .mateu-left-header:has(mateu-header-values) .mateu-palette-button { margin-inline-start: auto; }
+            .mateu-left-header mateu-header-values { order: 9; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; --mateu-header-value-wrap: nowrap; --mateu-header-value-shrink: 0; }
             .mateu-app-header .mateu-app-brand:has(img) .mateu-app-title { display: none; }
             /* with no logo the title is all that says it: it stays, cut short if it is long */
             .mateu-app-header .mateu-app-title { max-width: 38vw; }

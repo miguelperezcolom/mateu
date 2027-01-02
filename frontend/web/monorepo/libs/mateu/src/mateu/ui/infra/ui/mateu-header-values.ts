@@ -56,7 +56,7 @@ export class MateuHeaderValues extends LitElement {
     static styles = css`
         /* on a phone the values take as many lines as they need: never wider than the header */
         :host { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--lumo-space-xs, 0.25rem) var(--lumo-space-m, 1rem); flex-shrink: 1; min-width: 0; max-width: 100%; }
-        .value { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--lumo-space-xs, 0.25rem); min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+        .value { display: inline-flex; flex-shrink: var(--mateu-header-value-shrink, 1); flex-wrap: var(--mateu-header-value-wrap, wrap); white-space: var(--mateu-header-value-wrap, normal); align-items: baseline; gap: 0 var(--lumo-space-xs, 0.25rem); min-width: 0; max-width: 100%; overflow-wrap: anywhere;
             font-size: var(--lumo-font-size-s, 0.875rem); padding: 0 var(--lumo-space-xs, 0.25rem);
             border-radius: var(--lumo-border-radius-s, 4px); }
         .label { color: var(--lumo-secondary-text-color, inherit); }
