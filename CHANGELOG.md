@@ -23,6 +23,8 @@ and closing what was missing or wrong on the way.
 
 ### Added
 
+- A reference of components and supplier interfaces for Python, C#, TypeScript and Rust, in their manuals and skills, written from
+  their sources.
 - **A chart answers**: `Chart.actionId` runs an action when a point, a bar or a slice is pressed, with the mouse or the
   keyboard, and tells it which one.
 - **The server can say which field is wrong**: `Message.invalid("email", "That email is already used")`. The field says it
@@ -82,6 +84,10 @@ and closing what was missing or wrong on the way.
   without its tags.
 - Redwood: a planning board by hours fits its stacked blocks, and its rows can be read on a phone. UI5: the values of the
   header are no longer indented on a phone. IntelliJ: the fields a server's message names are marked.
+- Python and C#: a component's action id may be the method's own name (`pick_line`), not only its camelCase form.
+- Python: header badges, options or a grid's page of the wrong type say what was expected; an `Option` and a page given as a
+  dict are accepted.
+- Web: the message of an unknown `Text` container lists the valid ones, and a `StatusList` uses the width it is given.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
