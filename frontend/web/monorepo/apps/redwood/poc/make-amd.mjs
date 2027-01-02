@@ -753,6 +753,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
+    watchNarrowElement,
     watchTableWidth,
     navigatorOpensAt,
     pendingActions,

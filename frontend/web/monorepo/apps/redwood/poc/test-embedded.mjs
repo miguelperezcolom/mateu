@@ -922,4 +922,21 @@ for (const [name, fn] of tests) {
     process.exit(1)
   }
 }
+{
+  const { watchNarrowElement } = await import('./viewport.mjs')
+  let report, off = false
+  class FakeObserver { constructor(cb) { report = cb } observe() {} disconnect() { off = true } }
+  const element = { getBoundingClientRect: () => ({ width: 360 }) }
+  const said = []
+  const stop = watchNarrowElement(element, (n) => said.push(n), FakeObserver)
+  report([{ contentRect: { width: 900 } }])
+  report([{ contentRect: { width: 0 } }]) // hidden: no width is not a phone
+  report([{ contentRect: { width: 599 } }])
+  stop()
+  assert.deepEqual([said, off], [[true, false, true], true])
+  const viewModel = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../embedded/mateu-ui/mateu-ui-viewModel.js'), 'utf-8')
+  assert.match(viewModel, /watchNarrowElement\(this\._element[\s\S]*mateuNarrow/)
+  passed++
+  console.log('  ✓ embedded: the phone layouts follow the width of the component, not of the window')
+}
 console.log(`${passed} embedded tests OK`)
