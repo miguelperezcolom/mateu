@@ -56,6 +56,12 @@ and closing what was missing or wrong on the way.
   has to move the version forward; Mateu says so in the log when it stays as it was.
 - (Java) `getComponentState` and the like answer the state of the request your code was handed, also when Mateu prepared
   it in two steps.
+- (Java) **A listing class with capabilities** (`Navigable`, `Editable`…) draws and runs its `@Toolbar`, `@Action` and `@KPI`;
+  `UICommand.runAction("search")` refreshes its rows; `@SplitCrud` is inherited.
+- (Java) **The page of a record** draws a `ComponentTreeSupplier` and the buttons of a `ToolbarSupplier`, and keeps its header
+  and its buttons after its own actions.
+- (Java) A completed wizard shows its result and does not run again.
+- (Java) The list of shortcuts (`?`) names a listing's actions as their buttons do.
 - **Wizards**, in the five languages: the rules of a step's fields (hidden, disabled, required) apply; a hidden required
   field does not stop the step; the step's own buttons and the wizard's `@Toolbar` run; and `beforeStepNavigate` can answer
   the wizard itself, changed.
