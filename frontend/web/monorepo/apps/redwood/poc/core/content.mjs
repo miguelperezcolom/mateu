@@ -1405,9 +1405,17 @@ export function islandContentOf(ctx, opts = {}) {
     if (t === 'SplitLayout') {
       const kids = kidsOf(node).filter(Boolean).slice(0, 2)
       const vertical = String(m.orientation || '').toLowerCase() === 'vertical'
+      // the master's starting width and name (splitFold.mjs): said on an atom of the detail
+      const fold = !vertical && (m.masterWidth || m.masterLabel)
+        ? { isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') }
+        : null
       if (kids.length === 2 && kids.every((k) => fitsInBox(k))) {
         const cells = kids.map((k) => cellOf(k, null))
         if (cells.every(Boolean)) {
+          if (fold) {
+            cells[0] = { ...cells[0], cellClass: ((cells[0].cellClass || '') + ' mateu-split-master').trim() }
+            cells[1] = { ...cells[1], items: [fold, ...cells[1].items] }
+          }
           atom({ isCells: true, boxClass: 'mateu-split' + (vertical ? ' mateu-cells-column mateu-split-vertical' : ''),
             style: { ...styleObjectOf(node.style || m.style) },
             cells: cells.map((c, i) => ({ ...c, key: String(i), cellClass: ((c.cellClass || '') + ' mateu-split-pane').trim(),
@@ -1420,7 +1428,14 @@ export function islandContentOf(ctx, opts = {}) {
     if ((t === 'MasterDetailLayout' || t === 'SplitLayout') && !container) {
       const kids = (node.children || []).filter(Boolean)
       if (kids.length >= 2 && String(m.orientation || '').toLowerCase() !== 'vertical') {
+        const folds = t === 'SplitLayout' && (m.masterWidth || m.masterLabel)
+        const first = blocks.length
         projectColumns(kids.slice(0, 2), [41.7, 58.3], 'mateu-split-pane')
+        const made = blocks.slice(first)
+        if (folds && made.length === 2 && made[1].items) {
+          made[0].colClass += ' mateu-split-master'
+          made[1].items.unshift({ isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') })
+        }
         return
       }
       for (const kid of kids) visit(kid, container)

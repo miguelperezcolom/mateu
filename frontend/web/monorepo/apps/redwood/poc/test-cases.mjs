@@ -13,6 +13,7 @@ import { chromeText } from './i18n.mjs'
 import { redirectOfLoad } from './transport.mjs'
 import { fillMessageBox, setMessageBoxActionSink, uploadMultipart } from './conversation.mjs'
 import { makeDom, FakeEvent } from './test-harness-dom.mjs'
+import { settleSplitFold } from './splitFold.mjs'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 const node = (metadata, extra = {}) => ({ type: 'ClientSide', metadata, ...extra })
@@ -263,6 +264,23 @@ test('a file goes to /upload as multipart and answers its id', async () => {
   assert.equal(id, 'id-1')
   assert.equal(call[0], '/upload')
   assert.equal(call[1].body.get('file').name, 'a.txt')
+})
+
+test('a named master is folded behind a button where there is no room, and takes its width where there is', () => {
+  const atoms = atomsOf(hostOf([node({ type: 'SplitLayout', masterWidth: '18rem', masterLabel: 'Conversations' }, { children: [
+    node({ type: 'Text', text: 'Trip to Rome', container: 'div' }), node({ type: 'Text', text: 'detail', container: 'div' })] })]))
+  const box = atoms.find((a) => a.isCells)
+  assert.match(box.cells[0].cellClass, /mateu-split-master/)
+  assert.deepEqual(box.cells[1].items[0], { isMasterFold: true, key: 'masterFold', label: 'Conversations', width: '18rem' })
+  const { doc, el } = makeDom()
+  const master = el('div', { class: 'mateu-split-master' })
+  const fold = el('div', { class: 'mateu-master-fold', 'data-mateu-master-label': 'Conversations', 'data-mateu-master-width': '18rem' })
+  doc.body.appendChild(el('div', {}, master, el('div', {}, fold)))
+  settleSplitFold(doc, fold, true)
+  assert.equal(master.getAttribute('popover'), 'auto')
+  assert.equal(fold.querySelector('button').textContent, '☰ Conversations')
+  settleSplitFold(doc, fold, false)
+  assert.deepEqual([master.hasAttribute('popover'), fold.querySelector('button'), master.style.width], [false, null, '18rem'])
 })
 
 let failed = 0

@@ -802,6 +802,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -1112,6 +1115,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -4585,6 +4592,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -4895,6 +4905,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -7609,6 +7623,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -7919,6 +7936,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -10666,6 +10687,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -10976,6 +11000,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -13690,6 +13718,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -14000,6 +14031,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -16775,6 +16810,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -17085,6 +17123,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -19853,6 +19895,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -20163,6 +20208,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -22883,6 +22932,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -23193,6 +23245,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -25924,6 +25980,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -26234,6 +26293,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -28987,6 +29050,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -29297,6 +29363,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -32022,6 +32092,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
   </oj-bind-for-each>
   </div>
   </oj-bind-if>
+  <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+  <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+  </oj-bind-if>
   <oj-bind-if test="[[ $current.data.isAnchor ]]">
   <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
   </oj-bind-if>
@@ -32332,6 +32405,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             </template>
                           </oj-bind-for-each>
                         </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                        <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                        <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isAnchor ]]">
                         <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -35075,6 +35152,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
   </oj-bind-for-each>
   </div>
   </oj-bind-if>
+  <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+  <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+  </oj-bind-if>
   <oj-bind-if test="[[ $current.data.isAnchor ]]">
   <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
   </oj-bind-if>
@@ -35385,6 +35465,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             </template>
                           </oj-bind-for-each>
                         </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                        <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                        <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isAnchor ]]">
                         <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -38115,6 +38199,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
       </oj-bind-for-each>
       </div>
       </oj-bind-if>
+      <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+      </oj-bind-if>
       <oj-bind-if test="[[ $current.data.isAnchor ]]">
       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
       </oj-bind-if>
@@ -38425,6 +38512,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 </template>
                               </oj-bind-for-each>
                             </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                            <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                            <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.isAnchor ]]">
                             <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -41628,6 +41719,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
         </oj-bind-for-each>
         </div>
         </oj-bind-if>
+        <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+        <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+        </oj-bind-if>
         <oj-bind-if test="[[ $current.data.isAnchor ]]">
         <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
         </oj-bind-if>
@@ -41938,6 +42032,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   </template>
                                 </oj-bind-for-each>
                               </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                              <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                              <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isAnchor ]]">
                               <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -44668,6 +44766,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
         </oj-bind-for-each>
         </div>
         </oj-bind-if>
+        <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+        <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+        </oj-bind-if>
         <oj-bind-if test="[[ $current.data.isAnchor ]]">
         <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
         </oj-bind-if>
@@ -44978,6 +45079,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   </template>
                                 </oj-bind-for-each>
                               </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                              <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                              <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isAnchor ]]">
                               <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -47718,6 +47823,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -48028,6 +48136,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -50763,6 +50875,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
         </oj-bind-for-each>
         </div>
         </oj-bind-if>
+        <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+        <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+        </oj-bind-if>
         <oj-bind-if test="[[ $current.data.isAnchor ]]">
         <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
         </oj-bind-if>
@@ -51073,6 +51188,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   </template>
                                 </oj-bind-for-each>
                               </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                              <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                              <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                             </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.isAnchor ]]">
                               <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -54271,6 +54390,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
   </oj-bind-for-each>
   </div>
   </oj-bind-if>
+  <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+  <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+  </oj-bind-if>
   <oj-bind-if test="[[ $current.data.isAnchor ]]">
   <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
   </oj-bind-if>
@@ -54581,6 +54703,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             </template>
                           </oj-bind-for-each>
                         </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                        <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                        <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                       </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.isAnchor ]]">
                         <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -57300,6 +57426,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -57610,6 +57739,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -60352,6 +60485,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -60662,6 +60798,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     </template>
                   </oj-bind-for-each>
                 </div>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.isAnchor ]]">
                 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -63392,6 +63532,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -63702,6 +63845,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     </template>
                   </oj-bind-for-each>
                 </div>
+              </oj-bind-if>
+              <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.isAnchor ]]">
                 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -66446,6 +66593,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -66756,6 +66906,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -70050,6 +70204,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
     </oj-bind-for-each>
     </div>
     </oj-bind-if>
+    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+    <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+    </oj-bind-if>
     <oj-bind-if test="[[ $current.data.isAnchor ]]">
     <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
     </oj-bind-if>
@@ -70360,6 +70517,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               </template>
                             </oj-bind-for-each>
                           </div>
+                        </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                          <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                          <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                         </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isAnchor ]]">
                           <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -73566,6 +73727,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
     </oj-bind-for-each>
     </div>
     </oj-bind-if>
+    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+    <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+    </oj-bind-if>
     <oj-bind-if test="[[ $current.data.isAnchor ]]">
     <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
     </oj-bind-if>
@@ -73876,6 +74040,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               </template>
                             </oj-bind-for-each>
                           </div>
+                        </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                          <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                          <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                         </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isAnchor ]]">
                           <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -77068,6 +77236,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
     </oj-bind-for-each>
     </div>
     </oj-bind-if>
+    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+    <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+    </oj-bind-if>
     <oj-bind-if test="[[ $current.data.isAnchor ]]">
     <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
     </oj-bind-if>
@@ -77378,6 +77549,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               </template>
                             </oj-bind-for-each>
                           </div>
+                        </oj-bind-if>
+                        <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                          <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                          <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                         </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.isAnchor ]]">
                           <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -80549,6 +80724,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -80859,6 +81037,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -83571,6 +83753,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -83881,6 +84066,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -87569,6 +87758,9 @@ on-oj-action="[[ $listeners.islandBlockAction ]]"><oj-bind-if test="[[ !!$curren
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -87879,6 +88071,10 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -90591,6 +90787,9 @@ on-oj-action="[[ $listeners.islandBlockAction ]]"><oj-bind-if test="[[ !!$curren
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -90901,6 +91100,10 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -93692,6 +93895,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -94002,6 +94208,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -96716,6 +96926,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -97026,6 +97239,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -99754,6 +99971,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -100064,6 +100284,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -102778,6 +103002,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -103088,6 +103315,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -105874,6 +106105,9 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
       </oj-bind-for-each>
       </div>
       </oj-bind-if>
+      <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+      </oj-bind-if>
       <oj-bind-if test="[[ $current.data.isAnchor ]]">
       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
       </oj-bind-if>
@@ -106184,6 +106418,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 </template>
                               </oj-bind-for-each>
                             </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                            <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                            <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                           </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.isAnchor ]]">
                             <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -109396,6 +109634,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -109706,6 +109947,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </template>
                       </oj-bind-for-each>
                     </div>
+                  </oj-bind-if>
+                  <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                    <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                    <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                   </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isAnchor ]]">
                     <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -112438,6 +112683,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -112748,6 +112996,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         </template>
                       </oj-bind-for-each>
                     </div>
+                  </oj-bind-if>
+                  <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                    <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                    <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                   </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.isAnchor ]]">
                     <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -115462,6 +115714,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -115772,6 +116027,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -118486,6 +118745,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -118796,6 +119058,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
@@ -121523,6 +121789,9 @@ on-oj-action="[[ $listeners.hostBlockAction ]]"><oj-bind-if test="[[ !!$current.
 </oj-bind-for-each>
 </div>
 </oj-bind-if>
+<oj-bind-if test="[[ $current.data.isMasterFold ]]">
+<div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
+</oj-bind-if>
 <oj-bind-if test="[[ $current.data.isAnchor ]]">
 <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
 </oj-bind-if>
@@ -121833,6 +122102,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           </template>
                         </oj-bind-for-each>
                       </div>
+                    </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"></div>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md" :data-mateu-surface-id="[[ $current.data.surfaceId ]]" :data-field-id="[[ $current.data.holderId || null ]]"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>

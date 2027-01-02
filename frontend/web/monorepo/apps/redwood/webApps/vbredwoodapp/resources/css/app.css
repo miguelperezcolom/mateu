@@ -3513,3 +3513,12 @@ pre.mateu-code-colours { background: var(--mateu-code-background); color: var(--
 .mateu-code-wrap { position: relative; }
 .mateu-code-wrap > pre { overflow-x: auto; padding-block-start: 2.25rem; }
 .mateu-copy-code { position: absolute; top: .25rem; right: .25rem; cursor: pointer; font: inherit; font-size: .75rem; color: var(--oj-core-text-color-primary, #161513); background: var(--oj-core-bg-color-content, #fff); border: 1px solid var(--oj-core-divider-color, #e0ddd9); border-radius: var(--oj-core-border-radius-md, 4px); padding: .25rem .5rem; min-height: 1.75rem; }
+
+/* ── SplitLayout's named master, folded where there is no room (poc/splitFold.mjs) ─────────── */
+.mateu-fold-button { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin: 0 0 .5rem; padding: 0 .875rem; cursor: pointer; font: inherit; font-weight: 600; color: inherit; background: transparent; border: 1px solid var(--oj-core-neutral-color-3, #8c8580); border-radius: var(--oj-core-border-radius-md, 6px); }
+.mateu-fold-button:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, #227e9e); outline-offset: 2px; }
+.mateu-split-master[popover] { position: fixed; inset: 0 auto 0 0; margin: 0; padding: 1rem !important; border: 0; box-sizing: border-box; width: min(22rem, 88vw) !important; max-width: none !important; height: 100dvh !important; max-height: none !important; overflow: auto; color: inherit; background: var(--oj-core-bg-color-content, #fff); box-shadow: 0 0 24px rgb(0 0 0 / .25); }
+.mateu-split-master[popover]:not(:popover-open) { display: none !important; }
+.mateu-split-master[popover]::backdrop { background: rgb(0 0 0 / .4); }
+.mateu-split:has(> .mateu-split-master[popover]) { border: 0; }
+.mateu-split > .mateu-split-master[popover] + .mateu-split-pane { border-inline-start: 0; padding-inline: 0; flex: 1 1 100% !important; }

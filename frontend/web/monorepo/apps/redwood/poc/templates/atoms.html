@@ -56,6 +56,10 @@
                         </oj-bind-for-each>
                       </div>
                     </oj-bind-if>
+                    <oj-bind-if test="[[ $current.data.isMasterFold ]]">
+                      <!-- a split layout's master: its width, and the button that opens it where there is no room (poc/splitFold.mjs) -->
+                      <div class="mateu-master-fold" :data-mateu-master-label="[[ $current.data.label ]]" :data-mateu-master-width="[[ $current.data.width ]]"></div>
+                    </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isAnchor ]]">
                       <div class="oj-sm-margin-1x-bottom oj-typography-body-md"><a :href="[[ $current.data.href ]]" :target="[[ $current.data.target ]]" :rel="[[ $current.data.rel ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a></div>
                     </oj-bind-if>

@@ -931,7 +931,7 @@ export const RICH_ATOM_FLAGS = [
   // the display components of core/display.mjs
   'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
   'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
-  'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isMessageBox', 'isChatComponent', 'isBpmn',
+  'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isMessageBox', 'isMasterFold', 'isChatComponent', 'isBpmn',
   'isWorkflow', 'isCookieConsent', 'isConfirmDialog', 'isBreadcrumbs', 'isCarouselPager',
   'isHero', 'isEmptyStateAtom', 'isProgressBar', 'isCustomSlot',
   // a MicroFrontend embedding a whole app: the app framed (content.mjs withSubresources)
@@ -951,7 +951,7 @@ export const RICH_ATOM_FLAGS = [
  *  children keep the stacked projection), so adding a flag here means "safe to nest one level". */
 export const CELL_ATOM_FLAGS = [
   'isText', 'isHeading', 'isRow', 'isAnchor', 'isBadge', 'isButtons', 'isIcon', 'isImage', 'isAvatar',
-  'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
+  'isMasterFold', 'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
   'isChart', 'isCallout', 'isPropertyRow', 'isEmptyStateAtom', 'isSkeleton', 'isRichText', 'isChecklist', 'isContextMenu',
   // LEFT OUT (each copy costs the page ~1 MB over its 38 surfaces): StatusList, Scoreboard, EntityHeader,
   // Ledger, TaskProgress, CommentThread — a box holding one keeps the stacked projection / column blocks

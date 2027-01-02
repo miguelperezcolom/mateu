@@ -186,6 +186,7 @@ define([
       // a conversation's box to write in, and its following of the last message (conversation.mjs)
       bridge.setMessageBoxActionSink(runPageAction);
       bridge.installConversations();
+      bridge.installSplitFolds();
       bridge.installPaymentPickers();
       bridge.installRowClickSelectionGuard();
       bridge.setScoreboardActionSink(runPageAction);

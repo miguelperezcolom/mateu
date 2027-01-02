@@ -679,7 +679,7 @@ export const CONTENT_INSTALLERS = Object.freeze([
   'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
   'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
   'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
-  'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations',
+  'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations', 'installSplitFolds',
 ])
 
 /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */

@@ -8582,7 +8582,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the display components of core/display.mjs
     'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
     'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
-    'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isMessageBox', 'isChatComponent', 'isBpmn',
+    'isTooltip', 'isContextMenu', 'isMenuBar', 'isDirectory', 'isMessages', 'isMessageInput', 'isMessageBox', 'isMasterFold', 'isChatComponent', 'isBpmn',
     'isWorkflow', 'isCookieConsent', 'isConfirmDialog', 'isBreadcrumbs', 'isCarouselPager',
     'isHero', 'isEmptyStateAtom', 'isProgressBar', 'isCustomSlot',
     // a MicroFrontend embedding a whole app: the app framed (content.mjs withSubresources)
@@ -8602,7 +8602,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  children keep the stacked projection), so adding a flag here means "safe to nest one level". */
   const CELL_ATOM_FLAGS = [
     'isText', 'isHeading', 'isRow', 'isAnchor', 'isBadge', 'isButtons', 'isIcon', 'isImage', 'isAvatar',
-    'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
+    'isMasterFold', 'isNotice', 'isBullets', 'isSeparator', 'isStat', 'isMeter', 'isProgressBar', 'isProgress', 'isOffer',
     'isChart', 'isCallout', 'isPropertyRow', 'isEmptyStateAtom', 'isSkeleton', 'isRichText', 'isChecklist', 'isContextMenu',
     // LEFT OUT (each copy costs the page ~1 MB over its 38 surfaces): StatusList, Scoreboard, EntityHeader,
     // Ledger, TaskProgress, CommentThread — a box holding one keeps the stacked projection / column blocks
@@ -11532,9 +11532,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (t === 'SplitLayout') {
         const kids = kidsOf(node).filter(Boolean).slice(0, 2)
         const vertical = String(m.orientation || '').toLowerCase() === 'vertical'
+        // the master's starting width and name (splitFold.mjs): said on an atom of the detail
+        const fold = !vertical && (m.masterWidth || m.masterLabel)
+          ? { isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') }
+          : null
         if (kids.length === 2 && kids.every((k) => fitsInBox(k))) {
           const cells = kids.map((k) => cellOf(k, null))
           if (cells.every(Boolean)) {
+            if (fold) {
+              cells[0] = { ...cells[0], cellClass: ((cells[0].cellClass || '') + ' mateu-split-master').trim() }
+              cells[1] = { ...cells[1], items: [fold, ...cells[1].items] }
+            }
             atom({ isCells: true, boxClass: 'mateu-split' + (vertical ? ' mateu-cells-column mateu-split-vertical' : ''),
               style: { ...styleObjectOf(node.style || m.style) },
               cells: cells.map((c, i) => ({ ...c, key: String(i), cellClass: ((c.cellClass || '') + ' mateu-split-pane').trim(),
@@ -11547,7 +11555,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if ((t === 'MasterDetailLayout' || t === 'SplitLayout') && !container) {
         const kids = (node.children || []).filter(Boolean)
         if (kids.length >= 2 && String(m.orientation || '').toLowerCase() !== 'vertical') {
+          const folds = t === 'SplitLayout' && (m.masterWidth || m.masterLabel)
+          const first = blocks.length
           projectColumns(kids.slice(0, 2), [41.7, 58.3], 'mateu-split-pane')
+          const made = blocks.slice(first)
+          if (folds && made.length === 2 && made[1].items) {
+            made[0].colClass += ' mateu-split-master'
+            made[1].items.unshift({ isMasterFold: true, key: 'masterFold', label: m.masterLabel ? interp(m.masterLabel) : '', width: String(m.masterWidth || '') })
+          }
           return
         }
         for (const kid of kids) visit(kid, container)
@@ -48935,6 +48950,97 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // A SplitLayout's master with a width and a name (masterWidth / masterLabel): the width is set on it,
+  // and where there is no room for both panes it folds behind a button with its name, as the web's
+  // mateu-split-fold.ts does: the master, which does not move in the DOM, becomes a popover. Choosing
+  // something in it, Escape or a press outside close it.
+
+  /** Narrower than this there is no room for the two panes (the grid's own md breakpoint). */
+  const FOLD_BELOW = 768
+
+  /** The row holding this pane's fold and the master it folds. */
+  function masterOf(el) {
+    for (let n = el; n && n.parentElement; n = n.parentElement) {
+      const master = Array.from(n.parentElement.children).find((c) => c !== n && c.classList.contains('mateu-split-master'))
+      if (master) return master
+    }
+    return null
+  }
+
+  function settleSplitFold(doc, el, narrow) {
+    const master = masterOf(el)
+    if (!master) return
+    const label = el.getAttribute('data-mateu-master-label') || ''
+    const width = el.getAttribute('data-mateu-master-width') || ''
+    const folded = narrow && !!label
+    // (important: the grid's own column classes are)
+    const set = (node, styles) => { for (const [k, v] of Object.entries(styles)) node.style.setProperty(k, v, 'important') }
+    if (width && !narrow) {
+      set(master, { flex: '0 0 ' + width, 'max-width': width, width })
+      const detail = Array.from(master.parentElement.children).find((c) => c !== master)
+      if (detail) set(detail, { flex: '1 1 0', 'max-width': 'none', 'min-width': '0' })
+      master.__mateuSized = true
+    } else if (master.__mateuSized) {
+      for (const k of ['flex', 'max-width', 'width']) if (master.style.removeProperty) master.style.removeProperty(k)
+      master.__mateuSized = false
+    }
+    let button = el.__mateuFoldButton
+    if (!folded) {
+      if (master.hasAttribute('popover')) for (const name of ['popover', 'role', 'aria-label']) master.removeAttribute(name)
+      if (button) { button.remove(); el.__mateuFoldButton = null }
+      return
+    }
+    if (!master.hasAttribute('popover')) {
+      master.setAttribute('popover', 'auto')
+      master.setAttribute('role', 'dialog')
+      master.setAttribute('aria-label', label)
+    }
+    if (!master.__mateuFoldWired) {
+      master.__mateuFoldWired = true
+      // something was chosen with a press (not a field being typed in)
+      master.addEventListener('click', (e) => {
+        if (master.hasAttribute('popover') && e.target && e.target.closest
+          && e.target.closest('button, a[href], oj-button, [role="option"], [role="row"], li[data-mateu-chosen], .mateu-link-row')) {
+          setTimeout(() => { if (master.hidePopover && master.matches(':popover-open')) master.hidePopover() }, 0)
+        }
+      })
+    }
+    if (!button) {
+      button = doc.createElement('button')
+      button.setAttribute('type', 'button')
+      button.className = 'mateu-fold-button'
+      button.setAttribute('aria-haspopup', 'dialog')
+      button.addEventListener('click', () => { const m = masterOf(el); if (m && m.togglePopover) m.togglePopover() })
+      el.__mateuFoldButton = button
+      el.appendChild(button)
+    }
+    const text = '☰ ' + label
+    if (button.textContent !== text) button.textContent = text
+  }
+
+  function installSplitFolds(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuSplitFolds || typeof MutationObserver === 'undefined') return
+    doc.__mateuSplitFolds = true
+    const win = typeof window !== 'undefined' ? window : null
+    let pending = false
+    const settle = () => {
+      pending = false
+      const narrow = !!win && win.innerWidth > 0 && win.innerWidth < FOLD_BELOW
+      for (const el of doc.querySelectorAll('.mateu-master-fold')) settleSplitFold(doc, el, narrow)
+    }
+    const soon = () => {
+      if (pending) return
+      pending = true
+      if (win && win.requestAnimationFrame) win.requestAnimationFrame(settle)
+      else setTimeout(settle, 0)
+    }
+    new MutationObserver(soon).observe(doc.body || doc.documentElement, { subtree: true, childList: true,
+      attributes: true, attributeFilter: ['data-mateu-master-label', 'data-mateu-master-width'] })
+    if (win && win.addEventListener) win.addEventListener('resize', soon)
+    soon()
+  }
+
+
 
   // RE-PROJECTION after a change of CLIENT state (a panel folded, a tab, a carousel slide, a Grid
   // page, tiles reordered): the content is projected again from the registry already in memory —
@@ -54680,7 +54786,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
     'installEditTracker', 'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
-    'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations',
+    'installFieldActions', 'installLevelSwitchers', 'installMoreRows', 'installConversations', 'installSplitFolds',
   ])
 
   /** The sinks that run a page action (an Element event, a rule, a calendar day, a drop…). */
@@ -55934,6 +56040,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     dispatchOf,
     messageSendOf,
     installConversations,
+    installSplitFolds,
     setMessageBoxActionSink,
     installBpmn,
     installCookieConsent,
