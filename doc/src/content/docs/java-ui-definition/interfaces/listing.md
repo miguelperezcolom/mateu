@@ -60,7 +60,7 @@ public record SearchRequest(
 | `infiniteScrolling()` | Return `true` to bring the next page when the user reaches the end of the rows, with no pager: a mailbox, a feed. In `list`, `cards` and `table`, on every renderer. `search()` is asked page by page all the same, so answer the page's rows **and the total** |
 | `bulkBar()` | Return `true` to show the actions on selected rows in a bar over the rows while some are selected, instead of disabled in the toolbar |
 | `rowClass()` | Returns the `Row` class; auto-inferred via generics, rarely overridden |
-| `gridLayout()` | The layout this listing renders in. Defaults to `GridLayout.auto`, which is a plain **table** at any width. Override to ask for `GridLayout.list`, `.cards`, `.masterDetail`, or `.tree` (hierarchical rows with a self-referential `children` list) |
+| `gridLayout()` | The layout this listing renders in. Defaults to `GridLayout.auto`, which is a plain **table**, and cards on a phone ([when](/java-user-manual/build/listing-layout/)). Override to ask for `GridLayout.list`, `.cards`, `.masterDetail`, or `.tree` (hierarchical rows with a self-referential `children` list) |
 
 Interaction capabilities — clickable rows, editing, creation, deletion — are separate interfaces (`Navigable`, `Editable`, `Creatable`, `Deletable`) declared on the same class. See [Listings and capabilities](/java-user-manual/build/capability-listings/).
 

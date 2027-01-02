@@ -184,7 +184,7 @@ action that reads the list) — there is no per-cell save.
 
 ## Choosing the layout (`gridLayout()`)
 
-A declarative listing (a `Listing<Row>` class) can force how its rows are laid out by overriding `gridLayout()`. By default (`GridLayout.auto`) a listing is a plain **table** at any width — the layout never changes on its own with the window size or the number of columns. Return `GridLayout.list`, `cards`, `masterDetail` or `tree` to get another layout (or `table` to say so explicitly):
+A declarative listing (a `Listing<Row>` class) can force how its rows are laid out by overriding `gridLayout()`. By default (`GridLayout.auto`) a listing is a plain **table**, whatever the number of columns; only on a phone are its rows drawn as [cards](/java-user-manual/build/listing-layout/), unless it needs its columns or says `table`. Return `GridLayout.list`, `cards`, `masterDetail` or `tree` to get another layout (or `table` to say so explicitly):
 
 ```java
 @UI("/arrivals")

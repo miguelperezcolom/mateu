@@ -161,4 +161,56 @@ public class Case10ClientLogTests
         Assert.Equal(System.Net.HttpStatusCode.RequestEntityTooLarge, big.StatusCode);
         await app.StopAsync();
     }
+
+    private sealed class Lines : Microsoft.Extensions.Logging.ILogger
+    {
+        public readonly List<string> Written = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel level) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel level, Microsoft.Extensions.Logging.EventId id, TState state,
+            Exception? error, Func<TState, Exception?, string> text) => Written.Add(text(state, error));
+    }
+
+    private static async Task<(int Status, List<string> Lines)> Report(string body, string? user = null, string? address = null)
+    {
+        var ctx = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        ctx.Request.Body = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(body));
+        if (user is not null)
+            ctx.User = new(new System.Security.Claims.ClaimsIdentity([new(System.Security.Claims.ClaimTypes.Name, user)], "test"));
+        if (address is not null) ctx.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(address);
+        var log = new Lines();
+        return (await ClientErrorLog.Handle(ctx, log), log.Written);
+    }
+
+    [Fact]
+    public async Task A_report_keeps_only_the_known_fields_of_the_right_kind_cut_short()
+    {
+        var (status, lines) = await Report(
+            $$"""{"kind":"{{new string('k', 60)}}","message":7,"status":"500","count":3,"dropped":1.5,"password":"x"}""", "c10-ana");
+        Assert.Equal(204, status);
+        var line = Assert.Single(lines);
+        Assert.Contains("\"kind\":\"" + new string('k', 40) + "\"", line);
+        Assert.Contains("\"count\":3", line);
+        Assert.Contains("\"user\":\"c10-ana\"", line);
+        foreach (var left in new[] { "message", "status", "dropped", "password" }) Assert.DoesNotContain(left, line);
+    }
+
+    [Fact]
+    public async Task A_list_of_reports_is_a_line_each_and_a_list_of_anything_else_is_refused()
+    {
+        var (status, lines) = await Report("""[{"kind":"a"},{"kind":"b"}]""", address: "192.0.2.10");
+        Assert.Equal((204, 2), (status, lines.Count));
+        Assert.Equal(400, (await Report("""[{"kind":"a"},3]""", address: "192.0.2.10")).Status);
+        Assert.Equal(400, (await Report("7", address: "192.0.2.10")).Status);
+    }
+
+    [Fact]
+    public async Task Too_many_reports_of_one_client_are_refused_and_not_those_of_another()
+    {
+        var many = "[" + string.Join(",", Enumerable.Repeat("""{"kind":"a"}""", 25)) + "]";
+        var answers = new List<int>();
+        for (var i = 0; i < 8; i++) answers.Add((await Report(many, "c10-noisy")).Status);
+        Assert.Contains(429, answers);
+        Assert.Equal(204, (await Report("""{"kind":"a"}""", "c10-quiet")).Status);
+    }
 }

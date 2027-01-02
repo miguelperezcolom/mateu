@@ -60,7 +60,7 @@ internal static class ClientErrorLog
             if (report.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String)
                 kept[name] = value.GetString() is { } text && text.Length > length ? text[..length] : value.GetString();
         foreach (var name in new[] { "status", "count", "dropped" })
-            if (report.TryGetProperty(name, out var value) && value.TryGetInt64(out var number))
+            if (report.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var number))
                 kept[name] = number;
         if (user is not null) kept["user"] = user;
         return JsonSerializer.Serialize(kept);
