@@ -615,7 +615,7 @@ export const Bpmn = fluent<ComponentProps & { xml?: string }>("Bpmn");
 /** A highlighted call-to-action block: an icon, a title, a description and an optional CTA button (`ctaLabel` + `actionId`). `theme` tints it — one of `"info"`, `"success"`, `"warning"` or `"danger"` (default info). */
 export const CalloutCard = fluent<ComponentProps & { title?: string; description?: string; icon?: string; ctaLabel?: string; actionId?: string; theme?: string }>("CalloutCard");
 /** A chart (bar, line, pie and others) drawn from labelled datasets. */
-export const Chart = fluent<ComponentProps & { chartType?: unknown; chartData?: unknown; chartOptions?: unknown }>("Chart");
+export const Chart = fluent<ComponentProps & { chartType?: unknown; chartData?: unknown; chartOptions?: unknown; /** Runs when a point, a bar or a slice is pressed, told `_label`, `_dataset`, `_index` and `_value`. */ actionId?: string }>("Chart");
 /** A checklist with a progress bar: a list of ChecklistItems (done/undone) and a header showing how many are complete. */
 export const Checklist = fluent<ComponentProps & { title?: string; items?: unknown[] }>("Checklist");
 /** A read-only discussion thread: a list of Comments, each with an author, text, timestamp and nested `replies`. */
