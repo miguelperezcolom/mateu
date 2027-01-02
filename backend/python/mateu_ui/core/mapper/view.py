@@ -275,7 +275,10 @@ class ViewMapperMixin(MixinBase):
             # a handler method for — an id it cannot handle may be meant for an ancestor component
             # and must not be captured here (same rule in Java's TreeActionHarvester and .NET).
             known = {a.id for a in actions}
-            tree_ids = self.collect_action_ids(tree)
+            from ..action_names import aliases, named
+
+            # written as the method's own name, an id is advertised as the wire has it
+            tree_ids = [named(aliases(cls), a) for a in self.collect_action_ids(tree)]
             for a in tree_ids:
                 # handled = the method the action guard would let this id run, or an archetype's
                 # built-in action the sync handler answers (calendar toolbar, view switcher…) —

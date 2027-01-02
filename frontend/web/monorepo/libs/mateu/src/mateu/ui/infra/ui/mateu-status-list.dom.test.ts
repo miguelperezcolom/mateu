@@ -26,6 +26,17 @@ describe('mateu-status-list (DOM)', () => {
         { id: 'i2', title: 'Broken TV', icon: '📺' },
     ]
 
+    it('a width given by the author is for the stacked cards too', async () => {
+        const items = [{ id: 'i1', title: 'One', actionId: 'open' }] as never
+        expect($(await mount({ items }), '.list.stacked').classList.contains('sized')).toBe(false)
+        const wide = document.createElement('mateu-status-list') as MateuStatusList
+        wide.setAttribute('style', 'width: 100%')
+        wide.items = items
+        document.body.appendChild(wide)
+        await wide.updateComplete
+        expect($(wide, '.list.stacked').classList.contains('sized')).toBe(true)
+    })
+
     it('plain items are classic rows; not clickable without rowActionId', async () => {
         const el = await mount({ items: PLAIN as never, compact: true, frameless: true })
         expect($(el, '.list').classList.contains('compact')).toBe(true)

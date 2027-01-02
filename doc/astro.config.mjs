@@ -547,9 +547,13 @@ export default defineConfig({
 							],
 						},
 						{ slug: 'csharp-user-manual', label: 'Code: C#' },
+						{ slug: 'csharp-user-manual/components', label: 'C#: components and suppliers' },
 						{ slug: 'python-user-manual', label: 'Code: Python' },
+						{ slug: 'python-user-manual/components', label: 'Python: components and suppliers' },
 						{ slug: 'typescript-user-manual', label: 'Code: TypeScript (preview)' },
+						{ slug: 'typescript-user-manual/components', label: 'TypeScript: components and suppliers' },
 						{ slug: 'rust-user-manual', label: 'Code: Rust (preview)' },
+						{ slug: 'rust-user-manual/components', label: 'Rust: components and suppliers' },
 						{ slug: 'define/mixing', label: 'Mixing YAML and code' },
 						{ slug: 'reference/language-rosetta', label: 'Language Rosetta (Java/C#/Python)' },
 						{

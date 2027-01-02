@@ -379,7 +379,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             var catalogue = MateuCatalogs.Actions;
             bool FromCatalogue(string a) => catalogue.Get(a) is not null && !ActionGuard.HandlesTreeAction(type, a);
             var referenced = treeSupplierView
-                ? ActionGuard.TreeActionIds(tree).Where(a => ActionGuard.HandlesTreeAction(type, a)
+                ? ActionGuard.TreeActionIds(tree).Select(a => ActionNames.Named(type, a)).Where(a => ActionGuard.HandlesTreeAction(type, a)
                     || BuiltinArchetypeActions(instance).Contains(a))
                 : ComponentMapper.CollectActionIds(tree).Where(a => !FromCatalogue(a));
             // a tree supplier's harvested ids carry no client validation (Java's TreeActionHarvester
@@ -387,7 +387,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
             actions.AddRange(referenced
                 .Where(a => actions.All(x => x.Id != a))
                 .Select(a => new ActionDto(a, ValidationRequired: !treeSupplierView)));
-            var unresolved = ActionGuard.TreeActionIds(tree).Where(a => actions.All(x => x.Id != a));
+            var unresolved = ActionGuard.TreeActionIds(tree).Select(a => ActionNames.Named(type, a)).Where(a => actions.All(x => x.Id != a));
             // a refused catalogue entry counts as owned: never shipped, never followed
             actions.AddRange(ActionRegistry.ReferencedBy(MateuCatalogs.Actions, unresolved,
                     actions.Select(a => a.Id).Concat(MateuCatalogs.RefusedActions))

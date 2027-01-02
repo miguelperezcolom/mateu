@@ -74,6 +74,8 @@ an array of rows = grid, an object = nested form). When the value cannot say it,
 
 ## References (read on demand)
 
+- [components.md](reference/components.md) — every component and supplier: names, types, defaults,
+  closed lists (generated from the sources). Search it before guessing a keyword.
 - [views-and-actions.md](reference/views-and-actions.md) — fields, layout, actions, their answers.
 - [crud-and-listings.md](reference/crud-and-listings.md) — `Crud(Entity)`, `Listing(Row)`, record pages.
 - [pages-and-shell.md](reference/pages-and-shell.md) — app shell and menu, wizards.

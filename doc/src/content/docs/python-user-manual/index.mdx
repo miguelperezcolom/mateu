@@ -5,6 +5,8 @@ description: "Build Mateu apps with a Python server — annotate Python classes 
 
 import YouTube from '../../../components/YouTube.astro';
 
+Every component and supplier interface, with its names, types and defaults: [components and suppliers](/python-user-manual/components/).
+
 Mateu has a **Python server-side implementation**. You annotate plain Python classes, and the
 **existing renderers** (web and native) render them with **zero client changes** — exactly as
 they render the Java backend.
@@ -1315,6 +1317,18 @@ still scope by that parent the records a request names (route ids, bulk selectio
 A `specs/ui/<route>.yaml` with `viewModel:` + `layoutDelta: {order, hidden, overrides}` re-applies
 the human's decisions over the view model's INFERRED layout on every request, so the screen keeps
 following its model.
+
+## Things that are not obvious
+
+- **A component's action id** (`line_action_id`, a fluent `Button`'s `action_id`) is the method's name in
+  camelCase (`pickLine`); the method's own name (`pick_line`) is accepted too.
+- **A click on a row of a fluent `Grid`** (`GridColumn(action_id="open")`): the action's `parameters`
+  are the whole row (`parameters["name"]`), not `_item` as in a `StatusList`.
+- **The app shell (menu bar) follows the route.** A `@ui` page is drawn inside the shell when its
+  route is, or hangs under, a menu entry's route: with an entry `issues`, name the page
+  `issues/new`; `new-issue` opens without any menu.
+- **A `Listing`'s search text is in the address** (`?searchText=`), so a link can open a list already
+  filtered: `issues?searchText=billing`.
 
 ## Status
 

@@ -1761,6 +1761,10 @@ def _option(o, text=str) -> Option:
             value=o.value, label=o.label, description=o.description, image=o.image,
             image_style=o.image_style, icon=o.icon, children=[_option(x, text) for x in o.children],
         )
+    if isinstance(o, Option):
+        return o
+    if not isinstance(o, (tuple, list)) or len(o) != 2:
+        raise TypeError(f"FormField(options=…) takes (value, label) pairs, Option(value, label) or OptionItem, got {o!r}")
     v, label = o
     return Option(value=text(v), label=label if isinstance(label, str) else text(label))
 

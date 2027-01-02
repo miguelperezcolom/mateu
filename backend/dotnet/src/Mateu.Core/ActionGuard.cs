@@ -274,6 +274,8 @@ internal static class ActionGuard
         Collect(() => ReflectionMapper.MenuRuleLeaves(type), ids, seen);
         Collect(() => instance is IMenuSupplier menu ? menu.Menu() : null, ids, seen);
         Collect(() => instance is IAppSupplier shell ? shell.GetApp().Menu : null, ids, seen);
+        // a component may name an action as the method is written: the wire's id is advertised too
+        ids.UnionWith(ids.Select(a => ActionNames.Named(type, a)).ToList());
         return ids;
     }
 

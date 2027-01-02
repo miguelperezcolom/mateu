@@ -128,6 +128,8 @@ JSON action id is the camelCased method name.
 
 ## References (read on demand)
 
+- [components.md](reference/components.md) — every component and supplier: names, types, defaults,
+  closed lists (generated from the sources). Search it before guessing a keyword.
 - [views-and-actions.md](reference/views-and-actions.md) — field attributes, layout, validation,
   actions, overlays, events, page decorations.
 - [crud-and-listings.md](reference/crud-and-listings.md) — `Crud<T>`, capability listings,

@@ -100,3 +100,5 @@ public sealed class TotalAmountAttribute : Attribute;
 ```
 
 `[UI]`/`[App]` are not composable.
+
+A component's action id is the method's name in camelCase (`pickLine`); its own name (`nameof(PickLine)`) is accepted too.
