@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Mateu.Dtos;
 using Mateu.Uidl;
+using Microsoft.Extensions.Logging;
 
 namespace Mateu.Core;
 
@@ -28,11 +29,20 @@ internal sealed partial class SyncHandler
         return null;
     }
 
-    private UIIncrementDto HandleCapabilityListing(CapabilityProfile profile, string baseRoute, RunActionRqDto rq) =>
+    private UIIncrementDto HandleCapabilityListing(CapabilityProfile profile, string baseRoute, RunActionRqDto rq)
+    {
         // a list in a tab moves inside its tab
-        InsideIsland(profile.ListingType, baseRoute, rq,
+        var answer = InsideIsland(profile.ListingType, baseRoute, rq,
             r => OrNotFound(() => HandleCapabilityAction(profile, baseRoute, r), baseRoute, r),
             profile.RowType, profile.FiltersType, profile.DetailType, profile.EditorType, profile.FormType);
+        // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes
+        return IsFromConflictDialog(rq)
+            ? answer with
+            {
+                Commands = [UICommandDto.CloseModal() with { TargetComponentId = Target(rq) }, .. answer.Commands],
+            }
+            : answer;
+    }
 
     private UIIncrementDto HandleCapabilityAction(CapabilityProfile profile, string baseRoute, RunActionRqDto rq)
     {
@@ -111,6 +121,9 @@ internal sealed partial class SyncHandler
             "delete" when profile.CanDelete => AfterCheckpoint(profile.ListingType, rq.ActionId, () => CapabilityDelete(profile, listing, baseRoute, rq)),
             IRestorable<string>.RestoreAction when profile.CanDelete => AfterCheckpoint(profile.ListingType, rq.ActionId, () => UIIncrementDto.Of(
                 fragments: CapabilitySearch(profile, listing, rq).Fragments, messages: [Restore(listing, baseRoute, rq)])),
+            // the conflict dialog's Reload: the drawer shows the stored record, as a crud's does
+            "cancel-edit" when profile.EditInDrawer && IsFromConflictDialog(rq) && (id ?? CapabilityEditedId(rq, profile)) is { } reloadId =>
+                Reloaded(CapabilityEditDrawer(profile, listing, reloadId, baseRoute, rq), rq),
             "cancel-new" or "cancel-edit" or "cancel-view" when profile.EditInDrawer =>
                 UIIncrementDto.Of(commands: [UICommandDto.CloseModal() with { TargetComponentId = Target(rq) },
                     new UICommandDto(Target(rq), "MarkAsClean", null)]),
@@ -149,6 +162,9 @@ internal sealed partial class SyncHandler
             _ => throw ActionGuard.NoSuchAction($"{rq.ActionId}"),
         };
     }
+
+    private static UIIncrementDto Reloaded(UIIncrementDto drawer, RunActionRqDto rq) =>
+        drawer with { Commands = [.. drawer.Commands, new UICommandDto(Target(rq), "MarkAsClean", null)] };
 
     private static MethodInfo? OwnToolbarMethod(Type type, string actionId) =>
         type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -267,12 +283,63 @@ internal sealed partial class SyncHandler
         var editor = recordId is null ? null : CapabilityEditOrNull(profile, listing, recordId);
         if (editor is null)
             throw new UserFacingException(RecordNoLongerExists);
-        BindState(editor, ReflectionMapper.WritableOnSave(profile.EditorType, rq.ComponentState, creating: false), record: true, creating: false);
+        // somebody saved it since the form was opened: the conflict dialog, as in a Crud. The
+        // posted version answers only that: the app is handed the STORED one, and moves it itself
+        var version = VersionProperty(editor.GetType());
+        var was = version?.GetValue(editor);
+        var posted = rq.ComponentState;
+        if (version is not null)
+        {
+            var key = Naming.CamelCase(version.Name);
+            if (was is not null && !ForceOverwrite(rq)
+                && StateString(GetState(posted, key)) is { } opened && IsPostedStale(was, opened))
+                return ConflictDialog(
+                    "This record changed while you were editing it. Reload to see the changes"
+                    + " (losing yours) or overwrite them with your version.",
+                    "cancel-edit", rq.ActionId!, null, rq);
+            posted = posted.Where(e => e.Key != key).ToDictionary(e => e.Key, e => e.Value);
+        }
+        BindState(editor, ReflectionMapper.WritableOnSave(profile.EditorType, posted, creating: false), record: true, creating: false);
         // the record saved is the one edited: a posted id never redirects the save to another
         // record carrying this one's protected values (GA round 2, D6)
         if (EntityIds.PropertyOf(editor.GetType()) is not null) EntityIds.SetId(editor, recordId!);
         var id = profile.EditableInterface!.GetMethod("Save")!.Invoke(listing, [editor]);
+        if (version is not null) WarnOfAVersionThatStays(profile, listing, recordId!, version, was);
         return CapabilityPersisted(profile, baseRoute, id, rq);
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> VersionsLookedAt = new();
+
+    /// <summary>A number may come back as text; any other version is the one that was sent, or it is not.</summary>
+    private static bool IsPostedStale(object current, string posted)
+    {
+        var text = JsonSerializer.Serialize(current).Trim('"');
+        var number = System.Globalization.NumberStyles.Float;
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        return decimal.TryParse(text, number, invariant, out var now) && decimal.TryParse(posted, number, invariant, out var then)
+            ? now > then
+            : text != posted;
+    }
+
+    /// <summary>Said once per editor: a [Version] its own save does not move forward guards nothing,
+    /// and nobody would know until a change is lost.</summary>
+    private static void WarnOfAVersionThatStays(
+        CapabilityProfile profile, object listing, string id, PropertyInfo version, object? was)
+    {
+        if (!VersionsLookedAt.TryAdd(profile.EditorType, true)) return;
+        try
+        {
+            var after = CapabilityEditOrNull(profile, listing, id);
+            if (after is not null && Equals(was, version.GetValue(after)))
+                MateuLogging.For("Mateu.Crud").LogWarning(
+                    "{Listing} saved a {Editor} and its [Version] '{Property}' is still {Version}: move it forward"
+                    + " in Save, or two people editing the same record overwrite each other",
+                    profile.ListingType.Name, profile.EditorType.Name, version.Name, was);
+        }
+        catch (Exception notNow)
+        {
+            MateuLogging.For("Mateu.Crud").LogDebug(notNow, "The version of {Editor} could not be looked at", profile.EditorType.Name);
+        }
     }
 
     /// <summary>What the listing shows of a record, or the one it edits when it has no page for it.</summary>
