@@ -3468,7 +3468,8 @@
         "before": "TEXT",
         "lineActionId": "TEXT",
         "lineNumbers": "BOOLEAN",
-        "wrapLines": "BOOLEAN"
+        "wrapLines": "BOOLEAN",
+        "sideBySide": "BOOLEAN"
       },
       "texts": {
         "Code": "code"

@@ -47,7 +47,8 @@ return Listing.builder()
 ```
 
 Common components: `VerticalLayout`, `HorizontalLayout`, `Card`, `Badge`, `Text`, `Markdown`, `Code` (a file
-or a snippet in colour, `before` for a difference, `lineActionId` to comment a line),
+or a snippet in colour, `before` for a difference, `sideBySide` for two columns, `lineActionId` to pick lines, `notes` for components under
+them; a review of a change is a recipe in gotchas.md),
 `MessageList` with an `input` (a whole conversation: an assistant, a chat; never built from cards and text areas),
 `Chart`, `Avatar`, `Form`, `Listing`, `PageView`, `MicroFrontend`, `Drawer`, `Dialog`, `Notice`,
 `EmptyState`, `Element` (any HTML/custom element). Catalogue: https://mateu.io/java-ui-definition/components/.
